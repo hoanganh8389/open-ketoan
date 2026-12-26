@@ -1,4 +1,5 @@
 // [2026-12-19 03:26 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-24 (P0 B-lite): KHO01 tính phạm vi chi nhánh theo phía của bản ghi; ca đang sai viết it.fails
+// [2026-12-26 05:01 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * PHASE-028 · 82 §4 — KHO01 PHẠM VI THEO PHÍA. Công tắc `bizcity.authz.branch_scope` bật; kho tổng PT và cửa hàng SD; Bình là thủ kho
  * chỉ ở PT, Lan là thủ kho chỉ ở SD. Mỗi lệnh `/api/v1/kho/transfers/:id…` phải tính phạm vi theo phía của BẢN GHI:
@@ -25,8 +26,8 @@ const phieu = async (n: number, draft = false) =>
   ok(await call<{ data: T }>(ctx, 'POST', '/api/v1/kho/transfers', { docDate: D(n), fromBranchCode: 'PT', toBranchCode: 'SD', ...(draft ? { mode: 'draft' } : {}), lines: line(2) }));
 
 async function thuKho(key: string, email: string, fullName: string, cn: string) {
-  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName, role: 'viewer', password: 'PhamVi@12345' }));
-  ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'accountant', scopeType: 'branch', scopeId: bid[cn], reason: `Thủ kho tại ${cn} (thử)` }));
+  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName, role: 'staff', password: 'PhamVi@12345' }));
+  ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'vitri_ke_toan_tong_hop', scope: { type: 'branch', id: bid[cn] }, reason: `Thủ kho tại ${cn} (thử)`, confirmPassword: 'Test@123' }));
   tok[key] = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'PhamVi@12345' } })).json().data.token;
 }
 
@@ -43,7 +44,6 @@ beforeAll(async () => {
   await thuKho('binh', 'binh@pham-vi.local', 'Bình Thủ Kho PT', 'PT');
   await thuKho('lan', 'lan@pham-vi.local', 'Lan Thủ Kho SD', 'SD');
   await thuKho('hoa', 'hoa@pham-vi.local', 'Hoa Thủ Kho TD', 'TD');
-  ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn theo chi nhánh (thử)' }));
 });
 afterAll(async () => { await ctx.app.close(); });
 

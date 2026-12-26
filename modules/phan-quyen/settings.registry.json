@@ -1,41 +1,7 @@
 {
   "contract": "bizcity_settings@1",
-  "note": "[2026-12-23 08:20 PM Nguyễn Văn Thủy] HT12-CHUAN — khoá cấu hình của module phân quyền (HT12): Toàn đơn vị, quyền nhạy cảm, bắt nhập mật khẩu (TẠM). Gộp vào registry lúc nạp module (registerModuleSettings); ghi PUT /api/v1/settings/values/:key (đóng góp)",
+  "note": "[2026-12-23 08:20 PM Nguyễn Văn Thủy] HT12-CHUAN — khoá cấu hình của module phân quyền (HT12): quyền nhạy cảm, bắt nhập mật khẩu (TẠM). Gộp vào registry lúc nạp module (registerModuleSettings); ghi PUT /api/v1/settings/values/:key (đóng góp)",
   "settings": [
-    {
-      "key": "bizcity.phan_quyen.gioi_han_chat",
-      "class": "B",
-      "owner": "phan-quyen",
-      "scopes": [
-        "tenant"
-      ],
-      "storage": "tenants.settings.phan_quyen.gioi_han_chat",
-      "valueType": "enum(on|off)",
-      "default": "\"off\"",
-      "readBy": "cheDoGioiHan() (apps/api/src/modules/access/quyen-chi-nhanh.ts)",
-      "writeBy": "core.settings.set (PUT /api/v1/settings/values/:key)",
-      "permission": "settings:write",
-      "audit": "settings.set",
-      "affectsPosting": false,
-      "note": "HT12-CHUAN P0-8 (Nguyễn Văn Thủy, đóng góp): on khi bizcity.authz.branch_scope = on ⇒ mức Chặt: người KHÔNG có lần gán tại chi nhánh / kho / vùng không thấy số liệu nào (chưa giao nơi làm việc), trừ Chủ đơn vị và người có trong bizcity.phan_quyen.toan_don_vi."
-    },
-    {
-      "key": "bizcity.phan_quyen.toan_don_vi",
-      "class": "B",
-      "owner": "phan-quyen",
-      "scopes": [
-        "tenant"
-      ],
-      "storage": "tenants.settings.phan_quyen.toan_don_vi",
-      "valueType": "string[]",
-      "default": "[]",
-      "readBy": "quyenTheoChiNhanh() (apps/api/src/modules/access/quyen-chi-nhanh.ts) — khi bizcity.authz.branch_scope = chat",
-      "writeBy": "core.settings.set (PUT /api/v1/settings/values/:key) — HT12 › Tài khoản › Phân công (ô Toàn đơn vị)",
-      "permission": "settings:write",
-      "audit": "settings.set",
-      "affectsPosting": false,
-      "note": "HT12-CHUAN 22/12 (Nguyễn Văn Thủy, đóng góp): mã người dùng (users.id) được xem / làm mọi chi nhánh khi giới hạn chi nhánh ở mức chat (kế toán trưởng, kiểm soát…). Chủ đơn vị luôn mọi chi nhánh, không cần khai."
-    },
     {
       "key": "bizcity.phan_quyen.bat_mat_khau",
       "class": "B",

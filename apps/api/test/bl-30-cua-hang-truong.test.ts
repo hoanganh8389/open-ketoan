@@ -42,7 +42,6 @@ beforeAll(async () => {
   const email = 'cht-cn01@cua-hang.local';
   const u = ok(await call<{ data: { id: string } }>(C, 'POST', '/api/v1/users', { email, fullName: 'Cửa hàng trưởng CN01', role: 'staff', password: MK }));
   expect((await call(C, 'POST', `/api/v1/users/${u.id}/roles`, { tenantRoleId: role, scopeType: 'branch', scopeId: bid.CN01, reason: 'Cửa hàng trưởng CN01 (thử)' })).status).toBe(201);
-  ok(await call(C, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn theo chi nhánh (thử)' }));
   tok = (await C.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: C.tenantCode, email, password: MK } })).json().data.token;
   expect(tok).toBeTruthy();
 });

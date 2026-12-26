@@ -16,23 +16,13 @@
           "key": "doi-soat-qr:reconcile-read",
           "action": "read",
           "label": "Đối soát bill QR — xem",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "doi-soat-qr:reconcile-create",
           "action": "create",
           "label": "Đối soát bill QR — lập, bỏ lần tiền về (ghi sổ phiếu chuyển tiền)",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "high"
         }
       ]
     },
@@ -49,12 +39,7 @@
           "key": "doi-soat-qr:statement-import",
           "action": "import",
           "label": "Nhập dòng sao kê ngân hàng để ghép bill QR (BL-18); cặp tài khoản + mã giao dịch đã có thì từ chối",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "high"
         }
       ]
     }

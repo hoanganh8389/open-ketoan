@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // [2026-12-23 12:40 AM Johnny Chu - Chu Hoàng Anh] KHUNG-ERP — duyệt tệp khung phân quyền (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+// [2026-12-26 02:33 PM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt bỏ vai trò hệ thống đời đầu, quyền theo vai trò nền (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — cổng gác quyền: tệp quyền là nơi khai duy nhất, mọi lần đẩy đều quét (đóng góp)
 // [2026-12-22 08:10 PM Nguyễn Văn Thủy] KHUNG-ERP — quét route API + màn giao diện: mã quyền dùng phải được khai, quyền khai phải có chỗ dùng (đóng góp)
 /**
@@ -24,6 +25,9 @@
  *   P6 màn giao diện (src/screens) / menu module dùng mã chưa khai → đỏ;
  *   P7 quyền khai mà không route / màn / vòng đời nào dùng → đỏ (quyền mồ côi: gắn vào route hoặc bỏ khai);
  *      quyền khai TRƯỚC cho việc đang làm ghi "reservedFor": "<mã việc>" → chỉ cảnh báo, kèm mã việc (dùng rồi thì bỏ trường);
+ *   P9 vai trò nền (modules/phan-quyen/vai-tro-nen.json): mã vitri_… không trùng, có tên / nhóm, mọi mã quyền trong permissions[] phải đã khai;
+ *   P11 quyền chỉ dùng ở giao diện, máy chủ không chặn: quyền MỚI (chưa có ở base) → chặn; quyền cũ → cảnh báo;
+ *   P10 mỗi quyền khai phải có ít nhất một vị trí nền nắm (trực tiếp / qua impliedBy), trừ apiOnly và reservedFor;
  *   P8 nhóm sửa / thêm so với base phải ghi owner.technical (người chịu trách nhiệm); bật ký duyệt (_config.json
  *      "requireApproval") thì phải có approval { by, date }.
  * Route không gác quyền: kiểm chuẩn SC-ACT (R-API-6) đã chặn.
@@ -100,10 +104,12 @@ for (const f of files) {
       if (!KEBAB.test(p.action ?? '') || viet(p.action)) red('P1', 'action: tiếng Anh (read, create, update, delete, cancel, approve, print, export…)', at);
       if (!p.label) red('P1', 'thiếu label (tên quyền tiếng Việt hiện ở HT12)', at);
       if (!RISK.has(p.risk)) red('P1', 'risk phải là low | medium | high', at);
-      if (p.roles !== undefined && !(Array.isArray(p.roles) && p.roles.every((r) => typeof r === 'string'))) red('P1', 'roles phải là mảng mã vai trò', at);
+      // [2026-12-26 02:18 PM Nguyễn Văn Thủy] HT12-CHUAN — bỏ trường roles: quyền mặc định theo vị trí chỉ khai ở vai-tro-nen.json (đóng góp)
+      if (p.roles !== undefined) red('P1', 'không khai roles trong tệp quyền — Chủ đơn vị tự có mọi quyền; vị trí nào có quyền thì khai ở modules/phan-quyen/vai-tro-nen.json', at);
       if (p.impliedBy !== undefined && !IMPLIED.has(p.impliedBy)) red('P1', 'impliedBy phải là documents:read | documents:write | reports:read', at);
       if (p.impliedBy && p.risk === 'high') red('P1', 'quyền rủi ro cao không được quyền lõi kéo theo (bỏ impliedBy)', at);
       if (p.requires !== undefined && !core.has(p.requires)) red('P1', `requires "${p.requires}" không phải quyền lõi`, at);
+      if (p.apiOnly !== undefined && p.apiOnly !== true) red('P1', 'apiOnly chỉ nhận true (quyền chỉ cấp cho khoá API)', at);
       if (p.reservedFor !== undefined && !/^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+$/.test(String(p.reservedFor))) red('P1', 'reservedFor phải là mã việc (vd BA-G3-1)', at);
       if (decl.has(p.key)) red('P2', `mã "${p.key}" khai hai nơi`, `${decl.get(p.key).where}, ${at}`);
       else decl.set(p.key, { where: at, module: j.module, group: g.key, p });
@@ -146,7 +152,8 @@ const scan = (luat, list, label) => {
     const text = readFileSync(f, 'utf8');
     for (const [i, line] of text.split('\n').entries()) {
       if (/^\s*(\/\/|\*|\/\*)/.test(line)) continue; // chú thích
-      if (!CTX.test(line)) continue; // chỉ dòng dùng quyền (không bắt khoá dải số chứng từ 'kho:transfer'…)
+      // [2026-12-26 03:34 PM Nguyễn Văn Thủy] HT12-CHUAN — API gác qua hằng (P_XEM = '<mã>', P = { blXem: '<mã>' }) vẫn tính là dùng; chỉ báo đỏ khi dòng có ngữ cảnh quyền (đóng góp)
+      if (!CTX.test(line)) { if (label === 'API') for (const m of line.matchAll(LIT)) if (decl.has(m[1])) use(m[1], `API ${rel(f)}`); continue; } // không bắt khoá dải số chứng từ 'kho:transfer'…
       for (const m of line.matchAll(LIT)) {
         const k = m[1];
         if (decl.has(k)) use(k, `${label} ${rel(f)}`);
@@ -159,11 +166,48 @@ const code = (dir) => walk(path.join(ROOT, dir)).filter((p) => /\.(ts|tsx|mts)$/
 scan('P5', [...code('apps/api/src'), ...readdirSync(path.join(ROOT, 'modules')).flatMap((m) => code(`modules/${m}/api`))], 'API');
 scan('P6', [...code('apps/web/src'), ...readdirSync(path.join(ROOT, 'modules')).flatMap((m) => code(`modules/${m}/web`))], 'Web');
 
+// ---- P11 chỉ gác ở giao diện (cảnh báo): màn / nút ẩn theo quyền nhưng không route API / vòng đời nào chặn bằng mã đó
+// [2026-12-26 03:08 PM Nguyễn Văn Thủy] HT12-CHUAN — khai là phải dùng ở MÁY CHỦ: ẩn nút không phải phân quyền (đóng góp)
+// In / Xuất Excel chạy ở trình duyệt: nút print / export khai ở src/screens được gác chung (useInXuatMan) — không tính.
+const inXuat = new Set(readdirSync(path.join(ROOT, 'apps/web/src/screens')).flatMap((f) => [...readFileSync(path.join(ROOT, 'apps/web/src/screens', f), 'utf8').matchAll(/^\s*(?:print|export): \{ permission: '([^']+)'/gm)].map((m) => m[1])));
+const chiWeb = [];
+for (const [k, noi] of usedBy) if (!inXuat.has(k) && [...noi].every((x) => x.startsWith('Web '))) chiWeb.push(k);
+if (argv.includes('--chi-web')) { for (const k of chiWeb.sort()) console.log(k, [...usedBy.get(k)].map((x) => x.slice(4)).join(' ')); process.exit(0); }
+if (chiWeb.length) {
+  const theoModule = {};
+  for (const k of chiWeb) theoModule[k.split(':')[0]] = (theoModule[k.split(':')[0]] ?? 0) + 1;
+  canh.push({ luat: 'P11', chu: `${chiWeb.length} quyền chỉ gác ở giao diện, máy chủ chưa chặn (${Object.entries(theoModule).map(([m, n]) => `${m} ${n}`).join(', ')}) — gắn perm('<mã>') vào route của màn đó`, noi: '' });
+}
+
 // ---- P7 quyền mồ côi
 for (const [k, d] of decl) {
   if (usedBy.has(k)) { if (d.p.reservedFor) canh.push({ luat: 'P7', chu: `quyền "${k}" đã được dùng — bỏ trường reservedFor (${d.p.reservedFor})`, noi: d.where }); }
   else if (d.p.reservedFor) canh.push({ luat: 'P7', chu: `quyền "${k}" khai trước cho ${d.p.reservedFor}, chưa route / màn nào dùng`, noi: d.where });
   else red('P7', `quyền "${k}" khai mà không route / màn / vòng đời nào dùng — gắn vào route hoặc bỏ khai`, d.where);
+}
+
+// ---- P9 vai trò nền
+// [2026-12-26 02:18 PM Nguyễn Văn Thủy] HT12-CHUAN — một tệp nền cho các vị trí: mã không trùng, quyền phải đã khai (đóng góp)
+{
+  const NEN = 'modules/phan-quyen/vai-tro-nen.json';
+  const ma = new Set();
+  for (const [i, v] of (rd(NEN).items ?? []).entries()) {
+    const at = `${NEN} · ${v.code ?? `#${i}`}`;
+    if (!/^vitri_[a-z0-9]+(_[a-z0-9]+)*$/.test(v.code ?? '')) red('P9', 'mã vai trò nền phải dạng vitri_<tên_không_dấu>', at);
+    if (ma.has(v.code)) red('P9', `mã "${v.code}" khai hai lần`, at);
+    ma.add(v.code);
+    if (!v.label || !v.group) red('P9', 'thiếu label / group (tên vị trí và nhóm hiện ở HT12)', at);
+    if (!Array.isArray(v.permissions)) { red('P9', 'thiếu permissions[] (danh sách mã quyền của vị trí)', at); continue; }
+    for (const k of v.permissions) if (!decl.has(k) && !core.has(k)) red('P9', `mã quyền "${k}" chưa khai ở tệp quyền nào`, at);
+  }
+  // ---- P10 khai là phải có người dùng: mỗi quyền phải có ít nhất một vị trí nền nắm (trực tiếp, hoặc qua quyền lõi impliedBy mà vị trí có).
+  // [2026-12-26 03:05 PM Nguyễn Văn Thủy] HT12-CHUAN — quyền không vị trí nào có = chỉ Chủ đơn vị làm được, thường là quên giao (đóng góp)
+  //   Miễn: apiOnly (chỉ cấp cho khoá API / cầu nối), reservedFor (khai trước cho việc đang làm).
+  const nam = new Set((rd(NEN).items ?? []).flatMap((v) => v.permissions ?? []));
+  for (const [k, d] of decl) {
+    if (nam.has(k) || d.p.apiOnly || d.p.reservedFor || (d.p.impliedBy && nam.has(d.p.impliedBy))) continue;
+    red('P10', `quyền "${k}" chưa vị trí nền nào có — thêm vào vị trí phù hợp ở ${NEN} (chỉ cho khoá API thì ghi "apiOnly": true)`, d.where);
+  }
 }
 
 // ---- P8 vết so với base
@@ -176,7 +220,8 @@ if (coBase) {
   baseCo = ls.status === 0;
   for (const f of baseCo ? ls.stdout.split('\n').filter((x) => x.endsWith('.json') && !x.startsWith('_')) : []) {
     const r = git('show', `${BASE}:${DIR}/${f}`);
-    if (r.status === 0) for (const g of JSON.parse(r.stdout).groups ?? []) cu.set(`${f.replace(/\.json$/, '')}/${g.key}`, JSON.stringify(g));
+    // [2026-12-26 02:18 PM Nguyễn Văn Thủy] HT12-CHUAN — so vết bỏ qua roles (trường đã cấm ở P1): gỡ roles không tính là sửa nhóm (đóng góp)
+    if (r.status === 0) for (const g of JSON.parse(r.stdout).groups ?? []) cu.set(`${f.replace(/\.json$/, '')}/${g.key}`, JSON.stringify({ ...g, permissions: (g.permissions ?? []).map(({ roles: _r, ...p }) => p) }));
   }
 }
 if (baseCo) {
@@ -187,6 +232,9 @@ if (baseCo) {
     if (!g.owner?.technical) red('P8', 'nhóm thêm / sửa phải ghi owner.technical (người chịu trách nhiệm)', `${g.file} · ${g.key}`);
     if (config.requireApproval && !(g.approval?.by && g.approval?.date)) red('P8', 'đang bật ký duyệt: cần approval { by, date }', `${g.file} · ${g.key}`);
   }
+  // [2026-12-26 06:43 PM Nguyễn Văn Thủy] HT12-CHUAN — gác cổng: quyền MỚI khai (chưa có ở base) mà máy chủ không dùng ⇒ CHẶN; quyền cũ chỉ cảnh báo (P11) để trả dần (đóng góp)
+  const coTuTruoc = new Set([...cu.values()].flatMap((s) => (JSON.parse(s).permissions ?? []).map((p) => p.key)));
+  for (const k of chiWeb) if (!coTuTruoc.has(k)) red('P11', `quyền mới "${k}" chỉ gác ở giao diện — máy chủ phải chặn bằng chính mã này (requirePermission / coMotTrong / route-guards / action), ẩn nút không phải phân quyền`, decl.get(k)?.where ?? '');
 } else canh.push({ luat: 'P8', chu: coBase ? `${BASE} chưa có ${DIR} — lần đầu, bỏ qua vết` : `không có ref ${BASE} — bỏ qua vết (git fetch)`, noi: '' });
 
 // ---- in

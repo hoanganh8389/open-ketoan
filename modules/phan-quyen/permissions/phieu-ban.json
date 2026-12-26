@@ -16,67 +16,37 @@
           "key": "phieu-ban:read",
           "action": "read",
           "label": "Xem phiếu bán / trả hàng nhập tay",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer"
-          ]
+          "risk": "low"
         },
         {
           "key": "phieu-ban:write",
           "action": "write",
           "label": "Lập, sửa, duyệt, bỏ duyệt phiếu bán / trả hàng nhập tay",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "phieu-ban:wholesale",
           "action": "wholesale",
           "label": "Lập / sửa phiếu bán và đơn đặt hàng Loại bán = Bán buôn (NT-BH-079)",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "high"
         },
         {
           "key": "phieu-ban:order-approve",
           "action": "order-approve",
           "label": "Duyệt / từ chối đơn đặt hàng chờ duyệt (vượt hạn mức nợ, nợ quá hạn)",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         },
         {
           "key": "phieu-ban:delivery-create",
           "action": "create",
           "label": "Giao hàng đơn đặt hàng — lập chuyến giao (Chờ lấy hàng) (NT-BH-032)",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "phieu-ban:delivery-update",
           "action": "update",
           "label": "Giao hàng đơn đặt hàng — cập nhật trạng thái chuyến: Đang giao (chuyển kho sang KHG), Đã giao (sinh phiếu bán nháp), Hoàn (NT-BH-032)",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         }
       ]
     },
@@ -86,7 +56,7 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -94,7 +64,8 @@
           "action": "einvoice-result",
           "label": "Website báo kết quả phát hành hoá đơn phiếu bán (NT-BH-130 P3) — khoá cài đặt website, phạm vi documents:write; không gán cho người dùng",
           "risk": "low",
-          "note": "Khoá cài đặt website báo kết quả phát hành hoá đơn — không gán cho người dùng."
+          "note": "Khoá cài đặt website báo kết quả phát hành hoá đơn — không gán cho người dùng.",
+          "apiOnly": true
         }
       ]
     },
@@ -111,23 +82,13 @@
           "key": "phieu-ban:wholesale-approve",
           "action": "approve",
           "label": "Ghi sổ phiếu bán buôn (BH32)",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "high"
         },
         {
           "key": "phieu-ban:wholesale-adjust",
           "action": "adjust",
           "label": "Lập điều chỉnh, huỷ phiếu bán buôn đã ghi sổ (BH32)",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "high"
         }
       ]
     }

@@ -39,2570 +39,1041 @@
     {
       "key": "ke-toan:journal-voucher-read",
       "label": "Phiếu kế toán: Xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:journal-voucher-create",
       "label": "Phiếu kế toán: Thêm",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:journal-voucher-update",
       "label": "Phiếu kế toán: Sửa",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:journal-voucher-cancel",
       "label": "Phiếu kế toán: Huỷ",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:journal-voucher-approve",
       "label": "Phiếu kế toán: Duyệt / ghi sổ",
-      "roles": [
-        "owner",
-        "chief_accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:opening-balance-read",
       "label": "Số dư tài khoản đầu kỳ: Xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:opening-balance-create",
       "label": "Số dư tài khoản đầu kỳ: Nhập số dư",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:opening-balance-update",
       "label": "Số dư tài khoản đầu kỳ: Sửa",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:opening-balance-cancel",
       "label": "Số dư tài khoản đầu kỳ: Huỷ",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:cogs-read",
       "label": "Tính giá vốn: Xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:cogs-calculate",
       "label": "Tính giá vốn: Tính giá vốn",
-      "roles": [
-        "owner",
-        "chief_accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:closing-read",
       "label": "Kết chuyển lãi / lỗ: Xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:closing-run",
       "label": "Kết chuyển lãi / lỗ: Kết chuyển",
-      "roles": [
-        "owner",
-        "chief_accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:closing-prior-year",
       "label": "Kết chuyển lãi / lỗ: Chuyển lợi nhuận năm trước",
-      "roles": [
-        "owner",
-        "chief_accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:closing-cancel",
       "label": "Kết chuyển lãi / lỗ: Huỷ kết chuyển",
-      "roles": [
-        "owner",
-        "chief_accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:closing-config-update",
       "label": "Kết chuyển lãi / lỗ: Sửa thứ tự / quy tắc kết chuyển",
-      "roles": [
-        "owner",
-        "chief_accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:period-read",
       "label": "Đóng / mở kỳ kế toán: Xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:period-define",
       "label": "Đóng / mở kỳ kế toán: Khai kỳ (năm)",
-      "roles": [
-        "owner",
-        "chief_accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:store-tier-read",
       "label": "Hạng shop (DM21): Xem hạng, trọng số, báo cáo shop theo hạng",
-      "roles": [
-        "owner",
-        "chief_accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:store-tier-update",
       "label": "Hạng shop (DM21): Thêm / sửa / xoá hạng, đổi hạng của shop",
-      "roles": [
-        "owner",
-        "chief_accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:allocation-run",
       "label": "Phân bổ chi phí chung (ACC11): Chạy thử, giải trình, gửi duyệt, huỷ (đảo) lần chạy",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:allocation-approve",
       "label": "Phân bổ chi phí chung (ACC11): Duyệt / trả lại, ghi sổ; chấp nhận chi phí sai khoản mục; ngưỡng biến động",
-      "roles": [
-        "owner",
-        "chief_accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:allocation-read",
       "label": "Phân bổ chi phí chung (ACC11): Xem lần chạy, bảng kê, chi phí chưa gắn đơn vị, P&L shop",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:period-lock",
       "label": "Đóng / mở kỳ kế toán: Khoá kỳ",
-      "roles": [
-        "owner",
-        "chief_accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:period-unlock",
       "label": "Đóng / mở kỳ kế toán: Mở khoá kỳ",
-      "roles": [
-        "owner",
-        "chief_accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:debt-matching-read",
       "label": "Khoản công nợ và đối trừ: Xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:debt-matching-create",
       "label": "Khoản công nợ và đối trừ: Đối trừ / tự đối trừ",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:debt-matching-undo",
       "label": "Khoản công nợ và đối trừ: Gỡ đối trừ",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:financial-statement-read",
       "label": "Lập báo cáo tài chính: Xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:financial-statement-save",
       "label": "Lập báo cáo tài chính: Lưu bộ báo cáo",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:financial-statement-delete",
       "label": "Lập báo cáo tài chính: Xoá bộ báo cáo",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:financial-statement-consolidate",
       "label": "Lập báo cáo tài chính: Lập / gửi bộ tổng hợp",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:financial-statement-consolidate-approve",
       "label": "Lập báo cáo tài chính: Duyệt / trả lại bộ tổng hợp",
-      "roles": [
-        "owner",
-        "chief_accountant"
-      ],
       "risk": "high"
     },
     {
       "key": "ke-toan:cash-plan-read",
       "label": "Kế hoạch thu chi: Xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:cash-plan-create",
       "label": "Kế hoạch thu chi: Thêm / điền tự động",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:cash-plan-update",
       "label": "Kế hoạch thu chi: Sửa",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:cash-plan-delete",
       "label": "Kế hoạch thu chi: Xoá",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:cost-norm-read",
       "label": "Định mức chi phí: Xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:cost-norm-update",
       "label": "Định mức chi phí: Sửa / sao chép định mức",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:pending-document-read",
       "label": "Chứng từ chờ vào sổ — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:input-scoreboard-read",
       "label": "Bảng điểm đầu vào — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:ledger-entry-read",
       "label": "Bút toán sổ cái — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:entry-template-read",
       "label": "Bút toán mẫu — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:recurring-entry-read",
       "label": "Bút toán lặp — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:cogs-formula-read",
       "label": "Công thức giá vốn — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-balance-sheet-read",
       "label": "Báo cáo tình hình tài chính — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-balance-sheet-print",
       "label": "Báo cáo tình hình tài chính — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-balance-sheet-export",
       "label": "Báo cáo tình hình tài chính — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-income-statement-read",
       "label": "Báo cáo kết quả hoạt động KD — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-income-statement-print",
       "label": "Báo cáo kết quả hoạt động KD — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-income-statement-export",
       "label": "Báo cáo kết quả hoạt động KD — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-cash-flow-read",
       "label": "Báo cáo lưu chuyển tiền tệ — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-cash-flow-print",
       "label": "Báo cáo lưu chuyển tiền tệ — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-cash-flow-export",
       "label": "Báo cáo lưu chuyển tiền tệ — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-financial-notes-read",
       "label": "Thuyết minh báo cáo tài chính — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-financial-notes-print",
       "label": "Thuyết minh báo cáo tài chính — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-financial-notes-export",
       "label": "Thuyết minh báo cáo tài chính — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-income-by-branch-read",
       "label": "Kết quả hoạt động kinh doanh theo nhiều chi nhánh — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-income-by-branch-print",
       "label": "Kết quả hoạt động kinh doanh theo nhiều chi nhánh — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-income-by-branch-export",
       "label": "Kết quả hoạt động kinh doanh theo nhiều chi nhánh — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-trial-balance-by-branch-read",
       "label": "Bảng cân đối tài khoản theo nhiều chi nhánh — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-trial-balance-by-branch-print",
       "label": "Bảng cân đối tài khoản theo nhiều chi nhánh — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-trial-balance-by-branch-export",
       "label": "Bảng cân đối tài khoản theo nhiều chi nhánh — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-stock-multi-warehouse-read",
       "label": "Tổng hợp tồn trên nhiều kho — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-stock-multi-warehouse-print",
       "label": "Tổng hợp tồn trên nhiều kho — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-stock-multi-warehouse-export",
       "label": "Tổng hợp tồn trên nhiều kho — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-trial-balance-read",
       "label": "Bảng cân đối tài khoản — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-trial-balance-print",
       "label": "Bảng cân đối tài khoản — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-trial-balance-export",
       "label": "Bảng cân đối tài khoản — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-income-by-store-read",
       "label": "Kết quả kinh doanh theo cửa hàng — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-income-by-store-print",
       "label": "Kết quả kinh doanh theo cửa hàng — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-income-by-store-export",
       "label": "Kết quả kinh doanh theo cửa hàng — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-general-journal-read",
       "label": "Sổ nhật ký chung — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-general-journal-print",
       "label": "Sổ nhật ký chung — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-general-journal-export",
       "label": "Sổ nhật ký chung — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-general-ledger-read",
       "label": "Sổ cái — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-general-ledger-print",
       "label": "Sổ cái — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-general-ledger-export",
       "label": "Sổ cái — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-account-ledger-read",
       "label": "Sổ chi tiết các tài khoản — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-account-ledger-print",
       "label": "Sổ chi tiết các tài khoản — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-account-ledger-export",
       "label": "Sổ chi tiết các tài khoản — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-document-listing-read",
       "label": "Bảng kê chi tiết chứng từ — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-document-listing-print",
       "label": "Bảng kê chi tiết chứng từ — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-document-listing-export",
       "label": "Bảng kê chi tiết chứng từ — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-document-summary-read",
       "label": "Bảng tổng hợp chứng từ — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-document-summary-print",
       "label": "Bảng tổng hợp chứng từ — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-document-summary-export",
       "label": "Bảng tổng hợp chứng từ — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-document-check-read",
       "label": "BC kiểm tra chứng từ, hoá đơn — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-document-check-print",
       "label": "BC kiểm tra chứng từ, hoá đơn — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-document-check-export",
       "label": "BC kiểm tra chứng từ, hoá đơn — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-cost-by-item-read",
       "label": "Tổng hợp chi phí theo khoản mục, đơn vị — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-cost-by-item-print",
       "label": "Tổng hợp chi phí theo khoản mục, đơn vị — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-cost-by-item-export",
       "label": "Tổng hợp chi phí theo khoản mục, đơn vị — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-cost-by-item-detail-read",
       "label": "Chi tiết chi phí theo khoản mục, đơn vị — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-cost-by-item-detail-print",
       "label": "Chi tiết chi phí theo khoản mục, đơn vị — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-cost-by-item-detail-export",
       "label": "Chi tiết chi phí theo khoản mục, đơn vị — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-account-by-cost-item-read",
       "label": "Chi tiết phát sinh tài khoản theo khoản mục — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-account-by-cost-item-print",
       "label": "Chi tiết phát sinh tài khoản theo khoản mục — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-account-by-cost-item-export",
       "label": "Chi tiết phát sinh tài khoản theo khoản mục — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-employee-contract-unit-read",
       "label": "Tổng hợp theo nhân viên, hợp đồng, đơn vị — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-employee-contract-unit-print",
       "label": "Tổng hợp theo nhân viên, hợp đồng, đơn vị — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-employee-contract-unit-export",
       "label": "Tổng hợp theo nhân viên, hợp đồng, đơn vị — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-contract-profit-read",
       "label": "Tổng hợp lãi lỗ theo hợp đồng — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-contract-profit-print",
       "label": "Tổng hợp lãi lỗ theo hợp đồng — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-contract-profit-export",
       "label": "Tổng hợp lãi lỗ theo hợp đồng — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-contract-profit-detail-read",
       "label": "Chi tiết lãi lỗ theo hợp đồng — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-contract-profit-detail-print",
       "label": "Chi tiết lãi lỗ theo hợp đồng — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-contract-profit-detail-export",
       "label": "Chi tiết lãi lỗ theo hợp đồng — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-inventory-summary-read",
       "label": "Tổng hợp tồn kho — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-inventory-summary-print",
       "label": "Tổng hợp tồn kho — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-inventory-summary-export",
       "label": "Tổng hợp tồn kho — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-item-ledger-read",
       "label": "Sổ chi tiết vật tư hàng hóa — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-item-ledger-print",
       "label": "Sổ chi tiết vật tư hàng hóa — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-item-ledger-export",
       "label": "Sổ chi tiết vật tư hàng hóa — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-stock-transfer-read",
       "label": "Sổ chuyển kho nội bộ — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-stock-transfer-print",
       "label": "Sổ chuyển kho nội bộ — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-stock-transfer-export",
       "label": "Sổ chuyển kho nội bộ — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-purchase-journal-read",
       "label": "Sổ nhật ký mua hàng — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-purchase-journal-print",
       "label": "Sổ nhật ký mua hàng — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-purchase-journal-export",
       "label": "Sổ nhật ký mua hàng — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:receivable-adjustment-read",
       "label": "Ghi tăng, giảm công nợ phải thu — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:payable-adjustment-read",
       "label": "Ghi tăng, giảm công nợ phải trả — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:debt-offset-read",
       "label": "Cấn trừ công nợ — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:debt-deposit-read",
       "label": "Đặt cọc, trả trước — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:payment-request-read",
       "label": "Yêu cầu thanh toán — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:debt-source-document-read",
       "label": "Chứng từ nguồn — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:debt-confirmation-read",
       "label": "Biên bản đối chiếu công nợ — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-debt-by-partner-read",
       "label": "Tổng hợp công nợ theo đối tượng — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-debt-by-partner-print",
       "label": "Tổng hợp công nợ theo đối tượng — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-debt-by-partner-export",
       "label": "Tổng hợp công nợ theo đối tượng — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-debt-ledger-read",
       "label": "Chi tiết công nợ theo đối tượng — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-debt-ledger-print",
       "label": "Chi tiết công nợ theo đối tượng — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-debt-ledger-export",
       "label": "Chi tiết công nợ theo đối tượng — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-receivable-read",
       "label": "Tổng hợp công nợ phải thu khách hàng — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-receivable-print",
       "label": "Tổng hợp công nợ phải thu khách hàng — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-receivable-export",
       "label": "Tổng hợp công nợ phải thu khách hàng — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-receivable-detail-read",
       "label": "Chi tiết công nợ phải thu khách hàng — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-receivable-detail-print",
       "label": "Chi tiết công nợ phải thu khách hàng — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-receivable-detail-export",
       "label": "Chi tiết công nợ phải thu khách hàng — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-payable-read",
       "label": "Tổng hợp công nợ phải trả nhà cung cấp — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-payable-print",
       "label": "Tổng hợp công nợ phải trả nhà cung cấp — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-payable-export",
       "label": "Tổng hợp công nợ phải trả nhà cung cấp — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-payable-detail-read",
       "label": "Chi tiết công nợ phải trả nhà cung cấp — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-payable-detail-print",
       "label": "Chi tiết công nợ phải trả nhà cung cấp — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-payable-detail-export",
       "label": "Chi tiết công nợ phải trả nhà cung cấp — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-sales-journal-read",
       "label": "Sổ nhật ký bán hàng — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-sales-journal-print",
       "label": "Sổ nhật ký bán hàng — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-sales-journal-export",
       "label": "Sổ nhật ký bán hàng — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-debt-by-due-date-read",
       "label": "Sổ công nợ theo hạn thanh toán — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-debt-by-due-date-print",
       "label": "Sổ công nợ theo hạn thanh toán — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-debt-by-due-date-export",
       "label": "Sổ công nợ theo hạn thanh toán — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-contract-payment-schedule-read",
       "label": "Lịch thanh toán hợp đồng — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-contract-payment-schedule-print",
       "label": "Lịch thanh toán hợp đồng — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-contract-payment-schedule-export",
       "label": "Lịch thanh toán hợp đồng — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-loan-ledger-read",
       "label": "Sổ chi tiết tiền vay — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-loan-ledger-print",
       "label": "Sổ chi tiết tiền vay — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-loan-ledger-export",
       "label": "Sổ chi tiết tiền vay — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-debt-aging-read",
       "label": "Phân tích công nợ theo tuổi nợ — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-debt-aging-print",
       "label": "Phân tích công nợ theo tuổi nợ — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-debt-aging-export",
       "label": "Phân tích công nợ theo tuổi nợ — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-debt-aging-current-read",
       "label": "Công nợ theo tuổi nợ trong hạn — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-debt-aging-current-print",
       "label": "Công nợ theo tuổi nợ trong hạn — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-debt-aging-current-export",
       "label": "Công nợ theo tuổi nợ trong hạn — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-debt-aging-overdue-read",
       "label": "Công nợ theo tuổi nợ quá hạn — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-debt-aging-overdue-print",
       "label": "Công nợ theo tuổi nợ quá hạn — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-debt-aging-overdue-export",
       "label": "Công nợ theo tuổi nợ quá hạn — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-debt-by-employee-read",
       "label": "Tổng hợp công nợ nhân viên — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-debt-by-employee-print",
       "label": "Tổng hợp công nợ nhân viên — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-debt-by-employee-export",
       "label": "Tổng hợp công nợ nhân viên — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-debt-by-item-read",
       "label": "Công nợ theo mặt hàng — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-debt-by-item-print",
       "label": "Công nợ theo mặt hàng — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-debt-by-item-export",
       "label": "Công nợ theo mặt hàng — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-internal-debt-read",
       "label": "Tổng hợp công nợ nội bộ — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-internal-debt-print",
       "label": "Tổng hợp công nợ nội bộ — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-internal-debt-export",
       "label": "Tổng hợp công nợ nội bộ — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-internal-debt-detail-read",
       "label": "Chi tiết công nợ nội bộ — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-internal-debt-detail-print",
       "label": "Chi tiết công nợ nội bộ — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-internal-debt-detail-export",
       "label": "Chi tiết công nợ nội bộ — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-prepaid-allocation-read",
       "label": "Bảng tính phân bổ chi phí chờ phân bổ — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-prepaid-allocation-print",
       "label": "Bảng tính phân bổ chi phí chờ phân bổ — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-prepaid-allocation-export",
       "label": "Bảng tính phân bổ chi phí chờ phân bổ — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-fixed-asset-register-read",
       "label": "Sổ tài sản cố định — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-fixed-asset-register-print",
       "label": "Sổ tài sản cố định — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-fixed-asset-register-export",
       "label": "Sổ tài sản cố định — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-fixed-asset-summary-read",
       "label": "Tổng hợp tài sản cố định — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-fixed-asset-summary-print",
       "label": "Tổng hợp tài sản cố định — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-fixed-asset-summary-export",
       "label": "Tổng hợp tài sản cố định — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-asset-tool-tracking-read",
       "label": "Sổ theo dõi tài sản, công cụ dụng cụ — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-asset-tool-tracking-print",
       "label": "Sổ theo dõi tài sản, công cụ dụng cụ — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-asset-tool-tracking-export",
       "label": "Sổ theo dõi tài sản, công cụ dụng cụ — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-equity-detail-read",
       "label": "Sổ theo dõi chi tiết nguồn vốn chủ sở hữu — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-equity-detail-print",
       "label": "Sổ theo dõi chi tiết nguồn vốn chủ sở hữu — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:report-equity-detail-export",
       "label": "Sổ theo dõi chi tiết nguồn vốn chủ sở hữu — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:finance-requirement-read",
       "label": "Yêu cầu nghiệp vụ Tài chính – Kế toán — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:addin-read",
       "label": "Add-in đang bật — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:source-data-read",
       "label": "Dữ liệu gốc — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:check-entry-orphan-read",
       "label": "CT kế toán bị mất liên kết phiếu gốc — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:check-entry-line-mismatch-read",
       "label": "CT kế toán lệch giữa thân và chi tiết — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:check-entry-source-mismatch-read",
       "label": "CT kế toán lệch so với phiếu gốc — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:internal-capital-read",
       "label": "Xem bảng vốn cấp, giá vốn hàng chuyển, chi phí kỳ, nghĩa vụ nội bộ",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:internal-offset-create",
       "label": "Bù trừ công nợ nội bộ hai chiều theo biên bản",
-      "roles": [
-        "owner",
-        "chief_accountant"
-      ],
       "risk": "high"
     },
     {
       "key": "ke-toan:internal-elimination-read",
       "label": "Xem bảng loại trừ nội bộ và chứng từ hai bên",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:internal-elimination-create",
       "label": "Lập và gửi duyệt bảng loại trừ nội bộ",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:internal-elimination-approve",
       "label": "Duyệt, trả lại bảng loại trừ nội bộ",
-      "roles": [
-        "owner",
-        "chief_accountant"
-      ],
       "risk": "high"
     },
     {
       "key": "ke-toan:tax-feed-read",
       "label": "Đọc dữ liệu chuyển kho khác MST cho sổ thuế (bot kéo dữ liệu)",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:consolidation-run-read",
       "label": "Xem các lần hợp nhất và cấu hình loại trừ",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:consolidation-run-create",
       "label": "Lập, tính lại, gửi duyệt lần hợp nhất",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ke-toan:consolidation-run-approve",
       "label": "Duyệt, trả lại lần hợp nhất",
-      "roles": [
-        "owner",
-        "chief_accountant"
-      ],
       "risk": "high"
     }
   ],

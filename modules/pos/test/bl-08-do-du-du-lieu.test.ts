@@ -76,4 +76,24 @@ describe('BL-08 — độ đủ dữ liệu từng cửa hàng', () => {
     expect(r.stores.map((s) => s.code)).toEqual(['CH03', 'CH01', 'CH02']);
     expect(r.stores.find((s) => s.code === 'CH03')!.lastReceivedAt).toBe('2026-12-19T14:00:00.000Z');
   });
+  // [2026-12-26 07:55 PM Johnny Chu - Chu Hoàng Anh] BL-08-NOI — chi tiết ca × hình thức thanh toán, không bù trừ giữa ca
+  it('ca × hình thức: mỗi ca đã chốt giữ tiền từng hình thức; tổng cửa hàng và tổng bảng cộng theo mã hình thức; ca đang mở và cửa hàng chưa gửi không có tiền', () => {
+    const tm = (amount: number) => ({ method: 'TM', name: 'Tiền mặt', amount }), ck = (amount: number) => ({ method: 'CK', name: 'Chuyển khoản', amount });
+    const shifts: CompletenessShift[] = [
+      { ...ca('A', 'CH01', D, 700_000), byPayment: [tm(500_000), ck(200_000)] },
+      { ...ca('B', 'CH01', D, 300_000), openedAt: `${D}T08:00:00.000Z`, byPayment: [ck(300_000)] },
+      { ...ca('C', 'CH01', D, 0, false), openedAt: `${D}T12:00:00.000Z` },
+      { ...ca('E', 'CH02', D, 400_000), byPayment: [tm(400_000)] },
+      ca('F', 'CH03', '2026-12-19', 1),
+    ];
+    const r = dataCompleteness({ date: D, stores: STORES, shifts });
+    const ch01 = r.stores.find((s) => s.code === 'CH01')!;
+    expect(ch01.shifts.map((x) => [x.shiftId, x.status, x.byPayment.map((m) => `${m.method}=${m.amount}`).join(',')])).toEqual([
+      ['A', 'closed', 'TM=500000,CK=200000'], ['B', 'closed', 'CK=300000'], ['C', 'open', ''],
+    ]);
+    expect(ch01.byPayment).toEqual([ck(500_000), tm(500_000)]);
+    expect(r.stores.find((s) => s.code === 'CH03')).toMatchObject({ status: 'missing', byPayment: [], shifts: [] });
+    expect(r.byPayment).toEqual([tm(900_000), ck(500_000)]);
+    expect(r.byPayment.reduce((a, m) => a + m.amount, 0)).toBe(r.revenue);
+  });
 });

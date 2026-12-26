@@ -19,7 +19,7 @@ const events = (type: string) => db.selectFrom('event_outbox').select(['subject'
 beforeAll(async () => {
   ctx = await setupTenant();
   tenantId = (await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id;
-  expect((await call(ctx, 'POST', '/api/v1/users', { email: 'xem-bd@ketoan.local', fullName: 'Người xem', role: 'viewer', password: 'Xem@12345' })).status).toBe(201);
+  expect((await call(ctx, 'POST', '/api/v1/users', { email: 'xem-bd@ketoan.local', fullName: 'Người xem', role: 'staff', password: 'Xem@12345' })).status).toBe(201);
   viewer = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'xem-bd@ketoan.local', password: 'Xem@12345' } })).json().data.token;
   // Bốn chứng từ: hai đạt lần đầu, một bị từ chối rồi nguồn sửa, một còn mở
   expect((await send(saleDoc({ docKey: 'bd:CN01:A', docNo: 'A' }))).statusCode).toBe(200);

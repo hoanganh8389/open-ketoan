@@ -1,4 +1,5 @@
 // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.1 tài liệu 30: rà soát kiến trúc hợp đồng (đóng góp)
+// [2026-12-26 04:08 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * 1. Hồ sơ mua lẻ không bỏ duyệt: người không có quyền duyệt bấm Mua lẻ → hồ sơ Chờ duyệt, phiếu chưa lập được; HO lập sẵn hồ sơ mua lẻ đã duyệt
  *    (phạm vi chi nhánh, thời hạn) → dùng lại nhiều lần, không sinh hồ sơ mới.
@@ -9,7 +10,7 @@
  * 6. Tự sinh đăng ký từ khung HO.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, setupTenant, type TestCtx, ganViTri, VI_TRI } from './helpers.js';
 
 let t: TestCtx;
 let kt = '';
@@ -26,7 +27,9 @@ beforeAll(async () => {
   await call(t, 'PUT', `/api/v1/partners/${NCC}`, { name: 'NCC GĐ6.1', kind: 'supplier' });
   await call(t, 'PUT', '/api/v1/partners/NCC-G61B', { name: 'NCC GĐ6.1 B', kind: 'supplier' });
   await call(t, 'PUT', `/api/v1/catalog/products/${SKU}?new=true`, { name: 'Hàng A', unit: 'Hộp', taxInCode: 'V08', units: [{ unit: 'Hộp', ratio: 1, isDefault: true }] });
-  await call(t, 'POST', '/api/v1/users', { email: 'nv-g61@ketoan.local', fullName: 'Nhân viên', role: 'accountant', password: 'KeToan@123' });
+  const nv = await call(t, 'POST', '/api/v1/users', { email: 'nv-g61@ketoan.local', fullName: 'Nhân viên', role: 'staff', password: 'KeToan@123' });
+  // Bộ phận mua hàng (lập / gửi hợp đồng, phụ lục) + kế toán hàng hoá (Mua lẻ cần mua-hang:purchase-voucher-create); không ai có quyền duyệt hợp đồng.
+  for (const v of [VI_TRI.muaHang, VI_TRI.keToanHangHoa]) expect((await ganViTri(t, String(nv.body.data.id), v)).status).toBeLessThan(300);
   kt = (await t.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: t.tenantCode, email: 'nv-g61@ketoan.local', password: 'KeToan@123' } })).json().data.token;
 }, 90_000);
 afterAll(async () => { await t.app.close(); });
@@ -95,7 +98,8 @@ describe('GĐ6.1 — rà soát kiến trúc hợp đồng', () => {
 
   it('ngưỡng duyệt theo giá trị: từ ngưỡng chỉ chủ đơn vị duyệt', async () => {
     await call(t, 'PUT', '/api/v1/purchase/settings', { holidays: [], brandOpening: {}, warnDays: 3, priceWarnPct: 2, requireOrder: false, blockOverOrder: false, requireContract: false, contractOwnerApproveFrom: 1_000_000_000 });
-    await call(t, 'POST', '/api/v1/users', { email: 'kt2-g61@ketoan.local', fullName: 'Kế toán 2', role: 'accountant', password: 'KeToan@123' });
+    const u2 = await call(t, 'POST', '/api/v1/users', { email: 'kt2-g61@ketoan.local', fullName: 'Kế toán 2', role: 'staff', password: 'KeToan@123' });
+    expect((await ganViTri(t, String(u2.body.data.id), VI_TRI.keToanTruong)).status).toBeLessThan(300); // có quyền duyệt hợp đồng, không phải chủ đơn vị
     const kt2 = (await t.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: t.tenantCode, email: 'kt2-g61@ketoan.local', password: 'KeToan@123' } })).json().data.token;
     await as(kt, 'PUT', '/api/v1/purchase/contracts', { code: 'HD-G61-LON', isNew: true, contract: { partnerCode: NCC, status: 'draft', value: 2_000_000_000 } });
     await as(kt, 'POST', '/api/v1/purchase/contracts/submit', { code: 'HD-G61-LON' });

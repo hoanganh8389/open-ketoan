@@ -1,13 +1,14 @@
+// [2026-12-26 04:02 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * PHASE-022 W4 — Bàn đánh giá (HT08): GET /api/v1/system/review-board?persona=, …/recheck?code=
  *   T022-W4-1  ba vai cùng dữ liệu, khác thứ tự nhóm và lời mở đầu; không điểm %, có dòng miễn trừ
  *   T022-W4-2  gây quỹ âm ⇒ F22-CASH-01 "Cảnh báo" kèm remedy (bước, màn ACC55, mã kiểm lại); sửa ⇒ kiểm lại một mã ra pass
  *   T022-W4-3  ca 🛡 = "Chặn đúng", ca chưa có kiểm = "Chưa kiểm được" (không tính là đạt)
  *   T022-W4-4  mã kiểm không có ⇒ 404; mã sai dạng ⇒ 400
- *   T022-W4-5  vai trò auditor: xem được Bàn đánh giá, không ghi chứng từ (403); viewer không xem được Bàn đánh giá (403)
+ *   T022-W4-5  vị trí kiểm soát nội bộ: xem được Bàn đánh giá, không ghi chứng từ (403); nhân viên chưa giao vị trí không xem được Bàn đánh giá (403)
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, saleDoc, setupTenant, type TestCtx } from './helpers.js';
+import { call, saleDoc, setupTenant, type TestCtx, ganViTri, VI_TRI } from './helpers.js';
 
 let ctx: TestCtx;
 const board = async (persona: string) => {
@@ -81,9 +82,11 @@ describe('Bàn đánh giá', () => {
     expect((await call(ctx, 'GET', '/api/v1/system/review-board/recheck?code=drop%20table')).status).toBe(400);
   });
 
-  it('T022-W4-5: auditor xem Bàn đánh giá, không ghi chứng từ; viewer không xem được', async () => {
-    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'ks@ketoan.local', fullName: 'Ban kiểm soát', role: 'auditor', password: 'Ks@123456' })).status).toBe(201);
-    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'xem@ketoan.local', fullName: 'Người xem', role: 'viewer', password: 'Xem@12345' })).status).toBe(201);
+  it('T022-W4-5: kiểm soát nội bộ xem Bàn đánh giá, không ghi chứng từ; nhân viên chưa giao vị trí không xem được', async () => {
+    const ksU = await call(ctx, 'POST', '/api/v1/users', { email: 'ks@ketoan.local', fullName: 'Ban kiểm soát', role: 'staff', password: 'Ks@123456' });
+    expect(ksU.status).toBe(201);
+    expect((await ganViTri(ctx, String(ksU.body.data.id), VI_TRI.kiemSoat)).status).toBeLessThan(300);
+    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'xem@ketoan.local', fullName: 'Người xem', role: 'staff', password: 'Xem@12345' })).status).toBe(201);
     const ks = { authorization: `Bearer ${await loginAs('ks@ketoan.local', 'Ks@123456')}` };
     const xem = { authorization: `Bearer ${await loginAs('xem@ketoan.local', 'Xem@12345')}` };
     expect((await ctx.app.inject({ method: 'GET', url: '/api/v1/system/review-board?persona=auditor', headers: ks })).statusCode).toBe(200);

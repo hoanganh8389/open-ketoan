@@ -7,7 +7,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db } from '../src/db/client.js';
-import { call, khaiKho, nguoiDuyet, setupTenant, type TestCtx } from './helpers.js';
+import { call, khaiKho, nguoiViTri, setupTenant, type TestCtx } from './helpers.js';
 
 interface Moc { sku: string; unit: string; avgCost: number | null; avgPeriod: string | null; lastPurchase: number | null; lastPurchaseAt: string | null }
 
@@ -31,7 +31,7 @@ describe('NT-DM-032 — mốc giá nhập (API cost-refs)', () => {
   beforeAll(async () => {
     t = await setupTenant();
     await khaiKho(t);
-    await nguoiDuyet(t);
+    await nguoiViTri(t);
     tid = (await db.selectFrom('tenants').select('id').where('code', '=', t.tenantCode).executeTakeFirstOrThrow()).id;
     await call(t, 'PUT', `/api/v1/partners/${NCC}`, { name: 'NCC cảnh báo giá', kind: 'supplier' });
     for (const sku of ['D32-A', 'D32-B', 'D32-C']) {

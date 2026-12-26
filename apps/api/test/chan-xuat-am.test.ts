@@ -1,11 +1,12 @@
 // [2026-11-27 kiennt] NT-KHO-003 — chặn xuất quá số tồn ở phiếu chuyển kho lập trong kế toán (KHO01), theo công tắc bizcity.kho.negative_stock (đóng góp)
+// [2026-12-26 04:05 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Công tắc `bizcity.kho.negative_stock` (HT13): allow_warn (mặc định — như cũ, chỉ màn hỏi lại) · block (máy chủ từ chối KHO_STOCK_SHORT).
  * Kiểm tại ngày phiếu, cộng theo mã, kho xuất của phiếu, không tính chính phiếu đang sửa; Ghi nháp không trừ tồn nên không kiểm.
  * Số liệu theo phiếu NT-KHO-003: CN-A kho KA-1 nhập 100 (01/11) + 20 (08/11), KA-2 nhập 30 (03/11).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, nguoiViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx;
 let nguoiDuyet: TestCtx;
@@ -24,8 +25,7 @@ const congTac = (value: 'block' | 'allow_warn') => call(ctx, 'PUT', `/api/v1/set
 beforeAll(async () => {
   ctx = await setupTenant();
   // [2026-12-24 04:56 PM kiennt] BL-04 — người lập không tự duyệt xuất phiếu nháp: người thứ hai duyệt (đóng góp)
-  await call(ctx, 'POST', '/api/v1/users', { email: 'duyet.bl04@example.test', fullName: 'Người duyệt xuất', role: 'accountant', password: 'DuyetXuat@12345' });
-  nguoiDuyet = { ...ctx, token: (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'duyet.bl04@example.test', password: 'DuyetXuat@12345' } })).json().data.token };
+  nguoiDuyet = await nguoiViTri(ctx, VI_TRI.keToanTruong, 'duyet.bl04@example.test'); // kho:transfer-approve-issue
   for (const b of [{ code: 'CN-A', name: 'Chi nhánh A' }, { code: 'CN-B', name: 'Chi nhánh B' }]) await call(ctx, 'POST', '/api/v1/branches', b);
   for (const w of [{ code: 'KA-1', branchCode: 'CN-A', name: 'Kho A1', isDefault: true }, { code: 'KA-2', branchCode: 'CN-A', name: 'Kho A2' }, { code: 'KB-1', branchCode: 'CN-B', name: 'Kho B1', isDefault: true }])
     ok(await call(ctx, 'POST', '/api/v1/warehouses', w));

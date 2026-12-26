@@ -1,8 +1,9 @@
 // [2026-12-25 11:45 PM Võ Hoàng] BL-20 — test máy chủ cho UAT81: An kết phiên, Cường vào cùng máy (cùng đơn vị) không thấy thẻ
+// [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 //   (`core.me.meta`, khoá `ketoan.ui.tabs`) và phiếu dở (`core.draft.*`) nào của An, gọi thẳng theo mã cũng không; đơn vị khác không thấy.
 //   Chỉ là bằng chứng cho hành vi đã có (BL-20 web, BL-22, BL-24), không đổi mã chạy (đóng góp)
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 /** Lõi đang ghim đã có phiếu làm dở trên máy chủ chưa — như bl-24-phieu-do-may-chu.test.ts. */
 const DUONG_DRAFT = '@bizcity/platform/core/draft-actions';
@@ -19,10 +20,13 @@ type Head = { id: string; docType: string };
 let ctx: TestCtx, khac: TestCtx, an: Phien, cuong: Phien, nguoiDonViKhac: Phien;
 let idPhieuAn = '';
 
-async function taoNguoi(base: TestCtx, email: string, role: string): Promise<string> {
-  const r = await call(base, 'POST', '/api/v1/users', { email, fullName: email, role, password: MAT_KHAU });
+async function taoNguoi(base: TestCtx, email: string, viTri: string): Promise<string> {
+  const r = await call(base, 'POST', '/api/v1/users', { email, fullName: email, role: 'staff', password: MAT_KHAU });
   expect(r.status, JSON.stringify(r.body)).toBe(201);
-  return String((r.body as { data: { id: string | number } }).data.id);
+  const id = String((r.body as { data: { id: string | number } }).data.id);
+  const g = await ganViTri(base, id, viTri);
+  expect(g.status, JSON.stringify(g.body)).toBeLessThan(300);
+  return id;
 }
 /**
  * Mỗi lần đăng nhập là một phiên mới — như người đó ngồi vào máy. Đăng nhập như giao diện ở chế độ phiên lõi
@@ -42,9 +46,9 @@ const phieuCua = async (c: TestCtx) => ok<{ drafts: Head[]; incoming: Head[] }>(
 beforeAll(async () => {
   ctx = await setupTenant();
   khac = await setupTenant();
-  const idAn = await taoNguoi(ctx, 'an-uat81@ketoan.local', 'accountant');
-  const idCuong = await taoNguoi(ctx, 'cuong-uat81@ketoan.local', 'accountant');
-  const idKhac = await taoNguoi(khac, 'an-uat81@ketoan.local', 'accountant'); // cùng email, đơn vị (bộ sổ) khác
+  const idAn = await taoNguoi(ctx, 'an-uat81@ketoan.local', VI_TRI.keToanTongHop);
+  const idCuong = await taoNguoi(ctx, 'cuong-uat81@ketoan.local', VI_TRI.keToanTongHop);
+  const idKhac = await taoNguoi(khac, 'an-uat81@ketoan.local', VI_TRI.keToanTongHop); // cùng email, đơn vị (bộ sổ) khác
   an = await dangNhap(ctx, 'an-uat81@ketoan.local', idAn);
   cuong = await dangNhap(ctx, 'cuong-uat81@ketoan.local', idCuong);
   nguoiDonViKhac = await dangNhap(khac, 'an-uat81@ketoan.local', idKhac);

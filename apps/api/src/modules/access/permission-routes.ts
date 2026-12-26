@@ -166,7 +166,7 @@ export async function permissionRoutes(app: FastifyInstance): Promise<void> {
       const branch = typeof q0.branch === 'string' && /^[\w.-]{1,60}$/.test(q0.branch) ? q0.branch : '';
       const q = await quyenTheoChiNhanh(auth);
       // null = cả đơn vị; đang làm ở một chi nhánh thì chỉ phiếu của chi nhánh đó.
-      const scope = q.rong ? [] : branch ? [branch] : q.branches;
+      const scope = branch ? [branch] : q.branches;
       if (scope !== null && !scope.length) return ok([]);
       const uid = auth.actor.startsWith('user:') ? auth.actor.slice(5) : '';
       // Người lập ghi mã user:<id> hoặc tên hiển thị — dữ liệu cũ lẫn hai kiểu.

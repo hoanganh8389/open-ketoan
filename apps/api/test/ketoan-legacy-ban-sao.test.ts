@@ -1,4 +1,5 @@
 // [2026-12-06 02:09 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt C bước 1: test riêng kế toán chuyển từ lõi open-silk (packages/platform/test/roles.test.mjs, migrate.test.mjs) sang app
+// [2026-12-26 04:33 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * open-ketoan tự giữ preset vai / quyền (authz-ke-toan.ts) và hook migration cũ (migrate-hooks.ts) — bản sao NGUYÊN của lõi v0.8.0-beta.5.
  * Lõi 0.8.0-beta.6 xoá tệp gốc cùng các test này ⇒ app giữ:
@@ -34,12 +35,10 @@ const COPY = path.resolve(__dirname, '../../../packages/ketoan-legacy/src');
 const body = (f: string) => readFileSync(f, 'utf8').split('\n').filter((l) => !l.startsWith('//') && !l.startsWith('import ')).join('\n').trim();
 
 describe('preset vai / quyền kế toán (bản sao authz-ke-toan.ts)', () => {
-  it('tái tạo đúng bảng vai / phạm vi khoá cũ', () => {
+  it('bảng vai chỉ còn staff (vai đời đầu đã bỏ — vị trí là vai trò nền); phạm vi khoá như cũ', () => {
     ketoanAuthzPreset(); // setup.ts đã gọi qua installKetoanLegacy(); gọi lại vô hại
-    const OLD_ACC = ['catalog:read', 'catalog:write', 'documents:read', 'documents:write', 'ledger:read', 'reports:read', 'conformance:read', 'conformance:run', 'review:read'];
-    const OLD_CHIEF = [...OLD_ACC, 'documents:edit-all', 'documents:bypass-date-lock', 'payments:approve', 'periods:lock', 'settings:write', 'conformance:approve'];
-    expect(sorted(auth.rolePermissions('accountant'))).toEqual(sorted(OLD_ACC));
-    expect(sorted(auth.rolePermissions('chief_accountant'))).toEqual(sorted(OLD_CHIEF));
+    // Vai đời đầu (Kế toán, Kế toán trưởng, Chỉ xem…) không còn quyền nào: vị trí giao bằng vai trò nền (modules/phan-quyen/vai-tro-nen.json).
+    for (const cu of ['accountant', 'chief_accountant', 'viewer', 'auditor', 'developer']) expect(sorted(auth.rolePermissions(cu as never)), cu).toEqual([]);
     expect(sorted(auth.rolePermissions('staff'))).toEqual(['catalog:read']);
     expect(sorted(auth.scopePermissions(['reports:read']))).toEqual(['catalog:read', 'conformance:read', 'ledger:read', 'reports:read']);
     // [2026-12-11 11:24 AM Võ Hoàng] NGHIEM-THU — NT-BH-110 / NT-BH-111: khoá documents:write (website) ghi được kết quả phát hành hoá đơn chờ — pos:einvoice-result (đóng góp)

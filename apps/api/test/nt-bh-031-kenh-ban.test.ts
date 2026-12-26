@@ -1,4 +1,5 @@
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-031 kênh bán hàng (đóng góp)
+// [2026-12-26 04:02 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * NT-BH-031 — kênh bán hàng (chốt 18/11/2026): danh mục kênh ở module pos (nạp sẵn 14 nguồn của POS cũ), máy bán lấy kênh đang dùng ở
  * khởi động, đơn mang mã kênh (mã lạ / đã ngừng → POS_SALE_SOURCE), phiếu bán BH10 chọn kênh (module phieu-ban hỏi pos qua action đọc),
@@ -15,7 +16,7 @@ import { runModuleMigrations } from '@bizcity/platform/db/module-db';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, setupTenant, type TestCtx, ganViTri } from './helpers.js';
 import { khaiGia, nhapTon } from './pos-nhap-ton.js';
 
 const POS = fileURLToPath(new URL('../../../modules/pos/', import.meta.url));
@@ -47,7 +48,9 @@ describe.skipIf(!HAS)('NT-BH-031 — kênh bán hàng', () => {
     headers: { authorization: `Bearer ${who.token}`, ...(method === 'GET' ? {} : { 'idempotency-key': `nt-bh-031-${++k}-${Date.now()}` }) },
   });
   const login = async (email: string, fullName: string, role: string): Promise<TestCtx> => {
-    expect((await call(ctx, 'POST', '/api/v1/users', { email, fullName, role, password: 'Pass@12345' })).status).toBe(201);
+    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName, role: 'staff', password: 'Pass@12345' });
+    expect(u.status).toBe(201);
+    if (role !== 'staff') { const g = await ganViTri(ctx, String(u.body.data.id), role); expect(g.status, JSON.stringify(g.body)).toBeLessThan(300); }
     const r = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Pass@12345' } });
     return { ...ctx, token: r.json().data.token };
   };
@@ -69,8 +72,16 @@ describe.skipIf(!HAS)('NT-BH-031 — kênh bán hàng', () => {
     await runModuleMigrations('phieu-ban', path.join(PB, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nt-bh-031', trx as never); });
     app = await buildApp();
-    ktv = await login('ktv031@ketoan.local', 'Kế toán viên', 'accountant');
-    xem = await login('xem031@ketoan.local', 'Người xem', 'viewer');
+    // Kế toán viên khai kênh: vai trò tự tạo Cho thêm / sửa kênh, không Cho ngừng dùng (vị trí nền chỉ Quản lý shop giữ đủ ba quyền kênh)
+    ktv = await login('ktv031@ketoan.local', 'Kế toán viên', 'staff');
+    const vt = await call({ ...ctx, app }, 'POST', '/api/v1/roles', { code: 'khai_kenh_ban', label: 'Khai kênh bán', kind: 'job', baseRole: 'staff', reason: 'NT-BH-031' });
+    expect(vt.status, JSON.stringify(vt.body)).toBeLessThan(300);
+    for (const permission of ['pos:sales-channel-create', 'pos:sales-channel-update']) {
+      expect((await call({ ...ctx, app }, 'POST', `/api/v1/roles/${vt.body.data.id}/rules`, { permission, effect: 'allow', reason: 'NT-BH-031', confirmPassword: 'Test@123' })).status).toBeLessThan(300);
+    }
+    const ktvId = (await call(ctx, 'GET', '/api/v1/users')).body.data.find((u: { email: string }) => u.email === 'ktv031@ketoan.local').id;
+    expect((await call({ ...ctx, app }, 'POST', `/api/v1/users/${ktvId}/roles`, { tenantRoleId: vt.body.data.id, reason: 'NT-BH-031', confirmPassword: 'Test@123' })).status).toBeLessThan(300);
+    xem = await login('xem031@ketoan.local', 'Người xem', 'staff');
     expect((await call(ctx, 'POST', '/api/v1/branches', { code: 'CN02', name: 'Cửa hàng CN02' })).status).toBe(201);
     expect((await call(ctx, 'PUT', '/api/v1/products', { products: [{ sku: 'SUA031', name: 'Sữa 031', unit: 'Hộp' }] })).status).toBeLessThan(300);
     expect((await call(ctx, 'PUT', '/api/v1/products/SUA031', { taxOutCode: 'R08' })).status).toBe(200);

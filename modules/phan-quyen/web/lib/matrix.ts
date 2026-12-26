@@ -31,6 +31,8 @@ export const fromCoreRole = (d: CoreRoleDetail): RoleDetail => ({
 export const rolePath = (code: string): string => `/api/v1/roles/${encodeURIComponent(code)}`;
 /** Mã vai riêng tạo mới theo lõi: r-<slug> — chữ thường, số, gạch nối; ≤ 40 ký tự. */
 export const TENANT_KEY_RE = /^r-[a-z0-9][a-z0-9-]{0,37}$/;
+// [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — vai trò nền: vị trí do hệ thống khai sẵn (mã vitri_…), chỉ xem, Nhân bản để tạo biến thể; vai trò mặc định chung ẩn, chỉ giữ Chủ đơn vị (đóng góp)
+export const laVaiTroNen = (code: string): boolean => code.startsWith('vitri_');
 export const toTenantKey = (code: string): string => {
   const slug = code.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/^r-/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   return `r-${slug}`.slice(0, 40).replace(/-+$/, '');
@@ -43,9 +45,10 @@ const MODULE_LABELS: Record<string, string> = {
 /** Một thang chữ cho mọi thẻ của HT12 (theo ứng dụng): tiêu đề 18, khung / nhóm 15, nội dung 14, chữ phụ 12. */
 export const FS = { title: 18, group: 15, body: 14, small: 12 } as const;
 
-/** Tên tiếng Việt của 6 vai trò hệ thống (API trả mã). */
+// [2026-12-26 02:20 PM Nguyễn Văn Thủy] HT12-CHUAN — chỉ Chủ đơn vị là vai trò hệ thống; staff = tư cách thành viên (đóng góp)
+/** Vai trò hệ thống duy nhất: Chủ đơn vị (mọi quyền). staff là tư cách thành viên, không phải vai trò — không hiện. */
 export const ROLE_TEXT: Record<string, string> = {
-  owner: 'Chủ đơn vị', chief_accountant: 'Kế toán trưởng', accountant: 'Kế toán', viewer: 'Người xem', developer: 'Nhà phát triển', auditor: 'Kiểm soát', staff: 'Nhân viên',
+  owner: 'Chủ đơn vị',
 };
 /** Tên hiển thị của một vai trò: vai trò hệ thống theo ROLE_TEXT, vai trò đơn vị theo tên đặt. */
 export const roleLabel = (r: Pick<MatrixRole, 'code' | 'label' | 'system'>): string => (r.system ? ROLE_TEXT[r.code] ?? r.label : r.label);

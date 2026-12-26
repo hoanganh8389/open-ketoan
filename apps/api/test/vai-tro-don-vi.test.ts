@@ -1,4 +1,5 @@
 // [2026-11-06 01:29 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W2 đợt 1 (ADR-0027 Phụ lục A bước 1–2): test vai trò của đơn vị — bất biến CSDL, RLS, authz_version, lớp đọc + bộ tính
+// [2026-12-26 04:06 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * PHASE-028 W2 đợt 1: vai trò của đơn vị (tenant_roles, tenant_role_rules, user_role_assignments.tenant_role_id).
  *  - CSDL chặn: xoá / đổi mã / đổi nền vai trò, sửa / xoá luật, relax, Cho có *, luật trỏ vai trò đơn vị khác, lần gán có hai vai trò.
@@ -65,7 +66,7 @@ beforeAll(async () => {
   other = await setupTenant();
   tenantId = await tenantOf(ctx.tenantCode);
   otherTenantId = await tenantOf(other.tenantCode);
-  const created = await call(ctx, 'POST', '/api/v1/users', { email: 'vdv@ketoan.local', fullName: 'Người xem kho', role: 'viewer', password: 'Xem@12345' });
+  const created = await call(ctx, 'POST', '/api/v1/users', { email: 'vdv@ketoan.local', fullName: 'Người xem kho', role: 'staff', password: 'Xem@12345' });
   viewerId = String(created.body.data.id);
   const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'vdv@ketoan.local', password: 'Xem@12345' } });
   viewerToken = res.json().data.token;
@@ -78,23 +79,23 @@ afterAll(async () => {
 
 describe('Bất biến CSDL của vai trò của đơn vị (0075)', () => {
   it('mã trùng vai trò hệ thống, nền owner, loại restriction có nền → từ chối', async () => {
-    await expect(newRole('accountant', 'job', null)).rejects.toThrow();
+    await expect(newRole('owner', 'job', null)).rejects.toThrow();
     await expect(newRole('vt_owner', 'job', 'owner')).rejects.toThrow();
-    await expect(newRole('vt_han_che', 'restriction', 'viewer')).rejects.toThrow();
+    await expect(newRole('vt_han_che', 'restriction', 'staff')).rejects.toThrow();
   });
 
   it('không xoá vai trò; không đổi mã / nền; sửa tên phải tăng version đúng 1', async () => {
-    const id = await newRole('vt_bat_bien', 'job', 'viewer');
+    const id = await newRole('vt_bat_bien', 'job', 'staff');
     await expect(asAppRole(sql`DELETE FROM tenant_roles WHERE id = ${id}`)).rejects.toThrow(/permission denied/);
     await expect(asSchemaOwner(sql`DELETE FROM tenant_roles WHERE id = ${id}`)).rejects.toThrow(/không xoá/);
     await expect(sql`UPDATE tenant_roles SET code = 'vt_moi', version = 2, updated_by = 'user:test', updated_at = now() WHERE id = ${id}`.execute(db)).rejects.toThrow(/bất biến/);
-    await expect(sql`UPDATE tenant_roles SET base_role = 'accountant', version = 2, updated_by = 'user:test', updated_at = now() WHERE id = ${id}`.execute(db)).rejects.toThrow(/bất biến/);
+    await expect(sql`UPDATE tenant_roles SET base_role = NULL, version = 2, updated_by = 'user:test', updated_at = now() WHERE id = ${id}`.execute(db)).rejects.toThrow(/bất biến/);
     await expect(sql`UPDATE tenant_roles SET label = 'Tên mới' WHERE id = ${id}`.execute(db)).rejects.toThrow(/version/);
     await sql`UPDATE tenant_roles SET label = 'Tên mới', version = 2, updated_by = 'user:test', updated_at = now() WHERE id = ${id}`.execute(db);
   });
 
   it('luật: Cho có *, relax, conditions khác {} → từ chối; Cấm được dùng *', async () => {
-    const id = await newRole('vt_luat', 'job', 'viewer');
+    const id = await newRole('vt_luat', 'job', 'staff');
     await expect(addRule(id, 'documents:*', 'allow')).rejects.toThrow();
     await expect(addRule(id, 'documents:write', 'relax')).rejects.toThrow();
     await expect(sql`INSERT INTO tenant_role_rules (tenant_id, tenant_role_id, permission, effect, conditions, created_by)
@@ -103,7 +104,7 @@ describe('Bất biến CSDL của vai trò của đơn vị (0075)', () => {
   });
 
   it('luật chỉ thêm: không xoá, không sửa; gỡ một lần, có lý do', async () => {
-    const id = await newRole('vt_go_luat', 'job', 'viewer');
+    const id = await newRole('vt_go_luat', 'job', 'staff');
     const rule = await addRule(id, 'catalog:write', 'allow');
     await expect(asAppRole(sql`DELETE FROM tenant_role_rules WHERE id = ${rule}`)).rejects.toThrow(/permission denied/);
     await expect(asSchemaOwner(sql`DELETE FROM tenant_role_rules WHERE id = ${rule}`)).rejects.toThrow(/không xoá/);
@@ -114,16 +115,16 @@ describe('Bất biến CSDL của vai trò của đơn vị (0075)', () => {
   });
 
   it('luật / lần gán không trỏ được vai trò của đơn vị khác; lần gán không có hai vai trò', async () => {
-    const foreign = await newRole('vt_ngoai', 'job', 'viewer', otherTenantId);
+    const foreign = await newRole('vt_ngoai', 'job', 'staff', otherTenantId);
     await expect(addRule(foreign, 'catalog:write', 'allow')).rejects.toThrow();
     await expect(assign(foreign)).rejects.toThrow();
-    const id = await newRole('vt_hai_vai', 'job', 'viewer');
+    const id = await newRole('vt_hai_vai', 'job', 'staff');
     await expect(sql`INSERT INTO user_role_assignments (tenant_id, user_id, role, tenant_role_id, reason, granted_by)
-      VALUES (${tenantId}, ${viewerId}, 'developer', ${id}, 'Gán hai vai trò', 'user:test')`.execute(db)).rejects.toThrow();
+      VALUES (${tenantId}, ${viewerId}, 'staff', ${id}, 'Gán hai vai trò', 'user:test')`.execute(db)).rejects.toThrow();
   });
 
   it('RLS: kết nối gắn đơn vị khác không thấy vai trò của đơn vị này', async () => {
-    await newRole('vt_rls', 'job', 'viewer');
+    await newRole('vt_rls', 'job', 'staff');
     const seen = await db.transaction().execute(async (trx) => {
       await sql`SET LOCAL ROLE ketoan_app`.execute(trx);
       await sql`SELECT set_config('bizcity.tenant_id', ${otherTenantId}, true)`.execute(trx);
@@ -140,7 +141,7 @@ describe('Bất biến CSDL của vai trò của đơn vị (0075)', () => {
 
   it('authz_version tăng khi thêm vai trò, thêm luật, gán', async () => {
     const v0 = await authzVersion();
-    const id = await newRole('vt_phien_ban', 'job', 'viewer');
+    const id = await newRole('vt_phien_ban', 'job', 'staff');
     const v1 = await authzVersion();
     await addRule(id, 'catalog:write', 'allow');
     const v2 = await authzVersion();
@@ -151,10 +152,10 @@ describe('Bất biến CSDL của vai trò của đơn vị (0075)', () => {
 
 describe('Lớp đọc + bộ tính (shadow, chưa nối đường yêu cầu)', () => {
   it('tenantRoleToAuthz: nền ∪ luật riêng; nền thuộc ADMIN_ROLES không kế thừa', () => {
-    const r = tenantRoleToAuthz({ id: '9', code: 'x', label: 'X', kind: 'job', base_role: 'viewer', is_active: true },
+    const r = tenantRoleToAuthz({ id: '9', code: 'x', label: 'X', kind: 'job', base_role: 'staff', is_active: true },
       [{ id: '1', tenant_role_id: '9', permission: 'catalog:write', effect: 'allow' }, { id: '2', tenant_role_id: '8', permission: 'ledger:read', effect: 'deny' }]);
     expect(r.id).toBe('tenant:9');
-    expect(r.rules.some((x) => x.pattern === 'documents:read' && x.effect === 'allow')).toBe(true);
+    expect(r.rules.some((x) => x.pattern === 'catalog:read' && x.effect === 'allow')).toBe(true);
     expect(r.rules.filter((x) => x.id.startsWith('rule:')).map((x) => x.pattern)).toEqual(['catalog:write']);
     const admin = tenantRoleToAuthz({ id: '7', code: 'y', label: 'Y', kind: 'job', base_role: 'owner' as never, is_active: true }, []);
     expect(admin.rules).toEqual([]);
@@ -168,8 +169,8 @@ describe('Lớp đọc + bộ tính (shadow, chưa nối đường yêu cầu)',
     expect(await can('catalog:write')).toBe(false);
   });
 
-  it('gán vai trò của đơn vị (nền viewer + Cho catalog:write) → bộ tính cho; /auth/me có quyền (W2 đợt 2 thi hành)', async () => {
-    roleId = await newRole('thu_kho', 'job', 'viewer');
+  it('gán vai trò của đơn vị (nền staff + Cho catalog:write) → bộ tính cho; /auth/me có quyền (W2 đợt 2 thi hành)', async () => {
+    roleId = await newRole('thu_kho', 'job', 'staff');
     await addRule(roleId, 'catalog:write', 'allow');
     assignmentId = await assign(roleId);
     expect(await can('catalog:write')).toBe(true);
@@ -185,12 +186,12 @@ describe('Lớp đọc + bộ tính (shadow, chưa nối đường yêu cầu)',
   });
 
   it('Cấm của vai trò hạn chế thắng cả quyền của vai trò chính', async () => {
-    const r = await newRole('cam_xem_so', 'restriction', null);
-    await addRule(r, 'ledger:*', 'deny');
+    const r = await newRole('cam_danh_muc', 'restriction', null);
+    await addRule(r, 'catalog:*', 'deny');
     const a = await assign(r);
-    expect(await can('ledger:read')).toBe(false);
+    expect(await can('catalog:read')).toBe(false);
     await sql`UPDATE user_role_assignments SET revoked_by = 'user:test', revoked_at = now(), revoke_reason = 'Bỏ hạn chế' WHERE id = ${a}`.execute(db);
-    expect(await can('ledger:read')).toBe(true);
+    expect(await can('catalog:read')).toBe(true);
   });
 
   it('vô hiệu vai trò → không cấp; thu hồi lần gán → không cấp ngay', async () => {

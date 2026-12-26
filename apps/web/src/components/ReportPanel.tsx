@@ -35,6 +35,7 @@ import { OChiNhanh } from './ThanhLocChuan';
 import { OKyGon } from './khung/LocGon';
 import { ThanhTren, type OThanhTren } from './khung/ThanhTren';
 import { NgayInput } from '@/components/NgayInput';
+import { useInXuatMan } from '@/lib/auth';
 
 const MIN_W = 160;
 // [2026-12-07 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8: cột trái (`cotTrai`) theo khung Nhóm hàng của DM10 — thẻ riêng, nút « thu gọn ở đầu cột,
@@ -208,6 +209,7 @@ export function ReportSideLayout({ panel, children, boThamSo, cotTrai, tenCotTra
   }, []);
 
   // In = nút In có chọn mẫu của báo cáo (PrintButton, để ẩn trong ngăn), không có thì in trang.
+  const { inDuoc, xuatDuoc } = useInXuatMan(); // [2026-12-26 03:28 PM Nguyễn Văn Thủy] PHAN-QUYEN — nút theo mã print / export của màn đang mở (useInXuatMan) (đóng góp)
   const inNgoai = () => { const ds = panelRef.current?.querySelectorAll<HTMLButtonElement>('.rp-actions .btn:not(.btn-primary)'); const b = ds?.[ds.length - 1]; if (b) b.click(); else window.print(); };
   const chuaCoSo = t('bang:khoa.no_data');
   return (
@@ -220,11 +222,11 @@ export function ReportSideLayout({ panel, children, boThamSo, cotTrai, tenCotTra
         dau: xemBaoCao && <button type="button" className="btn btn-sm btn-primary rp-xem" title={t('khung:bao_cao.xem_tip')} onClick={timDung}>{t('khung:bao_cao.xem')}</button>,
         lamMoi: <NutBieuTuong ten={t('ui.refresh')} className="btn-nap rp-tim-ngoai" onClick={timDung}><RefreshCw size={16} /></NutBieuTuong>,
         // Bảng lọc có nút Xuất riêng (mẫu báo cáo có đầu trang, chữ ký) thì dùng nút đó; không thì Xuất của lưới. Chưa có số liệu: nút khoá, nói vì sao.
-        xuat: bang ? <NutBang b={bang} cot={false} />
+        xuat: !xuatDuoc ? null : bang ? <NutBang b={bang} cot={false} />
           : xuatDung ? <NutBieuTuong ten={t('grid.export')} disabled={xuatDung.disabled} title={chuaCoSo} onClick={xuatDung.onClick}><FileSpreadsheet size={16} /></NutBieuTuong>
           : nb ? <NutBang b={nb} cot={false} />
           : <NutBieuTuong ten={t('grid.export')} disabled title={chuaCoSo} onClick={() => undefined}><FileSpreadsheet size={16} /></NutBieuTuong>,
-        inDs: <NutBieuTuong ten={t('ui.print')} className="nut-in-thanh" onClick={inNgoai}><Printer size={16} /></NutBieuTuong>,
+        inDs: inDuoc && <NutBieuTuong ten={t('ui.print')} className="nut-in-thanh" onClick={inNgoai}><Printer size={16} /></NutBieuTuong>,
         // [2026-12-22 11:04 PM Võ Hoàng] S047-54 — chữ nút ★ như MH11: "★ Bộ lọc ▾" / "★ Filters ▾" (SavedViews của lõi có phần dùng chung) (đóng góp)
         boLocCuaToi: khoiBo && <NutBoThamSo nhan={`${t('views.button_shared')} \u25BE`}>{khoiBo}</NutBoThamSo>,
         boLoc: <button type="button" className={`btn btn-sm btn-icon ct-pheu rp-mo-loc${ttLoc.length ? ' on' : ''}`} onClick={() => setMo(true)} aria-expanded={mo} aria-label={t('filter.show')}

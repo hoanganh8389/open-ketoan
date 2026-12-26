@@ -21,12 +21,12 @@ export const useSignatures = (id?: string) =>
 
 /** Vai người dùng hiện tại có thể ký (máy chủ kiểm lại). */
 export function useSignableRoles(): SignatureInfo['role'][] {
-  const { user, can } = useAuth();
-  const role = user?.role;
+  const { can } = useAuth();
   const out: SignatureInfo['role'][] = [];
   if (can('documents:write')) out.push('preparer', 'cashier');
-  if (role === 'chief_accountant' || role === 'owner') out.push('chief_accountant');
-  if (role === 'owner') out.push('director');
+  // [2026-12-26 04:54 PM Nguyễn Văn Thủy] PHAN-QUYEN — ô ký theo quyền như máy chủ (signature.routes): kế toán trưởng = periods:lock, giám đốc = payments:approve-final; không theo tên vai trò đã bỏ (đóng góp)
+  if (can('periods:lock')) out.push('chief_accountant');
+  if (can('payments:approve-final')) out.push('director');
   return out;
 }
 

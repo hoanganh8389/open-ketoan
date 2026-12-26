@@ -20,7 +20,7 @@ const read = (token: string) => t.app.inject({ method: 'GET', url: '/api/v1/pres
 
 beforeAll(async () => {
   t = await setupTenant();
-  expect((await call(t, 'POST', '/api/v1/users', { email: 'online-xem@ketoan.local', fullName: 'Tài khoản trải nghiệm', role: 'viewer', password: 'Xem@12345' })).status).toBe(201);
+  expect((await call(t, 'POST', '/api/v1/users', { email: 'online-xem@ketoan.local', fullName: 'Tài khoản trải nghiệm', role: 'staff', password: 'Xem@12345' })).status).toBe(201);
   const login = await t.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: t.tenantCode, email: 'online-xem@ketoan.local', password: 'Xem@12345' } });
   viewer = login.json().data.token;
 });

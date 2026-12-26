@@ -17,14 +17,6 @@
           "action": "read",
           "label": "Tổng hợp tồn kho theo lô, hạn dùng — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -32,14 +24,6 @@
           "action": "print",
           "label": "Tổng hợp tồn kho theo lô, hạn dùng — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -47,14 +31,6 @@
           "action": "export",
           "label": "Tổng hợp tồn kho theo lô, hạn dùng — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -73,14 +49,6 @@
           "action": "read",
           "label": "Phiếu nhập kho — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -99,14 +67,6 @@
           "action": "read",
           "label": "Phiếu xuất kho — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -125,14 +85,6 @@
           "action": "read",
           "label": "Phân tích chuyển kho — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -140,14 +92,6 @@
           "action": "print",
           "label": "Phân tích chuyển kho — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -155,14 +99,6 @@
           "action": "export",
           "label": "Phân tích chuyển kho — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -173,7 +109,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -181,15 +117,6 @@
           "action": "read",
           "label": "Xem phiếu chuyển kho",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer",
-            "staff"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -197,12 +124,6 @@
           "action": "create",
           "label": "Lập / sửa phiếu chuyển kho (cửa nạp chứng từ)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "staff"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -210,11 +131,6 @@
           "action": "update",
           "label": "Sửa phiếu chuyển kho đã ghi",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -222,12 +138,6 @@
           "action": "receive",
           "label": "Nhận hàng / bỏ nhận phiếu chuyển kho (thủ kho bên nhận)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "staff"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -235,12 +145,6 @@
           "action": "approve-issue",
           "label": "Duyệt xuất phiếu chuyển kho (trừ tồn, ghi sổ đầu xuất)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "staff"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -248,11 +152,6 @@
           "action": "adjust",
           "label": "Mở / huỷ điều chỉnh phiếu chuyển kho đã duyệt xuất",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -260,11 +159,6 @@
           "action": "adjust-approve",
           "label": "Duyệt điều chỉnh phiếu chuyển kho (đảo và ghi lại sổ)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -289,99 +183,56 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "kho:stock-count-read",
           "action": "read",
           "label": "Xem biên bản kiểm kê kho",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer",
-            "staff"
-          ]
+          "risk": "low"
         },
         {
           "key": "kho:stock-count-create",
           "action": "create",
           "label": "Lập biên bản kiểm kê (nháp)",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "staff"
-          ]
+          "risk": "low"
         },
         {
           "key": "kho:stock-count-update",
           "action": "update",
           "label": "Sửa biên bản kiểm kê nháp",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "staff"
-          ]
+          "risk": "low"
         },
         {
           "key": "kho:stock-count-record",
           "action": "record",
           "label": "Ghi nhận chênh lệch kiểm kê (sinh chứng từ điều chỉnh, chuyển kho cách ly)",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "high"
         },
         {
           "key": "kho:stock-count-unrecord",
           "action": "unrecord",
           "label": "Bỏ ghi nhận chênh lệch kiểm kê",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         },
         {
           "key": "kho:stock-count-verify",
           "action": "verify",
           "label": "Biên bản xác minh chênh lệch",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "kho:stock-count-decide",
           "action": "decide",
           "label": "Quyết định xử lý chênh lệch (phiếu kế toán tất toán)",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         },
         {
           "key": "kho:stock-count-decide-cancel",
           "action": "decide-cancel",
           "label": "Huỷ quyết định xử lý chênh lệch",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         }
       ]
     },
@@ -399,14 +250,6 @@
           "action": "read",
           "label": "Thẻ kho — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -414,14 +257,6 @@
           "action": "print",
           "label": "Thẻ kho — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -429,14 +264,6 @@
           "action": "export",
           "label": "Thẻ kho — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -455,14 +282,6 @@
           "action": "read",
           "label": "Tồn có hoá đơn / không hoá đơn — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -470,14 +289,6 @@
           "action": "print",
           "label": "Tồn có hoá đơn / không hoá đơn — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -485,14 +296,6 @@
           "action": "export",
           "label": "Tồn có hoá đơn / không hoá đơn — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -511,14 +314,6 @@
           "action": "read",
           "label": "Kiểm soát nội bộ — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -526,14 +321,6 @@
           "action": "print",
           "label": "Kiểm soát nội bộ — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -541,14 +328,6 @@
           "action": "export",
           "label": "Kiểm soát nội bộ — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -567,14 +346,6 @@
           "action": "read",
           "label": "Đối chiếu kho và sổ cái — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -582,14 +353,6 @@
           "action": "print",
           "label": "Đối chiếu kho và sổ cái — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -597,14 +360,6 @@
           "action": "export",
           "label": "Đối chiếu kho và sổ cái — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -623,14 +378,6 @@
           "action": "read",
           "label": "Chờ nhập / chờ xuất — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -638,14 +385,6 @@
           "action": "print",
           "label": "Chờ nhập / chờ xuất — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -653,14 +392,6 @@
           "action": "export",
           "label": "Chờ nhập / chờ xuất — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -671,7 +402,7 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -679,15 +410,6 @@
           "action": "adjustment-read",
           "label": "Xem phiếu điều chỉnh kho",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer",
-            "staff"
-          ],
           "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
         },
         {
@@ -695,12 +417,6 @@
           "action": "adjustment-create",
           "label": "Lập / sửa phiếu điều chỉnh kho (cửa nạp chứng từ)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "staff"
-          ],
           "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
         },
         {
@@ -715,11 +431,6 @@
           "action": "adjustment-approve",
           "label": "Duyệt / bỏ duyệt phiếu nhập, xuất kho lập ở Kho",
           "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
         }
       ]
@@ -739,14 +450,6 @@
           "action": "read",
           "label": "Xem giá, thành tiền, giá vốn ở báo cáo kho và sổ chứng từ (thiếu quyền: chỉ thấy số lượng)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]

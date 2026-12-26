@@ -135,7 +135,8 @@ export function mapCode(code, kind, area, aliases) {
 /** Quyền Core rủi ro cao (đọc từ catalog.ts lúc dựng). */
 let HIGH_RISK = new Set();
 const ROLE_RE = /^[a-z][a-z0-9_-]{1,39}$/;
-const SYSTEM_ROLES = new Set(['owner', 'chief_accountant', 'accountant', 'viewer', 'developer', 'auditor']);
+// [2026-12-26 05:38 PM Nguyễn Văn Thủy] PHAN-QUYEN — vai trò hệ thống chỉ còn owner / staff; nhóm TGS nền staff (đóng góp)
+const SYSTEM_ROLES = new Set(['owner', 'staff']);
 /** Mã vai trò đơn vị từ tên nhóm: chữ thường không dấu, '-' nối, tiền tố tgs- (không trùng vai trò hệ thống). */
 export function roleCode(group) {
   const base = group.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -193,7 +194,7 @@ export function build(csvText, catalogText) {
       for (const m of c.mapsTo) if (ops.includes(m.op) && (m.status === 'core' || m.status === 'module') && (m.confidence === 'cao' || c.verified === 'da-duyet')) derived.add(m.permission);
     }
     for (const p of derived) if (HIGH_RISK.has(p)) anomalies.push(`quyền rủi ro cao suy ra: ${p} — kiểm kỹ trước khi bật vai trò`);
-    return { code: roleCode(g), label: g, sheet: rows[0].sheet, baseRole: 'viewer', functions: rows.length, grants, derived: [...derived].sort(), anomalies };
+    return { code: roleCode(g), label: g, sheet: rows[0].sheet, baseRole: 'staff', functions: rows.length, grants, derived: [...derived].sort(), anomalies };
   });
 
   const meta = { source: SOURCE, title: 'Bảng phân quyền tổng hợp TGS – 03.11.2026 · Chi tiết phân quyền', rows: recs.length, codes: codes.length, groups: groups.length, generatedBy: 'scripts/phan-quyen/tgs-anh-xa.mjs', rule: 'ADR-0027 Phụ lục A, W5 đợt 2; D-AUTH-08: không mã nào thành quyền thật khi chưa duyệt; cờ chỉ tính khi có Thêm / Sửa / Xóa (đóng an toàn); bí danh đọc ứng Tìm / In, bí danh ghi ứng Thêm / Sửa / Xóa' };

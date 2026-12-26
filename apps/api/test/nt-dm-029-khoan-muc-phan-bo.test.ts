@@ -3,7 +3,7 @@
  * kế toán trưởng chấp nhận dòng có lý do; tổng theo đơn vị (docs/nghiem-thu/danh-muc/NT-DM-029-khoan-muc-truc-tiep-chi-phi-chung.md) (đóng góp)
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, nguoiDuyet, setupTenant, type TestCtx } from './helpers.js';
+import { call, nguoiViTri, setupTenant, type TestCtx } from './helpers.js';
 import { closeDb } from '../src/db/client.js';
 
 let ctx: TestCtx;
@@ -32,8 +32,8 @@ beforeAll(async () => {
   await unit('KHO-TONG', 'HO', 'Kho tổng');
   await unit('ONLINE', 'HO', 'Cửa hàng');
   await ok(ctx, 'POST', '/api/v1/hang-shop/gan', { codes: ['ONLINE'], noCostAllocation: true });
-  kt = await nguoiDuyet(ctx, 'accountant');
-  ktt = await nguoiDuyet(ctx, 'chief_accountant');
+  kt = await nguoiViTri(ctx, 'vitri_ke_toan_tong_hop');
+  ktt = await nguoiViTri(ctx, 'vitri_ke_toan_truong');
 }, 120_000);
 afterAll(async () => { await ctx.app.close(); await closeDb(); });
 

@@ -4,6 +4,7 @@
  * không chạm Viettel thật, không phát hành hoá đơn. Mật khẩu là chuỗi ngẫu nhiên dò được trong CSDL / nhật ký / phản hồi.
  */
 // [2026-11-26 09:30 PM Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-048 (đóng góp)
+// [2026-12-26 04:33 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -17,7 +18,7 @@ import { runModuleMigrations } from '@bizcity/platform/db/module-db';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, type TestCtx, VI_TRI } from './helpers.js';
 
 const DIR = fileURLToPath(new URL('../../../modules/hoa-don-dien-tu/', import.meta.url));
 const HAS = existsSync(path.join(DIR, 'bizcity.module.json'));
@@ -82,7 +83,9 @@ describe.skipIf(!HAS)('NT-BH-048 — THUE03 Hoá đơn điện tử khai ở k�
     app = await buildApp();
     for (const b of [{ code: 'CH01', name: 'Cửa hàng 01' }, { code: '08004', name: 'Shop Lâm Thao' }]) expect((await call(ctx, 'POST', '/api/v1/branches', b)).status).toBe(201);
     const ktEmail = 'ketoan@nt048.local';
-    ok(await req(null, 'POST', '/api/v1/users', { email: ktEmail, fullName: 'Kế toán 048', role: 'accountant', password: 'Nt048@12345' }));
+    // Kế toán thuế: chỉ xem cài đặt hoá đơn điện tử (hoa-don-dien-tu:setting-read), không sửa
+    const ktU = ok(await req(null, 'POST', '/api/v1/users', { email: ktEmail, fullName: 'Kế toán 048', role: 'staff', password: 'Nt048@12345' })) as { id: string | number };
+    expect((await ganViTri(ctx, String(ktU.id), VI_TRI.keToanThue)).status).toBeLessThan(300);
     tok.kt = (await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: ktEmail, password: 'Nt048@12345' } })).json().data.token;
     const ins = await req(null, 'POST', `/api/v1/apps/${APP_KEY}/install`);
     apiKey = ok(ins).apiKey;

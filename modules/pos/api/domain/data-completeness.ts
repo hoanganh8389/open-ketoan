@@ -7,6 +7,9 @@
  *   Đã gửi ngày D:     có ít nhất một ca ĐÃ CHỐT mở trong ngày D (giờ Việt Nam). Ca đang mở chưa tính.
  *   Doanh thu ngày D:  cộng tổng (report.total) của các ca đã chốt mở trong ngày D. Cửa hàng chưa gửi: null ("Chưa nhận"), không phải 0.
  * Nhận bù một ca của cửa hàng chưa gửi ⇒ số đã gửi tăng 1 và doanh thu tăng đúng bằng tổng ca đó.
+ * Chi tiết ca × hình thức (BL-08-NOI): mỗi ca của ngày D kèm tiền theo hình thức thanh toán (report.byPayment lúc chốt ca); mỗi cửa hàng
+ *   và cả bảng có tổng theo hình thức của các ca đã chốt. Không bù trừ giữa ca. POS chưa có thực thể quầy: một chi nhánh chỉ một ca mở
+ *   (NT-BH-007 Q3), nên mức quầy hiện bằng mức cửa hàng — nhiều quầy cùng mở là câu chờ chủ chốt (lane-4-trongkien125.md, Q-BL08-1).
  */
 import { roundMoney } from '@bizcity/module-sdk';
 
@@ -19,7 +22,13 @@ export interface CompletenessShift {
   openedAt: string; closedAt: string | null;
   /** Tổng của ca đã chốt (report.total); ca đang mở: null. */
   total: number | null;
+  /** [2026-12-26 07:50 PM Johnny Chu - Chu Hoàng Anh] BL-08-NOI — tiền theo hình thức của ca đã chốt (report.byPayment); ca đang mở: []. */
+  byPayment?: MethodAmount[];
 }
+/** Tiền một hình thức thanh toán (mã, tên lúc chốt ca, số tiền). */
+export interface MethodAmount { method: string; name: string; amount: number }
+/** Một ca của ngày D trong chi tiết ca × hình thức. */
+export interface CompletenessShiftDetail { shiftId: string; status: 'open' | 'closed'; openedAt: string; closedAt: string | null; total: number | null; byPayment: MethodAmount[] }
 export interface StoreCompleteness {
   code: string; name: string; status: 'sent' | 'missing';
   closedShifts: number; openShifts: number;
@@ -27,6 +36,10 @@ export interface StoreCompleteness {
   revenue: number | null;
   /** Lúc chốt ca muộn nhất tính tới D (giờ nhận dữ liệu cuối); null = chưa từng chốt. */
   lastReceivedAt: string | null;
+  /** Các ca mở trong ngày D (cả ca đang mở), theo giờ mở. */
+  shifts: CompletenessShiftDetail[];
+  /** Tổng theo hình thức của các ca đã chốt trong ngày D; chưa gửi: []. */
+  byPayment: MethodAmount[];
 }
 export interface Completeness {
   date: string; windowFrom: string;
@@ -34,7 +47,19 @@ export interface Completeness {
   missing: { code: string; name: string }[];
   /** Doanh thu của các cửa hàng đã gửi — chưa gồm cửa hàng chưa gửi. */
   revenue: number;
+  /** Tổng theo hình thức của các cửa hàng đã gửi. */
+  byPayment: MethodAmount[];
   stores: StoreCompleteness[];
+}
+
+/** Cộng tiền theo hình thức, không gộp hai hình thức khác mã; xếp tiền lớn trước rồi theo mã. */
+export function sumByPayment(lists: readonly (readonly MethodAmount[])[]): MethodAmount[] {
+  const m = new Map<string, MethodAmount>();
+  for (const l of lists) for (const x of l) {
+    const cur = m.get(x.method);
+    m.set(x.method, { method: x.method, name: cur?.name ?? x.name, amount: roundMoney((cur?.amount ?? 0) + x.amount) });
+  }
+  return [...m.values()].sort((a, b) => b.amount - a.amount || a.method.localeCompare(b.method));
 }
 
 const VN_OFFSET_MS = 7 * 3600_000;
@@ -63,6 +88,11 @@ export function dataCompleteness(input: { date: string; stores: CompletenessStor
       closedShifts: closed.length, openShifts: today.length - closed.length,
       revenue: closed.length ? roundMoney(closed.reduce((a, s) => a + (s.total ?? 0), 0)) : null,
       lastReceivedAt: closedTimes.at(-1) ?? null,
+      shifts: [...today].sort((a, b) => a.openedAt.localeCompare(b.openedAt) || a.shiftId.localeCompare(b.shiftId)).map((s) => ({
+        shiftId: s.shiftId, status: s.status, openedAt: s.openedAt, closedAt: s.closedAt, total: s.status === 'closed' ? s.total : null,
+        byPayment: s.status === 'closed' ? sumByPayment([s.byPayment ?? []]) : [],
+      })),
+      byPayment: sumByPayment(closed.map((s) => s.byPayment ?? [])),
     });
   }
   stores.sort((a, b) => (a.status === b.status ? a.code.localeCompare(b.code) : a.status === 'missing' ? -1 : 1));
@@ -71,6 +101,7 @@ export function dataCompleteness(input: { date: string; stores: CompletenessStor
     date, windowFrom, expected: stores.length, sent: stores.length - missing.length, missingCount: missing.length,
     missing: missing.map(({ code, name }) => ({ code, name })),
     revenue: roundMoney(stores.reduce((a, s) => a + (s.revenue ?? 0), 0)),
+    byPayment: sumByPayment(stores.map((s) => s.byPayment)),
     stores,
   };
 }

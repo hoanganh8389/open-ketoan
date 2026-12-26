@@ -10,6 +10,7 @@
 import { NutTao, type NutTaoMuc } from './NutTao';
 import { useEffect, useRef, useState } from 'react';
 import { Copy, FileSpreadsheet, Pencil, Plus, Printer, RefreshCw } from 'lucide-react';
+import { useInXuatMan } from '@/lib/auth';
 import { openNextInEdit } from '@/components/ui';
 import { ThungRacDanhMuc } from '@/components/ThungRacDanhMuc';
 import { useT } from '@bizcity/web-shell/i18n';
@@ -67,6 +68,7 @@ export function CatalogToolbar({ onAdd, addMenu, onCopy, onEdit, onDelete, onRef
   }, []);
 
   const danhMuc = Boolean(left || phai);
+  const { inDuoc, xuatDuoc } = useInXuatMan(); // [2026-12-26 03:28 PM Nguyễn Văn Thủy] PHAN-QUYEN — nút theo mã print / export của màn đang mở (useInXuatMan) (đóng góp)
   return (
     <div className={`catalog-toolbar${danhMuc ? ' canh-phai' : ''}`} ref={ref}>
       {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút chức năng bên trái; `left` (kiểu xem / lọc) sang lề phải ở cuối thanh (đóng góp) */}
@@ -75,10 +77,10 @@ export function CatalogToolbar({ onAdd, addMenu, onCopy, onEdit, onDelete, onRef
       {/* [2026-11-17 kiennt] màn danh mục không có nút Sửa trên thanh: bấm đúp dòng → hộp thoại → Sửa (đóng góp) */}
       {onEdit && !danhMuc && <button className="btn btn-sm" disabled={!canWrite || !hasSelection} onClick={() => { openNextInEdit(); onEdit(); }} title="Sửa dòng đang chọn (Ctrl+E) — mở thẳng chế độ sửa; bấm đúp dòng để xem"><Pencil size={14} /> Sửa</button>}
       {onRefresh && <button className="btn btn-sm btn-nap" disabled={loading} onClick={() => void refresh()} title="Làm mới dữ liệu từ máy chủ (F5)"><RefreshCw size={14} className={loading ? 'spin' : undefined} /> {loading ? 'Đang làm mới…' : 'Làm mới'}</button>}
-      {onExport && <button className="btn btn-sm" onClick={onExport} title="Xuất Excel (Ctrl+F8)"><FileSpreadsheet size={14} /> Xuất</button>}
+      {onExport && xuatDuoc && <button className="btn btn-sm" onClick={onExport} title="Xuất Excel (Ctrl+F8)"><FileSpreadsheet size={14} /> Xuất</button>}
       {/* [2026-12-07 08:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (16): nút In (in màn / danh sách đang xem) luôn có, cả thanh không theo bố cục danh mục — sau Xuất như DM12;
           lớp nut-in-thanh: tiêu đề trang ẩn nút In trùng (theme.css). In theo mẫu (In phiếu ▾) do màn truyền ở `extra` (đóng góp) */}
-      <button className="btn btn-sm nut-in-thanh" onClick={() => window.print()} title="In màn hình đang xem"><Printer size={14} /> In</button>
+      {inDuoc && <button className="btn btn-sm nut-in-thanh" onClick={() => window.print()} title="In màn hình đang xem"><Printer size={14} /> In</button>}
       {trash && <ThungRacDanhMuc catalog={trash.catalog} title={trash.title} sel={trash.sel} />}
       {/* [2026-11-16 kiennt] màn danh mục không hiện dòng "Đã nạp lúc…" — nút Nạp quay khi đang nạp là đủ (đóng góp) */}
       {loadedAt && !loading && !danhMuc && <span className="refresh-note">Đã nạp lúc {loadedAt}</span>}

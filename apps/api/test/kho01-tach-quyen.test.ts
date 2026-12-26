@@ -1,8 +1,9 @@
 // [2026-12-19 09:24 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-27: tách quyền KHO01 theo thao tác (82 §5.4)
 // [2026-12-19 10:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-27: migration đổi số thành 0259 (liền sau main)
+// [2026-12-26 04:06 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * PHASE-028 · 82 §5.4 — KHO01 tách duyệt xuất, điều chỉnh, duyệt điều chỉnh khỏi Sửa; từ chối khỏi Huỷ.
- * - Bảng trước / sau: vai trò mặc định × 15 lệnh ghi bằng nhau, trừ đổi có chủ ý (Q-P3-3: Nhân viên thêm duyệt xuất).
+ * - Bảng trước / sau: vai trò hệ thống (Chủ đơn vị, Nhân viên) × 15 lệnh ghi bằng nhau.
  * - Migration 0259 chép luật Cho / Cấm của vai trò đơn vị, chạy lại không thêm dòng, không chép luật đã gỡ.
  * - Duyệt xuất có ba cửa (ship, sửa kèm ship, lập và xuất luôn): cả ba cùng đòi duyệt xuất.
  */
@@ -11,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
 import { transferActions } from '../src/phan-he/kho/phieu-chuyen-kho.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx;
 const tok: Record<string, string> = {};
@@ -29,12 +30,14 @@ const than = (mode: 'draft' | 'ship', note = '') => ({ docDate: '2026-11-05', fr
 const url = '/api/v1/kho/transfers';
 const phieu = async (mode: 'draft' | 'ship') => ok(await call<{ data: { id: string; status: string } }>(ctx, 'POST', url, than(mode)));
 
-async function nguoi(key: string, role: string, luat?: { kind: 'job' | 'restriction'; rules: Luat[] }) {
+/** role: 'owner' | 'staff'; viTri: vị trí nền giao thêm cho người staff. */
+async function nguoi(key: string, role: 'owner' | 'staff', luat?: { kind: 'job' | 'restriction'; rules: Luat[] }, viTri: string[] = []) {
   const email = `${key}@tach-quyen.local`;
   uid[key] = String(ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: key, role, password: 'TachQuyen@12345' })).id);
+  for (const v of viTri) ok(await ganViTri(ctx, uid[key]!, v));
   if (luat) {
     const code = `vt_${key}`.toLowerCase();
-    rid[key] = String(ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code, label: code, kind: luat.kind, ...(luat.kind === 'job' ? { baseRole: 'viewer' } : {}), reason: 'Vai trò thử tách quyền' })).id);
+    rid[key] = String(ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code, label: code, kind: luat.kind, ...(luat.kind === 'job' ? { baseRole: 'staff' } : {}), reason: 'Vai trò thử tách quyền' })).id);
     // Gán trước (vai trò chưa có luật), luật mã cũ chèn sau.
     ok(await call(ctx, 'POST', `/api/v1/users/${uid[key]}/roles`, { tenantRoleId: rid[key], reason: 'Gán thử' }));
     // Luật mã cũ chèn thẳng (API chỉ nhận mã đang có); 0264 đổi sang mã mới.
@@ -70,14 +73,17 @@ beforeAll(async () => {
     lines: [{ lineKey: 'l1', sku: 'TQ-SUA', name: 'Sữa thử tách quyền', unit: 'Hộp', qty: 200, warehouseCode: 'TQ-1', lotNo: 'L1', expDate: '2027-06-30', amountBeforeTax: 2_000_000, taxCode: 'V08', taxAmount: 0 }],
     totals: { beforeTax: 2_000_000, tax: 0, total: 2_000_000 },
   }));
-  for (const r of ['owner', 'chief_accountant', 'accountant', 'staff', 'viewer', 'auditor', 'developer']) await nguoi(r, r);
-  await nguoi('choSua', 'viewer', { kind: 'job', rules: [{ permission: OLD('sua'), effect: 'allow' }] });
-  await nguoi('choLap', 'viewer', { kind: 'job', rules: [{ permission: OLD('lap'), effect: 'allow' }] });
-  await nguoi('camSua', 'accountant', { kind: 'restriction', rules: [{ permission: OLD('sua'), effect: 'deny' }] });
-  await nguoi('camLapHuy', 'accountant', { kind: 'restriction', rules: [{ permission: OLD('lap'), effect: 'deny' }, { permission: OLD('huy'), effect: 'deny' }] });
-  await nguoi('daGo', 'viewer', { kind: 'job', rules: [{ permission: OLD('xem'), effect: 'allow' }] });
-  await nguoi('camDuyet', 'accountant', { kind: 'restriction', rules: [{ permission: OLD('duyet-xuat'), effect: 'deny' }] });
-  await nguoi('cuaHang', 'viewer', { kind: 'job', rules: [{ permission: OLD('tu-choi'), effect: 'allow' }, { permission: OLD('nhan'), effect: 'allow' }] });
+  for (const r of ['owner', 'staff'] as const) await nguoi(r, r);
+  // Người vừa lập vừa duyệt xuất được: Kế toán trưởng (duyệt xuất) kiêm Kế toán hàng hoá (lập / sửa / huỷ chuyển kho)
+  const kiem = [VI_TRI.keToanTruong, VI_TRI.keToanHangHoa];
+  await nguoi('choSua', 'staff', { kind: 'job', rules: [{ permission: OLD('sua'), effect: 'allow' }] });
+  await nguoi('choLap', 'staff', { kind: 'job', rules: [{ permission: OLD('lap'), effect: 'allow' }] });
+  await nguoi('camSua', 'staff', { kind: 'restriction', rules: [{ permission: OLD('sua'), effect: 'deny' }] }, kiem);
+  await nguoi('camLapHuy', 'staff', { kind: 'restriction', rules: [{ permission: OLD('lap'), effect: 'deny' }, { permission: OLD('huy'), effect: 'deny' }] }, kiem);
+  await nguoi('daGo', 'staff', { kind: 'job', rules: [{ permission: OLD('xem'), effect: 'allow' }] });
+  await nguoi('camDuyet', 'staff', { kind: 'restriction', rules: [{ permission: OLD('duyet-xuat'), effect: 'deny' }] }, kiem);
+  await nguoi('cuaHang', 'staff', { kind: 'job', rules: [{ permission: OLD('tu-choi'), effect: 'allow' }, { permission: OLD('nhan'), effect: 'allow' }] });
+  await nguoi('lapDuyet', 'staff', undefined, kiem);
   const tid = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id);
   await sql`INSERT INTO tenant_role_rules (tenant_id, tenant_role_id, permission, effect, created_by, removed_by, removed_at, remove_reason)
     VALUES (${tid}::bigint, ${rid.daGo}::bigint, ${OLD('sua')}, 'allow', 'test', 'test', now(), 'Đã gỡ (thử)')`.execute(db);
@@ -88,7 +94,7 @@ beforeAll(async () => {
 }, 300_000);
 afterAll(async () => { await ctx.app.close(); });
 
-describe('S028-27 — bảng quyền trước / sau theo vai trò mặc định', () => {
+describe('S028-27 — bảng quyền trước / sau theo vai trò hệ thống', () => {
   // Quyền của từng lệnh TRƯỚC P3 (82 §5.1), chép tay để so với mã hiện tại.
   const truoc: Record<string, string> = {
     create: 'lap', update: 'sua', receive: 'nhan', return: 'lap', settle: 'nhan', unreceive: 'nhan', reject: 'huy', cancel: 'huy', ship: 'sua', 'split-z': 'lap',
@@ -97,19 +103,20 @@ describe('S028-27 — bảng quyền trước / sau theo vai trò mặc định'
   it('15 lệnh đều có trong bảng', () => {
     expect(transferActions.map((a) => a.id.replace('kho.transfer.', '')).sort()).toEqual(Object.keys(truoc).sort());
   });
-  it('bằng nhau từng ô, trừ Nhân viên được thêm duyệt xuất (Q-P3-3)', async () => {
+  // Vai trò hệ thống chỉ còn Chủ đơn vị (đủ quyền) và Nhân viên (chỉ xem danh mục) — Q-P3-3 (Nhân viên thêm duyệt xuất) không còn áp dụng.
+  it('bằng nhau từng ô', async () => {
     const khac: string[] = [];
-    for (const vai of ['owner', 'chief_accountant', 'accountant', 'staff', 'viewer', 'auditor', 'developer']) {
+    for (const vai of ['owner', 'staff']) {
       const co = new Set(await quyen(vai));
       for (const a of transferActions) {
         const lenh = a.id.replace('kho.transfer.', '');
         const [c, m] = [co.has(K(truoc[lenh]!)), co.has(a.permission as string)];
         if (c !== m) khac.push(`${vai} ${lenh}: ${c ? 'được' : 'không'} → ${m ? 'được' : 'không'}`);
       }
-      // Lập và xuất luôn: trước chỉ cần lập, nay cần cả duyệt xuất — không vai trò mặc định nào mất.
+      // Lập và xuất luôn: trước chỉ cần lập, nay cần cả duyệt xuất — không vai trò hệ thống nào mất.
       expect(co.has(K('lap')) && !co.has(K('duyet-xuat')), vai).toBe(false);
     }
-    expect(khac).toEqual(['staff ship: không → được']);
+    expect(khac).toEqual([]);
   });
 });
 
@@ -134,7 +141,7 @@ describe('S028-27 — migration 0259 chép luật của vai trò đơn vị', ()
 });
 
 describe('S028-27 — tách được người sửa với người duyệt', () => {
-  it('Kế toán bị Cấm duyệt xuất: sửa nháp được; ship, sửa kèm ship, lập và xuất luôn đều 403, phiếu còn nháp', async () => {
+  it('Người lập + duyệt xuất bị Cấm duyệt xuất: sửa nháp được; ship, sửa kèm ship, lập và xuất luôn đều 403, phiếu còn nháp', async () => {
     const d = await phieu('draft');
     ok(await as('camDuyet', 'PUT', `${url}/${d.id}`, than('draft', 'Sửa nháp')));
     expect((await as('camDuyet', 'POST', `${url}/${d.id}/ship`, {})).status).toBe(403);
@@ -145,8 +152,8 @@ describe('S028-27 — tách được người sửa với người duyệt', () 
     ok(await as('camDuyet', 'POST', url, than('draft')));
     expect(ok(await call<{ data: { status: string; note: string } }>(ctx, 'GET', `${url}/${d.id}`))).toMatchObject({ status: 'draft', note: 'Sửa nháp' });
   });
-  it('Nhân viên mặc định vẫn lập và xuất luôn được (nút lập chuyển kho từ đơn bán)', async () => {
-    expect((ok(await as('staff', 'POST', url, than('ship'))) as { status: string }).status).toBe('shipped');
+  it('Người có cả lập và duyệt xuất (không bị Cấm) lập và xuất luôn được (nút lập chuyển kho từ đơn bán)', async () => {
+    expect((ok(await as('lapDuyet', 'POST', url, than('ship'))) as { status: string }).status).toBe('shipped');
   });
   it('Cửa hàng chỉ có Từ chối + Nhận: từ chối được, huỷ phiếu 403', async () => {
     const [a, b] = [await phieu('ship'), await phieu('ship')];

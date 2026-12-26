@@ -8,10 +8,10 @@
 
 | Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / mô hình / chưa chạy | Làm được ngay | Đánh giá |
 |---|---:|---:|---:|---:|---|---|
-| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **88,9** | 16 / 19 | 3 | 18 / 0 / 0 / 8 | — | Đang chạy |
-| [2 · H-Joyy](lane-2-h-joyy.md) | **90,7** | 9 / 15 | 5 | 12 / 0 / 0 / 0 | L2-02 | Đang chạy |
+| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **96** | 17 / 19 | 2 | 24 / 0 / 0 / 2 | — | Đang chạy |
+| [2 · H-Joyy](lane-2-h-joyy.md) | **92** | 10 / 15 | 4 | 12 / 0 / 0 / 0 | L2-02 | Đang chạy |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **80,5** | 10 / 12 | 1 | 22 / 2 / 0 / 5 | — | Ghi xong nhưng ca chưa đạt: BL-18 |
-| [4 · TrongKien125](lane-4-trongkien125.md) | **50,3** | 7 / 11 | 1 | 10 / 0 / 3 / 13 | BL-16 | Ghi xong nhưng ca chưa đạt: BL-14, BL-17, BL-08, BL-01 |
+| [4 · TrongKien125](lane-4-trongkien125.md) | **52,7** | 7 / 11 | 1 | 11 / 0 / 2 / 13 | BL-16, BL-29 | Ghi xong nhưng ca chưa đạt: BL-14, BL-17, BL-01 |
 
 ## Việc đang chặn lane khác
 
@@ -19,22 +19,20 @@ Làm trước những việc ở đầu bảng.
 
 | Việc | Của lane | Đang chặn |
 |---|---:|---|
-| L1-13 | 1 | BL-07 (lane 3), BL-18 (lane 3) |
 | S047-49 | 2 | BL-27 (lane 3) |
-| BL-24 | 2 | BL-29 (lane 4) |
 
 ## Lane 1 · hoanganh8389: nền dùng chung
 
-Điểm lane tính theo tỷ trọng đã giao (16% dự án); đóng góp hiện tại 14,2% dự án. Nhóm chưa có tỷ trọng không vào điểm.
+Điểm lane tính theo tỷ trọng đã giao (16% dự án); đóng góp hiện tại 15,4% dự án. Nhóm chưa có tỷ trọng không vào điểm.
 
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
 | A. Phân quyền nâng cao, SoD, uỷ quyền | 5% | 100 | 6 / 6 | 5 / 5 |
 | B. Giao việc theo vai trò và phạm vi | 3% | 100 | 2 / 2 | 3 / 3 |
 | C. Vòng đời xử lý ngoại lệ | 2% | 100 | 1 / 1 | 1 / 1 |
-| D. Hợp đồng, migration, tương thích | 2% | 68 | 3 / 5 | 3 / 5 |
+| D. Hợp đồng, migration, tương thích | 2% | 84 | 4 / 5 | 4 / 5 |
 | E. Trust Framework bổ sung | 1% | 100 | 1 / 1 | 1 / 1 |
-| F. Nâng cấp OpenSilk dùng chung | 3% | 62,3 | 3 / 4 | 5 / 11 |
+| F. Nâng cấp OpenSilk dùng chung | 3% | 89,5 | 3 / 4 | 10 / 11 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
@@ -51,9 +49,9 @@ Làm trước những việc ở đầu bảng.
 | L1-11 | ✅ | — | L1-C11 đạt |
 | BL-03 | ✅ | — | L1-C12 đạt |
 | L1-12 | ✅ | — | L1-C13 đạt |
-| L1-13 | 🟡 | — | L1-C14 chưa chạy |
+| L1-13 | ✅ | — | L1-C14 đạt |
 | L1-14 | ✅ | — | L1-C15 đạt |
-| BL-30 | 🟡 | — | L1-C18 chưa chạy, L1-C19 chưa chạy, L1-C20 chưa chạy, L1-C21 chưa chạy, L1-C22 chưa chạy, L1-C23 đạt, L1-C24 đạt, L1-C25 đạt, L1-C26 chưa chạy |
+| BL-30 | 🟡 | — | L1-C18 đạt, L1-C19 đạt, L1-C20 đạt, L1-C21 đạt, L1-C22 chưa chạy, L1-C23 đạt, L1-C24 đạt, L1-C25 đạt, L1-C26 đạt |
 | L1-15 | ✅ | — | — |
 | L1-16 | ✅ | — | L1-C16 đạt |
 | L1-17 | ✅ | — | L1-C17 đạt |
@@ -63,7 +61,7 @@ Làm trước những việc ở đầu bảng.
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
 | A. VFER, UIF/View | chưa giao | 75 | 3 / 6 | 0 / 0 |
-| B. Không gian làm việc: khung thẻ, ghế, phiếu dở | chưa giao | 91,1 | 6 / 9 | 12 / 12 |
+| B. Không gian làm việc: khung thẻ, ghế, phiếu dở | chưa giao | 93,3 | 7 / 9 | 12 / 12 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
@@ -78,7 +76,7 @@ Làm trước những việc ở đầu bảng.
 | BL-22 | ✅ | — | L2-C02 đạt |
 | BL-23 | ✅ | — | UAT66 đạt, UAT67 đạt |
 | L2-01 | 🟡 | — | UAT63 đạt |
-| BL-24 | 🟡 | — | UAT68 đạt, UAT70 đạt, UAT71 đạt, UAT82 đạt |
+| BL-24 | ✅ | — | UAT68 đạt, UAT70 đạt, UAT71 đạt, UAT82 đạt |
 | BL-26 | ✅ | — | UAT69 đạt |
 | BL-28 | ✅ | — | UAT80 đạt |
 | L2-02 | ☐ | — | — |
@@ -102,8 +100,8 @@ Làm trước những việc ở đầu bảng.
 | L3-01 | ✅ | — | UAT52 đạt |
 | S048-20 | ✅ | — | L3-C01 đạt |
 | BL-10 | ✅ | — | UAT53 đạt, UAT54 đạt, UAT55 đạt |
-| BL-07 | ✅ | **L1-13** (lane 1) | UAT41 đạt, UAT42 đạt |
-| BL-18 | ✅ | **L1-13** (lane 1) | UAT43 **đỏ**, UAT44 đạt, UAT45 đạt |
+| BL-07 | ✅ | — | UAT41 đạt, UAT42 đạt |
+| BL-18 | ✅ | — | UAT43 **đỏ**, UAT44 đạt, UAT45 đạt |
 | BL-25 | ✅ | — | UAT64 đạt, UAT65 đạt, UAT77 đạt, UAT78 đạt, UAT79 đạt |
 | BL-27 | ☐ | **S047-49** (lane 2), BL-19 | UAT73 chưa chạy, UAT74 chưa chạy, UAT75 chưa chạy, UAT76 chưa chạy |
 
@@ -114,7 +112,7 @@ Làm trước những việc ở đầu bảng.
 | A. Kiểm soát và xử lý ngoại lệ | chưa giao | 40 | 1 / 2 | 2 / 6 |
 | B. Tổ chức, phân quyền, công việc | chưa giao | 31 | 2 / 4 | 1 / 10 |
 | C. Khoá kỳ và BCTC tổng hợp | chưa giao | 100 | 2 / 2 | 7 / 7 |
-| D. Trạng thái dữ liệu và nhật ký | chưa giao | 26,7 | 2 / 3 | 0 / 3 |
+| D. Trạng thái dữ liệu và nhật ký | chưa giao | 46,7 | 2 / 3 | 1 / 3 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
@@ -126,9 +124,9 @@ Làm trước những việc ở đầu bảng.
 | BL-16 | ☐ | — | UAT28 chưa chạy, UAT29 chưa chạy, UAT31 chưa chạy, UAT32 chưa chạy |
 | BL-11 | ✅ | — | UAT56 đạt |
 | BL-12 | ✅ | — | UAT57 đạt, UAT58 đạt, UAT59 đạt, UAT60 đạt, UAT61 đạt, UAT62 đạt |
-| BL-08 | ✅ | — | UAT21 mô hình |
+| BL-08 | ✅ | — | UAT21 đạt |
 | BL-01 | ✅ | — | UAT34 mô hình |
-| BL-29 | ☐ | **BL-24** (lane 2) | UAT83 chưa chạy |
+| BL-29 | ☐ | — | UAT83 chưa chạy |
 
 ## Ca đã có kết quả
 
@@ -143,7 +141,7 @@ Làm trước những việc ở đầu bảng.
 | UAT49 | **ĐỎ** | bl-19-hanh-trinh-chuyen-kho.test.ts, uat49-trung-ma-khac-noi-dung.test.ts | 2026-12-24 05:36 AM |
 | UAT30 | **CŨ** (đổi sau lần chạy: queue.routes.ts, bl-17-viec-dung-ghe.test.ts) | bl-17-viec-dung-ghe.test.ts | 2026-12-21 09:48 AM |
 | UAT33 | **CŨ** (đổi sau lần chạy: queue.routes.ts, bl-17-viec-dung-ghe.test.ts) | bl-17-viec-dung-ghe.test.ts | 2026-12-21 09:48 AM |
-| UAT21 | **MÔ HÌNH** (chỉ test thuần) | bl-14-trung-tam-kiem-soat.test.ts | 2026-12-21 07:19 PM |
+| UAT21 | ĐẠT | apps/api/test/bl-08-nguon-that.test.ts @ 1c223eea5 | 2026-12-26 05:39 PM |
 | UAT34 | **MÔ HÌNH** (chỉ test thuần) | bl-01-nguon-viec.test.ts | 2026-12-21 11:43 AM |
 | UAT81 | ĐẠT | apps/api/test/bl-20-uat81-phieu-do-may-chu.test.ts @ c94f10fff | 2026-12-26 12:34 AM |
 | UAT72 | ĐẠT | apps/api/test/bl-21-uat72-gioi-han-the-may-chu.test.ts @ c94f10fff | 2026-12-26 12:34 AM |
@@ -174,10 +172,10 @@ Làm trước những việc ở đầu bảng.
 | L1-C09 | ĐẠT | lõi open-silk v0.9.15 3483497a @ ced5cc199 | 2026-12-25 10:14 PM |
 | L1-C15 | ĐẠT | lõi open-silk v0.9.15 3483497a @ ced5cc199 | 2026-12-25 10:14 PM |
 | UAT63 | ĐẠT | l2-01-ghe-het-gio.test.ts | 2026-12-23 09:25 AM |
-| UAT68 | ĐẠT | bl-24-phieu-do-may-chu.test.ts | 2026-12-23 09:25 AM |
-| UAT70 | ĐẠT | bl-24-phieu-do-may-chu.test.ts | 2026-12-23 09:25 AM |
-| UAT71 | ĐẠT | bl-24-goc-doi.test.ts, bl-24-phieu-do-may-chu.test.ts | 2026-12-23 09:25 AM |
-| UAT82 | ĐẠT | bl-24-phieu-do-may-chu.test.ts | 2026-12-23 09:25 AM |
+| UAT68 | ĐẠT | apps/api/test/bl-24-phieu-do-may-chu.test.ts, apps/web/src/layout/bl-24-phieu-do-may-chu.test.ts @ f3c212ae9 | 2026-12-26 01:59 PM |
+| UAT70 | ĐẠT | apps/api/test/bl-24-phieu-do-may-chu.test.ts, apps/web/src/layout/bl-24-phieu-do-may-chu.test.ts @ f3c212ae9 | 2026-12-26 01:59 PM |
+| UAT71 | ĐẠT | apps/api/test/bl-24-goc-doi.test.ts, apps/api/test/bl-24-phieu-do-may-chu.test.ts, apps/web/src/layout/bl-24-phieu-do-may-chu.test.ts @ f3c212ae9 | 2026-12-26 01:59 PM |
+| UAT82 | ĐẠT | apps/api/test/bl-24-phieu-do-may-chu.test.ts, apps/api/test/bl-24-uat82-nguoi-nhan.test.ts, apps/web/src/layout/bl-24-nguoi-nhan.test.tsx, apps/web/src/layout/bl-24-phieu-do-may-chu.test.ts @ f3c212ae9 | 2026-12-26 01:59 PM |
 | UAT80 | ĐẠT | bl-28-bo-loc-theo-vai.test.ts, bl-28-bo-loc-theo-vai.test.tsx | 2026-12-23 09:30 AM |
 | UAT38 | ĐẠT | bl-09-mua-giao-thang.test.ts | 2026-12-24 05:36 AM |
 | UAT39 | ĐẠT | bl-09-mua-giao-thang.test.ts | 2026-12-24 05:36 AM |
@@ -204,18 +202,24 @@ Làm trước những việc ở đầu bảng.
 | L1-C25 | ĐẠT | apps/api/test/bl-30-cong-ghi-so-lon.test.ts, apps/api/test/bl-30-cong-ghi-so.test.ts @ ced5cc199 | 2026-12-25 10:14 PM |
 | L1-C16 | ĐẠT | apps/api/test/l1-c16-ban-loi-ghim.test.ts @ 4a45320d7 | 2026-12-26 12:26 PM |
 | L1-C17 | ĐẠT | apps/api/test/l1-c17-nang-loi-ban-sao.test.ts @ 4a45320d7 | 2026-12-26 12:26 PM |
+| L1-C18 | ĐẠT | apps/api/test/l1-c18-ngay-kinh-doanh.test.ts @ a6291e4a4 | 2026-12-26 03:55 PM |
+| L1-C26 | ĐẠT | apps/api/test/l1-c26-ba-viec-rieng.test.ts @ 6081fc428 | 2026-12-26 05:17 PM |
+| L1-C21 | ĐẠT | apps/api/test/bl-08-nguon-that.test.ts @ 1c223eea5 | 2026-12-26 05:39 PM |
+| L1-C19 | ĐẠT | apps/api/test/bl-08-nguon-that.test.ts @ 1c223eea5 | 2026-12-26 05:39 PM |
+| L1-C14 | ĐẠT | apps/api/test/l1-c14-noi-ca-phieu-nop.test.ts @ af76d4f0d | 2026-12-26 06:23 PM |
+| L1-C20 | ĐẠT | apps/api/test/l1-c20-qr-cho-qua-han.test.ts @ af76d4f0d | 2026-12-26 06:23 PM |
 
 ## Lịch sử
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-24 11:49 PM | 95,1 | 59,3 | 80,5 | 50,3 |
-| 2026-12-25 11:08 AM | 85,9 | 59,3 | 80,5 | 50,3 |
-| 2026-12-25 10:27 PM | 86,9 | 59,3 | 80,5 | 50,3 |
-| 2026-12-25 11:38 PM | 86,9 | 69,3 | 80,5 | 50,3 |
-| 2026-12-25 11:38 PM | 86,9 | 70,7 | 80,5 | 50,3 |
-| 2026-12-25 11:47 PM | 86,9 | 75,7 | 80,5 | 50,3 |
-| 2026-12-25 11:50 PM | 86,9 | 80,7 | 80,5 | 50,3 |
-| 2026-12-26 12:15 AM | 86,9 | 85,7 | 80,5 | 50,3 |
-| 2026-12-26 12:35 AM | 86,9 | 90,7 | 80,5 | 50,3 |
 | 2026-12-26 12:31 PM | 88,9 | 90,7 | 80,5 | 50,3 |
+| 2026-12-26 02:01 PM | 88,9 | 90,7 | 80,5 | 50,3 |
+| 2026-12-26 02:01 PM | 88,9 | 92 | 80,5 | 50,3 |
+| 2026-12-26 02:24 PM | 88,9 | 92 | 80,5 | 50,3 |
+| 2026-12-26 03:45 PM | 89,9 | 92 | 80,5 | 50,3 |
+| 2026-12-26 03:56 PM | 89,9 | 92 | 80,5 | 50,3 |
+| 2026-12-26 04:14 PM | 89,9 | 92 | 80,5 | 50,3 |
+| 2026-12-26 05:18 PM | 92 | 92 | 80,5 | 52,7 |
+| 2026-12-26 05:40 PM | 93 | 92 | 80,5 | 52,7 |
+| 2026-12-26 06:23 PM | 96 | 92 | 80,5 | 52,7 |

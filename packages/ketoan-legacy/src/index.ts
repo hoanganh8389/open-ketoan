@@ -84,7 +84,8 @@ export function installKetoanLegacy(): void {
 // [2026-11-29 12:45 AM Johnny Chu - Chu Hoàng Anh] S004-W1-7a (E-7) — danh sách vai TĨNH của kế toán như core/authz/legacy cũ (lõi nay đọc sổ vai lúc chạy: systemRoleKeys()).
 //   Lõi không giữ danh sách vai cứng (R-VAI) — lõi dùng systemRoleKeys() đọc sổ vai; codemod đổi nguồn trỏ import cũ về đây. 0.8: về open-ketoan.
 // [2026-11-29 10:37 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 phần 2a — ROLES đã sang gói kế toán ⇒ liệt kê tại chỗ, đúng thứ tự Object.values(ROLES) cũ (kiểu literal — gán được cho Role của @ketoan/contracts)
-export const SYSTEM_ROLES: ('owner' | 'chief_accountant' | 'accountant' | 'viewer' | 'developer' | 'auditor' | 'staff')[] = ['owner', 'chief_accountant', 'accountant', 'viewer', 'developer', 'auditor', 'staff'];
+// [2026-12-26 04:54 PM Nguyễn Văn Thủy] PHAN-QUYEN — vai trò hệ thống chỉ còn Chủ đơn vị + thành viên; vị trí là vai trò nền (vai-tro-nen.json) (đóng góp)
+export const SYSTEM_ROLES: ('owner' | 'staff')[] = ['owner', 'staff'];
 // [2026-11-29 08:01 PM Johnny Chu - Chu Hoàng Anh] S004-W1-12 (G-11) — danh sách quyền TĨNH như PERMISSIONS 0.1 của open-ketoan (quyền lõi + quyền kế toán; cùng thứ tự):
 //   app đọc mảng này để biết "quyền nền" (vé iframe, ánh xạ TGS, màn quyền). Lõi không giữ quyền kế toán trong PERMISSIONS (P2b-3) — codemod đổi import sang đây. 0.8: về open-ketoan.
 export const KETOAN_PERMISSIONS = [

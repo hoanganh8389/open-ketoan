@@ -9,7 +9,7 @@
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import { ErrorBox, Field, Loading, Modal, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
-import { needsPassword, ROLE_TEXT, type MatrixData } from '../lib/matrix';
+import { laVaiTroNen, needsPassword, ROLE_TEXT, type MatrixData } from '../lib/matrix';
 import { laRieng, maRieng } from '../lib/luu-quyen';
 import { MOI, RoleEditor, XemQuyen } from './RoleEditor';
 import { bam, chonTuGan, dungCay, keHoach, tomTat, trangThaiNut, type BoChon, type DonVi } from '../lib/cay-phan-cong';
@@ -18,7 +18,6 @@ import { boDau } from '../lib/bang-quyen';
 export interface TaiKhoan { id: string; email: string; fullName: string; role: string; isActive: boolean; createdAt?: string | null; invitedBy?: string | null; lastLoginAt?: string | null }
 export interface PhanCong { id: string; ma: string | null; ten: string; tenantRoleId: string | null; scopeType: string; scopeId: string | null; noi: string | null; den: string | null }
 interface TenantRole { id: string; code: string; label: string; isActive: boolean }
-const VAI_HE_THONG = ['chief_accountant', 'accountant', 'viewer', 'auditor', 'staff', 'developer'];
 /** Hai ô danh sách (vai trò, cây chi nhánh) cùng chiều cao, cuộn bên trong — nhiều vai trò vẫn gọn. */
 const HOP_CAO = 300;
 const VIEN = 'var(--line, #e2e8f0)';
@@ -176,10 +175,6 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
         for (const g of k.gan) await api.post(`/api/v1/users/${uid}/roles`, { role: ma, scope: g, reason, ...xn });
       }
     }
-    if (moi ? toan : toan !== laToanGoc) {
-      const ds = toan ? [...toanDonVi, uid] : toanDonVi.filter((x) => x !== uid);
-      await api.put('/api/v1/settings/values/bizcity.phan_quyen.toan_don_vi', { value: ds, reason: toan ? 'Cho xem toàn đơn vị' : 'Bỏ xem toàn đơn vị' });
-    }
     await xong();
   }).then((ok) => ok && onClose());
   const khoa = () => ghi.chay(async (xn) => {
@@ -203,8 +198,8 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
     setToan(toanDonVi.includes(String(k.u.id)));
   };
   // [2026-12-23 04:15 PM Nguyễn Văn Thủy] HT12-CHUAN — danh sách vai trò chia hai khu: của đơn vị / mặc định, dải tiêu đề nhạt (đóng góp)
+  // [2026-12-26 02:20 PM Nguyễn Văn Thủy] HT12-CHUAN — chỉ còn Toàn quyền (Chủ đơn vị) + vai trò nền + biến thể; vai trò hệ thống đời đầu đã bỏ (0276) (đóng góp)
   const vaiDv = (roles.data ?? []).filter((r) => r.isActive && !laRieng(r.code)).map((r) => r.code);
-  const vaiMd = [...new Set([...daCo.filter((x) => x !== 'owner' && !vaiDv.includes(x)), ...VAI_HE_THONG])];
   const soRieng = rieng && matrix.data ? matrix.data.cells[`tenant:${rieng.id}`]?.allow.length ?? 0 : 0;
 
   /** Quyền riêng mới tạo: gán cùng nơi làm việc của tài khoản (Toàn đơn vị / chưa giao ⇒ cả đơn vị). */
@@ -272,7 +267,7 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
                     <button type="button" className="btn btn-xs" title="Xem các quyền" onClick={() => setHop('owner')}>Xem</button>)}
                 </div>
               ) : null}
-              {([['Vai trò của đơn vị', vaiDv], ['Vai trò mặc định', vaiMd]] as const).map(([tieuDe, ds]) => {
+              {([['Vai trò nền', vaiDv.filter(laVaiTroNen)], ['Vai trò biến thể', vaiDv.filter((x) => !laVaiTroNen(x))]] as const).map(([tieuDe, ds]) => {
                 const loc = ds.filter((x) => !timV || boDau(tenVai(x)).includes(timV));
                 return loc.length ? [
                   <div key={tieuDe} style={{ padding: '3px 8px', fontSize: 12, fontWeight: 600, color: '#64748b', background: '#f1f5f9', borderBottom: `1px solid ${VIEN}` }}>{tieuDe}</div>,

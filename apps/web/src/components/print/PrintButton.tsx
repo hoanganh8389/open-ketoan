@@ -16,6 +16,7 @@ import { createPortal } from 'react-dom';
 import { ChevronDown, Printer, Star } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
+import { useInXuatMan } from '@/lib/auth';
 import { templateCode } from './catalog';
 import { SCOPE_LABEL, resolveScreen, useEffectivePrintSettings } from './settings';
 import { PAPER_LABEL, PrintJob, type PrintJobSpec, type PrintTemplate } from './PrintHost';
@@ -54,6 +55,7 @@ export function PrintButton<T>({ screen, memoryKey, templates, getDocs, disabled
   const menu = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<CSSProperties>({ visibility: 'hidden' });
   const qc = useQueryClient();
+  const { inDuoc } = useInXuatMan(); // [2026-12-26 03:28 PM Nguyễn Văn Thủy] PHAN-QUYEN — nút theo mã print / export của màn đang mở (useInXuatMan) (đóng góp)
   const eff = useEffectivePrintSettings().data;
   const resolved = resolveScreen(screen, templates, eff);
   const list = resolved.templates;
@@ -115,6 +117,7 @@ export function PrintButton<T>({ screen, memoryKey, templates, getDocs, disabled
 
   const cls = bare ? undefined : small ? 'btn btn-sm' : 'btn';
   if (!def) return <button type="button" className={cls} disabled title="Mọi mẫu in của màn này đã bị tắt ở Hệ thống → Mẫu in (HT05)"><Printer size={15} /> {label}</button>;
+  if (!inDuoc) return null;
   return (
     <span className="pbtn" ref={box}>
       <button type="button" className={cls} disabled={disabled || busy} title={title ?? `In theo mẫu: ${def.template.name}`} onClick={() => void run(def)}>

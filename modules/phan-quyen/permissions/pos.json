@@ -16,13 +16,7 @@
           "key": "pos:report",
           "action": "report",
           "label": "Xem quản trị bán lẻ máy POS: đơn, phiếu trả, sổ ca, tổng quan, cài đặt bán hàng của mọi chi nhánh (kế toán, quản lý)",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer"
-          ]
+          "risk": "low"
         },
         {
           "key": "pos:sell",
@@ -40,11 +34,7 @@
           "key": "pos:offline-approve",
           "action": "offline-approve",
           "label": "Duyệt đơn bán lúc mất mạng bị lệch (NT-BH-077: bản khuyến mại cũ, tính lại khác, giá / tổng khác, hết lượt, sai kênh, quá tồn) — xác nhận đã xem, chấp nhận số đã thu",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         }
       ]
     },
@@ -67,10 +57,7 @@
           "key": "pos:online-order-assign",
           "action": "assign",
           "label": "Chia đơn online cho cửa hàng (người điều phối, NT-BH-147): xem hàng Chờ chia ở BH30, chia / chuyển cửa hàng — kèm pos:report để mở BH30",
-          "risk": "low",
-          "roles": [
-            "owner"
-          ]
+          "risk": "low"
         }
       ]
     },
@@ -93,11 +80,7 @@
           "key": "pos:return-approve",
           "action": "approve",
           "label": "Duyệt / từ chối yêu cầu trả hàng quá hạn của máy bán (NT-BH-030) — người gửi không tự duyệt; duyệt xong máy bán mới lập phiếu trả đúng nội dung đã duyệt",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         }
       ]
     },
@@ -115,22 +98,13 @@
           "key": "pos:close-day",
           "action": "close-day",
           "label": "Chốt ngày cửa hàng (BH31): kiểm soát cuối ngày rồi nộp sổ chứng từ máy bán đang chờ của cửa hàng × ngày",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "high"
         },
         {
           "key": "pos:close-day-reopen",
           "action": "close-day-reopen",
           "label": "Mở lại ngày cửa hàng đã chốt (kế toán trưởng): mở lại báo cáo kiểm soát cuối ngày để kiểm và ghi sổ lại",
           "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "note": "Tách khỏi quyền chốt: có quyền chốt không kéo theo quyền mở lại (STORE-DAY, BA-G3-1)"
         }
       ]
@@ -149,12 +123,7 @@
           "key": "pos:shift-deposit-confirm",
           "action": "confirm",
           "label": "Ghi số thực nhận phiếu nộp tiền của ca bán (BL-07): nối phiếu nộp cũ không mã ca vào ca, lệch thì lập hồ sơ ngoại lệ",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "high"
         }
       ]
     },
@@ -171,33 +140,19 @@
           "key": "pos:sales-channel-create",
           "action": "create",
           "label": "Kênh bán hàng — thêm kênh (NT-BH-031)",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "pos:sales-channel-update",
           "action": "update",
           "label": "Kênh bán hàng — sửa tên / loại online-offline / thứ tự, dùng lại kênh đã ngừng (NT-BH-031)",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "pos:sales-channel-delete",
           "action": "delete",
           "label": "Kênh bán hàng — ngừng dùng kênh (thay cho xoá: kênh đã dùng không xoá, ECP-13; NT-BH-031)",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "low"
         }
       ]
     },
@@ -214,43 +169,25 @@
           "key": "pos:promo-approve",
           "action": "approve",
           "label": "Duyệt / từ chối chương trình khuyến mại (BH18) — người lập không tự duyệt; duyệt xong màn phát hành vào sổ chính sách",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         },
         {
           "key": "pos:promo-control",
           "action": "control",
           "label": "Xem kiểm soát chương trình khuyến mại (BH18 thẻ Kiểm soát, NT-BH-085): chương trình sắp hết hạn, hạn mức lượt sắp hết, đơn lệch phạm vi chương trình, chiết khấu tay, tặng thiếu quà — người bị giới hạn cửa hàng chỉ thấy cửa hàng mình",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "pos:promo-alert-handle",
           "action": "alert-handle",
           "label": "Xử lý cảnh báo khuyến mại (BH18 thẻ Kiểm soát, NT-BH-092): đánh dấu Đã xem / Đã xử lý / Bỏ qua (bắt ghi chú), chọn nhiều dòng — chỉ có pos:promo-control thì chỉ xem trạng thái / lịch sử; người bị giới hạn cửa hàng chỉ xử lý cảnh báo của cửa hàng mình",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "pos:manual-promo-grant",
           "action": "manual-promo-grant",
           "label": "Chọn nhân viên máy bán được tặng quà / giảm ngoài CTKM (NT-BH-087, BH18 thẻ Kiểm soát) — người được chọn giảm tay / thêm quà tay trên máy bán, bắt lý do",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         }
       ]
     },
@@ -267,12 +204,7 @@
           "key": "pos:einvoice-issue",
           "action": "einvoice-issue",
           "label": "Hoá đơn POS chờ phát hành (BH27, NT-BH-110 — công tắc BH17): xem, sửa đơn chờ (sổ sửa theo, phiếu thu thêm / chi trả lại phần chênh), bấm phát hành sang website",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "high"
         }
       ]
     },

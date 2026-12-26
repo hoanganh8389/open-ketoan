@@ -9,55 +9,32 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "de-nghi-dieu-chuyen:request-read",
           "action": "read",
           "label": "Đề nghị điều chuyển — xem, in",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "staff"
-          ]
+          "risk": "low"
         },
         {
           "key": "de-nghi-dieu-chuyen:request-create",
           "action": "create",
           "label": "Đề nghị điều chuyển — lập, sửa, huỷ đề nghị đang chờ",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "staff"
-          ]
+          "risk": "low"
         },
         {
           "key": "de-nghi-dieu-chuyen:request-approve",
           "action": "approve",
           "label": "Đề nghị điều chuyển — duyệt, lập phiếu chuyển kho KHO01 nháp, từ chối",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "de-nghi-dieu-chuyen:request-receiver-approve",
           "action": "receiver-approve",
           "label": "Đề nghị điều chuyển — shop nhận duyệt / từ chối đề nghị chuyển về chi nhánh mình (máy bán)",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "staff"
-          ]
+          "risk": "low"
         }
       ]
     }

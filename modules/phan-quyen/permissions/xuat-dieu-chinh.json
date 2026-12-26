@@ -9,43 +9,26 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "xuat-dieu-chinh:voucher-read",
           "action": "read",
           "label": "Phiếu xuất điều chỉnh — xem, in",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "staff"
-          ]
+          "risk": "low"
         },
         {
           "key": "xuat-dieu-chinh:voucher-create",
           "action": "create",
           "label": "Phiếu xuất điều chỉnh — lập, lưu nháp, ghi sổ",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "staff"
-          ]
+          "risk": "low"
         },
         {
           "key": "xuat-dieu-chinh:voucher-cancel",
           "action": "cancel",
           "label": "Phiếu xuất điều chỉnh — huỷ (bút toán đảo)",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "high"
         }
       ]
     }

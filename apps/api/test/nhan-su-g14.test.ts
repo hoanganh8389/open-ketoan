@@ -4,6 +4,7 @@
  * Đồng hồ chạy ở ngày cố định (26/01/2027, 27/01, 31/01), không phụ thuộc ngày chạy test.
  */
 // [2026-12-17 12:40 PM khanhtd] PHASE-044 — G14 / NT-NS-002: test tích hợp đợt trả lương, thông báo hằng ngày, danh mục vùng lương (đóng góp)
+// [2026-12-26 04:33 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +16,7 @@ import { sql } from 'kysely';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, type TestCtx, VI_TRI } from './helpers.js';
 
 const DIR = fileURLToPath(new URL('../../../modules/nhan-su/', import.meta.url));
 const HAS = existsSync(path.join(DIR, 'bizcity.module.json'));
@@ -45,9 +46,23 @@ describe.skipIf(!HAS)('PHASE-044 G14 — nhắc hạn, đợt trả lương, dan
   const ok = (r: Res) => { expect(r.statusCode, r.body.slice(0, 800)).toBeLessThan(300); return r.json().data as Record<string, any>; };
   const findings = (r: Res) => (r.json().error?.details?.findings ?? []).map((f) => f.code);
 
-  async function user(email: string, role: string): Promise<TestCtx> {
-    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role, password: 'Pass@12345' });
+  /**
+   * Người dùng staff + giao (các) vị trí (vai trò nền) toàn đơn vị; `cam` = quyền bị Cấm thêm (vai trò hạn chế riêng của người đó),
+   * vd kế toán lương không được xem nhóm lương bảo mật.
+   */
+  async function user(email: string, viTri: string | string[], cam: string[] = []): Promise<TestCtx> {
+    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role: 'staff', password: 'Pass@12345' });
     expect(u.status, JSON.stringify(u.body)).toBe(201);
+    for (const v of [viTri].flat()) {
+      const g = await ganViTri(ctx, String(u.body.data.id), v);
+      expect(g.status, JSON.stringify(g.body)).toBeLessThan(300);
+    }
+    if (cam.length) {
+      const r = await call(ctx, 'POST', '/api/v1/roles', { code: `cam_${String(u.body.data.id)}`, label: `Hạn chế ${email}`, kind: 'restriction', reason: 'Hạn chế thử' });
+      expect(r.status, JSON.stringify(r.body)).toBeLessThan(300);
+      for (const p of cam) expect((await call(ctx, 'POST', `/api/v1/roles/${r.body.data.id}/rules`, { permission: p, effect: 'deny', reason: 'Hạn chế thử' })).status).toBeLessThan(300);
+      expect((await call(ctx, 'POST', `/api/v1/users/${u.body.data.id}/roles`, { tenantRoleId: r.body.data.id, reason: 'Hạn chế thử', confirmPassword: 'Test@123' })).status).toBeLessThan(300);
+    }
     const login = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email, password: 'Pass@12345', tenantCode: ctx.tenantCode } });
     expect(login.statusCode, login.body.slice(0, 300)).toBe(200);
     return { ...ctx, token: login.json().data.accessToken ?? login.json().data.token };
@@ -86,8 +101,8 @@ describe.skipIf(!HAS)('PHASE-044 G14 — nhắc hạn, đợt trả lương, dan
     await runModuleMigrations('nhan-su', path.join(DIR, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nhan-su-g14', trx as never); });
     app = await buildApp();
-    kt = await user('kt-g14@ketoan.local', 'accountant');
-    ktt = await user('ktt-g14@ketoan.local', 'chief_accountant');
+    kt = await user('kt-g14@ketoan.local', VI_TRI.keToanLuong, ['nhan-su:setting-update']); // kế toán không khai cài đặt nhân sự (vị trí nền có quyền này)
+    ktt = await user('ktt-g14@ketoan.local', VI_TRI.keToanTruong);
     for (const code of ['BHXH-G14', 'CDCS-G14', 'CQT-G14']) {
       await db.insertInto('partners').values({ tenant_id: tenantId, code, name: `Cơ quan thử ${code}`, kind: 'other' } as never).execute();
     }

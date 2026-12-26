@@ -1,3 +1,4 @@
+// [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Runtime action (bizcity_action@1, PHASES 2.5) trên mẫu yêu cầu thanh toán: CONF-RUN-1 (không quyền → 403), CONF-RUN-4 (gửi lặp cùng
  * Idempotency-Key → một kết quả), CONF-RUN-9 (dry-run không để lại gì), bằng chứng tự động, luật khai báo (STD-ACT-2/4/6).
@@ -6,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { db } from '../src/db/client.js';
 import { defineAction } from '../src/core/actions.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, nguoiViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx, viewer: TestCtx;
 let tenantId = '';
@@ -19,9 +20,8 @@ beforeAll(async () => {
   ctx = await setupTenant();
   tenantId = (await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id;
   await call(ctx, 'PUT', '/api/v1/partners/NCC-AC', { name: 'Nhà cung cấp AC', kind: 'supplier' });
-  expect((await call(ctx, 'POST', '/api/v1/users', { email: 'xem@ketoan.local', fullName: 'xem', role: 'viewer', password: 'Pass@12345' })).status).toBe(201);
-  const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'xem@ketoan.local', password: 'Pass@12345' } });
-  viewer = { ...ctx, token: res.json().data.token };
+  // Người chỉ xem: vị trí Kiểm soát nội bộ (đọc đề nghị thanh toán, không lập)
+  viewer = await nguoiViTri(ctx, VI_TRI.kiemSoat, 'xem@ketoan.local');
 });
 afterAll(async () => {
   await ctx.app.close();

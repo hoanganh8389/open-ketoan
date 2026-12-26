@@ -21,7 +21,7 @@ beforeAll(async () => {
   await call(ctx, 'POST', '/api/v1/branches', { code: '10001', name: 'Shop 1' });
   const parent = await db.selectFrom('branches').select('id').where('tenant_id', '=', tenantId).where('code', '=', '10000').executeTakeFirstOrThrow();
   await db.updateTable('branches').set({ parent_id: parent.id }).where('tenant_id', '=', tenantId).where('code', '=', '10001').execute();
-  const u = await call(ctx, 'POST', '/api/v1/users', { email: 'xem@ketoan.local', fullName: 'Người xem', role: 'viewer', password: 'Xem@12345' });
+  const u = await call(ctx, 'POST', '/api/v1/users', { email: 'xem@ketoan.local', fullName: 'Người xem', role: 'staff', password: 'Xem@12345' });
   const login = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'xem@ketoan.local', password: 'Xem@12345' } });
   viewer = { id: u.body.data.id, token: login.json().data.token };
 });

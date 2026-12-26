@@ -9,11 +9,18 @@
  *   BA-G3-1-03 AC01 / U30-04: +200.000 và −200.000 là hai phát hiện       BA-G3-1-07 QR: quá giờ chờ chặn, đặt 48 giờ thì chờ (U30-03)
  *   BA-G3-1-04 ca còn mở: POS-SHIFT-OPEN, không ký được                    BA-G3-1-08 chưa có ca nào: nguồn thiếu, không ký được (U30-01)
  */
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
+import { runModuleMigrations } from '@bizcity/platform/db/module-db';
 import { db } from '../src/db/client.js';
 import { call, setupTenant, type TestCtx } from './helpers.js';
 
+// [2026-12-26 04:20 PM Võ Hoàng] BA-G3-1 — beforeAll tự cài bảng module POS (runModuleMigrations, theo mẫu bh31-store-day-rt-b1): CSDL mới không còn 8 ca bỏ qua vì thiếu mod_pos.shifts
+const DIR = fileURLToPath(new URL('../../../modules/pos/', import.meta.url));
+const READS = ['bizcity_read.branches', 'bizcity_read.products', 'bizcity_read.tax_codes', 'bizcity_read.payment_methods', 'bizcity_read.partners',
+  'bizcity_read.stock_on_hand', 'bizcity_read.stock_on_hand_z', 'bizcity_read.stock_moves', 'bizcity_read.warehouses'];
 const D = '2026-11-20';
 const DUTY = 'pos.close-day';
 const MK = 'CuaHang@12345';
@@ -79,6 +86,7 @@ const nguoi = async (who: string, role: string, branches: string[]) => {
 
 beforeAll(async () => {
   C = await setupTenant();
+  await runModuleMigrations('pos', path.join(DIR, 'migrations'), { reads: READS });
   tenant = (await sql<{ id: string }>`SELECT id::text AS id FROM tenants WHERE code = ${C.tenantCode}`.execute(db)).rows[0]!.id;
   for (const code of ['CN02', 'CN03', 'CN04', 'CN05', 'CN06']) await call(C, 'POST', '/api/v1/branches', { code, name: `Cửa hàng ${code}` });
   for (const b of ok<{ id: string; code: string }[]>(await call(C, 'GET', '/api/v1/branches') as R)) bid[b.code] = String(b.id);

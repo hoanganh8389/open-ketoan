@@ -1,4 +1,5 @@
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-030 trả lại hàng bán đợt 3 (đóng góp)
+// [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * NT-BH-030 — trả lại hàng bán đợt 3 (chốt 18/11/2026): trả ở cửa hàng khác cùng MST chi nhánh (Q1), quá hạn gửi yêu cầu trả quá hạn,
  * kế toán trưởng duyệt / từ chối (Q2), hạn trả riêng từng shop (Q3), phiếu trả BH11 trả cả phiếu bán gốc thì trả lượt khuyến mại (Q4).
@@ -16,7 +17,7 @@ import { dispatchOnce } from '@bizcity/platform/core/events';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 import { khaiGia, nhapTon } from './pos-nhap-ton.js';
 
 const POS = fileURLToPath(new URL('../../../modules/pos/', import.meta.url));
@@ -63,11 +64,6 @@ describe.skipIf(!HAS)('NT-BH-030 — trả lại hàng bán đợt 3', () => {
     const r = await req(ctx, 'PUT', `/api/v1/settings/values/${key}`, { key, value });
     expect(r.statusCode, r.body).toBeLessThan(300);
   };
-  const login = async (email: string, fullName: string, role: string): Promise<TestCtx> => {
-    expect((await call(ctx, 'POST', '/api/v1/users', { email, fullName, role, password: 'Pass@12345' })).status).toBe(201);
-    const r = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Pass@12345' } });
-    return { ...ctx, token: r.json().data.token };
-  };
   const sell = async (id: string, over: Record<string, unknown> = {}) => {
     const r = await post('/orders', order(id, over));
     expect(r.statusCode, r.body).toBe(201);
@@ -89,8 +85,17 @@ describe.skipIf(!HAS)('NT-BH-030 — trả lại hàng bán đợt 3', () => {
     await runModuleMigrations('phieu-ban', path.join(PB, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nt-bh-030', trx as never); });
     app = await buildApp();
-    ktt = await login('ktt030@ketoan.local', 'Kế toán trưởng', 'chief_accountant');
-    ktv = await login('ktv030@ketoan.local', 'Kế toán viên', 'accountant');
+    // Thành viên (staff) + vị trí; giữ họ tên vì phiếu duyệt hiện tên người duyệt
+    const login = async (email: string, fullName: string, viTri: string): Promise<TestCtx> => {
+      const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName, role: 'staff', password: 'Pass@12345' });
+      expect(u.status, JSON.stringify(u.body)).toBe(201);
+      const g = await ganViTri(ctx, String(u.body.data.id), viTri);
+      expect(g.status, JSON.stringify(g.body)).toBeLessThan(300);
+      const r = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Pass@12345' } });
+      return { ...ctx, token: r.json().data.token };
+    };
+    ktt = await login('ktt030@ketoan.local', 'Kế toán trưởng', VI_TRI.keToanTruong);
+    ktv = await login('ktv030@ketoan.local', 'Kế toán viên', VI_TRI.keToanTongHop); // kế toán không có quyền duyệt
     // Chi nhánh và MST chi nhánh qua API danh mục chi nhánh (DM02).
     expect((await call(ctx, 'PATCH', '/api/v1/branches/CN01', { taxCode: MST })).status).toBe(200);
     for (const [code, taxCode] of [['CN02', MST], ['CN03', MST_KHAC], ['CN04', '']] as const) {

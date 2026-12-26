@@ -1,4 +1,5 @@
 // [2026-12-24 04:56 PM kiennt] BL-04 — người lập / người sửa cuối không tự duyệt xuất phiếu chuyển kho nháp (R04, L4-C01) (đóng góp)
+// [2026-12-26 04:08 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * So bằng mã người (created_actor, edited_actor), không so tên: hai nhân viên dưới đây cố ý trùng họ tên.
  * "Lập và xuất luôn" một mình vẫn được (Q-P3-3), kể cả phiếu có hàng không xuất VAT phải tách sang phiếu số + "Z".
@@ -6,7 +7,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 interface Phieu { id: string; docNo: string; status: string; reasonCode?: string; khongDuyetXuat?: string; lines: { qty: number; xuatVat?: boolean }[] }
 type Tra = { status: number; body: { data: Phieu; error?: { message: string } } };
@@ -25,8 +26,10 @@ const soSo = async (id: string) => Number((await sql<{ n: string }>`SELECT count
 
 async function nhanVien(key: string) {
   const email = `${key}.bl04@example.test`;
-  const u = (await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: 'Nguyễn Trùng Tên', role: 'accountant', password: 'KhongTuDuyet@12345' })).body.data;
+  const u = (await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: 'Nguyễn Trùng Tên', role: 'staff', password: 'KhongTuDuyet@12345' })).body.data;
   ma[key] = `user:${u.id}`;
+  // Kế toán trưởng: lập (documents:write) và duyệt xuất chuyển kho — phép thử chỉ khác nhau ở người lập / người duyệt
+  expect((await ganViTri(ctx, String(u.id), VI_TRI.keToanTruong)).status).toBeLessThan(300);
   tok[key] = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'KhongTuDuyet@12345' } })).json().data.token;
 }
 

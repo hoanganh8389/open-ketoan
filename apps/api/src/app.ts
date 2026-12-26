@@ -75,6 +75,7 @@ import { registerCollector } from './core/metrics.js';
 import { quyenChiNhanh } from './modules/access/quyen-chi-nhanh.js';
 // [2026-12-22 06:55 PM Nguyễn Văn Thủy] KHUNG-ERP — quyền khai ở modules/phan-quyen/permissions; quyền lõi kéo theo đăng ký một lần trước khi gắn route (đóng góp)
 import { checkModuleActions, registerImpliedPermissions } from './modules/access/permissions.js';
+import { dongBoNenMoiDonVi } from './modules/access/tenant-role.service.js';
 
 
 
@@ -270,6 +271,10 @@ export async function assembleApp(app: FastifyInstance, opts: AssembleAppOptions
   if (unknownPerms.length) throw new Error(`Action khai quyền chưa đăng ký: ${unknownPerms.map((u) => `${u.action} → ${u.permission}`).join(', ')} (khai ở permissions[] của manifest module)`);
   // Kết quả nạp vào registry (DG-MOD-1 đọc); module có trong registry mà mã không có → skipped_missing.
   await recordLoad([...decisions.values()].filter((d) => d.hash), registry ? [...registry.keys()].filter((k) => !bundled.has(k)) : []);
+  // [2026-12-26 02:56 PM Nguyễn Văn Thủy] HT12-CHUAN — vai trò nền là chuẩn của hệ thống: mọi đơn vị tự đúng vai-tro-nen.json mỗi lần khởi động (đóng góp)
+  let dongBoNen: Awaited<ReturnType<typeof dongBoNenMoiDonVi>> | null = null;
+  app.addHook('onReady', async () => { dongBoNen = await dongBoNenMoiDonVi(app.log); });
+  app.addHook('onClose', async () => { dongBoNen?.dung(); await dongBoNen?.nen; });
 
   return app;
 }

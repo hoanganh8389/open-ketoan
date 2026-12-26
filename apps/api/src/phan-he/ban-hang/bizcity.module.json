@@ -61,289 +61,121 @@
     {
       "key": "ban-hang:invoice-update",
       "label": "Sửa hoá đơn bán hàng",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ban-hang:invoice-approve",
       "label": "Duyệt / bỏ duyệt hoá đơn bán hàng",
-      "roles": [
-        "owner",
-        "chief_accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ban-hang:return-update",
       "label": "Sửa phiếu hàng bán trả lại",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ban-hang:return-approve",
       "label": "Duyệt / bỏ duyệt phiếu hàng bán trả lại",
-      "roles": [
-        "owner",
-        "chief_accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ban-hang:sales-program-read",
       "label": "Xem chương trình bán",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor"
-      ],
       "risk": "low"
     },
     {
       "key": "ban-hang:sales-program-create",
       "label": "Thêm chương trình bán",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ban-hang:sales-program-update",
       "label": "Sửa / ngừng chương trình bán",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ban-hang:sales-program-limit-update",
       "label": "Đổi hạn mức chương trình bán theo cửa hàng",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "ban-hang:sales-chart-read",
       "label": "Biểu đồ bán hàng — sử dụng",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ban-hang:report-sales-detail-read",
       "label": "Sổ chi tiết bán hàng — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ban-hang:report-sales-detail-print",
       "label": "Sổ chi tiết bán hàng — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ban-hang:report-sales-detail-export",
       "label": "Sổ chi tiết bán hàng — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ban-hang:report-sales-summary-read",
       "label": "Tổng hợp bán hàng — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ban-hang:report-sales-summary-print",
       "label": "Tổng hợp bán hàng — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ban-hang:report-sales-summary-export",
       "label": "Tổng hợp bán hàng — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ban-hang:report-collection-by-method-read",
       "label": "Thu tiền theo hình thức thanh toán — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ban-hang:report-collection-by-method-print",
       "label": "Thu tiền theo hình thức thanh toán — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ban-hang:report-collection-by-method-export",
       "label": "Thu tiền theo hình thức thanh toán — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ban-hang:report-sales-collection-reconcile-read",
       "label": "Đối chiếu chứng từ bán hàng và thu tiền — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ban-hang:report-sales-collection-reconcile-print",
       "label": "Đối chiếu chứng từ bán hàng và thu tiền — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ban-hang:report-sales-collection-reconcile-export",
       "label": "Đối chiếu chứng từ bán hàng và thu tiền — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ban-hang:report-gross-profit-read",
       "label": "Lãi gộp theo mặt hàng — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ban-hang:report-gross-profit-print",
       "label": "Lãi gộp theo mặt hàng — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "ban-hang:report-gross-profit-export",
       "label": "Lãi gộp theo mặt hàng — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     }
   ],

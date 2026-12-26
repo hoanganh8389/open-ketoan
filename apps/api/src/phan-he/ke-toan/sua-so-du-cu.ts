@@ -22,8 +22,10 @@ type Log = { info: (m: string) => void; warn: (m: string) => void };
 
 const cents = (v: unknown) => Math.round(Number(v || 0) * 100);
 
-/** Vai được duyệt sửa số dư đầu kỳ (Q045-10): chủ đơn vị hoặc kế toán trưởng của chính đơn vị. */
-export const OPENING_REPAIR_APPROVER_ROLES = ['owner', 'chief_accountant'] as const;
+// [2026-12-26 02:20 PM Nguyễn Văn Thủy] HT12-CHUAN — kế toán trưởng là vai trò nền vitri_ke_toan_truong (gán toàn đơn vị, còn hiệu lực), không còn vai trò hệ thống chief_accountant (đóng góp)
+/** Ai được duyệt sửa số dư đầu kỳ (Q045-10): chủ đơn vị, hoặc người giữ vai trò nền Kế toán trưởng toàn đơn vị của chính đơn vị. */
+export const OPENING_REPAIR_APPROVER_ROLES = ['owner'] as const;
+export const OPENING_REPAIR_APPROVER_BASE_ROLE = 'vitri_ke_toan_truong';
 
 export interface OpeningRepairItem {
   eventId: string;
@@ -98,7 +100,12 @@ export async function applyOpeningRepair(log: Log, o: OpeningRepairApply): Promi
   if (!o.reason?.trim()) throw new OpeningRepairError('REASON_REQUIRED', 'Cần nêu lý do sửa số dư đầu kỳ (--reason).');
   const who = await sql<{ id: string; full_name: string; role: string }>`SELECT id, full_name, role FROM users WHERE id = ${o.approvedBy} AND tenant_id = ${o.tenantId}`.execute(db);
   const u = who.rows[0];
-  if (!u || !(OPENING_REPAIR_APPROVER_ROLES as readonly string[]).includes(u.role)) {
+  const ktt = u && !(OPENING_REPAIR_APPROVER_ROLES as readonly string[]).includes(u.role)
+    ? (await sql<{ n: number }>`SELECT count(*)::int AS n FROM user_role_assignments a JOIN tenant_roles r ON r.id = a.tenant_role_id AND r.tenant_id = a.tenant_id
+         WHERE a.tenant_id = ${o.tenantId} AND a.user_id = ${o.approvedBy} AND r.code = ${OPENING_REPAIR_APPROVER_BASE_ROLE} AND r.is_active
+           AND a.scope_type = 'tenant' AND a.revoked_at IS NULL AND (a.valid_to IS NULL OR a.valid_to >= current_date)`.execute(db)).rows[0]?.n ?? 0
+    : 0;
+  if (!u || (!(OPENING_REPAIR_APPROVER_ROLES as readonly string[]).includes(u.role) && !ktt)) {
     throw new OpeningRepairError('APPROVER_INVALID', 'Người duyệt phải là chủ đơn vị hoặc kế toán trưởng của chính đơn vị này.');
   }
   const plan = await planOpeningRepair(o.tenantId);

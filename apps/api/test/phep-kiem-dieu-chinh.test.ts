@@ -11,7 +11,7 @@ import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
 import { ADJUSTMENT_DIAGNOSTICS } from '../src/phan-he/mua-hang/dieu-chinh.diagnostics.js';
 import { dsHoaDonThayThe } from '../src/phan-he/mua-hang/hoa-don-thay-the.js';
-import { call, khaiKho, nguoiDuyet, setupTenant, type TestCtx } from './helpers.js';
+import { call, khaiKho, nguoiViTri, setupTenant, type TestCtx } from './helpers.js';
 
 const ROOT = path.resolve(import.meta.dirname, '../../..');
 type Trx = typeof db;
@@ -120,7 +120,7 @@ describe('R01, R03, R04 — trạng thái phiếu khớp sổ', () => {
   });
 
   it('R04: phiếu nhập kho có trước vẫn giữ bút toán khi huỷ chứng từ mua ⇒ không báo nhầm', async () => {
-    const kt = await nguoiDuyet(ctx);
+    const kt = await nguoiViTri(ctx);
     const nk = await call(ctx, 'POST', '/api/v1/kho/phieu-nhap', { key: 'pkdc-nk-0001', docDate: '2026-11-10', branchCode: 'CN01', purposeCode: 'NHAP-CHO-MUA', partnerCode: NCC, lines: [{ lineKey: '1', sku: SKU, name: 'Hàng thử', unit: 'Hộp', qty: 10, price: 90_000 }] });
     expect(nk.status, JSON.stringify(nk.body)).toBe(200);
     const docKey = nk.body.data.docKey as string;

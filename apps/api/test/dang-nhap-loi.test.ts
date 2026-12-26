@@ -74,7 +74,7 @@ describe('S046-5d-2a — đăng nhập theo lõi', () => {
 
   it('người dùng tạo qua /users (mật khẩu do quản trị đặt) đăng nhập được theo luồng lõi — password_set_at có', async () => {
     const email = `moi-${Date.now()}@ketoan.local`;
-    const cr = await ctx.app.inject({ method: 'POST', url: '/api/v1/users', headers: { authorization: `Bearer ${ctx.token}`, 'idempotency-key': `tao-${email}` }, payload: { email, fullName: 'Người mới', role: 'viewer', password: 'Nguoi@Moi-2026' } });
+    const cr = await ctx.app.inject({ method: 'POST', url: '/api/v1/users', headers: { authorization: `Bearer ${ctx.token}`, 'idempotency-key': `tao-${email}` }, payload: { email, fullName: 'Người mới', role: 'staff', password: 'Nguoi@Moi-2026' } });
     expect(cr.statusCode, cr.body).toBe(201);
     const li = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Nguoi@Moi-2026', refreshTransport: 'body' } });
     expect(li.statusCode, li.body).toBe(200);

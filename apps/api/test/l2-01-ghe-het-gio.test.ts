@@ -1,8 +1,9 @@
 // [2026-12-22 11:25 AM Võ Hoàng] L2-01 — test UAT63 + EX10 trên máy chủ thật: ghế-của-tôi trả giờ máy chủ và giờ hết của từng ghế; ghế uỷ quyền quá hạn thì gọi thẳng lệnh duyệt bị từ chối (đóng góp)
+// [2026-12-26 04:06 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Số liệu: CN01 (sẵn có), CN02. Bật giới hạn theo chi nhánh. Vai trò đơn vị "Kế toán chi nhánh" (Cho lập / sửa kiểm kê) — ghế thường của Hà.
- *   - "ha1": Kế toán chi nhánh @ CN02 + Kế toán trưởng @ CN02 uỷ quyền tới HẾT HÔM NAY (còn duyệt được);
- *   - "ha2": Kế toán chi nhánh @ CN02 + Kế toán trưởng @ CN02 uỷ quyền tới HÔM QUA (quá hạn).
+ *   - "ha1": Kế toán chi nhánh @ CN02 + Kế toán hàng hoá @ CN02 (ghi nhận kiểm kê) uỷ quyền tới HẾT HÔM NAY (còn duyệt được);
+ *   - "ha2": Kế toán chi nhánh @ CN02 + Kế toán hàng hoá @ CN02 (ghi nhận kiểm kê) uỷ quyền tới HÔM QUA (quá hạn).
  * Lõi 0.9.8 chỉ có ngày: giờ hết = 00:00 giờ Việt Nam ngày sau "đến ngày". Lõi 0.9.9 (migration 0028, `valid_until`) có giờ phút:
  * ca theo giờ phút chạy khi lõi đang ghim có 0028 (L1-17); ca từ chối theo giờ phút còn cần YC-L1-L201-1 (SQL tự viết của app đọc `valid_until`).
  */
@@ -11,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { sql } from 'kysely';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 /** Lõi đang ghim có giờ phút của lần gán (open-silk 0.9.9, migration 0028) chưa. */
 const LOI_CO_GIO = existsSync(fileURLToPath(new URL('../../../node_modules/@bizcity/platform/db/migrations/0028_platform_lan_gan_theo_gio.sql', import.meta.url)));
@@ -26,6 +27,8 @@ const as = (ai: string, method: 'GET' | 'POST', url: string, payload?: unknown, 
 const ngay = (d: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(Date.now() + d * 86_400_000));
 /** 00:00 giờ Việt Nam của ngày `d` (YYYY-MM-DD), dạng ISO UTC. */
 const nuaDem = (d: string) => new Date(`${d}T00:00:00+07:00`).toISOString();
+/** Vị trí uỷ quyền duyệt (ghi nhận) kiểm kê: kho:stock-count-record. */
+const UY_QUYEN = 'Kế toán hàng hoá (nhập – xuất)';
 const draft = { countDate: ngay(0), branchCode: 'CN02', purpose: 'Thử uỷ quyền hết giờ' };
 
 interface Ghe { id: string; vaiTro: string | null; ten: string | null; phamVi: { ma: string | null }; tuNgay: string | null; denNgay: string | null; tuLuc?: string | null; denLuc?: string | null; trangThai: string }
@@ -36,16 +39,15 @@ beforeAll(async () => {
   ok(await call(ctx, 'POST', '/api/v1/branches', { code: 'CN02', name: 'Chi nhánh 02' }));
   for (const b of ok(await call<{ data: { id: string; code: string }[] }>(ctx, 'GET', '/api/v1/branches'))) bid[b.code] = String(b.id);
   ok(await call(ctx, 'POST', '/api/v1/warehouses', { code: 'KB-1', branchCode: 'CN02', name: 'Kho CN02', isDefault: true }));
-  const vt = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code: 'ke_toan_cn', label: 'Kế toán chi nhánh', kind: 'job', baseRole: 'viewer', reason: 'Vai trò thử' })) as { id: string };
+  const vt = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code: 'ke_toan_cn', label: 'Kế toán chi nhánh', kind: 'job', baseRole: 'staff', reason: 'Vai trò thử' })) as { id: string };
   for (const p of ['kho:stock-count-create', 'kho:stock-count-update']) ok(await call(ctx, 'POST', `/api/v1/roles/${vt.id}/rules`, { permission: p, effect: 'allow', reason: 'Luật thử' }));
   for (const [ai, denNgay] of [['ha1', ngay(0)], ['ha2', ngay(-1)]] as const) {
-    const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email: `${ai}@l201.local`, fullName: ai, role: 'viewer', password: 'L201@12345' })) as { id: string };
+    const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email: `${ai}@l201.local`, fullName: ai, role: 'staff', password: 'L201@12345' })) as { id: string };
     uid[ai] = String(u.id);
     ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { tenantRoleId: vt.id, scopeType: 'branch', scopeId: bid.CN02, validFrom: ngay(-30), reason: 'Ghế thường' }));
-    ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'chief_accountant', scopeType: 'branch', scopeId: bid.CN02, validFrom: ngay(-3), validTo: denNgay, reason: 'Uỷ quyền duyệt thay' }));
+    ok(await ganViTri(ctx, String(u.id), VI_TRI.keToanHangHoa, { type: 'branch', id: bid.CN02 }, { validFrom: ngay(-3), validTo: denNgay, reason: 'Uỷ quyền duyệt thay' }));
     tok[ai] = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: `${ai}@l201.local`, password: 'L201@12345' } })).json().data.token;
   }
-  ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn theo chi nhánh (test)' }));
 });
 
 describe('L2-01 — GET /api/v1/quyen-chi-nhanh/ghe-cua-toi có giờ máy chủ và giờ hết', () => {
@@ -58,7 +60,7 @@ describe('L2-01 — GET /api/v1/quyen-chi-nhanh/ghe-cua-toi có giờ máy chủ
 
   it('UAT63 ghế uỷ quyền tới hết hôm nay: còn hiệu lực, giờ hết = 00:00 giờ Việt Nam ngày mai; ghế không hạn không có giờ hết', async () => {
     const r = await gheCua('ha1');
-    const uq = r.ghe.find((g) => g.vaiTro === 'chief_accountant')!;
+    const uq = r.ghe.find((g) => g.ten === UY_QUYEN)!;
     expect(uq.trangThai).toBe('hieu-luc');
     expect(uq.denLuc).toBe(nuaDem(ngay(1)));
     expect(uq.tuLuc).toBe(nuaDem(ngay(-3)));
@@ -68,7 +70,7 @@ describe('L2-01 — GET /api/v1/quyen-chi-nhanh/ghe-cua-toi có giờ máy chủ
 
   it('UAT63 ghế uỷ quyền tới hôm qua: đã hết hạn, giờ hết đã qua so với giờ máy chủ', async () => {
     const r = await gheCua('ha2');
-    const uq = r.ghe.find((g) => g.vaiTro === 'chief_accountant')!;
+    const uq = r.ghe.find((g) => g.ten === UY_QUYEN)!;
     expect(uq.trangThai).toBe('het-han');
     expect(uq.denLuc).toBe(nuaDem(ngay(0)));
     expect(Date.parse(uq.denLuc!)).toBeLessThanOrEqual(Date.parse(r.bayGio));
@@ -92,13 +94,14 @@ describe('L2-01 — EX10 quá hạn uỷ quyền thì gọi thẳng lệnh duy�
 describe('L2-01 — giờ phút của lần gán (chờ lõi 0.9.9, L1-17)', () => {
   /** Đặt giờ hết của lần uỷ quyền của `ai` (cột 0028, chỉ có khi lõi đã lên bản). */
   const datGioHet = async (ai: string, gio: string) => {
-    await sql`UPDATE user_role_assignments SET valid_until = ${gio}::timestamptz WHERE tenant_id = (SELECT id FROM tenants WHERE code = ${ctx.tenantCode}) AND user_id = ${uid[ai]}::bigint AND role = 'chief_accountant'`.execute(db);
+    await sql`UPDATE user_role_assignments SET valid_until = ${gio}::timestamptz WHERE tenant_id = (SELECT id FROM tenants WHERE code = ${ctx.tenantCode}) AND user_id = ${uid[ai]}::bigint
+      AND tenant_role_id = (SELECT id FROM tenant_roles WHERE tenant_id = (SELECT id FROM tenants WHERE code = ${ctx.tenantCode}) AND code = ${VI_TRI.keToanHangHoa})`.execute(db);
   };
 
   it.skipIf(!LOI_CO_GIO)('UAT63 uỷ quyền tới 1 phút trước (trong ngày): ghế-của-tôi báo hết hạn, giờ hết đúng giờ phút', async () => {
     const gio = new Date(Date.now() - 60_000).toISOString();
     await datGioHet('ha1', gio);
-    const uq = (await gheCua('ha1')).ghe.find((g) => g.vaiTro === 'chief_accountant')!;
+    const uq = (await gheCua('ha1')).ghe.find((g) => g.ten === UY_QUYEN)!;
     expect(uq.trangThai).toBe('het-han');
     expect(Date.parse(uq.denLuc!)).toBe(Date.parse(gio));
   });
@@ -106,7 +109,7 @@ describe('L2-01 — giờ phút của lần gán (chờ lõi 0.9.9, L1-17)', () 
   it.skipIf(!LOI_CO_GIO)('UAT63 uỷ quyền tới 2 giờ nữa: còn hiệu lực, giờ hết đúng giờ phút', async () => {
     const gio = new Date(Date.now() + 2 * 3600_000).toISOString();
     await datGioHet('ha1', gio);
-    const uq = (await gheCua('ha1')).ghe.find((g) => g.vaiTro === 'chief_accountant')!;
+    const uq = (await gheCua('ha1')).ghe.find((g) => g.ten === UY_QUYEN)!;
     expect(uq.trangThai).toBe('hieu-luc');
     expect(Date.parse(uq.denLuc!)).toBe(Date.parse(gio));
   });

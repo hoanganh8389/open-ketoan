@@ -1,4 +1,5 @@
 // [2026-12-15 01:12 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: test tích hợp phân hệ Bán của ô "Xuất VAT" trên dòng mặt hàng — đơn đặt hàng BH20, phiếu bán
+// [2026-12-26 04:58 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 // BH10, chính sách bán BH18 (đặc tả kế toán 11/12: US-HANG0-01, 03, 04) (đóng góp)
 /**
  * Dữ liệu: CN01 kho bán mặc định; mặt hàng A124 / B124 / C124 (R08, khai thuế), D124 bỏ tích Khai thuế; quà Q124; khách KH124.
@@ -15,7 +16,7 @@ import { runModuleMigrations } from '@bizcity/platform/db/module-db';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 import { khaiGia, nhapTon } from './pos-nhap-ton.js';
 
 const POS = fileURLToPath(new URL('../../../modules/pos/', import.meta.url));
@@ -97,10 +98,12 @@ describe.skipIf(!HAS)('NT-BH-124 — Xuất VAT trên dòng: đơn đặt hàng,
     await nhapTon(ctx, 'CN01', [['A124', 20, 'Hộp']], '2026-10-01', 'NHAP-124Z', 'CN01-K124');
     await pub('KM124-CK', 'sale.promo.price_lines@2', ckParams(['A124']));
     await pub('KM124-QUA', 'sale.promo.buy_x_get_y@2', { buy: { items: [{ sku: 'C124', qty: 1 }], mode: 'each' }, get: { options: [{ sku: 'Q124', qty: 1 }], choose: 1 }, noVatGifts: ['Q124'] });
-    // Kế toán kt124: vai trò Kế toán + lần gán vai trò Cấm "Bỏ tích Xuất VAT".
-    const u = await call(ctx, 'POST', '/api/v1/users', { email: 'kt124@test.vn', fullName: 'kt124', role: 'accountant', password: 'Pass@12345' });
+    // Kế toán kt124: vị trí Kế toán trưởng + lần gán vai trò Cấm "Bỏ tích Xuất VAT".
+    const u = await call(ctx, 'POST', '/api/v1/users', { email: 'kt124@test.vn', fullName: 'kt124', role: 'staff', password: 'Pass@12345' });
     expect(u.status, JSON.stringify(u.body)).toBe(201);
     ktId = String(u.body.data.id);
+    // Vị trí nền KTT: lập đơn / phiếu bán (phieu-ban:write) và có sẵn thue:vat-flag-clear — để AC1/AC2 thu hồi lần gán Cấm là đổi được.
+    expect((await ganViTri(ctx, ktId, VI_TRI.keToanTruong)).status).toBeLessThan(300);
     const login = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'kt124@test.vn', password: 'Pass@12345' } });
     kt = { ...ctx, token: login.json().data.token };
     camId = String((await call(ctx, 'POST', '/api/v1/roles', { code: 'cam_xuat_vat', label: 'Cấm bỏ tích Xuất VAT', kind: 'restriction', reason: 'NT-BH-124' })).body.data.id);

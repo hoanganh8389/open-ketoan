@@ -1,12 +1,13 @@
 // [2026-12-16 09:08 AM Võ Hoàng] PHASE-047 MH-12 — máy chủ chặn đúng quyền của MH11: thiếu quyền xem thì 403 cả danh sách lẫn một phiếu; chỉ có quyền lập thì bỏ ghi sổ / xoá 403 (đóng góp)
+// [2026-12-26 04:04 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Bổ sung `phan-quyen-mua-hang.test.ts` (chưa có ca thiếu quyền Xem, Bỏ ghi sổ, Xoá):
  * - Kế toán + vai trò hạn chế Cấm "mua-hang:document-read": GET danh sách và GET một phiếu đều 403;
- * - Người xem + chỉ Cho Thêm / Sửa: bỏ ghi sổ (boDuyet) và xoá (huy) đều 403, việc cho phép vẫn làm được.
+ * - Thành viên (staff) + chỉ Cho Thêm / Sửa: bỏ ghi sổ (boDuyet) và xoá (huy) đều 403, việc cho phép vẫn làm được.
  * Ẩn nút ở MH11 (`quyenDong.ts`) chỉ là lớp hiển thị; test này giữ chốt chặn ở máy chủ.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 import { db } from '../src/db/client.js';
 
 let ctx: TestCtx;
@@ -19,10 +20,11 @@ let n = 0;
 const order = () => ({ kind: 'order', docDate: '2026-10-10', branchCode: 'CN01', partnerCode: 'NCC-MH12', priceIncludesVat: false, orderDiscount: {},
   lines: [{ lineKey: `l${++n}`, ...G, qty: 5, price: 50000, lineType: 'buy' }] });
 
-async function addUser(key: string, role: string) {
+async function addUser(key: string, viTri: string) {
   const email = `${key}@mh12.local`;
-  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: key, role, password: 'Mh12@123456' }));
+  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: key, role: 'staff', password: 'Mh12@123456' }));
   ids[key] = String(u.id);
+  if (viTri !== 'staff') ok(await ganViTri(ctx, ids[key]!, viTri));
   tokens[key] = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Mh12@123456' } })).json().data.token;
 }
 async function role(code: string, kind: 'job' | 'restriction', rules: [string, 'allow' | 'deny'][], baseRole?: string) {
@@ -36,12 +38,12 @@ beforeAll(async () => {
   ok(await call(ctx, 'PUT', '/api/v1/partners/NCC-MH12', { name: 'NCC thử MH-12', kind: 'supplier' }));
   const tid = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id);
   await db.insertInto('products').values({ tenant_id: tid, sku: G.sku, name: G.name, unit: G.unit, tax_in_code: 'V08' }).onConflict((oc) => oc.columns(['tenant_id', 'sku']).doNothing()).execute();
-  await addUser('ketoan', 'accountant');
-  await addUser('khongxem', 'accountant');
-  await addUser('lapdon', 'viewer');
+  await addUser('ketoan', VI_TRI.keToanTruong);
+  await addUser('khongxem', VI_TRI.keToanTruong);
+  await addUser('lapdon', 'staff');
   const cam = await role('mh12_cam_xem', 'restriction', [['mua-hang:document-read', 'deny']]);
   ok(await call(ctx, 'POST', `/api/v1/users/${ids.khongxem}/roles`, { tenantRoleId: cam, reason: 'Gán thử' }));
-  const lap = await role('mh12_lap_don', 'job', [['mua-hang:document-create', 'allow'], ['mua-hang:document-update', 'allow']], 'viewer');
+  const lap = await role('mh12_lap_don', 'job', [['mua-hang:document-create', 'allow'], ['mua-hang:document-update', 'allow']], 'staff');
   ok(await call(ctx, 'POST', `/api/v1/users/${ids.lapdon}/roles`, { tenantRoleId: lap, reason: 'Gán thử' }));
 });
 afterAll(async () => { await ctx.app.close(); });
