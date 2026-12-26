@@ -2,6 +2,7 @@
 /** Khuôn dữ liệu + gọi API phiếu chuyển kho (KHO01) — máy chủ: apps/api/src/phan-he/kho/phieu-chuyen-kho.ts. */
 import { api } from '@/lib/api';
 import type { TradeDoc } from '@/lib/tradeDocs';
+import { num } from '@/lib/format';
 
 export interface CkLine {
   lineKey: string;
@@ -157,4 +158,4 @@ export const toPrintDoc = (d: CkDoc): TradeDoc => ({
 let seq = 0;
 export const newLineKey = () => `L${Date.now().toString(36)}${(seq++).toString(36)}`;
 export const viDate = (d?: string | null) => (d ? d.split('-').reverse().join('/') : '');
-export const qtyText = (n?: number | null) => (n === undefined || n === null ? '' : n.toLocaleString('vi-VN', { maximumFractionDigits: 4 }));
+export const qtyText = (n?: number | null) => (n === undefined || n === null ? '' : num(n, 4));
