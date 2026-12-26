@@ -41,7 +41,9 @@ import { XuatVatO, useQuyenXuatVat, MSG_XUAT_VAT_KHONG_QUYEN } from '@/component
 import { Link } from 'react-router-dom';
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { gridNav } from '@/lib/gridNav';
-import { DockScope, MinimizeButton, useDockWindow } from '@/layout/WindowDock';
+import { useDockWindow } from '@/layout/WindowDock';
+// [2026-12-26 10:34 AM Võ Hoàng] S047-49 — lát 3: MH11 dựng trên khung chứng từ chung (vỏ, thẻ, khối ô, tổng) như BH10 / BH11 — giao diện, dữ liệu gửi đi không đổi (đóng góp)
+import { ChungTuChan, ChungTuFieldGroup, ChungTuHeader, ChungTuNutDau, ChungTuTabs, ChungTuThan, ChungTuTong, KhungChungTuVo } from '@/components/chung-tu/KhungChungTu';
 import { ChuoiChungTu } from '../thanh-phan/ChuoiChungTu';
 import { refOf } from '@ketoan/contracts';
 import {
@@ -1718,10 +1720,10 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
     </span>
   );
   return (
-    <DockScope>
-    <div ref={gocSheet} className={`mh-sheet toan-trang${dock.minimized ? ' is-min' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && thoat()}>
-      <div className="mh-sheet-box uxc" role="dialog" aria-modal="true" onDoubleClick={viewing && !frozen ? (e) => { if (!(e.target as HTMLElement).closest('button, a, .tab, .tabs')) setViewing(false); } : undefined}>
-        <div className="mh-sheet-head" ref={(el) => { dock.headRef.current = el; }}>
+    <KhungChungTuVo sheetRef={gocSheet} lop="mh-sheet toan-trang" minimized={dock.minimized} onMaskDown={thoat}
+      onDoubleClick={viewing && !frozen ? (e) => { if (!(e.target as HTMLElement).closest('button, a, .tab, .tabs')) setViewing(false); } : undefined}
+      headRef={(el) => { dock.headRef.current = el; }}
+      tieuDe={<>
           <h2>{v.kind === 'cost' ? (v.purchaseCost ? 'Chi phí mua hàng' : 'Mua hàng') : khongQuaKho ? `Chứng từ mua ${(mdPhieu?.name.replace(/^mua\s+/i, '') ?? 'dịch vụ').toLowerCase()}` : KIND_LABEL[v.kind]} {v.docNo || '(mới)'} {stored?.adjust ? <span className="badge badge-warn" title="Phiếu đã ghi sổ đang sửa; sổ còn theo bản đã duyệt">Đang điều chỉnh</span>
             : v.status === 'cancelled' && stored?.adjustedBy?.posted ? <span className="badge badge-warn" title={`Đã đảo bút toán — điều chỉnh bởi phiếu ${stored.adjustedBy.docNo}`}>Đã được điều chỉnh</span>
             : v.status === 'approved' && stored?.adjustedBy ? <span className="badge badge-warn" title={`Phiếu điều chỉnh ${stored.adjustedBy.docNo} còn nháp — phiếu này vẫn ghi sổ`}>Đang điều chỉnh</span>
@@ -1743,10 +1745,9 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
           {!v.branchCode && !readOnly && <button type="button" className="cx-chi-nhanh" style={{ borderColor: 'var(--bad, #c0392b)', color: 'var(--bad, #c0392b)' }} data-view-ok onClick={() => { setDauTab('quan-tri'); if (tab === 'hoa-don' || tab === 'chi') setTab('hang'); }} title="Chứng từ chưa có chi nhánh — bấm để chọn">Chọn chi nhánh</button>}
           {v.branchCode && <button type="button" className="cx-chi-nhanh" data-view-ok onClick={() => { setDauTab('quan-tri'); if (tab === 'hoa-don' || tab === 'chi') setTab('hang'); }} title="Chi nhánh lập chứng từ — đổi ở thẻ Chi nhánh, kho"><span className="muted">Chi nhánh</span> <b>{v.branchCode}</b> {names.branchName(v.branchCode)}</button>}
           <span className="cx-gian" />
-          <button className="btn btn-sm btn-help" onClick={() => setHelp(true)}>? Hướng dẫn</button>
-          {dock.top && <MinimizeButton onClick={dock.minimize} />}
-          <button className="btn btn-sm btn-ghost" onClick={thoat} aria-label="Đóng">✕</button>
-        </div>
+          <ChungTuNutDau onHelp={() => setHelp(true)} dock={dock} onClose={thoat} />
+      </>}
+      tuyChon={<>
         {/* [2026-12-07 Nguyễn Văn Thủy] VD bước 8 — dải 3 lựa chọn đầu chứng từ: mục đích · thanh toán · hoá đơn; chọn xong phiếu sinh chứng từ con (docs/nghiep-vu/42) (đóng góp) */}
         {/* [2026-12-07 Nguyễn Văn Thủy] tài liệu 43 bước E — phiếu trả lại hàng mua: Giảm trừ công nợ / Thu tiền (NCC trả tiền → phiếu thu khi ghi sổ) (đóng góp) */}
         {v.kind === 'return' && (
@@ -1975,17 +1976,24 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
           onPick={(nk) => { setChonNk(false); void dongTuPhieuNhap(nk).then((ls) => { setNkNo(nk.docNo); set({ stockReceiptKey: nk.docKey, partnerCode: nk.partnerCode || v.partnerCode, branchCode: nk.branchCode, lines: ls }); setTab('hang'); }); }} />}
         {fillHd && hd && <DienMatHang doc={v} data={data} theoHopDong={{ code: hd.code, skus: hd.skus }} onClose={() => setFillHd(false)} onAdd={(ls) => { setFillHd(false); set({ lines: [...v.lines.filter((l) => l.sku), ...ls] }); setTab('hang'); }} />}
         {/* [2026-11-20 12:00 AM Nguyễn Văn Thủy] chuỗi chứng từ của phiếu: hợp đồng → đơn → phiếu nhập → hoá đơn → thanh toán, báo mắt xích thiếu / lệch (đóng góp) */}
-        <div className={`mh-sheet-body ${readOnly ? 'view-plain' : ''}`} ref={kl.body} {...kl.bodyProps} style={{ gridTemplateColumns: 'minmax(0, 1fr)' }}>
+      </>}
+      than={
+        <ChungTuThan className={readOnly ? 'view-plain' : undefined} ref={kl.body} {...kl.bodyProps} style={{ gridTemplateColumns: 'minmax(0, 1fr)' }}>
           {/* Thẻ Hàng hoá: khung trái không cuộn cả khối — bảng hàng chiếm phần còn lại và tự cuộn (thanh cuộn ngang luôn thấy, đầu phiếu đứng yên). */}
           <div className={`mh-main ${tab === 'hang' ? 'mh-main-hang' : ''}`}>
             {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — thẻ đầu phiếu như mẫu: Phiếu nhập · Hóa đơn · Chi nhánh, kho (ô đặc thù của mình để riêng, không chen vào bố cục) (đóng góp) */}
-            {headOpen && <div className="tabs cx-the-tren">
-              <button type="button" className={`tab ${dauTab === 'phieu' && tab !== 'hoa-don' && tab !== 'chi' ? 'active' : ''}`} data-view-ok onClick={() => { setDauTab('phieu'); if (tab === 'hoa-don' || tab === 'chi') setTab('hang'); }}>{v.kind === 'receipt' ? 'Phiếu nhập' : KIND_LABEL[v.kind]}</button>
-              {tabs.some(([k]) => k === 'chi') && <button type="button" className={`tab ${tab === 'chi' ? 'active' : ''}`} data-view-ok onClick={() => { setDauTab('phieu'); setTab('chi'); }}>{v.payNow?.method === 'bank' ? 'Ủy nhiệm chi' : 'Phiếu chi'}</button>}
-              {tabs.some(([k]) => k === 'hoa-don') && <button type="button" className={`tab ${tab === 'hoa-don' ? 'active' : ''}`} data-view-ok onClick={() => { setDauTab('phieu'); setTab('hoa-don'); }}>Hóa đơn</button>}
-              {(v.kind === 'receipt' || v.kind === 'order' || v.kind === 'prepayment') && <button type="button" className={`tab ${dauTab === 'hd-don' ? 'active' : ''}`} data-view-ok onClick={() => { setDauTab(dauTab === 'hd-don' ? 'phieu' : 'hd-don'); if (tab === 'hoa-don' || tab === 'chi') setTab('hang'); }} title="Hợp đồng mua, đơn đặt hàng, lý do nhập ngoài đơn — không bắt buộc">{v.kind === 'order' ? 'Hợp đồng' : 'Hợp đồng, đơn đặt hàng'}{(v.contractCode || v.refIds?.length) ? <span className="cx-cham" /> : null}</button>}
-              <button type="button" className={`tab ${dauTab === 'quan-tri' ? 'active' : ''}`} data-view-ok onClick={() => { setDauTab(dauTab === 'quan-tri' ? 'phieu' : 'quan-tri'); if (tab === 'hoa-don' || tab === 'chi') setTab('hang'); }} title="Chi nhánh lập, phân kho, bộ phận, khoản mục, hợp đồng, đơn đặt, hoá đơn MH22, lý do nhập ngoài đơn…">Chi nhánh, kho</button>
-            </div>}
+            {/* [2026-12-26 10:34 AM Võ Hoàng] S047-49 — lát 3: thẻ trên qua ChungTuTabs của khung chung; thẻ nào đang chọn, bấm làm gì giữ như cũ (đóng góp) */}
+            {headOpen && <ChungTuTabs tabs={[
+              { id: 'phieu', label: v.kind === 'receipt' ? 'Phiếu nhập' : KIND_LABEL[v.kind], active: dauTab === 'phieu' && tab !== 'hoa-don' && tab !== 'chi' },
+              ...(tabs.some(([k]) => k === 'chi') ? [{ id: 'chi', label: v.payNow?.method === 'bank' ? 'Ủy nhiệm chi' : 'Phiếu chi', active: tab === 'chi' }] : []),
+              ...(tabs.some(([k]) => k === 'hoa-don') ? [{ id: 'hoa-don', label: 'Hóa đơn', active: tab === 'hoa-don' }] : []),
+              ...(v.kind === 'receipt' || v.kind === 'order' || v.kind === 'prepayment' ? [{ id: 'hd-don', label: v.kind === 'order' ? 'Hợp đồng' : 'Hợp đồng, đơn đặt hàng', active: dauTab === 'hd-don', cham: Boolean(v.contractCode || v.refIds?.length), title: 'Hợp đồng mua, đơn đặt hàng, lý do nhập ngoài đơn — không bắt buộc' }] : []),
+              { id: 'quan-tri', label: 'Chi nhánh, kho', active: dauTab === 'quan-tri', title: 'Chi nhánh lập, phân kho, bộ phận, khoản mục, hợp đồng, đơn đặt, hoá đơn MH22, lý do nhập ngoài đơn…' },
+            ]} onChange={(id) => {
+              if (id === 'chi' || id === 'hoa-don') { setDauTab('phieu'); setTab(id); return; }
+              setDauTab(id === 'phieu' || dauTab === id ? 'phieu' : id as typeof dauTab);
+              if (tab === 'hoa-don' || tab === 'chi') setTab('hang');
+            }} />}
             {!headOpen && (
               <div className="mh-head-mini" onClick={() => setHeadOpen(true)} title="Bấm để mở đầu phiếu">
                 <span className="mono">{v.docNo || 'phiếu mới'}</span><span>{v.docDate.split('-').reverse().join('/')}</span>
@@ -1997,7 +2005,8 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
             <fieldset disabled={readOnly} style={{ border: 0, padding: 0, margin: 0, display: headOpen ? undefined : 'none' }}>
               {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — đầu phiếu theo bố cục chuẩn: 3 cột ô + tổng tiền phải + điều khoản thanh toán; ô đặc thù của mình (chi nhánh, kho, bộ phận, khoản mục,
                   hợp đồng, đơn đặt, hoá đơn MH22, lý do ngoài đơn…) ở thẻ riêng "Chi nhánh, kho" (đóng góp) */}
-              <div className={`mh-head cx-dau${dauTab !== 'phieu' ? ` cx-mo-qt cx-qt-${dauTab}` : ''}${tab === 'chi' ? ' cx-an-dau' : tab === 'hoa-don' ? ' cx-dau-hd' : ''}`}>
+              {/* [2026-12-26 10:34 AM Võ Hoàng] S047-49 — lát 3: khối ô, ba cột ô, tổng tiền qua khung chung (ChungTuHeader / ChungTuFieldGroup / ChungTuTong); lớp và thứ tự giữ như cũ (đóng góp) */}
+              <ChungTuHeader lop={`${dauTab !== 'phieu' ? `cx-mo-qt cx-qt-${dauTab}` : ''}${tab === 'hoa-don' ? ' cx-dau-hd' : ''}`.trim()} an={tab === 'chi'}>
                 {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — thẻ Hóa đơn cùng một mẫu cho mọi hoá đơn (gốc / thay thế / điều chỉnh): hành trình bước màu + lưới như mẫu (Mã NCC, MST, Tham chiếu · Tên NCC, Địa chỉ · Mẫu số, Ký hiệu, Số, Ngày hoá đơn); điều khoản, bảng hàng giữ bên dưới (đóng góp) */}
                 {tab === 'hoa-don' && (() => {
                   const buoc = dungHanhTrinh(invs, (k) => { const x = nccInvoices.find((i) => invoiceKey({ no: i.no, serial: i.series || undefined }) === k); return x ? { ngay: x.date, tong: x.total } : undefined; });
@@ -2036,15 +2045,15 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                     {!v.id.startsWith('new-') && <LuongHoaDon id={v.id} onOpen={onOpen} />}
                   </div>;
                 })()}
-                <div className="cx-cot cx-c1">
+                <ChungTuFieldGroup cot={1}>
                 <div className="field"><label>Nhà cung cấp (*)</label>
                   <PartnerPicker kind="supplier" value={v.partnerCode} onChange={pickPartner} activeOnly addKind="supplier" disabled={readOnly} />
                 </div>
                   {coNguoiGiao && <div className="field"><label>Người giao hàng</label><input className="input" value={v.nguoiGiao ?? ''} onChange={(e) => set({ nguoiGiao: e.target.value || undefined })} /></div>}
                   <div className="field"><label>Nhân viên mua hàng</label><input className="input" list="mh-nv-mua" value={v.nvMua ?? ''} onChange={(e) => set({ nvMua: e.target.value || undefined })} /><datalist id="mh-nv-mua">{[...new Set(data.docs.map((d) => d.nvMua).filter(Boolean))].slice(0, 50).map((x) => <option key={x} value={x} />)}</datalist></div>
                   <div className="field cx-kem"><label>Kèm theo</label><span className="cx-kem-o"><NumInput className="input num" decimals={0} placeholder="Số lượng" value={v.kemTheo ?? null} onChange={(n) => set({ kemTheo: n ? Math.max(0, Math.round(n)) : undefined })} /><span>Chứng từ gốc</span></span></div>
-                </div>
-                <div className="cx-cot cx-c2">
+                </ChungTuFieldGroup>
+                <ChungTuFieldGroup cot={2}>
                 {/* [2026-12-09 kiennt] NT-MH-052 — tên NCC thành một ô riêng cạnh mã (không hiện dòng chữ dưới ô mã nữa); MST, địa chỉ rê chuột hoặc bấm (i) cạnh nhãn xem hồ sơ (đóng góp) */}
                 <div className="field">{/* [2026-12-09 kiennt] NT-MH-054 — nhãn có nút (i) giữ đúng một dòng như nhãn bên cạnh → ô Tên NCC thẳng hàng (đóng góp) */}<label className="nhan-co-nut" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>Tên nhà cung cấp{v.partnerCode && <NccInfo code={v.partnerCode} showName={false} />}</label>
                   <input className="input" readOnly tabIndex={-1} value={v.partnerCode ? names.partnerName(v.partnerCode) : ''} placeholder="Theo nhà cung cấp"
@@ -2081,8 +2090,8 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                       })()}
                     </div>
                   )}
-                </div>
-                <div className="cx-cot cx-c3">
+                </ChungTuFieldGroup>
+                <ChungTuFieldGroup cot={3}>
                 <div className="field"><label>Ngày hạch toán</label><NgayInput className="input" value={v.docDate} onChange={(e) => { const d = e.target.value; setV((x) => ({ ...x, docDate: d,
                   // Ngày nhận hoá đơn đang bằng ngày phiếu (hoá đơn giao kèm, chưa sửa riêng) thì chạy theo ngày phiếu — không để hạn thanh toán tính từ ngày cũ.
                   ...(x.receivedDate && x.receivedDate === x.docDate ? { receivedDate: d } : {}),
@@ -2092,9 +2101,9 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                   <div className="field"><label>Ngày chứng từ</label><NgayInput className="input" value={v.ngayChungTu ?? v.docDate} title="Ngày giao dịch thật (đặt hàng, nhận hàng, hoá đơn). Chính sách, giá hợp đồng, khuyến mại, hạn dùng, hạn thanh toán áp theo ngày này; ngày hạch toán chỉ quyết định kỳ ghi sổ"
                     onChange={(e) => { const n = e.target.value && e.target.value !== v.docDate ? e.target.value : undefined; setV((x) => ({ ...x, ngayChungTu: n, lines: x.lines.map((l) => hsdDong(x, l, l, ngayCT(x), n || x.docDate)) })); setDirty(true); }} /></div>
                 <div className="field"><label title="Số kế tiếp của dãy: đuôi Z = dải riêng (không hoá đơn / chờ hoá đơn). Số chính thức cấp lúc ghi — có người ghi trước thì nhảy số kế tiếp">{v.kind === 'receipt' ? 'Số phiếu nhập' : 'Số chứng từ'}{doiDai && soDuKien ? <small className="muted"> → {soDuKien} khi ghi</small> : null}</label><input className="input mono" value={v.docNo} placeholder={soDuKien} title={doiDai && soDuKien ? `Đổi ô Hoá đơn: số đổi thành ${soDuKien} khi ghi` : undefined} onChange={(e) => set({ docNo: e.target.value.trim() })} /></div>
-                </div>
+                </ChungTuFieldGroup>
                 {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — Diễn giải chuyển lên cột trái, dưới Địa chỉ (như mẫu); tổng tiền chữ lớn ở góc phải khối ô (đóng góp) */}
-                {/* [2026-12-14 09:30 PM Nguyễn Văn Thủy] UXMH — phiếu trả / ứng trước: tổng = số tiền trả (+ chiết khấu thanh toán), không phải tiền hàng (đóng góp) */}<div className="uxc-tong"><small>{v.kind === 'exchange' ? 'Chênh lệch' : v.kind === 'return' ? (v.settle === 'refund' ? 'Thu tiền' : 'Giảm công nợ') : 'Tổng tiền thanh toán'}</small><b>{vnd(tongPhieu)}</b></div>
+                {/* [2026-12-14 09:30 PM Nguyễn Văn Thủy] UXMH — phiếu trả / ứng trước: tổng = số tiền trả (+ chiết khấu thanh toán), không phải tiền hàng (đóng góp) */}<ChungTuTong label={v.kind === 'exchange' ? 'Chênh lệch' : v.kind === 'return' ? (v.settle === 'refund' ? 'Thu tiền' : 'Giảm công nợ') : 'Tổng tiền thanh toán'} value={vnd(tongPhieu)} />
                 {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — Điều khoản thanh toán thành một hàng đóng mở dưới các ô (như mẫu) (đóng góp) */}
                 <details className="uxc-dk" open={dkMo} onToggle={(e) => setDkMo((e.currentTarget as HTMLDetailsElement).open)}><summary>Điều khoản thanh toán</summary>
                 <NhomThongTin ten="Thanh toán" className="nhom-ct">
@@ -2319,7 +2328,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                 )}
                 </div>
                 </div>
-              </div>
+              </ChungTuHeader>
             </fieldset>
 
             {/* [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — dải chuỗi điều chỉnh: phiếu trước / phiếu gốc / phiếu sau, bấm để mở (đóng góp) */}
@@ -2351,8 +2360,9 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
               <span>{checks.filter((c) => c.code === 'credit_exceeded').map((c) => c.text).join(' · ')}</span>
             </div>}
             {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — thẻ phần chi tiết như mẫu: Hàng tiền · Chi phí; bên phải biểu tượng Trợ lý + Chiết khấu. Hoá đơn / phiếu chi ở thẻ trên cùng (đóng góp) */}
-            {tab !== 'chi' && <div className="tabs ct-the cx-the-duoi" style={{ padding: 0, marginBottom: 0 }}>{tabsDuoi.map(([k, l]) => <button key={k} className={`tab ${tab === k || (k === 'hang' && tab === 'hoa-don') ? 'active' : ''}`} data-view-ok onClick={() => setTab(k === 'hang' && tab === 'hoa-don' ? 'hoa-don' : k)}>{l}</button>)}
-              <span className="cx-the-phai" data-view-ok>
+            {/* [2026-12-26 10:34 AM Võ Hoàng] S047-49 — lát 3: thẻ dưới qua ChungTuTabs kieu="duoi" của khung chung; ô phải (Trợ lý, Chiết khấu) giữ nguyên (đóng góp) */}
+            {tab !== 'chi' && <ChungTuTabs kieu="duoi" style={{ padding: 0, marginBottom: 0 }} tabs={tabsDuoi.map(([k, l]) => ({ id: k, label: l, active: tab === k || (k === 'hang' && tab === 'hoa-don') }))}
+              onChange={(k) => setTab(k === 'hang' && tab === 'hoa-don' ? 'hoa-don' : k as Tab)} phai={<>
                 {/* [2026-12-16 Nguyễn Văn Thủy] TROLY — giữ icon cảnh báo cạnh bảng cho người quen kiểu cũ; cùng mở Trợ lý thông minh ở mép phải (đóng góp) */}<button type="button" className="cx-robot" data-view-ok onClick={() => doiTroLy(false)} title="Trợ lý thông minh: kiểm tra phiếu, cảnh báo, gợi ý sửa" aria-label="Trợ lý thông minh"><Bot size={18} />{soTroLy > 0 && <i className={blocking.length ? 'bad' : ''}>{soTroLy}</i>}</button>
                     {isGoods && !isGiftDoc && v.kind !== 'order' && <span className="ct-ck cx-ck" title="Chiết khấu thương mại: theo từng mặt hàng (gõ ở cột CK của dòng); theo % trên cả hoá đơn (mọi dòng cùng %); hoặc một số tiền trên tổng hoá đơn (phần mềm rải xuống từng dòng theo giá trị). Thêm / sửa dòng thì tự tính lại">
                       <b>Chiết khấu</b>
@@ -2364,8 +2374,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                       {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — theo số tiền trên tổng hoá đơn: ngăn Phân bổ chiết khấu chọn phương pháp (đóng góp) */}
                       {v.discountMode?.mode === 'amount' && <button type="button" className="btn btn-sm" data-view-ok onClick={() => setPhanBoCk(true)} title="Chia số tiền chiết khấu vào từng dòng theo số lượng, giá trị hoặc tự nhập">Phân bổ chiết khấu{v.discountMode.basis === 'so_luong' ? ' (số lượng)' : v.discountMode.basis === 'tu_nhap' ? ' (tự nhập)' : ''}</button>}
                     </span>}
-              </span>
-            </div>}
+              </>} />}
 
             {tab === 'chi-phi' && <ChiPhiMuaHang phieu={v} docs={data.docs} onOpen={onOpen} luuTruoc={luuNhap} mdChiPhi={mdChiPhi} />}
             {(tab === 'hang' || tab === 'hoa-don') && v.kind === 'cost' && <DongDichVu lines={v.lines.length ? v.lines : [dongDichVuMoi('dv1')]} calc={calc.lines} readOnly={readOnly} chiPhiMua={Boolean(v.purchaseCost)} ngayCt={v.docDate} newKey={newKey} goiY={AC ? { expense: AC.expense, payable: AC.payable, vatIn: AC.vatIn } : undefined} onChange={(ls) => set({ lines: ls })} />}
@@ -3331,8 +3340,9 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
             )}
             {!isGoods && tongTien}
           </>}</aside>, choTroLy)}
-        </div>
-        <div className="mh-sheet-foot" {...kl.footProps}>
+        </ChungTuThan>}
+      chan={
+        <ChungTuChan {...kl.footProps}>
           {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — chân phiếu như mẫu: trái công tắc Hiển thị tài khoản; phải In · Tiện ích · Sửa · Ghi sổ (đóng góp) */}
           {(v.kind === 'receipt' || v.kind === 'return' || v.kind === 'payment') && <label className="uxc-cong-tac" data-view-ok title={v.kind === 'payment' ? 'Hiện / ẩn cột TK Nợ (công nợ) / TK Có (tiền) trên các chứng từ trả' : 'Hiện / ẩn các cột tài khoản (TK kho, TK công nợ, TK thuế) trên dòng hàng'}>
             <input type="checkbox" checked={hienTk} onChange={(e) => doiHienTk(e.target.checked)} /><span className="uxc-cong-tac-nut" />Hiển thị tài khoản</label>}
@@ -3365,10 +3375,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
           {stored?.adjust && <button className="btn" disabled={busy} title="Bỏ các thay đổi đang sửa, phiếu về đúng bản đã duyệt; sổ không đổi" onClick={() => { if (window.confirm('Huỷ điều chỉnh: bỏ các thay đổi, phiếu về bản đã duyệt. Tiếp tục?')) void act((id) => purchaseApi.adjustCancel(id), false); }}>Huỷ điều chỉnh</button>}
           {v.status !== 'cancelled' && !v.id.startsWith('new-') && !stored?.adjust && !(stored?.adjustedBy && !stored.adjustedBy.posted) && <button className="btn" disabled={busy} style={{ color: '#d92d20' }} title={v.status === 'approved' ? 'Huỷ chứng từ đã ghi sổ: đảo bút toán (số âm) rồi khoá' : 'Huỷ chứng từ (khoá, vẫn giữ để tra lại)'} onClick={() => void huyPhieu()}>Huỷ</button>}
           {!dcMoi && <button className="btn" onClick={thoat}>Thoát</button>}
-        </div>
-      </div>
-    </div>
-    </DockScope>
+        </ChungTuChan>} />
   );
 }
 
