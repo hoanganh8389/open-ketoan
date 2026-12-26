@@ -1,5 +1,6 @@
 // @bizcity-layer P permissions
 // [2026-11-06 04:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W2 đợt 2 (ADR-0027 Phụ lục A, chữ chốt bước 3): quản trị vai trò của đơn vị — tạo / sửa / vô hiệu, thêm / gỡ luật Cho + Cấm; chống leo thang, confirmPassword cho quyền rủi ro cao
+// [2026-12-26 11:18 AM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt sửa tệp khung: vai trò nền khoá sửa + đồng bộ theo chuẩn (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 /**
  * Vai trò của đơn vị (tenant_roles, tenant_role_rules — 0075). Luật máy chủ:
  *  - Cho: quyền đích danh, có trong sổ quyền của code; người thêm phải tự có quyền đó (chống leo thang). Cấm: mẫu phải khớp ≥ 1 quyền đã biết.

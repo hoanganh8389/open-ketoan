@@ -1,5 +1,6 @@
 // @bizcity-layer P permissions
 // [2026-11-06 04:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W2 đợt 2 (ADR-0027 Phụ lục A, chữ chốt bước 3): route đọc + action ghi vai trò của đơn vị
+// [2026-12-26 11:18 AM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt sửa tệp khung: vai trò nền khoá sửa + đồng bộ theo chuẩn (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 /**
  * Vai trò của đơn vị:
  *   GET  /api/v1/roles                                    danh sách (số luật, số người giữ)
