@@ -34,6 +34,9 @@ const OLD8: { type: string; contract: string; params: Record<string, unknown> }[
   { type: 'pool', contract: 'sale.promo.pool_combo@2', params: { skus: ['A', 'B', 'C'], combo: { minDistinct: 2, pct: 10 }, qtyTiers: [{ min: 2, pct: 5 }] } },
   { type: 'order_gift', contract: 'sale.promo.order_gift@2', params: { tiers: [{ minOrder: 500_000, gifts: [{ sku: 'Q', qty: 1 }] }] } },
   { type: 'lowest', contract: 'sale.promo.cheapest_free@1', params: { skus: ['A', 'B', 'C'], buyQty: 3, freeQty: 1 } },
+  // [2026-12-24 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-143/NT-BH-144: pool @3 và loại mới Combo giá cố định cũng mở bằng PolicyForm (đóng góp)
+  { type: 'pool', contract: 'sale.promo.pool_combo@3', params: { skus: ['A', 'B'], qtyTiers: [{ min: 2, amountPerUnit: 5_000 }], comboTiers: [] } },
+  { type: 'combo_fixed', contract: 'sale.promo.combo@2', params: { bundles: [{ code: 'BO1', name: 'Bộ 1', price: 100_000, items: [{ sku: 'A', qty: 1 }, { sku: 'B', qty: 1 }] }] } },
 ];
 
 describe('NT-BH-096 (M4) — chương trình không chuyển được sang 8 loại cũ thì ẩn', () => {

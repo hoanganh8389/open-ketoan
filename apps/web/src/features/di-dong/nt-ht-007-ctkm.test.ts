@@ -128,3 +128,20 @@ describe('NT-HT-007 — CTKM: hạn mức', () => {
     expect(thanCtkm(f, false).quota).toBeNull();
   });
 });
+
+// [2026-12-25 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-143/NT-BH-144: combo trên điện thoại — nhiều mức combo % / đ, Combo giá cố định chỉ xem (đóng góp)
+describe('NT-BH-143/144 — combo trên điện thoại', () => {
+  it('Combo bộ sản phẩm: nhiều mức combo, mỗi mức % hoặc đ mỗi SP, đi thẳng vào pool_combo@3', () => {
+    const f = form('pool', { poolRows: [{ sku: 'A', unitName: '', unitRatio: '' }, { sku: 'B', unitName: '', unitRatio: '' }, { sku: 'C', unitName: '', unitRatio: '' }], poolOnly: 'combo',
+      poolComboTiers: [{ minDistinct: '3', pct: '', amount: '5000' }, { minDistinct: '2', pct: '10', amount: '' }] });
+    expect(loiBuoc(f)[4]).toEqual([]);
+    const th = thanCtkm(f, true);
+    expect(th.ruleContract).toBe('sale.promo.pool_combo@3');
+    expect(th.params.comboTiers).toEqual([{ minDistinct: 2, pct: 10 }, { minDistinct: 3, amountPerUnit: 5000 }]);
+  });
+  it('Combo giá cố định: không có bảng sửa trên điện thoại, mã trong các bộ vẫn tra được tên', () => {
+    expect(bangCua('combo_fixed')).toEqual([]);
+    const f = form('combo_fixed', { bundles: [{ code: 'BO1', name: 'Bộ lẩu', price: '200000', maxTimes: '', rows: [{ ...emptyQty(), sku: 'BI' }, { ...emptyQty(), sku: 'THIT', unitName: 'kg', unitRatio: '1', qty: '0,5' }] }] });
+    expect(maTrongForm(f)).toEqual(['BI', 'THIT']);
+  });
+});
