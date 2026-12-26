@@ -26,8 +26,8 @@ Bảng việc (`node scripts/bang-viec.mjs --check` ⇒ *tệp sinh khớp ngu�
 | BLOCK-03 | S047-48 chưa hội tụ form | Đợt 3 (Modal / Field / Money → form-kit lõi, CSS lên `bz-*`) **đã làm ở nhánh máy, chưa đẩy**; chờ nhường `theme.css`, `HopDongPage.tsx`, `CashVoucherForm.tsx`, `ChiTietHoaDon.tsx`, `xu-ly-hoa-don.css`, `co-cau-moi.css` | Tranh tệp (một nửa là giữ chỗ hết hiệu lực) | Lane 2, sau khi BLOCK-02 gỡ |
 | BLOCK-04 | S047-49 chưa hội tụ chứng từ | Lát 1–2 trên `main`; **lát 3 MH11 (#2815) đã có trên `main`** — ghi chú "mã chưa lên main" ở checklist đã cũ. Lát 4 chờ NT-BH-136, lát 5 chờ S047-48 | Phụ thuộc trong lane 2 | Lane 2 |
 | BLOCK-05 | BL-24 chặn BL-29 | **Phần lõi đã gỡ.** `core.draft.candidates` có từ lõi 0.9.15; app dùng ở `apps/api/src/modules/system/tuy-chon-ca-nhan.ts` (#2812, lên `main` qua #2819). UAT68, UAT70, UAT71, UAT82 **đều đạt** trên SCOREBOARD. Chỉ còn trạng thái BL-24 ở lane 2 ghi 🟡 nên BL-29 vẫn hiện "bị chặn" | Thiếu cập nhật trạng thái | Lane 2 (Hoàng) đóng BL-24 nếu đủ điều kiện |
-| BLOCK-06 | Store Day Posting Gate, BL-30 | Cổng ở Kernel đã trên `main` (#2658, #2706, #2721). BL-30: **3/9 ca đạt** (L1-C23, C24, C25). C18 chờ L2-H9 → **nay đã gỡ** (xem BLOCK-07). C19–C21 chờ BL-08 / BL-18, C22 chờ BL-03, C26 chờ phía POS | Phụ thuộc liên lane | Lane 1 (C18 làm được ngay) |
-| BLOCK-07 | L2-H9 mốc cắt ngày | **Đã có mã và test trên `main`**: `modules/pos/api/domain/day-cutoff.ts`, `modules/pos/test/l2-h9-day-cutoff.test.ts`. Chưa đối chiếu đủ các tình huống của bản yêu cầu (ngày nghỉ, đổi cấu hình theo thời gian, không hồi tố ngày đã đóng) | Thiếu bằng chứng (một phần) | Lane 2 (test), lane 1 (L1-C18 qua API) |
+| BLOCK-06 | Store Day Posting Gate, BL-30 | Cổng ở Kernel đã trên `main` (#2658, #2706, #2721). BL-30: **3/9 ca đạt** (L1-C23, C24, C25). C18 chờ L2-H9 → **phía Kernel đạt, phía POS còn lỗ** (xem BLOCK-07, §A.10). C19–C21 chờ BL-08 / BL-18, C22 chờ BL-03, C26 chờ phía POS | Phụ thuộc liên lane | Lane 1 (C18 làm được ngay) |
+| BLOCK-07 | L2-H9 mốc cắt ngày | **Mới có hàm thuần, chưa nối** <!-- [2026-12-26 04:10 PM Johnny Chu - Chu Hoàng Anh] GN-B — đính chính: day-cutoff.ts ghi "Chưa nối" (khoá chưa khai, POS chưa áp) -->: `modules/pos/api/domain/day-cutoff.ts` (`businessDateAt`, `dayCutoffMinutes`) + `modules/pos/test/l2-h9-day-cutoff.test.ts` trên `main`; chính tệp ghi "Chưa nối: khai khoá ở `modules/pos/settings.registry.json` và gọi hàm này lúc lập chứng từ". Khoá `bizcity.pos.day_cutoff` chưa đặt được qua API; POS vẫn lấy ngày theo `todayVn()`. Chưa đối chiếu các tình huống ngày nghỉ, đổi cấu hình theo thời gian, không hồi tố ngày đã đóng | Thiếu tích hợp + thiếu bằng chứng | Lane 2 (Hoàng) nối, trong tệp của dòng HT12-CHUAN + KHUNG-ERP (Thủy) — cần phối hợp CLAIMS |
 | BLOCK-08 | Workspace & Business Accountability | **Chưa đo ở phase A** (chỉ ghi nhận: lõi có `WorkspaceSession` / `WorkspaceDesk` / `WorkQueue`; app dựng dải ghế riêng `DaiGhe.tsx` trên `lib/ghe`, không dùng `SeatSwitcher`) | — | Đo ở phase A2 |
 | BLOCK-09 | Vòng học Failure Ledger | Máy đo (`node tools/silk.mjs loop` của bizcity-platform, ghi vào open-ba `catalog/scoreboard.json` 25/12): **LL1 11 · LL2 11 · LL3 11 · LL4 11 · LL5 0 · LL6 0 · LL7 0**. Cả 11 bài học dừng ở LL5 vì `SCOPE_NOT_REVIEWED`: chưa có dòng `silk-review:` của người rà (`docs/silk/REVIEW.md` không có trên `main` của open-silk lẫn open-ketoan). Một sổ lỗi duy nhất (`open-silk/docs/LOI-DA-GAP.md`, tới L-250) — không có sổ thứ hai. Đo tác tử tìm và dùng lại (BA-REUSE) **chưa có**. Chưa có dòng sổ lỗi cho EVENT_ENTRIES_STALE, SUC-06b, mốc cắt ngày, bàn giao phiếu dở; L-241 (ghi sổ trước khi đủ điều kiện) chưa nối `trust.*` nên ngoài vòng | Thiếu quyết định của người (M1) + chưa đo | Chủ / người rà Silk (M1); lõi + open-ba (đo BA-REUSE) |
 | BLOCK-10 | Backlog bị chặn | 35 việc "bị chặn" **đều ở phase cũ (001–046)**, không việc nào thuộc BLOCK-01…08 (các điểm đó nằm ở checklist PHASE-047 và tài liệu lane, không ở cột "Bị chặn"). Phân loại ở A.3 | — | — |
@@ -57,7 +57,7 @@ Kiên nhường co-cau-moi.css ─────┼─► S047-48 đợt 3 (đã l
 
 Lane 2 đóng BL-24 (UAT đủ) ─► BL-29 (lane 4)
 
-L2-H9 (đã trên main) ─► L1-C18 (lane 1, ca API)
+L2-H9 hàm thuần (trên main) ─► nối vào POS (khoá + lúc lập chứng từ) ─► L1-C18 đủ (phía Kernel đã đạt)
 BL-08 quầy × ca / BL-18 ─► L1-C19…C21;  BL-03 ─► L1-C22;  POS ─► L1-C26   ⇒ BL-30 đủ 9/9
 
 Người rà Silk (M1) ─► LL5 ─► intake từ bài học (LL6) ─► chạy lại sau ≥ 3 ngày (LL7, sớm nhất 27/12)
@@ -70,7 +70,7 @@ Người rà Silk (M1) ─► LL5 ─► intake từ bài học (LL6) ─► ch�
 | Chỉ tiêu | Mốc 26/12 | Nguồn |
 |---|---:|---|
 | Việc "bị chặn" (bảng việc) | 35 | `docs/phases/BANG-VIEC.md` (`bang-viec.mjs --check` khớp) |
-| Điểm nghẽn liên lane của bản yêu cầu còn thật | 6 / 10 | §A.2 (BLOCK-05, 07 đã gỡ phần chính; 04 một phần; 08 chưa đo) |
+| Điểm nghẽn liên lane của bản yêu cầu còn thật | 7 / 10 | §A.2 (BLOCK-05 đã gỡ phần chính; 04 một phần; 07 mới có hàm thuần — đính chính 26/12 chiều; 08 chưa đo) |
 | Dòng giữ chỗ đang làm | 27 | `CLAIMS.md` trên `main` `f3c212ae9` |
 | Dòng giữ chỗ đã có PR merge mà vẫn "đang làm" | 8 | §A.2 BLOCK-02 (`gh pr list --head <nhánh>`) |
 | Tệp bị tranh giữ chặn S047-48 | 6 (3 do giữ chỗ hết hiệu lực) | §A.2 BLOCK-03 |
@@ -87,7 +87,7 @@ Cột "Hiện tại / Chênh" thêm ở mỗi lần đo sau, cùng lệnh.
 
 | Việc | Lane | Ghi chú |
 |---|---|---|
-| L1-C18 qua API (ngày kinh doanh theo mốc cắt ngày của chi nhánh) | 1 | L2-H9 đã trên `main` |
+| L1-C18 qua API (ngày kinh doanh theo mốc cắt ngày của chi nhánh) | 1 | Phía Kernel làm được ngay; phía POS chờ L2-H9 nối (đã làm ở §A.10) |
 | Ghi dòng sổ lỗi cho các tình huống chưa có (mốc cắt ngày, bàn giao phiếu dở, EVENT_ENTRIES_STALE) — chỉ khi đúng là lỗi đã gặp | 1 + lane sở hữu | Không tạo sổ thứ hai; một dòng cho một lỗi thật |
 | Viết bản đặc tả SUC-06b từ ma trận khoảng trống (§A.7) vào open-silk PHASE-008 | lõi | Chỉ tài liệu; mã sau khi chủ duyệt |
 | Sửa ghi chú cũ ở checklist S047-49 ("mã chưa lên main") | 2 | Tệp của lane 2 — báo Hoàng |
@@ -127,6 +127,22 @@ Cột "Hiện tại / Chênh" thêm ở mỗi lần đo sau, cùng lệnh.
 - App dùng được `TabWorkspace` của lõi như hiện có hay không (giữ sống thẻ, kéo thả, menu chuột phải) chưa kiểm chi tiết.
 - Sổ lỗi có thể có dòng về phạm vi kho / mất trạng thái chứng từ với cách viết khác (mới tìm theo từ khoá).
 - Bảng LL1–LL7 chưa chạy lại sau 25/12.
+
+### A.10 Phase B — kết quả (chủ giao toàn bộ Q-GN cho lane 1, 26/12)
+<!-- [2026-12-26 04:10 PM Johnny Chu - Chu Hoàng Anh] GN-B — kết quả phase B trong open-ketoan; phần lõi (Q-GN-3, Q-GN-4) ở open-silk -->
+
+| Câu | Đã làm | Bằng chứng |
+|---|---|---|
+| Q-GN-1 | Trả 8 dòng giữ chỗ đã merge; nhả `CashVoucherForm.tsx`, `ChiTietHoaDon.tsx`, `xu-ly-hoa-don.css` cho S047-48 đợt 3 | #2825 |
+| Q-GN-2 | `node scripts/nhan-viec.mjs` (list) cảnh báo ▲ dòng giữ chỗ có PR của nhánh đã merge từ ngày giữ chỗ mà nhánh không còn PR mở — chỉ cảnh báo, không đổi SC-FLOW-1; hàm thuần `giuChoDaMerge` ở `flow.lib.mjs`, ca thử ở `flow.test.mjs` (20/20). Chạy thật 26/12 chiều: **thêm 10 dòng** cần người giữ xem lại (PHASE-044 B3–B11 #2463, CN05 #1835, NT-KT-002 #2000, NT-KHO-017 #2014, NT-KHO-018 #2435, HT12-CHUAN + KHUNG-ERP #2797, STORE-DAY-RT #2740 …) — không tự trả vì có thể còn làm tiếp trên cùng nhánh | PR GN-B |
+| Q-GN-3 | Đặc tả SUC-06b ở open-silk PHASE-008 `30-SUC-06B-SHELL-SEAMS.md` (từ ma trận §A.7, đối chiếu mã): app chỉ dùng hàm thuần của `dock-kit`, không dựng `TabWorkspace` của lõi; thiếu 10 chỗ cắm T1–T10 (khôi phục / điều hướng qua `resolve`, khoá theo người, đóng dấu ghế muộn, báo thẻ bị khoá, giữ nháp bất đồng bộ qua `core.draft.*` …), bốn lát 06b-1…4, câu hỏi chủ Q06b-1…3. Mã lõi chờ chủ chốt Q06b; người rà Võ Hoàng | open-silk #997 (đã merge) |
+| Q-GN-4 | Bản rà M1 cho **14 Trust Silk** của 11 bài học (tệp REVIEW.md trong thư mục docs/silk của open-silk, đề xuất chờ chủ merge: phạm vi / oracle / verifier từng Silk + dòng `silk-review:` mang tên chủ). Đo trên nhánh: 14 Silk M1 `SCOPE_NOT_REVIEWED` → **PASS**. **Chỉ có hiệu lực khi chủ merge** (merge = chữ ký người rà); lane 1 không merge. Vòng học vẫn dừng ở **LL4** (`NO_RUN_RECEIPT`, đo 26/12: LL4 = 0, không phải 11 như bảng 25/12): biên nhận chạy thuộc dòng EXP-LOOP LL4 của lane T (open-silk CLAIMS, đang làm) | open-silk #998 (chờ chủ) |
+| Q-GN-5 | BL-24 ✅ do Hoàng đóng ở #2824 (cùng ngày); lane 1 thêm `apps/api/test/bl-24-lich-su-ban-giao.test.ts` — mỗi bước bàn giao / nhận một bằng chứng `audit_logs` đúng người làm, kể cả lần giao sai phạm vi kho bị từ chối; chủ phiếu sau khi nhận là người nhận. BL-29 hết chờ BL-24 | PR GN-B |
+| Q-GN-6 | Theo thứ tự đề xuất: Q-GN-1 → L1-C18 → S047-48 (đã nhả tệp) → SUC-06b → M1 | — |
+| L1-C18 | `apps/api/test/l1-c18-ngay-kinh-doanh.test.ts`: phía Kernel **đạt** (ca 22:00 → 02:00 với mốc 04:00 tính bằng `businessDateAt` thật vào một Store Day); phía POS `it.fails` **[lỗ còn]** — khoá `bizcity.pos.day_cutoff` chưa đặt được. Ca tính **ĐỎ** tới khi L2-H9 nối | PR GN-B, SCOREBOARD |
+| S047-49 | Sửa ghi chú cũ "mã chưa lên main" của lát 3 (#2815 đã lên main qua #2819) | PR GN-B |
+
+Còn lại sau phase B: nối L2-H9 vào POS (lane 2 + dòng HT12-CHUAN); S047-48 đợt 3 lên (lane 2, tệp đã nhả trừ `theme.css`, layout, `co-cau-moi.css`); lõi làm SUC-06b sau khi chủ chốt Q06b-1…3 (open-silk #997); vòng học: lane T nạp biên nhận LL4, chủ rà và merge open-silk #998 ⇒ LL5; LL6 / LL7 sau đó. Còn 10 dòng giữ chỗ có PR đã merge (Q-GN-2) chờ người giữ xem lại.
 
 ---
 
