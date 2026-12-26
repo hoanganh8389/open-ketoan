@@ -20,7 +20,7 @@ const TRANSIT_DAYS = 30;
 const asOf = (s: DiagScope): RawBuilder<unknown> => (s.to ? sql`${s.to}::date` : sql`current_date`);
 const branchCond = (s: DiagScope, t: string): RawBuilder<unknown> => (s.branchId ? sql`AND ${sql.ref(`${t}.branch_id`)} = ${s.branchId}` : sql``);
 /** Tài khoản của các khoá ngầm định + tài khoản con của chúng. */
-// [2026-11-15 Nguyễn Văn Thủy] tài khoản tiền mặt lấy từ hình thức thanh toán (nguồn TK tiền của Quy tắc hạch toán), không từ khoá 'cash' đã bỏ (đóng góp)
+// [2026-11-15 05:01 PM Nguyễn Văn Thủy] HACH-TOAN — tài khoản tiền mặt lấy từ hình thức thanh toán (nguồn TK tiền của Quy tắc hạch toán), không từ khoá 'cash' đã bỏ (đóng góp)
 /** Tài khoản tiền mặt của đơn vị: TK (đầu 111) của các hình thức thanh toán đang dùng, không phải ghi nợ. */
 const cashAccounts = (tenantId: string) => sql`
   SELECT DISTINCT pm.account_code FROM payment_methods pm WHERE pm.tenant_id = ${tenantId} AND pm.is_active AND NOT pm.is_receivable AND pm.account_code LIKE '111%'`;
