@@ -61,6 +61,9 @@ Lưu ý: trường `coreCommit` của biên nhận ghi commit **nơi công cụ 
 | c911b (23/12) | main `426c3e8c` + nâng lõi | 0.9.11 | 90 (hai tệp thêm hỏng sẵn trên cả hai bản khi chạy riêng, nghi phụ thuộc ngày) |
 | bl03 (23/12) | nhánh BL-03 trên main `5a171041` | 0.9.11 | 89 |
 | 0914 (25/12) <!-- [2026-12-25 10:27 PM Johnny Chu - Chu Hoàng Anh] L1-10 — bizcity-test 4 worker trên máy, không phải container ba phần --> | nhánh L1-13 `9bb6bfaea` (= main + phí ngân hàng) | 0.9.14 | 28 tệp / 44 ca (run `20261225T125111203Z-ae38169fb03ebd7f`); main lõi 0.9.13 trước đó 32 tệp / 47 ca |
+| 0915 (26/12) <!-- [2026-12-26 11:45 PM Johnny Chu - Chu Hoàng Anh] L1-C10 — đo cho L1-C10 (chữ mới: không đỏ thêm so với main trước khi nâng); bizcity-test 4 worker trên máy --> | main `154791b88` (#2764, commit nâng lõi; trước mọi thay đổi khác) | 0.9.15 | 25 tệp / 40 ca (run `20261226T141232213Z-5496f8dc193b002e`; báo 27 / 50, hai tệp là lỗi đo, xem dưới). Không tệp đỏ mới so với 0914; hết đỏ: `stab-inherit-si02`, `bl-30-cong-ghi-so`, `sdk-modules.contract` |
+
+Hai tệp đỏ của lượt 0915 là lỗi đo, không phải lỗi mã <!-- [2026-12-26 11:45 PM Johnny Chu - Chu Hoàng Anh] L1-C10 -->: `sdk-modules.contract` (C-3, 9 ca) đọc `packages/accounting-contracts/dist` dựng từ main mới hơn (ROLES chỉ còn owner / staff sau HT12-CHUAN) — dựng lại tại `154791b88` thì đạt 70/70; `cong-quyen` so vết với `origin/main` hiện tại — chạy `--base` commit cha thì đạt. Đo lượt cũ trên commit cũ: dựng lại `npm run build -w @ketoan/contracts` trước khi chạy.
 
 Ba tệp **mới đỏ trên main** giữa `426c3e8c` và `5a171041` (đo trên image của chính `5a171041`, không do BL-03):
 
