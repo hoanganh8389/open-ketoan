@@ -98,9 +98,9 @@ describe('S048-14 — TC02 cặp đơn vị hạch toán', () => {
 describe('S048-14 — phạm vi chi nhánh', () => {
   it('người chỉ làm ở SW5: cặp đơn vị → 403, HH01 chỉ thấy phiếu của mình', async () => {
     const email = 'w5-cn@ketoan.local', password = 'W5cn@12345';
-    const u = ok<{ id: string }>(await call(ctx, 'POST', '/api/v1/users', { email, fullName: 'Kế toán SW5', role: 'viewer', password }));
+    const u = ok<{ id: string }>(await call(ctx, 'POST', '/api/v1/users', { email, fullName: 'Kế toán SW5', role: 'staff', password }));
     const sw5 = ok<{ id: string; code: string }[]>(await call(ctx, 'GET', '/api/v1/branches')).find((b) => b.code === 'SW5')!;
-    ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'accountant', scopeType: 'branch', scopeId: String(sw5.id), reason: 'Thử phạm vi' }));
+    ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: String(sw5.id) }, reason: 'Thử phạm vi' }));
     const token = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password } })).json().data.token as string;
     const nguoi = { ...ctx, token };
     expect((await call(nguoi, 'GET', '/api/v1/reports/internal-pairs?to=2026-11-30')).status).toBe(200); // chưa bật giới hạn

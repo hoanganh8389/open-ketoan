@@ -124,7 +124,7 @@ describe('API cấu hình + phiếu đề xuất', () => {
   });
 
   it('kế toán (catalog:write, không settings:write): gửi và rút được, không xử lý phiếu, không đổi cấu hình', async () => {
-    expect((await call(b, 'POST', '/api/v1/users', { email: 'kt@ketoan.local', fullName: 'Kế toán', role: 'accountant', password: 'Ketoan@123' })).status).toBe(201);
+    expect((await call(b, 'POST', '/api/v1/users', { email: 'kt@ketoan.local', fullName: 'Kế toán', role: 'staff', password: 'Ketoan@123' })).status).toBe(201);
     const login = await b.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: b.tenantCode, email: 'kt@ketoan.local', password: 'Ketoan@123' } });
     const kt: TestCtx = { ...b, token: (login.json() as any).data.token };
     const p = await call(kt, 'POST', '/api/v1/libraries/vn.tham-so-phap-ly/proposals', { kind: 'can-cu', itemCode: 'BHXH_NLD', content: 'Thêm căn cứ Luật BHXH 2024' });

@@ -83,13 +83,13 @@ describe.skipIf(!HAS_POS)('Phạm vi chi nhánh — rà soát 17/11', () => {
     const qlnv = await user('qlnv', 'staff');
     await gan(qlnv, { tenantRoleId: await role('quan_ly_nv', 'job', [['pos:report', 'allow'], ['reports:read', 'allow'], ['ledger:read', 'allow']], 'staff'), scopeType: 'branch', scopeId: bid.CN01 });
     const kt = await user('ktcn01', 'viewer');
-    await gan(kt, { role: 'accountant', scopeType: 'branch', scopeId: bid.CN01 });
+    await gan(kt, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: bid.CN01 } });
     const han = await user('kthan', 'accountant');
     hanPhieu = [ok(await req('kthan', 'POST', '/api/v1/vouchers', chi('CN02'))), ok(await req('kthan', 'POST', '/api/v1/vouchers', chi('CN02')))];
     await gan(han, { tenantRoleId: await role('khong_chi_cn02', 'restriction', [['quy:payment-voucher-cancel', 'deny'], ['quy:payment-voucher-update', 'deny'], ['quy:payment-voucher-create', 'deny']]), scopeType: 'branch', scopeId: bid.CN02 });
     const dc = await user('ktdieu', 'accountant');
     dcPhieu = [ok(await req('ktdieu', 'POST', '/api/v1/vouchers', chi('CN02'))), ok(await req('ktdieu', 'POST', '/api/v1/vouchers', chi('CN02')))];
-    await gan(dc, { role: 'accountant', scopeType: 'branch', scopeId: bid.CN01 });
+    await gan(dc, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: bid.CN01 } });
 
     ok(await req(null, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn (rà soát)' }));
     chiCN02 = ok(await req(null, 'POST', '/api/v1/vouchers', chi('CN02')));

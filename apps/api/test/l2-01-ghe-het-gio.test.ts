@@ -36,13 +36,13 @@ beforeAll(async () => {
   ok(await call(ctx, 'POST', '/api/v1/branches', { code: 'CN02', name: 'Chi nhánh 02' }));
   for (const b of ok(await call<{ data: { id: string; code: string }[] }>(ctx, 'GET', '/api/v1/branches'))) bid[b.code] = String(b.id);
   ok(await call(ctx, 'POST', '/api/v1/warehouses', { code: 'KB-1', branchCode: 'CN02', name: 'Kho CN02', isDefault: true }));
-  const vt = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code: 'ke_toan_cn', label: 'Kế toán chi nhánh', kind: 'job', baseRole: 'viewer', reason: 'Vai trò thử' })) as { id: string };
+  const vt = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code: 'ke_toan_cn', label: 'Kế toán chi nhánh', kind: 'job', baseRole: 'staff', reason: 'Vai trò thử' })) as { id: string };
   for (const p of ['kho:stock-count-create', 'kho:stock-count-update']) ok(await call(ctx, 'POST', `/api/v1/roles/${vt.id}/rules`, { permission: p, effect: 'allow', reason: 'Luật thử' }));
   for (const [ai, denNgay] of [['ha1', ngay(0)], ['ha2', ngay(-1)]] as const) {
-    const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email: `${ai}@l201.local`, fullName: ai, role: 'viewer', password: 'L201@12345' })) as { id: string };
+    const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email: `${ai}@l201.local`, fullName: ai, role: 'staff', password: 'L201@12345' })) as { id: string };
     uid[ai] = String(u.id);
     ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { tenantRoleId: vt.id, scopeType: 'branch', scopeId: bid.CN02, validFrom: ngay(-30), reason: 'Ghế thường' }));
-    ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'chief_accountant', scopeType: 'branch', scopeId: bid.CN02, validFrom: ngay(-3), validTo: denNgay, reason: 'Uỷ quyền duyệt thay' }));
+    ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'vitri-ke-toan-truong', scope: { type: 'branch', id: bid.CN02 }, validFrom: ngay(-3), validTo: denNgay, reason: 'Uỷ quyền duyệt thay' }));
     tok[ai] = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: `${ai}@l201.local`, password: 'L201@12345' } })).json().data.token;
   }
   ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn theo chi nhánh (test)' }));

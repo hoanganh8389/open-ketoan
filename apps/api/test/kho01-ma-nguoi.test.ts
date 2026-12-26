@@ -18,7 +18,7 @@ const nguoi = async (id: string) => (await sql<{ created_actor: string | null; e
 
 async function nhanVien(key: string, email: string) {
   // Cùng họ tên: tên không đủ để phân biệt người lập và người duyệt.
-  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: 'Nguyễn Trùng Tên', role: 'accountant', password: 'MaNguoi@12345' }));
+  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: 'Nguyễn Trùng Tên', role: 'staff', password: 'MaNguoi@12345' }));
   ma[key] = `user:${u.id}`;
   tok[key] = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'MaNguoi@12345' } })).json().data.token;
 }

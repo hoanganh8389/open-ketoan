@@ -70,7 +70,7 @@ describe.skipIf(!HAS)('PHASE-044 B2 — bảng lương tính thử', () => {
     await runModuleMigrations('nhan-su', path.join(DIR, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nhan-su-b2', trx as never); });
     app = await buildApp();
-    const u = await call(ctx, 'POST', '/api/v1/users', { email: 'kt-bl@ketoan.local', fullName: 'Kế toán lương', role: 'accountant', password: 'Pass@12345' });
+    const u = await call(ctx, 'POST', '/api/v1/users', { email: 'kt-bl@ketoan.local', fullName: 'Kế toán lương', role: 'staff', password: 'Pass@12345' });
     expect(u.status).toBe(201);
     const login = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email: 'kt-bl@ketoan.local', password: 'Pass@12345', tenantCode: ctx.tenantCode } });
     expect(login.statusCode, login.body.slice(0, 300)).toBe(200);

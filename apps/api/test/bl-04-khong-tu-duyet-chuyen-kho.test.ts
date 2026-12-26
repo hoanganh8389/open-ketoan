@@ -25,7 +25,7 @@ const soSo = async (id: string) => Number((await sql<{ n: string }>`SELECT count
 
 async function nhanVien(key: string) {
   const email = `${key}.bl04@example.test`;
-  const u = (await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: 'Nguyễn Trùng Tên', role: 'accountant', password: 'KhongTuDuyet@12345' })).body.data;
+  const u = (await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: 'Nguyễn Trùng Tên', role: 'staff', password: 'KhongTuDuyet@12345' })).body.data;
   ma[key] = `user:${u.id}`;
   tok[key] = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'KhongTuDuyet@12345' } })).json().data.token;
 }

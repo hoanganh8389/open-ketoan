@@ -98,7 +98,7 @@ describe.skipIf(!HAS)('NT-BH-124 — Xuất VAT trên dòng: đơn đặt hàng,
     await pub('KM124-CK', 'sale.promo.price_lines@2', ckParams(['A124']));
     await pub('KM124-QUA', 'sale.promo.buy_x_get_y@2', { buy: { items: [{ sku: 'C124', qty: 1 }], mode: 'each' }, get: { options: [{ sku: 'Q124', qty: 1 }], choose: 1 }, noVatGifts: ['Q124'] });
     // Kế toán kt124: vai trò Kế toán + lần gán vai trò Cấm "Bỏ tích Xuất VAT".
-    const u = await call(ctx, 'POST', '/api/v1/users', { email: 'kt124@test.vn', fullName: 'kt124', role: 'accountant', password: 'Pass@12345' });
+    const u = await call(ctx, 'POST', '/api/v1/users', { email: 'kt124@test.vn', fullName: 'kt124', role: 'staff', password: 'Pass@12345' });
     expect(u.status, JSON.stringify(u.body)).toBe(201);
     ktId = String(u.body.data.id);
     const login = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'kt124@test.vn', password: 'Pass@12345' } });

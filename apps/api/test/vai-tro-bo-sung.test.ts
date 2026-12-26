@@ -26,7 +26,7 @@ const asViewer = (method: 'GET' | 'POST', url: string, payload?: unknown) =>
 
 beforeAll(async () => {
   ctx = await setupTenant();
-  const created = await call(ctx, 'POST', '/api/v1/users', { email: 'vt@ketoan.local', fullName: 'Người xem', role: 'viewer', password: 'Xem@12345' });
+  const created = await call(ctx, 'POST', '/api/v1/users', { email: 'vt@ketoan.local', fullName: 'Người xem', role: 'staff', password: 'Xem@12345' });
   viewerId = created.body.data.id;
   viewerToken = await login('vt@ketoan.local', 'Xem@12345');
   ownerId = (await call(ctx, 'GET', '/api/v1/users')).body.data.find((u: any) => u.role === 'owner').id;
@@ -60,7 +60,7 @@ describe('Gán / thu hồi vai trò bổ sung', () => {
     assignmentId = res.body.data.id;
     const list = await call(ctx, 'GET', `/api/v1/users/${viewerId}/roles`);
     expect(list.body.data.primaryRole).toBe('viewer');
-    expect(list.body.data.assignments).toMatchObject([{ id: assignmentId, role: 'developer', scopeType: 'tenant', purpose: 'operate', active: true }]);
+    expect(list.body.data.assignments).toMatchObject([{ id: assignmentId, role: 'vitri-kiem-soat-noi-bo', scope: { type: 'tenant' }, purpose: 'operate', active: true }]);
     // Vé cũ của người xem vẫn dùng được (không bị đăng xuất) và mang quyền mới ngay (cùng tiến trình: đệm đã xoá).
     expect(await perms()).toContain('devtools:read');
     expect((await asViewer('GET', DEVTOOLS)).statusCode).not.toBe(403);

@@ -100,8 +100,8 @@ describe('NT-BH-124 — Báo cáo hàng không xuất VAT (US-HANG0-02, 05, 06)'
     await pd({ docNo: 'MH04', docDate: '2026-11-08', lines: [{ lineKey: 'a', sku: 'SPA', unit: 'Thùng', qty: 1, price: 900_000, discountAmt: 20_000, z: true, program: 'CM01' }] });
 
     // Người chỉ được phân quyền chi nhánh CN01 (US-HANG0-06 AC5).
-    const u = (await call(ctx, 'POST', '/api/v1/users', { email: 'kt-cn01@nt124.local', fullName: 'KT CN01', role: 'viewer', password: 'Nt124@12345' })).body.data;
-    const role = (await call(ctx, 'POST', '/api/v1/roles', { code: 'kt_cn01', label: 'KT CN01', kind: 'job', baseRole: 'viewer', reason: 'NT-BH-124' })).body.data;
+    const u = (await call(ctx, 'POST', '/api/v1/users', { email: 'kt-cn01@nt124.local', fullName: 'KT CN01', role: 'staff', password: 'Nt124@12345' })).body.data;
+    const role = (await call(ctx, 'POST', '/api/v1/roles', { code: 'kt_cn01', label: 'KT CN01', kind: 'job', baseRole: 'staff', reason: 'NT-BH-124' })).body.data;
     expect((await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { tenantRoleId: role.id, reason: 'NT-BH-124', scopeType: 'branch', scopeId: bid.CN01 })).status).toBeLessThan(300);
     expect((await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'NT-BH-124' })).status).toBeLessThan(300);
     tokCn01 = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'kt-cn01@nt124.local', password: 'Nt124@12345' } })).json().data.token;

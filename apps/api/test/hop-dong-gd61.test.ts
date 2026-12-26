@@ -26,7 +26,7 @@ beforeAll(async () => {
   await call(t, 'PUT', `/api/v1/partners/${NCC}`, { name: 'NCC GĐ6.1', kind: 'supplier' });
   await call(t, 'PUT', '/api/v1/partners/NCC-G61B', { name: 'NCC GĐ6.1 B', kind: 'supplier' });
   await call(t, 'PUT', `/api/v1/catalog/products/${SKU}?new=true`, { name: 'Hàng A', unit: 'Hộp', taxInCode: 'V08', units: [{ unit: 'Hộp', ratio: 1, isDefault: true }] });
-  await call(t, 'POST', '/api/v1/users', { email: 'nv-g61@ketoan.local', fullName: 'Nhân viên', role: 'accountant', password: 'KeToan@123' });
+  await call(t, 'POST', '/api/v1/users', { email: 'nv-g61@ketoan.local', fullName: 'Nhân viên', role: 'staff', password: 'KeToan@123' });
   kt = (await t.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: t.tenantCode, email: 'nv-g61@ketoan.local', password: 'KeToan@123' } })).json().data.token;
 }, 90_000);
 afterAll(async () => { await t.app.close(); });
@@ -95,7 +95,7 @@ describe('GĐ6.1 — rà soát kiến trúc hợp đồng', () => {
 
   it('ngưỡng duyệt theo giá trị: từ ngưỡng chỉ chủ đơn vị duyệt', async () => {
     await call(t, 'PUT', '/api/v1/purchase/settings', { holidays: [], brandOpening: {}, warnDays: 3, priceWarnPct: 2, requireOrder: false, blockOverOrder: false, requireContract: false, contractOwnerApproveFrom: 1_000_000_000 });
-    await call(t, 'POST', '/api/v1/users', { email: 'kt2-g61@ketoan.local', fullName: 'Kế toán 2', role: 'accountant', password: 'KeToan@123' });
+    await call(t, 'POST', '/api/v1/users', { email: 'kt2-g61@ketoan.local', fullName: 'Kế toán 2', role: 'staff', password: 'KeToan@123' });
     const kt2 = (await t.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: t.tenantCode, email: 'kt2-g61@ketoan.local', password: 'KeToan@123' } })).json().data.token;
     await as(kt, 'PUT', '/api/v1/purchase/contracts', { code: 'HD-G61-LON', isNew: true, contract: { partnerCode: NCC, status: 'draft', value: 2_000_000_000 } });
     await as(kt, 'POST', '/api/v1/purchase/contracts/submit', { code: 'HD-G61-LON' });

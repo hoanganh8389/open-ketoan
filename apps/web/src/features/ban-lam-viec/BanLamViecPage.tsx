@@ -70,7 +70,8 @@ export function BanLamViecPage() {
           {cn ? <>Đang làm ở <b>{cn}</b> {tenCn}</> : ban.ghe?.place.type === 'tenant' ? <>Cả đơn vị</> : <>Chưa chọn chi nhánh</>}
         </span>
         {/* [2026-12-23 09:00 PM Nguyễn Văn Thủy] LOI-HDSD-#29 — vai trò hiện tên như menu tài khoản (Chủ sở hữu), không hiện mã owner (đóng góp) */}
-        {ban.ghe && <span className="muted" title="Ghế làm việc: vai × nơi bạn được giao">{ROLE_LABELS[ban.ghe.role as Role] ?? ban.ghe.roleLabel}{ban.ghe.placeCode ? ` @ ${ban.ghe.placeCode}` : ''}</span>}
+        {/* [2026-12-26 03:13 PM Nguyễn Văn Thủy] HT12-CHUAN — đang ở không gian của vai trò khác thì không hiện vai thật (tránh hiểu lầm "Chủ đơn vị") (đóng góp) */}
+        {ban.ghe && !kgTen.length && <span className="muted" title="Ghế làm việc: vai × nơi bạn được giao">{ROLE_LABELS[ban.ghe.role as Role] ?? ban.ghe.roleLabel}{ban.ghe.placeCode ? ` @ ${ban.ghe.placeCode}` : ''}</span>}
         {/* [2026-12-26 12:20 PM Nguyễn Văn Thủy] HT12-CHUAN — đang làm trong không gian của vai trò nào (đổi ở nút Không gian trên thanh trên cùng) (đóng góp) */}
         {kgTen.length > 0 && <span className="badge badge-warn" title="Bàn làm việc, menu và nút đang theo quyền của các vai trò này — đổi ở nút Không gian trên thanh trên cùng">Không gian: {kgTen.join(', ')}</span>}
         <span className="muted">{homNay}</span>

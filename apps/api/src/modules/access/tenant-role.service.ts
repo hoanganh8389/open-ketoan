@@ -10,10 +10,11 @@
  * Bảng không có trong db/types.ts — truy vấn bằng `sql` có tham số (như role-assignment.service.ts).
  */
 import { sql } from 'kysely';
+import { createHash } from 'node:crypto';
 import { db, type Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
-import { isHighRiskPermission, isKnownPermission, listModulePermissions, rolePermissions, type AuthContext } from '@bizcity/platform/core/auth';
+import { effectivePermissionsWithTenantRoles, isHighRiskPermission, isKnownPermission, listModulePermissions, rolePermissions, type AuthContext, type Permission } from '@bizcity/platform/core/auth';
 import { KETOAN_PERMISSIONS as PERMISSIONS } from '@ketoan/legacy/index'; // đổi nguồn lõi 0.7 (G-11): danh sách quyền 0.1
 import { batchAuthorize, matchPattern } from '@bizcity/platform/core/authz/engine';
 import { buildCatalog, codePermissions } from '@bizcity/platform/core/authz/catalog';
@@ -234,8 +235,17 @@ export const tenantRoleService = {
    * (chỉ quyền có trong sổ quyền); gỡ luật Cho ngoài chuẩn. Luật Cấm giữ nguyên. Người bấm phải tự có mọi quyền sẽ cấp (chống leo thang).
    */
   async dongBoNenIn(trx: ActionTx, auth: AuthContext) {
+    assertHolds(auth, [...new Set(vaiTroNen().flatMap((v) => v.permissions.filter((p) => isKnownPermission(p as never))))], 'vai trò nền');
+    return dongBoVaiTroNen(trx, auth.tenantId, auth.actor);
+  },
+};
+
+// [2026-12-26 02:56 PM Nguyễn Văn Thủy] HT12-CHUAN — lõi đồng bộ vai trò nền của một đơn vị (không kiểm người bấm): dùng ở nút HT12 và lúc API khởi động (đóng góp)
+/** Đưa vai trò nền của đơn vị về đúng vai-tro-nen.json. Chỉ ghi nhật ký khi có thay đổi. */
+export async function dongBoVaiTroNen(trx: ActionTx, tenantId: string, actor: string) {
+  {
+    const auth = { tenantId, actor };
     const chuan = vaiTroNen();
-    assertHolds(auth, [...new Set(chuan.flatMap((v) => v.permissions.filter((p) => isKnownPermission(p as never))))], 'vai trò nền');
     const kq = { tao: 0, doiTen: 0, them: 0, go: 0, vaiTro: chuan.length };
     for (const v of chuan) {
       const { rows: co } = await sql<{ id: string; label: string }>`SELECT id::text, label FROM tenant_roles WHERE tenant_id = ${auth.tenantId} AND code = ${v.code} FOR UPDATE`.execute(trx);
@@ -262,11 +272,32 @@ export const tenantRoleService = {
         kq.go++;
       }
     }
-    await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'role.base_sync', objectType: 'tenant_role', objectId: 'vai-tro-nen', after: { ...kq, reason: LY_DO_NEN } });
-    forgetAllRoles();
+    if (kq.tao || kq.doiTen || kq.them || kq.go) {
+      await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'role.base_sync', objectType: 'tenant_role', objectId: 'vai-tro-nen', after: { ...kq, reason: LY_DO_NEN } });
+      forgetAllRoles();
+    }
     return kq;
-  },
-};
+  }
+}
+
+/** Lúc API khởi động: mọi đơn vị đang hoạt động có đủ vai trò nền đúng tệp (tệp là chuẩn, không cần bấm tay). Lỗi một đơn vị không chặn khởi động. */
+export async function dongBoNenMoiDonVi(log: { warn: (o: object, m: string) => void; info: (o: object, m: string) => void }): Promise<void> {
+  // Dấu băm tệp nền lưu ở tenants.settings.vaiTroNen: đơn vị đã đúng bản tệp hiện tại thì bỏ qua (khởi động nhanh, chỉ chạy khi tệp đổi / đơn vị mới).
+  const bam = createHash('sha256').update(JSON.stringify(vaiTroNen())).digest('hex').slice(0, 16);
+  const { rows } = await sql<{ id: string }>`SELECT id::text FROM tenants WHERE coalesce(settings->>'vaiTroNen', '') <> ${bam}`.execute(db);
+  for (const t of rows) {
+    try {
+      const kq = await db.transaction().execute(async (trx) => {
+        const r = await dongBoVaiTroNen(trx as unknown as ActionTx, t.id, 'system:vai-tro-nen');
+        await sql`UPDATE tenants SET settings = coalesce(settings, '{}'::jsonb) || jsonb_build_object('vaiTroNen', ${bam}::text) WHERE id = ${t.id}`.execute(trx);
+        return r;
+      });
+      if (kq.tao || kq.them || kq.go || kq.doiTen) log.info({ tenantId: t.id, ...kq }, 'Đồng bộ vai trò nền');
+    } catch (e) {
+      log.warn({ tenantId: t.id, err: String(e) }, 'Không đồng bộ được vai trò nền');
+    }
+  }
+}
 
 /** Người thao tác phải tự có mọi quyền trong danh sách (chống leo thang). */
 export function assertHolds(auth: AuthContext, permissions: readonly string[], what: string): void {
@@ -330,4 +361,20 @@ export async function xacNhanSuaVai(req: FastifyRequest, body: Record<string, un
   const luat = (Array.isArray(than.addRules) ? than.addRules : Array.isArray(than.rules) ? than.rules : []) as { permission?: unknown; effect?: unknown }[];
   await kiem(req, async () => luat.filter((l) => l.effect !== 'deny' && typeof l.permission === 'string').map((l) => l.permission as string), confirmPassword);
   return than;
+}
+
+// [2026-12-26 03:14 PM Nguyễn Văn Thủy] HT12-CHUAN — quyền của MỘT vai trò (ghế của bàn làm việc): Chủ đơn vị = mọi quyền; vai trò của đơn vị = nền + luật Cho − Cấm, có kéo theo (đóng góp)
+/** Quyền hiệu lực của một vai trò theo mã. `'all'` = Chủ đơn vị. Dùng để lọc việc theo người phải xử lý. */
+export async function quyenCuaVaiTro(tx: Db, tenantId: string, code: string): Promise<Set<string> | 'all'> {
+  if (code === 'owner') return 'all';
+  const { rows } = await sql<{ base_role: string | null; allow: string[]; deny: string[] }>`
+    SELECT r.base_role,
+           coalesce(array_agg(x.permission) FILTER (WHERE x.effect = 'allow'), '{}') AS allow,
+           coalesce(array_agg(x.permission) FILTER (WHERE x.effect = 'deny'), '{}') AS deny
+      FROM tenant_roles r LEFT JOIN tenant_role_rules x ON x.tenant_id = r.tenant_id AND x.tenant_role_id = r.id AND x.removed_at IS NULL
+     WHERE r.tenant_id = ${tenantId} AND r.code = ${code} AND r.is_active
+     GROUP BY r.base_role`.execute(tx);
+  const r = rows[0];
+  if (!r) return new Set(effectivePermissionsWithTenantRoles([code as Role], { baseRoles: [], allow: [], deny: [] }));
+  return new Set(effectivePermissionsWithTenantRoles([], { baseRoles: r.base_role ? [r.base_role as Role] : [], allow: r.allow as Permission[], deny: r.deny as Permission[] }));
 }

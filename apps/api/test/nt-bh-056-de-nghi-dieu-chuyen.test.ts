@@ -67,9 +67,9 @@ describe.skipIf(!HAS)('NT-BH-056 — KHO04 Đề nghị điều chuyển', () =>
     }
     await nhapTon(ctx, 'CH02', [[SKU, 10, 'Hộp']], '2026-10-01', 'NHAP-056-CH02', 'CH02-K1');
     // Thu ngân CH02: chỉ quyền xem / lập đề nghị, vai trò gán tại chi nhánh CH02 (phạm vi chi nhánh bật).
-    const u = await call(ctx, 'POST', '/api/v1/users', { email: 'tn056@ketoan.local', fullName: 'Thu ngân 056', role: 'viewer', password: 'Pass@12345' });
+    const u = await call(ctx, 'POST', '/api/v1/users', { email: 'tn056@ketoan.local', fullName: 'Thu ngân 056', role: 'staff', password: 'Pass@12345' });
     expect(u.status).toBe(201);
-    const role = (await call(ctx, 'POST', '/api/v1/roles', { code: 'tn_056', label: 'tn_056', kind: 'job', baseRole: 'viewer', reason: 'NT-BH-056' })).body.data.id;
+    const role = (await call(ctx, 'POST', '/api/v1/roles', { code: 'tn_056', label: 'tn_056', kind: 'job', baseRole: 'staff', reason: 'NT-BH-056' })).body.data.id;
     for (const permission of ['de-nghi-dieu-chuyen:request-read', 'de-nghi-dieu-chuyen:request-create']) {
       expect((await call(ctx, 'POST', `/api/v1/roles/${role}/rules`, { permission, effect: 'allow', reason: 'NT-BH-056' })).status).toBe(201);
     }

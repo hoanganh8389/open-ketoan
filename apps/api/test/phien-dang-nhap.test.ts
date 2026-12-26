@@ -21,7 +21,7 @@ const post = (token: string, url: string, payload?: unknown) => t.app.inject({ m
 
 beforeAll(async () => {
   t = await setupTenant();
-  const r = await call(t, 'POST', '/api/v1/users', { email: EMAIL, fullName: 'Kế toán phiên', role: 'accountant', password: pass });
+  const r = await call(t, 'POST', '/api/v1/users', { email: EMAIL, fullName: 'Kế toán phiên', role: 'staff', password: pass });
   expect(r.status).toBe(201);
   userId = r.body.data.id;
 });
@@ -77,7 +77,7 @@ describe('Phiên đăng nhập thu hồi được', () => {
   });
 
   it('vé cấp trước khi có cơ chế (không ghi sv) vẫn dùng được khi tài khoản chưa bị thu hồi lần nào; khoá API không ảnh hưởng', async () => {
-    const r = await call(t, 'POST', '/api/v1/users', { email: 've-cu@ketoan.local', fullName: 'Vé cũ', role: 'viewer', password: 'VeCu@12345' });
+    const r = await call(t, 'POST', '/api/v1/users', { email: 've-cu@ketoan.local', fullName: 'Vé cũ', role: 'staff', password: 'VeCu@12345' });
     const old = await new SignJWT({ tid: (await call(t, 'GET', '/api/v1/auth/me')).body.data.tenant.id, role: 'viewer', name: 'Vé cũ' })
       .setProtectedHeader({ alg: 'HS256' }).setSubject(r.body.data.id).setIssuedAt().setExpirationTime('1h').sign(new TextEncoder().encode(env.JWT_SECRET));
     expect(await me(old)).toBe(200);

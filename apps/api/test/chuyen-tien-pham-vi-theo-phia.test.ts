@@ -33,8 +33,8 @@ const daXacNhan = async (id: string) =>
 
 async function keToan(key: string, cn: string) {
   const email = `${key}@pham-vi-tien.local`;
-  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: `Kế toán ${cn}`, role: 'viewer', password: MK }));
-  ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'accountant', scopeType: 'branch', scopeId: bid[cn], reason: `Kế toán tại ${cn} (thử)` }));
+  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: `Kế toán ${cn}`, role: 'staff', password: MK }));
+  ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: bid[cn] }, reason: `Kế toán tại ${cn} (thử)` }));
   tok[key] = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: MK } })).json().data.token;
 }
 

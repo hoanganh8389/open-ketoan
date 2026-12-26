@@ -32,7 +32,7 @@ beforeAll(async () => {
   other = await setupTenant();
   tenantId = (await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id;
   otherId = (await db.selectFrom('tenants').select('id').where('code', '=', other.tenantCode).executeTakeFirstOrThrow()).id;
-  const made = await call(ctx, 'POST', '/api/v1/users', { email: 'xem@polreview.local', fullName: 'xem', role: 'viewer', password: 'Pass@12345' });
+  const made = await call(ctx, 'POST', '/api/v1/users', { email: 'xem@polreview.local', fullName: 'xem', role: 'staff', password: 'Pass@12345' });
   expect(made.status, JSON.stringify(made.body)).toBe(201);
   const l = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'xem@polreview.local', password: 'Pass@12345' } });
   viewer = { ...ctx, token: l.json().data.token };

@@ -76,7 +76,7 @@ describe('Chỗ nạp module SDK', () => {
   });
 
   it('T014-2: quyền theo manifest — viewer đọc được, không ghi được', async () => {
-    expect((await req('POST', '/api/v1/users', a.token, { email: 'xem@ketoan.local', fullName: 'Người xem', role: 'viewer', password: 'Xem@12345' })).statusCode).toBe(201);
+    expect((await req('POST', '/api/v1/users', a.token, { email: 'xem@ketoan.local', fullName: 'Người xem', role: 'staff', password: 'Xem@12345' })).statusCode).toBe(201);
     const v = await login('xem@ketoan.local', 'Xem@12345');
     expect((await req('GET', '/api/v1/m/ghi-chu/notes', v)).statusCode).toBe(200);
     expect((await req('POST', '/api/v1/m/ghi-chu/notes', v, { body: 'x' })).statusCode).toBe(403);

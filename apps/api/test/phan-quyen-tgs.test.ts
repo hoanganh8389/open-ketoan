@@ -106,7 +106,7 @@ describe('Nạp vai trò bản nháp qua API', () => {
   });
 
   it('người được gán vai trò bản nháp không có thêm quyền; bật vai trò thì có', async () => {
-    const u = String((await call(ctx, 'POST', '/api/v1/users', { email: 'tgs@ketoan.local', fullName: 'Người thử TGS', role: 'viewer', password: 'Xem@12345' })).body.data.id);
+    const u = String((await call(ctx, 'POST', '/api/v1/users', { email: 'tgs@ketoan.local', fullName: 'Người thử TGS', role: 'staff', password: 'Xem@12345' })).body.data.id);
     const role = ((await call(ctx, 'GET', '/api/v1/roles')).body.data as any[]).find((r) => r.code === 'tgs-kt-chi-nhanh');
     // Vai trò vô hiệu không gán mới được — bản nháp phải được duyệt (bật) trước.
     expect((await call(ctx, 'POST', `/api/v1/users/${u}/roles`, { tenantRoleId: role.id, reason: 'Gán thử', confirmPassword: 'Test@123' })).status).toBe(409);

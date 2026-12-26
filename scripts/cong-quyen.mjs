@@ -26,6 +26,8 @@
  *   P7 quyền khai mà không route / màn / vòng đời nào dùng → đỏ (quyền mồ côi: gắn vào route hoặc bỏ khai);
  *      quyền khai TRƯỚC cho việc đang làm ghi "reservedFor": "<mã việc>" → chỉ cảnh báo, kèm mã việc (dùng rồi thì bỏ trường);
  *   P9 vai trò nền (modules/phan-quyen/vai-tro-nen.json): mã vitri-… không trùng, có tên / nhóm, mọi mã quyền trong permissions[] phải đã khai;
+ *   P11 (cảnh báo) quyền chỉ dùng ở giao diện, máy chủ không chặn;
+ *   P10 mỗi quyền khai phải có ít nhất một vị trí nền nắm (trực tiếp / qua impliedBy), trừ apiOnly và reservedFor;
  *   P8 nhóm sửa / thêm so với base phải ghi owner.technical (người chịu trách nhiệm); bật ký duyệt (_config.json
  *      "requireApproval") thì phải có approval { by, date }.
  * Route không gác quyền: kiểm chuẩn SC-ACT (R-API-6) đã chặn.
@@ -107,6 +109,7 @@ for (const f of files) {
       if (p.impliedBy !== undefined && !IMPLIED.has(p.impliedBy)) red('P1', 'impliedBy phải là documents:read | documents:write | reports:read', at);
       if (p.impliedBy && p.risk === 'high') red('P1', 'quyền rủi ro cao không được quyền lõi kéo theo (bỏ impliedBy)', at);
       if (p.requires !== undefined && !core.has(p.requires)) red('P1', `requires "${p.requires}" không phải quyền lõi`, at);
+      if (p.apiOnly !== undefined && p.apiOnly !== true) red('P1', 'apiOnly chỉ nhận true (quyền chỉ cấp cho khoá API)', at);
       if (p.reservedFor !== undefined && !/^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+$/.test(String(p.reservedFor))) red('P1', 'reservedFor phải là mã việc (vd BA-G3-1)', at);
       if (decl.has(p.key)) red('P2', `mã "${p.key}" khai hai nơi`, `${decl.get(p.key).where}, ${at}`);
       else decl.set(p.key, { where: at, module: j.module, group: g.key, p });
@@ -149,7 +152,8 @@ const scan = (luat, list, label) => {
     const text = readFileSync(f, 'utf8');
     for (const [i, line] of text.split('\n').entries()) {
       if (/^\s*(\/\/|\*|\/\*)/.test(line)) continue; // chú thích
-      if (!CTX.test(line)) continue; // chỉ dòng dùng quyền (không bắt khoá dải số chứng từ 'kho:transfer'…)
+      // [2026-12-26 03:34 PM Nguyễn Văn Thủy] HT12-CHUAN — API gác qua hằng (P_XEM = '<mã>', P = { blXem: '<mã>' }) vẫn tính là dùng; chỉ báo đỏ khi dòng có ngữ cảnh quyền (đóng góp)
+      if (!CTX.test(line)) { if (label === 'API') for (const m of line.matchAll(LIT)) if (decl.has(m[1])) use(m[1], `API ${rel(f)}`); continue; } // không bắt khoá dải số chứng từ 'kho:transfer'…
       for (const m of line.matchAll(LIT)) {
         const k = m[1];
         if (decl.has(k)) use(k, `${label} ${rel(f)}`);
@@ -161,6 +165,19 @@ const scan = (luat, list, label) => {
 const code = (dir) => walk(path.join(ROOT, dir)).filter((p) => /\.(ts|tsx|mts)$/.test(p) && !/\.test\.|\.fixture\.|[\\/]test[\\/]/.test(p));
 scan('P5', [...code('apps/api/src'), ...readdirSync(path.join(ROOT, 'modules')).flatMap((m) => code(`modules/${m}/api`))], 'API');
 scan('P6', [...code('apps/web/src'), ...readdirSync(path.join(ROOT, 'modules')).flatMap((m) => code(`modules/${m}/web`))], 'Web');
+
+// ---- P11 chỉ gác ở giao diện (cảnh báo): màn / nút ẩn theo quyền nhưng không route API / vòng đời nào chặn bằng mã đó
+// [2026-12-26 03:08 PM Nguyễn Văn Thủy] HT12-CHUAN — khai là phải dùng ở MÁY CHỦ: ẩn nút không phải phân quyền (đóng góp)
+// In / Xuất Excel chạy ở trình duyệt: nút print / export khai ở src/screens được gác chung (useInXuatMan) — không tính.
+const inXuat = new Set(readdirSync(path.join(ROOT, 'apps/web/src/screens')).flatMap((f) => [...readFileSync(path.join(ROOT, 'apps/web/src/screens', f), 'utf8').matchAll(/^\s*(?:print|export): \{ permission: '([^']+)'/gm)].map((m) => m[1])));
+const chiWeb = [];
+for (const [k, noi] of usedBy) if (!inXuat.has(k) && [...noi].every((x) => x.startsWith('Web '))) chiWeb.push(k);
+if (argv.includes('--chi-web')) { for (const k of chiWeb.sort()) console.log(k, [...usedBy.get(k)].map((x) => x.slice(4)).join(' ')); process.exit(0); }
+if (chiWeb.length) {
+  const theoModule = {};
+  for (const k of chiWeb) theoModule[k.split(':')[0]] = (theoModule[k.split(':')[0]] ?? 0) + 1;
+  canh.push({ luat: 'P11', chu: `${chiWeb.length} quyền chỉ gác ở giao diện, máy chủ chưa chặn (${Object.entries(theoModule).map(([m, n]) => `${m} ${n}`).join(', ')}) — gắn perm('<mã>') vào route của màn đó`, noi: '' });
+}
 
 // ---- P7 quyền mồ côi
 for (const [k, d] of decl) {
@@ -182,6 +199,14 @@ for (const [k, d] of decl) {
     if (!v.label || !v.group) red('P9', 'thiếu label / group (tên vị trí và nhóm hiện ở HT12)', at);
     if (!Array.isArray(v.permissions)) { red('P9', 'thiếu permissions[] (danh sách mã quyền của vị trí)', at); continue; }
     for (const k of v.permissions) if (!decl.has(k) && !core.has(k)) red('P9', `mã quyền "${k}" chưa khai ở tệp quyền nào`, at);
+  }
+  // ---- P10 khai là phải có người dùng: mỗi quyền phải có ít nhất một vị trí nền nắm (trực tiếp, hoặc qua quyền lõi impliedBy mà vị trí có).
+  // [2026-12-26 03:05 PM Nguyễn Văn Thủy] HT12-CHUAN — quyền không vị trí nào có = chỉ Chủ đơn vị làm được, thường là quên giao (đóng góp)
+  //   Miễn: apiOnly (chỉ cấp cho khoá API / cầu nối), reservedFor (khai trước cho việc đang làm).
+  const nam = new Set((rd(NEN).items ?? []).flatMap((v) => v.permissions ?? []));
+  for (const [k, d] of decl) {
+    if (nam.has(k) || d.p.apiOnly || d.p.reservedFor || (d.p.impliedBy && nam.has(d.p.impliedBy))) continue;
+    red('P10', `quyền "${k}" chưa vị trí nền nào có — thêm vào vị trí phù hợp ở ${NEN} (chỉ cho khoá API thì ghi "apiOnly": true)`, d.where);
   }
 }
 

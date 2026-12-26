@@ -51,7 +51,7 @@ describe.skipIf(!HAS)('PHASE-044 — chức vụ, nơi làm việc, cấp tài k
     await runModuleMigrations('nhan-su', path.join(DIR, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nhan-su-chuc-vu', trx as never); });
     app = await buildApp();
-    const u = await call(ctx, 'POST', '/api/v1/users', { email: 'kt-chuc-vu@ketoan.local', fullName: 'Kế toán', role: 'accountant', password: 'Pass@12345' });
+    const u = await call(ctx, 'POST', '/api/v1/users', { email: 'kt-chuc-vu@ketoan.local', fullName: 'Kế toán', role: 'staff', password: 'Pass@12345' });
     expect(u.status, JSON.stringify(u.body)).toBe(201);
     const login = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email: 'kt-chuc-vu@ketoan.local', password: 'Pass@12345', tenantCode: ctx.tenantCode } });
     kt = { ...ctx, token: login.json().data.accessToken ?? login.json().data.token };

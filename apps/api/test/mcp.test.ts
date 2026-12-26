@@ -22,7 +22,7 @@ beforeAll(async () => {
   tenantId = (await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id;
   await call(ctx, 'PUT', '/api/v1/partners/NCC-MCP', { name: 'Nhà cung cấp MCP', kind: 'supplier' });
   expect((await call(ctx, 'POST', '/api/v1/documents', saleDoc())).body.data.status).toBe('posted');
-  expect((await call(ctx, 'POST', '/api/v1/users', { email: 'xemmcp@ketoan.local', fullName: 'xem', role: 'viewer', password: 'Pass@12345' })).status).toBe(201);
+  expect((await call(ctx, 'POST', '/api/v1/users', { email: 'xemmcp@ketoan.local', fullName: 'xem', role: 'staff', password: 'Pass@12345' })).status).toBe(201);
   const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'xemmcp@ketoan.local', password: 'Pass@12345' } });
   viewer = { ...ctx, token: res.json().data.token };
 });

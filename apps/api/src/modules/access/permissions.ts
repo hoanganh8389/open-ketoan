@@ -37,6 +37,8 @@ export interface PermissionDef {
   /** Quyền lõi rủi ro cao mà lệnh vẫn đòi kèm (HT12 nhắc "cần kèm"). */
   requires?: string;
   note?: string;
+  /** Chỉ cấp cho khoá API / cầu nối (không vị trí nào giao cho người) — cổng P10 bỏ qua. [2026-12-26 03:08 PM Nguyễn Văn Thủy] HT12-CHUAN (đóng góp) */
+  apiOnly?: true;
   /** Khai trước cho việc đang làm (mã việc, vd BA-G3-1): cổng chỉ cảnh báo khi chưa route / màn nào dùng. */
   reservedFor?: string;
 }

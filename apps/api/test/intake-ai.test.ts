@@ -27,7 +27,7 @@ let itemId = '';
 beforeAll(async () => {
   ctx = await setupTenant();
   tenantId = (await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id;
-  expect((await call(ctx, 'POST', '/api/v1/users', { email: 'ktv-ai@ketoan.local', fullName: 'Kế toán viên AI', role: 'accountant', password: 'Ktv@12345' })).status).toBe(201);
+  expect((await call(ctx, 'POST', '/api/v1/users', { email: 'ktv-ai@ketoan.local', fullName: 'Kế toán viên AI', role: 'staff', password: 'Ktv@12345' })).status).toBe(201);
   ktv = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'ktv-ai@ketoan.local', password: 'Ktv@12345' } })).json().data.token;
   // Một chứng từ hỏng có giá trị nhạy cảm: ngày sai khuôn, MST sai, diễn giải bí mật
   const bad = await send({ docDate: '05/10/2026', description: SECRET, partner: { code: '0912000077', name: 'Khách MST sai', taxCode: '01234' } });

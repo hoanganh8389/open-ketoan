@@ -25,8 +25,8 @@ const phieu = async (n: number, draft = false) =>
   ok(await call<{ data: T }>(ctx, 'POST', '/api/v1/kho/transfers', { docDate: D(n), fromBranchCode: 'PT', toBranchCode: 'SD', ...(draft ? { mode: 'draft' } : {}), lines: line(2) }));
 
 async function thuKho(key: string, email: string, fullName: string, cn: string) {
-  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName, role: 'viewer', password: 'PhamVi@12345' }));
-  ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'accountant', scopeType: 'branch', scopeId: bid[cn], reason: `Thủ kho tại ${cn} (thử)` }));
+  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName, role: 'staff', password: 'PhamVi@12345' }));
+  ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: bid[cn] }, reason: `Thủ kho tại ${cn} (thử)` }));
   tok[key] = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'PhamVi@12345' } })).json().data.token;
 }
 

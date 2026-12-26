@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, nguoiDuyet, setupTenant, type TestCtx } from './helpers.js';
+import { call, nguoiViTri, setupTenant, type TestCtx } from './helpers.js';
 
 const M = 1_000_000;
 let ctx: TestCtx;
@@ -34,7 +34,7 @@ const tb = async (codes: string[]) => {
 
 beforeAll(async () => {
   ctx = await setupTenant();
-  ktt = await nguoiDuyet(ctx);
+  ktt = await nguoiViTri(ctx);
   tenantId = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id);
   for (const code of PHAM_VI) {
     const r = await call(ctx, 'POST', '/api/v1/branches', { code, name: `Chi nhánh ${code}`, accountingUnitCode: `DV-${code}` });
@@ -119,7 +119,7 @@ describe('HOP-NHAT — duyệt và số trên báo cáo người xem', () => {
     expect(tu.status, JSON.stringify(tu.body)).toBe(409);
     expect(JSON.stringify(tu.body)).toMatch(/tự duyệt/);
     expect(JSON.stringify(tu.body)).toMatch(/CONFLICT/);
-    const kt = await nguoiDuyet(ctx, 'accountant');
+    const kt = await nguoiViTri(ctx, 'vitri-ke-toan-tong-hop');
     const cam = await call(kt, 'POST', `/api/v1/ke-toan/hop-nhat/${lan1.id}/duyet`, {});
     expect(cam.status).toBe(403);
     expect(JSON.stringify(cam.body)).toMatch(/FORBIDDEN/);
@@ -151,7 +151,7 @@ describe('HOP-NHAT — duyệt và số trên báo cáo người xem', () => {
   });
 
   it('thiếu quyền xem → 403', async () => {
-    const nv = await nguoiDuyet(ctx, 'staff');
+    const nv = await nguoiViTri(ctx, 'staff');
     expect((await call(nv, 'GET', '/api/v1/ke-toan/hop-nhat?year=2026')).status).toBe(403);
   });
 });

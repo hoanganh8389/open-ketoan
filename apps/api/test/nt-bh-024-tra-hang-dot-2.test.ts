@@ -179,7 +179,7 @@ describe.skipIf(!HAS)('NT-BH-024 — trả lại hàng bán đợt 2', () => {
       const late = await ret(B, [{ lineId: 'l1', qty: 1, condition: 'bad' }]);
       expect(late.statusCode, late.body).toBe(400);
       expect(late.json().error.details.reason).toBe('POS_RETURN_EXPIRED');
-      expect((await call(ctx, 'POST', '/api/v1/users', { email: 'ktt024@ketoan.local', fullName: 'Kế toán trưởng', role: 'chief_accountant', password: 'Pass@12345' })).status).toBe(201);
+      expect((await call(ctx, 'POST', '/api/v1/users', { email: 'ktt024@ketoan.local', fullName: 'Kế toán trưởng', role: 'staff', password: 'Pass@12345' })).status).toBe(201);
       const login = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'ktt024@ketoan.local', password: 'Pass@12345' } });
       const apId = uuid('a');
       const ap = await post('/return-approvals', { id: apId, orderId: B, branchCode: 'CN01', lines: [{ lineId: 'l1', qty: 1, condition: 'bad' }], refundMethod: 'TM', reason: 'Hàng lỗi nhà sản xuất' });

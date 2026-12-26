@@ -48,8 +48,8 @@ beforeAll(async () => {
   const branches = (await call(ctx, 'GET', '/api/v1/branches')).body.data as { id: string; code: string }[];
   cn01 = String(branches.find((b) => b.code === 'CN01')!.id);
   cn02 = String(branches.find((b) => b.code === 'CN02')!.id);
-  aId = String((await call(ctx, 'POST', '/api/v1/users', { email: 'ka@ketoan.local', fullName: 'Kế toán CN01', role: 'viewer', password: 'Xem@12345' })).body.data.id);
-  bId = String((await call(ctx, 'POST', '/api/v1/users', { email: 'kb@ketoan.local', fullName: 'Kế toán CN02', role: 'viewer', password: 'Xem@12345' })).body.data.id);
+  aId = String((await call(ctx, 'POST', '/api/v1/users', { email: 'ka@ketoan.local', fullName: 'Kế toán CN01', role: 'staff', password: 'Xem@12345' })).body.data.id);
+  bId = String((await call(ctx, 'POST', '/api/v1/users', { email: 'kb@ketoan.local', fullName: 'Kế toán CN02', role: 'staff', password: 'Xem@12345' })).body.data.id);
   aToken = await login('ka@ketoan.local', 'Xem@12345');
   bToken = await login('kb@ketoan.local', 'Xem@12345');
 });
@@ -61,18 +61,18 @@ afterAll(async () => {
 describe('Gán vai trò có phạm vi chi nhánh', () => {
   it('kiểm đầu vào: branch cần scopeId; chi nhánh lạ 404; tenant không nhận scopeId', async () => {
     expect((await call(ctx, 'POST', `/api/v1/users/${aId}/roles`, { role: 'accountant', scopeType: 'branch', reason: 'Gán thử' })).status).toBe(400);
-    expect((await call(ctx, 'POST', `/api/v1/users/${aId}/roles`, { role: 'accountant', scopeType: 'branch', scopeId: '999999999', reason: 'Gán thử' })).status).toBe(404);
+    expect((await call(ctx, 'POST', `/api/v1/users/${aId}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: '999999999' }, reason: 'Gán thử' })).status).toBe(404);
     expect((await call(ctx, 'POST', `/api/v1/users/${aId}/roles`, { role: 'accountant', scopeId: cn01, reason: 'Gán thử' })).status).toBe(400);
   });
 
   it('gán kế toán tại CN01 / CN02: lịch sử nêu phạm vi; KHÔNG thành quyền toàn đơn vị', async () => {
-    const a = await call(ctx, 'POST', `/api/v1/users/${aId}/roles`, { role: 'accountant', scopeType: 'branch', scopeId: cn01, reason: 'Kế toán cửa hàng 01' });
+    const a = await call(ctx, 'POST', `/api/v1/users/${aId}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: cn01 }, reason: 'Kế toán cửa hàng 01' });
     expect(a.status, JSON.stringify(a.body)).toBe(201);
     aAssign = a.body.data.id;
     expect(a.body.data).toMatchObject({ scopeType: 'branch', scopeId: cn01 });
-    expect((await call(ctx, 'POST', `/api/v1/users/${bId}/roles`, { role: 'accountant', scopeType: 'branch', scopeId: cn02, reason: 'Kế toán cửa hàng 02' })).status).toBe(201);
+    expect((await call(ctx, 'POST', `/api/v1/users/${bId}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: cn02 }, reason: 'Kế toán cửa hàng 02' })).status).toBe(201);
     // Cùng vai trò, cùng chi nhánh, đang mở → 409; cùng vai trò ở chi nhánh khác thì được.
-    expect((await call(ctx, 'POST', `/api/v1/users/${aId}/roles`, { role: 'accountant', scopeType: 'branch', scopeId: cn01, reason: 'Gán lại' })).status).toBe(409);
+    expect((await call(ctx, 'POST', `/api/v1/users/${aId}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: cn01 }, reason: 'Gán lại' })).status).toBe(409);
     const list = await call(ctx, 'GET', `/api/v1/users/${aId}/roles`);
     expect(list.body.data.assignments).toEqual(expect.arrayContaining([expect.objectContaining({ id: aAssign, scopeType: 'branch', scopeId: cn01, active: true })]));
     const me = await ctx.app.inject({ method: 'GET', url: '/api/v1/auth/me', headers: { authorization: `Bearer ${aToken}` } });
@@ -99,7 +99,7 @@ describe('Cửa nạp theo chi nhánh', () => {
   });
 
   it('người không có gán nào: bị từ chối', async () => {
-    const v = String((await call(ctx, 'POST', '/api/v1/users', { email: 'kx@ketoan.local', fullName: 'Người xem', role: 'viewer', password: 'Xem@12345' })).body.data.id);
+    const v = String((await call(ctx, 'POST', '/api/v1/users', { email: 'kx@ketoan.local', fullName: 'Người xem', role: 'staff', password: 'Xem@12345' })).body.data.id);
     expect(v).toBeTruthy();
     expect((await postAs(await login('kx@ketoan.local', 'Xem@12345'), '/api/v1/documents', sale('SC-X', 'CN01'))).statusCode).toBe(403);
   });
@@ -154,8 +154,8 @@ describe('Phạm vi kho (S028-19)', () => {
     expect((await call(ctx, 'POST', '/api/v1/warehouses', { code: 'K2', branchCode: 'CN01', name: 'Kho 2' })).status).toBe(201);
     const whs = (await call(ctx, 'GET', '/api/v1/warehouses')).body.data as { id: string; code: string }[];
     k1 = String(whs.find((w) => w.code === 'K1')!.id);
-    const kId = String((await call(ctx, 'POST', '/api/v1/users', { email: 'kho1@ketoan.local', fullName: 'Thủ kho K1', role: 'viewer', password: 'Xem@12345' })).body.data.id);
-    const a = await call(ctx, 'POST', `/api/v1/users/${kId}/roles`, { role: 'accountant', scopeType: 'warehouse', scopeId: k1, reason: 'Làm việc ở kho K1' });
+    const kId = String((await call(ctx, 'POST', '/api/v1/users', { email: 'kho1@ketoan.local', fullName: 'Thủ kho K1', role: 'staff', password: 'Xem@12345' })).body.data.id);
+    const a = await call(ctx, 'POST', `/api/v1/users/${kId}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'warehouse', id: k1 }, reason: 'Làm việc ở kho K1' });
     expect(a.status, JSON.stringify(a.body)).toBe(201);
     expect(a.body.data).toMatchObject({ scopeType: 'warehouse', scopeId: k1 });
     kToken = await login('kho1@ketoan.local', 'Xem@12345');
@@ -163,7 +163,7 @@ describe('Phạm vi kho (S028-19)', () => {
 
   it('kiểm đầu vào: warehouse cần scopeId; kho lạ 404', async () => {
     expect((await call(ctx, 'POST', `/api/v1/users/${aId}/roles`, { role: 'viewer', scopeType: 'warehouse', reason: 'Gán thử' })).status).toBe(400);
-    expect((await call(ctx, 'POST', `/api/v1/users/${aId}/roles`, { role: 'viewer', scopeType: 'warehouse', scopeId: '999999999', reason: 'Gán thử' })).status).toBe(404);
+    expect((await call(ctx, 'POST', `/api/v1/users/${aId}/roles`, { role: 'vitri-kiem-soat-noi-bo', scope: { type: 'warehouse', id: '999999999' }, reason: 'Gán thử' })).status).toBe(404);
   });
 
   it('nạp phiếu có hàng ở K1 được; ở K2 bị từ chối; dòng không ghi kho = kho mặc định K1', async () => {
@@ -254,7 +254,7 @@ describe('Quyền theo loại chứng từ ở cửa nạp (giai đoạn 3.1 / 3
 // [2026-11-09 06:05 PM kiennt] PHASE-028 — giai đoạn 3.2b: xem / huỷ / xuất theo loại chứng từ (phân hệ đăng ký đủ bộ thao tác)
 describe('Xem / huỷ / xuất theo loại chứng từ (giai đoạn 3.2b)', () => {
   const asUser = async (email: string, deny: string[]) => {
-    const id = String((await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role: 'accountant', password: 'Xem@12345' })).body.data.id);
+    const id = String((await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role: 'staff', password: 'Xem@12345' })).body.data.id);
     const r = (await call(ctx, 'POST', '/api/v1/roles', { code: email.split('@')[0]!.replace(/[^a-z0-9]/g, '_'), label: email, kind: 'restriction', reason: 'Thử thao tác' })).body.data.id;
     for (const p of deny) expect((await call(ctx, 'POST', `/api/v1/roles/${r}/rules`, { permission: p, effect: 'deny', reason: 'Thử thao tác' })).status).toBe(201);
     expect((await call(ctx, 'POST', `/api/v1/users/${id}/roles`, { tenantRoleId: r, reason: 'Thử thao tác' })).status).toBe(201);
@@ -302,8 +302,8 @@ describe('Xem / huỷ / xuất theo loại chứng từ (giai đoạn 3.2b)', ()
     expect((await postAs(tHuy, '/api/v1/kho/transfers', body)).statusCode).not.toBe(403);
     // Mở hẹp: vai trò nền Người xem + Cho đúng kho:transfer-create (không documents:write) → qua cổng action lập (lỗi khác 403), không huỷ được.
     // [2026-11-11 10:09 AM kiennt] PHASE-028 — S028-22 sửa: thủ kho chỉ được Cho quyền chi tiết lập được phiếu chuyển kho trên màn KHO01
-    const id = String((await call(ctx, 'POST', '/api/v1/users', { email: 'thukho-action@ketoan.local', fullName: 'Thủ kho', role: 'viewer', password: 'Xem@12345' })).body.data.id);
-    const r = (await call(ctx, 'POST', '/api/v1/roles', { code: 'thu_kho_action', label: 'Thủ kho action', kind: 'job', baseRole: 'viewer', reason: 'Thử thao tác' })).body.data.id;
+    const id = String((await call(ctx, 'POST', '/api/v1/users', { email: 'thukho-action@ketoan.local', fullName: 'Thủ kho', role: 'staff', password: 'Xem@12345' })).body.data.id);
+    const r = (await call(ctx, 'POST', '/api/v1/roles', { code: 'thu_kho_action', label: 'Thủ kho action', kind: 'job', baseRole: 'staff', reason: 'Thử thao tác' })).body.data.id;
     expect((await call(ctx, 'POST', `/api/v1/roles/${r}/rules`, { permission: 'kho:transfer-create', effect: 'allow', reason: 'Thử thao tác' })).status).toBe(201);
     expect((await call(ctx, 'POST', `/api/v1/users/${id}/roles`, { tenantRoleId: r, reason: 'Thử thao tác' })).status).toBe(201);
     const tKho = await login('thukho-action@ketoan.local', 'Xem@12345');

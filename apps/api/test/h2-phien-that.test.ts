@@ -5,7 +5,7 @@
  * lần tra mang chi nhánh đang làm khác. Bấm thật trên trình duyệt: `docs/dac-ta-nghiep-vu/khong-gian-lam-viec/bang-chung/kiem-h2-phien-that.mjs`.
  */
 import { describe, expect, it } from 'vitest';
-import { call, nguoiDuyet, setupTenant } from './helpers.js';
+import { call, nguoiViTri, setupTenant } from './helpers.js';
 
 const khach = (code: string) => ({ code, name: `Khách ${code}`, kind: 'customer' });
 const demKhach = async (ctx: Awaited<ReturnType<typeof setupTenant>>, code: string) =>
@@ -44,7 +44,7 @@ describe('H2-E2E-04 — lệnh ghi đang bay khi đổi ngữ cảnh: tra kết 
 describe('WS-HK-02 / H2-E2E-08 — quyền bị thu hồi khi màn đang mở', () => {
   it('đổi vai chính về chỉ xem ⇒ lệnh ghi kế tiếp bằng vé đang cầm bị từ chối, không ghi', async () => {
     const ctx = await setupTenant();
-    const kt = await nguoiDuyet(ctx, 'chief_accountant', 'kt-h2@ketoan.local');
+    const kt = await nguoiViTri(ctx, 'vitri-ke-toan-truong', 'kt-h2@ketoan.local');
     expect((await call(kt, 'POST', '/api/v1/partners', khach('KHTRUOC'))).status).toBe(201);
     const ds = await call<{ data: { id: string; email: string }[] }>(ctx, 'GET', '/api/v1/users');
     const id = ds.body.data.find((u) => u.email === 'kt-h2@ketoan.local')!.id;

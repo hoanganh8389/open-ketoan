@@ -84,7 +84,7 @@ describe.skipIf(!HAS)('BH32 — chứng từ Bán buôn kiêm xuất kho', () =>
     const modes = (await call(ctx, 'GET', '/api/v1/settings/posting-modes')).body.data;
     expect((await call(ctx, 'PUT', '/api/v1/settings/posting-modes', { ...modes, sale: 'auto', sale_return: 'auto' })).status).toBe(200);
     // Kế toán + vai trò hạn chế: Cấm Ghi sổ phiếu bán buôn, Cấm Điều chỉnh / huỷ phiếu bán buôn (vẫn lập được).
-    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'han32@test.vn', fullName: 'han32', role: 'accountant', password: 'Pass@12345' })).status).toBe(201);
+    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'han32@test.vn', fullName: 'han32', role: 'staff', password: 'Pass@12345' })).status).toBe(201);
     const u = (await call<{ data: { id: string }[] }>(ctx, 'GET', '/api/v1/users')).body.data.find((x) => (x as { email?: string }).email === 'han32@test.vn')!;
     const role = (await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code: 'han_che_ban_buon', label: 'Hạn chế bán buôn', kind: 'restriction', reason: 'Thử BH32' })).body.data;
     for (const permission of ['phieu-ban:wholesale-approve', 'phieu-ban:wholesale-adjust']) {

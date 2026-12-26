@@ -21,7 +21,7 @@ beforeAll(async () => {
   for (const [code, name] of [['CN02', 'Chi nhánh 02'], ['CN03', 'Chi nhánh 03']]) ok(await call(ctx, 'POST', '/api/v1/branches', { code, name }));
   for (const b of ok(await call<{ data: { id: string; code: string }[] }>(ctx, 'GET', '/api/v1/branches'))) bid[b.code] = String(b.id);
   for (const [code, cn] of [['KA-1', 'CN01'], ['KB-1', 'CN02'], ['KC-1', 'CN03']]) ok(await call(ctx, 'POST', '/api/v1/warehouses', { code, branchCode: cn, name: `Kho ${cn}`, isDefault: true }));
-  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email: 'nv@pqcn.local', fullName: 'Nhân viên', role: 'viewer', password: 'Pqcn@12345' }));
+  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email: 'nv@pqcn.local', fullName: 'Nhân viên', role: 'staff', password: 'Pqcn@12345' }));
   nv = String(u.id);
   tok = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'nv@pqcn.local', password: 'Pqcn@12345' } })).json().data.token;
 });
@@ -35,10 +35,10 @@ describe('Chưa gán theo chi nhánh', () => {
 
 describe('Gán vai trò tại chi nhánh', () => {
   beforeAll(async () => {
-    const r = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code: 'lap_kk', label: 'Lập kiểm kê', kind: 'job', baseRole: 'viewer', reason: 'Vai trò thử' }));
+    const r = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code: 'lap_kk', label: 'Lập kiểm kê', kind: 'job', baseRole: 'staff', reason: 'Vai trò thử' }));
     for (const p of ['kho:stock-count-create', 'kho:stock-count-update']) ok(await call(ctx, 'POST', `/api/v1/roles/${r.id}/rules`, { permission: p, effect: 'allow', reason: 'Luật thử' }));
     ok(await call(ctx, 'POST', `/api/v1/users/${nv}/roles`, { tenantRoleId: r.id, scopeType: 'branch', scopeId: bid.CN01, reason: 'Gán tại CN01' }));
-    ok(await call(ctx, 'POST', `/api/v1/users/${nv}/roles`, { role: 'accountant', scopeType: 'branch', scopeId: bid.CN02, reason: 'Gán tại CN02' }));
+    ok(await call(ctx, 'POST', `/api/v1/users/${nv}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: bid.CN02 }, reason: 'Gán tại CN02' }));
   });
 
   // [2026-11-14 09:30 PM kiennt] NT-HT-003 — công tắc đơn vị mặc định tắt: đã gán tại chi nhánh vẫn như cũ cho tới khi bật (đóng góp)
@@ -96,11 +96,11 @@ describe('Chủ đơn vị gán thêm ở HT12', () => {
   let chu = '';
   let tokChu = '';
   beforeAll(async () => {
-    const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email: 'chu-them@pqcn.local', fullName: 'Chủ gán thêm', role: 'viewer', password: 'Pqcn@12345' }));
+    const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email: 'chu-them@pqcn.local', fullName: 'Chủ gán thêm', role: 'staff', password: 'Pqcn@12345' }));
     chu = String(u.id);
     // Gán Chủ đơn vị là quyền rủi ro cao: người gán (tester@ketoan.local) nhập lại mật khẩu
     ok(await call(ctx, 'POST', `/api/v1/users/${chu}/roles`, { role: 'owner', reason: 'Gán thêm Chủ đơn vị', confirmPassword: 'Test@123' }));
-    ok(await call(ctx, 'POST', `/api/v1/users/${chu}/roles`, { role: 'accountant', scopeType: 'branch', scopeId: bid.CN01, reason: 'Gán tại CN01' }));
+    ok(await call(ctx, 'POST', `/api/v1/users/${chu}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: bid.CN01 }, reason: 'Gán tại CN01' }));
     tokChu = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'chu-them@pqcn.local', password: 'Pqcn@12345' } })).json().data.token;
   });
 

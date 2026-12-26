@@ -82,8 +82,8 @@ describe('Bàn đánh giá', () => {
   });
 
   it('T022-W4-5: auditor xem Bàn đánh giá, không ghi chứng từ; viewer không xem được', async () => {
-    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'ks@ketoan.local', fullName: 'Ban kiểm soát', role: 'auditor', password: 'Ks@123456' })).status).toBe(201);
-    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'xem@ketoan.local', fullName: 'Người xem', role: 'viewer', password: 'Xem@12345' })).status).toBe(201);
+    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'ks@ketoan.local', fullName: 'Ban kiểm soát', role: 'staff', password: 'Ks@123456' })).status).toBe(201);
+    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'xem@ketoan.local', fullName: 'Người xem', role: 'staff', password: 'Xem@12345' })).status).toBe(201);
     const ks = { authorization: `Bearer ${await loginAs('ks@ketoan.local', 'Ks@123456')}` };
     const xem = { authorization: `Bearer ${await loginAs('xem@ketoan.local', 'Xem@12345')}` };
     expect((await ctx.app.inject({ method: 'GET', url: '/api/v1/system/review-board?persona=auditor', headers: ks })).statusCode).toBe(200);

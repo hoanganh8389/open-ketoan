@@ -40,7 +40,7 @@ beforeAll(async () => {
   ctx = await setupTenant();
   tid = String((await sql<{ id: string }>`SELECT id FROM tenants WHERE code = ${ctx.tenantCode}`.execute(db)).rows[0]!.id);
   await call(ctx, 'PUT', '/api/v1/partners/NCC-DK', { name: 'NCC điều khoản', isSupplier: true });
-  await call(ctx, 'POST', '/api/v1/users', { email: 'kt-dk@ketoan.local', fullName: 'Kế toán DK', role: 'accountant', password: 'KeToan@123' });
+  await call(ctx, 'POST', '/api/v1/users', { email: 'kt-dk@ketoan.local', fullName: 'Kế toán DK', role: 'staff', password: 'KeToan@123' });
   ktToken = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'kt-dk@ketoan.local', password: 'KeToan@123' } })).json().data.token;
 }, 240_000);
 afterAll(async () => { await ctx.app.close(); await closeDb(); });

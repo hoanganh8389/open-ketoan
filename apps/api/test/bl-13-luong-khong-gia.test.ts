@@ -10,7 +10,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, nguoiDuyet, setupTenant, type TestCtx } from './helpers.js';
+import { call, nguoiViTri, setupTenant, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx;
 let thuKho: TestCtx;
@@ -27,7 +27,7 @@ beforeAll(async () => {
   const tid = (await sql<{ id: string }>`SELECT id FROM tenants WHERE code = ${ctx.tenantCode}`.execute(db)).rows[0]!.id;
   await sql`INSERT INTO stock_purposes (tenant_id, code, name, direction, account_code, is_active) VALUES (${tid}, 'NK-BL13', 'Nhập hàng thử BL-13', 'increase', '7118', true)
     ON CONFLICT DO NOTHING`.execute(db);
-  keToan = await nguoiDuyet(ctx, 'accountant');
+  keToan = await nguoiViTri(ctx, 'vitri-ke-toan-tong-hop');
   // Phiếu nhập kho lập ở Kho (HT18 có dòng stock.receipt với số lượng + thành tiền dòng): 98 hộp × 103.000 (giá nhập gồm cước, UAT40).
   const nk = ok<{ docKey: string }>(await call(ctx, 'POST', '/api/v1/kho/phieu-nhap', { key: 'bl13-nk-0001-abcdef', docDate: '2026-12-02', branchCode: 'K13', purposeCode: 'NK-BL13',
     lines: [{ lineKey: '1', sku: SKU, name: 'Hàng BL-13', unit: 'Hộp', qty: 98, price: 103_000 }] }));

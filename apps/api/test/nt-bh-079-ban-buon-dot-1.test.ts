@@ -91,7 +91,7 @@ describe.skipIf(!HAS)('NT-BH-079 — bán buôn đợt 1: Loại bán, khuyến 
     const r = await call(ctx, 'PUT', '/api/v1/posting/reasons/XBBUON', { name: 'Xuất bán buôn', kind: 'out', counterAccount: '1311', revenueAccount: '51112' });
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     // Người dùng vai trò Kế toán: có phieu-ban:write và phieu-ban:wholesale (Hoàng chốt 02/12: mặc định chủ đơn vị + kế toán trưởng + kế toán).
-    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'kt079@test.vn', fullName: 'kt079', role: 'accountant', password: 'Pass@12345' })).status).toBe(201);
+    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'kt079@test.vn', fullName: 'kt079', role: 'staff', password: 'Pass@12345' })).status).toBe(201);
     const login = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'kt079@test.vn', password: 'Pass@12345' } });
     kt = { ...ctx, token: login.json().data.token };
   });

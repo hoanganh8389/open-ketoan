@@ -136,11 +136,37 @@ export async function auditRows(tenantId: string | number, action: string, objec
 }
 
 // [2026-12-08 kiennt] NT-KHO-010 — đăng nhập người dùng thứ hai theo vai trò (mặc định kế toán trưởng: có quyền duyệt phiếu kho) (đóng góp)
-export async function nguoiDuyet(ctx: TestCtx, role = 'chief_accountant', email = `u-${randomUUID().slice(0, 8)}@ketoan.local`): Promise<TestCtx> {
-  const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: `Người dùng ${role}`, role, password: 'Duyet@12345' });
-  if (u.status !== 201) throw new Error(`Không tạo được người duyệt: ${JSON.stringify(u.body)}`);
+// [2026-12-26 02:56 PM Nguyễn Văn Thủy] HT12-CHUAN — vai trò hệ thống chỉ còn owner + staff; vị trí là vai trò nền (vai-tro-nen.json) giao theo nơi (đóng góp)
+/** Mã vai trò nền hay dùng trong test (đủ danh sách: modules/phan-quyen/vai-tro-nen.json). */
+export const VI_TRI = {
+  keToanTruong: 'vitri-ke-toan-truong', keToanTongHop: 'vitri-ke-toan-tong-hop', keToanQuy: 'vitri-ke-toan-quy', keToanCongNo: 'vitri-ke-toan-cong-no',
+  keToanThue: 'vitri-ke-toan-thue', keToanHangHoa: 'vitri-ke-toan-hang-hoa-nhap-xuat', keToanTaiSan: 'vitri-ke-toan-tai-san', keToanLuong: 'vitri-ke-toan-luong',
+  kiemSoat: 'vitri-kiem-soat-noi-bo', muaHang: 'vitri-bo-phan-mua-hang', thuKho: 'vitri-quan-ly-kho-thu-kho', thuNgan: 'vitri-thu-ngan-nhan-vien-ban-hang',
+  quanLyShop: 'vitri-quan-ly-shop-quan-ly-vung', gdcn: 'vitri-giam-doc-chi-nhanh', quanTri: 'vitri-quan-tri-he-thong',
+} as const;
+export type ViTri = (typeof VI_TRI)[keyof typeof VI_TRI];
+export interface NoiGan { type: 'tenant' | 'branch' | 'org_unit' | 'warehouse'; id?: string }
+
+/** Giao một vai trò nền cho người dùng tại một nơi (mặc định toàn đơn vị) — đúng như HT12. */
+export async function ganViTri(ctx: TestCtx, userId: string, viTri: string, scope: NoiGan = { type: 'tenant' }, extra: Record<string, unknown> = {}): Promise<{ status: number; body: any }> {
+  return call(ctx, 'POST', `/api/v1/users/${userId}/roles`, { role: viTri, scope, reason: 'Giao vị trí (test)', confirmPassword: 'Test@123', ...extra });
+}
+
+/**
+ * Tạo người dùng, giao vị trí (vai trò nền) rồi đăng nhập. `viTri`: mã vitri-…, hoặc 'owner' (Chủ đơn vị), hoặc 'staff' (thành viên chưa giao vai trò).
+ * Mặc định Kế toán trưởng (có quyền duyệt).
+ */
+export async function nguoiViTri(ctx: TestCtx, viTri: string = VI_TRI.keToanTruong, email = `u-${randomUUID().slice(0, 8)}@ketoan.local`, scope: NoiGan = { type: 'tenant' }): Promise<TestCtx & { userId: string }> {
+  const role = viTri === 'owner' ? 'owner' : 'staff';
+  const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: `Người dùng ${viTri}`, role, password: 'Duyet@12345' });
+  if (u.status !== 201) throw new Error(`Không tạo được người dùng: ${JSON.stringify(u.body)}`);
+  const userId = String(u.body.data.id);
+  if (role === 'staff' && viTri !== 'staff') {
+    const g = await ganViTri(ctx, userId, viTri, scope);
+    if (g.status >= 300) throw new Error(`Không giao được vị trí ${viTri}: ${JSON.stringify(g.body)}`);
+  }
   const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Duyet@12345' } });
-  return { ...ctx, token: (res.json() as { data: { token: string } }).data.token };
+  return { ...ctx, token: (res.json() as { data: { token: string } }).data.token, userId };
 }
 
 /** [2026-12-09] Hàng hoá bắt buộc phân kho (MH, warehouse_missing): khai kho mặc định cho một chi nhánh của đơn vị test (mặc định CN01). */

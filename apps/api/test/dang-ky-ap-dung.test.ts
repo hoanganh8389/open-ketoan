@@ -20,7 +20,7 @@ beforeAll(async () => {
   tid = String((await sql<{ id: string }>`SELECT id FROM tenants WHERE code = ${ctx.tenantCode}`.execute(db)).rows[0]!.id);
   await call(ctx, 'PUT', '/api/v1/partners/NCC-DK', { name: 'NCC đăng ký', isSupplier: true });
   for (const c of ['CNDK1', 'CNDK2', 'CNDK3', 'CNDK9']) await call(ctx, 'POST', '/api/v1/branches', { code: c, name: `Chi nhánh ${c}` });
-  await call(ctx, 'POST', '/api/v1/users', { email: 'kt-dk@ketoan.local', fullName: 'Kế toán ĐK', role: 'accountant', password: 'KeToan@123' });
+  await call(ctx, 'POST', '/api/v1/users', { email: 'kt-dk@ketoan.local', fullName: 'Kế toán ĐK', role: 'staff', password: 'KeToan@123' });
   ktToken = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'kt-dk@ketoan.local', password: 'KeToan@123' } })).json().data.token;
   const hd = { partnerCode: 'NCC-DK', status: 'active', startDate: '2026-01-01', endDate: '2026-12-31', value: 1_000_000_000, valueMode: 'cap', branchCodes: ['CNDK1', 'CNDK2', 'CNDK3'], branchCreditMax: 100_000_000 };
   expect((await call(ctx, 'PUT', '/api/v1/purchase/contracts', { code: 'HD-DK-01', isNew: true, contract: hd })).status).toBeLessThan(300);
@@ -76,7 +76,7 @@ describe('Đăng ký áp dụng hợp đồng của đơn vị', () => {
   it('huỷ: cần lý do; huỷ đăng ký đã duyệt cần quyền duyệt; huỷ xong đăng ký lại được', async () => {
     const id = (await call(ctx, 'GET', '/api/v1/purchase/contract-applications?contractCode=HD-DK-01&status=approved')).body.data.rows[0].id as string;
     expect((await call(ctx, 'POST', `/api/v1/purchase/contract-applications/${id}/cancel`, {})).status).toBe(400);
-    await call(ctx, 'POST', '/api/v1/users', { email: 'xem-dk@ketoan.local', fullName: 'Xem', role: 'viewer', password: 'KeToan@123' });
+    await call(ctx, 'POST', '/api/v1/users', { email: 'xem-dk@ketoan.local', fullName: 'Xem', role: 'staff', password: 'KeToan@123' });
     const xem = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'xem-dk@ketoan.local', password: 'KeToan@123' } })).json().data.token;
     expect((await as(xem, 'POST', `/api/v1/purchase/contract-applications/${id}/cancel`, { reason: 'x' })).status).toBe(403);
     expect((await call(ctx, 'POST', `/api/v1/purchase/contract-applications/${id}/cancel`, { reason: 'Đơn vị ngừng bán nhãn' })).status).toBeLessThan(300);

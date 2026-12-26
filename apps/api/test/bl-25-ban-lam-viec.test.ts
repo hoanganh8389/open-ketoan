@@ -12,7 +12,7 @@
  */
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, nguoiDuyet, saleDoc, setupTenant, type TestCtx } from './helpers.js';
+import { call, nguoiViTri, saleDoc, setupTenant, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx; let tenantId: string; let ownerId: string;
 const docs = async (branch: string, n: number, status = 'pending', createdBy = 'user:0') => {
@@ -48,11 +48,11 @@ describe('BL-25 — bàn làm việc theo vai trên khung lõi', () => {
   });
 
   it('kế toán gán ở CN01: chỉ đếm chứng từ CN01', async () => {
-    const kt = await nguoiDuyet(ctx, 'viewer');
+    const kt = await nguoiViTri(ctx, 'vitri-kiem-soat-noi-bo');
     const ktMe = await call(kt, 'GET', '/api/v1/auth/me');
     const { db } = await import('../src/db/client.js');
     const cn01 = (await sql<{ id: string }>`SELECT id::text FROM branches WHERE tenant_id = ${tenantId}::bigint AND code = 'CN01'`.execute(db)).rows[0]!.id;
-    const g = await call(ctx, 'POST', `/api/v1/users/${ktMe.body.data.id ?? ktMe.body.data.user?.id}/roles`, { role: 'accountant', scope: { type: 'branch', id: cn01 }, reason: 'Kế toán chi nhánh 1', confirmPassword: 'Test@123' });
+    const g = await call(ctx, 'POST', `/api/v1/users/${ktMe.body.data.id ?? ktMe.body.data.user?.id}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: cn01 }, reason: 'Kế toán chi nhánh 1', confirmPassword: 'Test@123' });
     expect(g.status, JSON.stringify(g.body)).toBe(201);
     const { open, read } = await block(kt, 'kho-transfer-pending');
     expect(open.desk, JSON.stringify(open.seats)).toMatchObject({ state: 'ok', key: 'ketoan.accountant' });
@@ -71,7 +71,7 @@ describe('BL-25 — bàn làm việc theo vai trên khung lõi', () => {
   });
 
   it('chưa được gán nơi: chưa có ghế, không nhận số của cả đơn vị', async () => {
-    const kt = await nguoiDuyet(ctx, 'accountant');
+    const kt = await nguoiViTri(ctx, 'vitri-ke-toan-tong-hop');
     const { open, read } = await block(kt, 'kho-transfer-pending');
     expect(open.current).toBeNull();
     expect(open.desk.state).toBe('no_seat');
@@ -134,7 +134,7 @@ describe('BL-25 — W01 bàn làm việc, W05 mẫu bàn theo vai', () => {
   const idOf = async (c: TestCtx) => { const m = await call(c, 'GET', '/api/v1/auth/me'); return String(m.body.data.id ?? m.body.data.user?.id); };
   /** Người dùng nền `base`, được gán vai hệ thống `role` tại các chi nhánh `branches`. */
   const nguoi = async (base: string, role: string, branches: string[]) => {
-    const u = await nguoiDuyet(ctx, base);
+    const u = await nguoiViTri(ctx, base);
     const uid = await idOf(u);
     for (const b of branches) {
       const g = await call(ctx, 'POST', `/api/v1/users/${uid}/roles`, { role, scope: { type: 'branch', id: await branchId(b) }, reason: `Gán ${role} tại ${b}`, confirmPassword: 'Test@123' });
@@ -218,7 +218,7 @@ describe('BL-25 — W01 bàn làm việc, W05 mẫu bàn theo vai', () => {
     expect(r.status, JSON.stringify(r.body)).toBe(201);
     const roleId = String(r.body.data.id);
     expect((await call(ctx, 'POST', `/api/v1/roles/${roleId}/rules`, { permission: 'documents:read', effect: 'allow', reason: 'Xem chứng từ cửa hàng' })).status).toBe(201);
-    const cuong = await nguoiDuyet(ctx, 'staff');
+    const cuong = await nguoiViTri(ctx, 'staff');
     const g = await call(ctx, 'POST', `/api/v1/users/${await idOf(cuong)}/roles`, { tenantRoleId: roleId, scopeType: 'branch', scopeId: await branchId('CN01'), reason: 'Cửa hàng trưởng CN01' });
     expect(g.status, JSON.stringify(g.body)).toBe(201);
     const vai = `tenant:${roleId}`;
@@ -229,7 +229,7 @@ describe('BL-25 — W01 bàn làm việc, W05 mẫu bàn theo vai', () => {
     expect(keys(truoc)).toContain('exceptions');
 
     // Kế toán trưởng (Mai không cần; người có quyền cài đặt) tắt khối của vai.
-    const ktt = await nguoiDuyet(ctx, 'chief_accountant');
+    const ktt = await nguoiViTri(ctx, 'vitri-ke-toan-truong');
     const mau = await call(ktt, 'GET', `/api/v1/ban-lam-viec/mau?role=${encodeURIComponent(vai)}`);
     expect(mau.status, JSON.stringify(mau.body)).toBe(200);
     expect(mau.body.data.version).toBe(1);
@@ -248,7 +248,7 @@ describe('BL-25 — W01 bàn làm việc, W05 mẫu bàn theo vai', () => {
   });
 
   it('UAT78 bật "Số của phạm vi" cho thủ kho bị từ chối và nêu quyền còn thiếu, kể cả khi gọi thẳng API', async () => {
-    const ktt = await nguoiDuyet(ctx, 'chief_accountant');
+    const ktt = await nguoiViTri(ctx, 'vitri-ke-toan-truong');
     const mau = await call(ktt, 'GET', '/api/v1/ban-lam-viec/mau?role=staff');
     expect(mau.status, JSON.stringify(mau.body)).toBe(200);
     const so = (mau.body.data.blocks as { key: string; on: boolean; allowed: boolean; permission: string }[]).find((b) => b.key === 'scope-figures')!;
@@ -283,7 +283,7 @@ describe('BL-25 — W01 bàn làm việc, W05 mẫu bàn theo vai', () => {
     expect(keys(sau)).toEqual(expect.arrayContaining(['my-tasks', 'my-drafts']));
     expect(sau.hidden).toEqual(['scope-figures']);
     // Mẫu chung không cho bỏ khối bắt buộc.
-    const ktt = await nguoiDuyet(ctx, 'chief_accountant');
+    const ktt = await nguoiViTri(ctx, 'vitri-ke-toan-truong');
     const bo = await call(ktt, 'PUT', '/api/v1/ban-lam-viec/mau', { role: 'accountant', blocks: ['my-drafts'], reason: 'Thử bỏ khối bắt buộc' });
     expect(bo.status).toBe(400);
   });

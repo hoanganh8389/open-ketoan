@@ -14,8 +14,8 @@ const yc = (submit = true) => ({ requestDate: '2026-10-12', branchCode: 'PT', pa
 
 async function nguoi(key: string, cn: string) {
   const email = `${key}.phamvi@example.test`;
-  const u = ok(await call(ctx, 'POST', '/api/v1/users', { email, fullName: key, role: 'viewer', password: 'PhamVi@12345' }));
-  ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'chief_accountant', scopeType: 'branch', scopeId: bid[cn], reason: 'thử' }));
+  const u = ok(await call(ctx, 'POST', '/api/v1/users', { email, fullName: key, role: 'staff', password: 'PhamVi@12345' }));
+  ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'vitri-ke-toan-truong', scope: { type: 'branch', id: bid[cn] }, reason: 'thử' }));
   tok[key] = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'PhamVi@12345' } })).json().data.token;
 }
 

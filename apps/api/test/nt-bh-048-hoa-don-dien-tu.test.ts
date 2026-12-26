@@ -82,7 +82,7 @@ describe.skipIf(!HAS)('NT-BH-048 — THUE03 Hoá đơn điện tử khai ở k�
     app = await buildApp();
     for (const b of [{ code: 'CH01', name: 'Cửa hàng 01' }, { code: '08004', name: 'Shop Lâm Thao' }]) expect((await call(ctx, 'POST', '/api/v1/branches', b)).status).toBe(201);
     const ktEmail = 'ketoan@nt048.local';
-    ok(await req(null, 'POST', '/api/v1/users', { email: ktEmail, fullName: 'Kế toán 048', role: 'accountant', password: 'Nt048@12345' }));
+    ok(await req(null, 'POST', '/api/v1/users', { email: ktEmail, fullName: 'Kế toán 048', role: 'staff', password: 'Nt048@12345' }));
     tok.kt = (await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: ktEmail, password: 'Nt048@12345' } })).json().data.token;
     const ins = await req(null, 'POST', `/api/v1/apps/${APP_KEY}/install`);
     apiKey = ok(ins).apiKey;

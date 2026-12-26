@@ -48,9 +48,9 @@ describe.skipIf(!HAS)('NT-BH-107 — shop nhận duyệt đề nghị điều ch
   const branchId = async (code: string) => (await sql<{ id: string }>`SELECT id::text FROM branches WHERE tenant_id = ${tenantId} AND code = ${code}`.execute(db)).rows[0]!.id;
   const user = async (code: string, branch: string, perms: string[]): Promise<TestCtx> => {
     const email = `${code}@ketoan.local`;
-    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: code, role: 'viewer', password: 'Pass@12345' });
+    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: code, role: 'staff', password: 'Pass@12345' });
     expect(u.status).toBe(201);
-    const role = (await call(ctx, 'POST', '/api/v1/roles', { code, label: code, kind: 'job', baseRole: 'viewer', reason: 'NT-BH-107' })).body.data.id;
+    const role = (await call(ctx, 'POST', '/api/v1/roles', { code, label: code, kind: 'job', baseRole: 'staff', reason: 'NT-BH-107' })).body.data.id;
     for (const permission of perms) expect((await call(ctx, 'POST', `/api/v1/roles/${role}/rules`, { permission, effect: 'allow', reason: 'NT-BH-107' })).status).toBe(201);
     expect((await call(ctx, 'POST', `/api/v1/users/${u.body.data.id}/roles`, { tenantRoleId: role, scopeType: 'branch', scopeId: await branchId(branch), reason: 'NT-BH-107' })).status).toBe(201);
     const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Pass@12345' } });

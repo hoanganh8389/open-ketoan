@@ -11,7 +11,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, khaiKho, nguoiDuyet, setupTenant, type TestCtx } from './helpers.js';
+import { call, khaiKho, nguoiViTri, setupTenant, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx;
 let keToan: TestCtx;
@@ -57,7 +57,7 @@ beforeAll(async () => {
   // Cước 294.000 chia theo SL thực nhận (Q-03 đề xuất).
   const cuoc = await lap({ kind: 'cost', docDate: '2026-12-05', branchCode: 'CH01', partnerCode: VT, amount: 294_000, costType: 'van_chuyen', basis: 'qty', refIds: [pn.id], lines: [] });
   await duyet(cuoc.id);
-  keToan = await nguoiDuyet(ctx, 'accountant');
+  keToan = await nguoiViTri(ctx, 'vitri-ke-toan-tong-hop');
   // Vai kho: Nhân viên + quyền xem MH21 (thấy số lượng), không có quyền xem giá kho.
   const email = 'thukho-bl09@ketoan.local';
   const uid = String(ok<{ id: string }>(await call(ctx, 'POST', '/api/v1/users', { email, fullName: 'Thủ kho BL-09', role: 'staff', password: 'Kho@12345' })).id);

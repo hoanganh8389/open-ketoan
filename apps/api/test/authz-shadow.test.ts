@@ -75,9 +75,9 @@ describe('Shadow trên requirePermission', () => {
   beforeAll(async () => {
     ctx = await setupTenant();
     tenantId = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id);
-    viewerId = String((await call(ctx, 'POST', '/api/v1/users', { email: 'sv@ketoan.local', fullName: 'Người xem', role: 'viewer', password: 'Xem@12345' })).body.data.id);
-    mgrId = String((await call(ctx, 'POST', '/api/v1/users', { email: 'sq@ketoan.local', fullName: 'Quản lý', role: 'viewer', password: 'Xem@12345' })).body.data.id);
-    const role = (await call(ctx, 'POST', '/api/v1/roles', { code: 'ql_nguoi_dung', label: 'Quản lý người dùng', kind: 'privilege', baseRole: 'viewer', reason: 'Thử shadow' })).body.data.id;
+    viewerId = String((await call(ctx, 'POST', '/api/v1/users', { email: 'sv@ketoan.local', fullName: 'Người xem', role: 'staff', password: 'Xem@12345' })).body.data.id);
+    mgrId = String((await call(ctx, 'POST', '/api/v1/users', { email: 'sq@ketoan.local', fullName: 'Quản lý', role: 'staff', password: 'Xem@12345' })).body.data.id);
+    const role = (await call(ctx, 'POST', '/api/v1/roles', { code: 'ql_nguoi_dung', label: 'Quản lý người dùng', kind: 'privilege', baseRole: 'staff', reason: 'Thử shadow' })).body.data.id;
     expect((await call(ctx, 'POST', `/api/v1/roles/${role}/rules`, { permission: 'users:write', effect: 'allow', reason: 'Thử shadow', confirmPassword: 'Test@123' })).status).toBe(201);
     expect((await call(ctx, 'POST', `/api/v1/users/${mgrId}/roles`, { tenantRoleId: role, reason: 'Thử shadow', confirmPassword: 'Test@123' })).status).toBe(201);
     viewerToken = await login('sv@ketoan.local', 'Xem@12345');

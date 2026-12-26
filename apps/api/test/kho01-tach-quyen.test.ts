@@ -34,7 +34,7 @@ async function nguoi(key: string, role: string, luat?: { kind: 'job' | 'restrict
   uid[key] = String(ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: key, role, password: 'TachQuyen@12345' })).id);
   if (luat) {
     const code = `vt_${key}`.toLowerCase();
-    rid[key] = String(ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code, label: code, kind: luat.kind, ...(luat.kind === 'job' ? { baseRole: 'viewer' } : {}), reason: 'Vai trò thử tách quyền' })).id);
+    rid[key] = String(ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code, label: code, kind: luat.kind, ...(luat.kind === 'job' ? { baseRole: 'staff' } : {}), reason: 'Vai trò thử tách quyền' })).id);
     // Gán trước (vai trò chưa có luật), luật mã cũ chèn sau.
     ok(await call(ctx, 'POST', `/api/v1/users/${uid[key]}/roles`, { tenantRoleId: rid[key], reason: 'Gán thử' }));
     // Luật mã cũ chèn thẳng (API chỉ nhận mã đang có); 0264 đổi sang mã mới.

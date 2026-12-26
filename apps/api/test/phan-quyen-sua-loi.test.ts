@@ -61,7 +61,7 @@ describe('1. Cho riêng quyền chi tiết có hiệu lực ở lệnh của lõ
     expect((await as('chorieng', 'POST', '/api/v1/partners', { code: 'KH-THU', name: 'Khách thử' })).status).toBe(403);
   });
   it('không mượn quyền rủi ro cao: Cho "thêm người dùng" chưa đủ (cần kèm users:write)', async () => {
-    expect((await as('chorieng', 'POST', '/api/v1/users', { email: 'x@pqsl.local', fullName: 'x', role: 'viewer', password: 'Pqsl@123456' })).status).toBe(403);
+    expect((await as('chorieng', 'POST', '/api/v1/users', { email: 'x@pqsl.local', fullName: 'x', role: 'staff', password: 'Pqsl@123456' })).status).toBe(403);
     expect((await permissionCatalog(ctx)).get('he-thong:user-create')!.requires).toBe('users:write');
   });
   it('Cấm quyền gốc documents:write thắng: không lập phiếu thu', async () => {

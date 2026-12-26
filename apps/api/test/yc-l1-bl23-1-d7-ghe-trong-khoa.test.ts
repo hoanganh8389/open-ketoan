@@ -11,7 +11,7 @@ let tok = '';
 const ghe: string[] = [];
 const ok = <T>(r: { status: number; body: { data: T } }) => { expect(r.status, JSON.stringify(r.body).slice(0, 500)).toBeLessThan(300); return r.body.data; };
 const taoNguoi = (khoa: string, email: string, seat?: string) =>
-  call<{ data: { id: string }; error?: { code: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: 'Thử D7', role: 'viewer', confirmPassword: 'Ghe@123456' }, { authorization: `Bearer ${tok}`, 'idempotency-key': khoa, ...(seat ? { 'x-bizcity-seat': seat } : {}) });
+  call<{ data: { id: string }; error?: { code: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: 'Thử D7', role: 'staff', confirmPassword: 'Ghe@123456' }, { authorization: `Bearer ${tok}`, 'idempotency-key': khoa, ...(seat ? { 'x-bizcity-seat': seat } : {}) });
 const yc = (seat?: string) => ({ headers: seat ? { 'x-bizcity-seat': seat } : {} }) as unknown as FastifyRequest;
 
 beforeAll(async () => {

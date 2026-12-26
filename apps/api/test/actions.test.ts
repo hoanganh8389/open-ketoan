@@ -19,7 +19,7 @@ beforeAll(async () => {
   ctx = await setupTenant();
   tenantId = (await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id;
   await call(ctx, 'PUT', '/api/v1/partners/NCC-AC', { name: 'Nhà cung cấp AC', kind: 'supplier' });
-  expect((await call(ctx, 'POST', '/api/v1/users', { email: 'xem@ketoan.local', fullName: 'xem', role: 'viewer', password: 'Pass@12345' })).status).toBe(201);
+  expect((await call(ctx, 'POST', '/api/v1/users', { email: 'xem@ketoan.local', fullName: 'xem', role: 'staff', password: 'Pass@12345' })).status).toBe(201);
   const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'xem@ketoan.local', password: 'Pass@12345' } });
   viewer = { ...ctx, token: res.json().data.token };
 });

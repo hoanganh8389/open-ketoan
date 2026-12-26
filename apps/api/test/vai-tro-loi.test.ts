@@ -52,7 +52,7 @@ describe('S046-5d-2c — vai trò theo lõi', () => {
     expect(cr.json().data).toMatchObject({ key: 'r-thu-quy' });
 
     const email = `vai-${Date.now()}@ketoan.local`;
-    const user = await call(ctx, 'POST', '/api/v1/users', { email, fullName: 'Người gán vai', role: 'viewer', password: 'Nguoi@Vai-2026' });
+    const user = await call(ctx, 'POST', '/api/v1/users', { email, fullName: 'Người gán vai', role: 'staff', password: 'Nguoi@Vai-2026' });
     expect(user.status).toBe(201);
     const uid = String(user.body.data.id);
 
@@ -73,10 +73,10 @@ describe('S046-5d-2c — vai trò theo lõi', () => {
   // [2026-12-10 09:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c-web (DOT-2 §5d-2c)
   it('gán theo lõi: phạm vi phải thuộc đơn vị (bộ kiểm của app); vai mã cũ gán được; thu hồi hai lần không lỗi', async () => {
     const email = `pham-vi-${Date.now()}@ketoan.local`;
-    const uid = String((await call(ctx, 'POST', '/api/v1/users', { email, fullName: 'Người phạm vi', role: 'viewer', password: 'Nguoi@PhamVi-2026' })).body.data.id);
-    const la = await send('POST', `/api/v1/users/${uid}/roles`, { role: 'auditor', scope: { type: 'branch', id: '999999999' }, reason: 'Chi nhánh lạ' });
+    const uid = String((await call(ctx, 'POST', '/api/v1/users', { email, fullName: 'Người phạm vi', role: 'staff', password: 'Nguoi@PhamVi-2026' })).body.data.id);
+    const la = await send('POST', `/api/v1/users/${uid}/roles`, { role: 'vitri-kiem-soat-noi-bo', scope: { type: 'branch', id: '999999999' }, reason: 'Chi nhánh lạ' });
     expect(la.statusCode, la.body).toBe(404);
-    const kho = await send('POST', `/api/v1/users/${uid}/roles`, { role: 'auditor', scope: { type: 'warehouse', id: '999999999' }, reason: 'Kho lạ' });
+    const kho = await send('POST', `/api/v1/users/${uid}/roles`, { role: 'vitri-kiem-soat-noi-bo', scope: { type: 'warehouse', id: '999999999' }, reason: 'Kho lạ' });
     expect(kho.statusCode, kho.body).toBe(404);
 
     expect((await send('POST', '/api/v1/roles', { code: 'dem_kho_cu', label: 'Đếm kho (cũ)', kind: 'job', baseRole: 'staff', reason: 'Lập vai cũ' })).statusCode).toBe(201);

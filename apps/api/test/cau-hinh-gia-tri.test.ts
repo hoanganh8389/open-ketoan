@@ -23,7 +23,7 @@ beforeAll(async () => {
   tenantId = String(t.id);
   ownerId = String((await db.selectFrom('users').select('id').where('tenant_id', '=', tenantId).orderBy('id').executeTakeFirstOrThrow()).id);
   branchId = String((await db.selectFrom('branches').select('id').where('tenant_id', '=', tenantId).orderBy('id').executeTakeFirstOrThrow()).id);
-  await call(ctx, 'POST', '/api/v1/users', { email: 'xem-cauhinh@ketoan.local', fullName: 'Người xem cấu hình', role: 'viewer', password: 'Xem@12345' });
+  await call(ctx, 'POST', '/api/v1/users', { email: 'xem-cauhinh@ketoan.local', fullName: 'Người xem cấu hình', role: 'staff', password: 'Xem@12345' });
   const login = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'xem-cauhinh@ketoan.local', password: 'Xem@12345' } })).json();
   viewer = { authorization: `Bearer ${login.data.token}` };
   viewerId = String((await db.selectFrom('users').select('id').where('tenant_id', '=', tenantId).where('email', '=', 'xem-cauhinh@ketoan.local').executeTakeFirstOrThrow()).id);

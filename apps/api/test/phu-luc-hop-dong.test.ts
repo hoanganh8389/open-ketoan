@@ -18,7 +18,7 @@ beforeAll(async () => {
   ctx = await setupTenant();
   tid = String((await sql<{ id: string }>`SELECT id FROM tenants WHERE code = ${ctx.tenantCode}`.execute(db)).rows[0]!.id);
   await call(ctx, 'PUT', '/api/v1/partners/NCC-PL', { name: 'NCC phụ lục', isSupplier: true });
-  await call(ctx, 'POST', '/api/v1/users', { email: 'kt-pl@ketoan.local', fullName: 'Kế toán PL', role: 'accountant', password: 'KeToan@123' });
+  await call(ctx, 'POST', '/api/v1/users', { email: 'kt-pl@ketoan.local', fullName: 'Kế toán PL', role: 'staff', password: 'KeToan@123' });
   ktToken = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'kt-pl@ketoan.local', password: 'KeToan@123' } })).json().data.token;
   // Hợp đồng đi đủ quy trình: kế toán lập nháp, gửi; chủ đơn vị duyệt.
   expect((await as(ktToken, 'PUT', '/api/v1/purchase/contracts', { code: 'HD-PL-01', isNew: true, contract: { partnerCode: 'NCC-PL', status: 'draft', startDate: '2026-01-01', endDate: '2026-12-31', value: 1_000_000_000, penaltyPct: 5, paymentTermDays: 30 } })).status).toBeLessThan(300);

@@ -128,7 +128,7 @@ describe('BL-30 kỳ đã khoá và quyền lúc ký', () => {
     expected.set(k(tenantC, 'CN01', D3), [{ counter: 'Q01', shift: 'CA1', method: 'TM' }]);
     await call(C, 'POST', '/api/v1/documents', bill(8001, { date: D3 }));
     const email = 'ky-bl30@ketoan.local';
-    const u = await call(C, 'POST', '/api/v1/users', { email, fullName: 'Người ký thử', role: 'viewer', password: 'Ky@123456' });
+    const u = await call(C, 'POST', '/api/v1/users', { email, fullName: 'Người ký thử', role: 'staff', password: 'Ky@123456' });
     expect(u.status, JSON.stringify(u.body)).toBe(201);
     const uid = String(u.body.data.id);
     const g = await call(C, 'POST', `/api/v1/users/${uid}/roles`, { role: 'chief_accountant', reason: 'Ký thay trong ngày' });

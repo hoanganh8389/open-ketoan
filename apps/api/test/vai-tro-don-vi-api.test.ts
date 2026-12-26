@@ -39,7 +39,7 @@ const assign = (userId: string, body: Record<string, unknown>) => call(ctx, 'POS
 beforeAll(async () => {
   ctx = await setupTenant();
   other = await setupTenant();
-  const created = await call(ctx, 'POST', '/api/v1/users', { email: 'xem@ketoan.local', fullName: 'Người xem', role: 'viewer', password: 'Xem@12345' });
+  const created = await call(ctx, 'POST', '/api/v1/users', { email: 'xem@ketoan.local', fullName: 'Người xem', role: 'staff', password: 'Xem@12345' });
   viewerId = String(created.body.data.id);
   viewerToken = await login(ctx, 'xem@ketoan.local', 'Xem@12345');
 });
@@ -67,18 +67,18 @@ describe('Tạo, sửa, vô hiệu vai trò', () => {
   let version = 1;
 
   it('tạo vai trò; trùng mã 409; restriction có nền 400; nền owner 400', async () => {
-    const ok = await newRole({ code: 'thu_kho', label: 'Thủ kho', kind: 'job', baseRole: 'viewer' });
+    const ok = await newRole({ code: 'thu_kho', label: 'Thủ kho', kind: 'job', baseRole: 'staff' });
     expect(ok.status, JSON.stringify(ok.body)).toBe(201);
     roleId = ok.body.data.id;
     expect((await newRole({ code: 'thu_kho', label: 'Trùng', kind: 'job' })).status).toBe(409);
-    expect((await newRole({ code: 'han_che_a', label: 'Hạn chế', kind: 'restriction', baseRole: 'viewer' })).status).toBe(400);
+    expect((await newRole({ code: 'han_che_a', label: 'Hạn chế', kind: 'restriction', baseRole: 'staff' })).status).toBe(400);
     expect((await newRole({ code: 'nen_owner', label: 'Nền owner', kind: 'job', baseRole: 'owner' })).status).toBe(400);
     expect((await newRole({ code: 'accountant', label: 'Trùng mã hệ thống', kind: 'job' })).status).toBe(400);
   });
 
   it('danh sách và chi tiết', async () => {
     const list = await call(ctx, 'GET', '/api/v1/roles');
-    expect(list.body.data).toEqual(expect.arrayContaining([expect.objectContaining({ id: roleId, code: 'thu_kho', baseRole: 'viewer', isActive: true, version: 1, rules: 0, holders: 0 })]));
+    expect(list.body.data).toEqual(expect.arrayContaining([expect.objectContaining({ id: roleId, code: 'thu_kho', baseRole: 'staff', isActive: true, version: 1, rules: 0, holders: 0 })]));
     const one = await call(ctx, 'GET', `/api/v1/roles/${roleId}`);
     expect(one.body.data).toMatchObject({ id: roleId, code: 'thu_kho', kind: 'job', rules: [] });
   });
@@ -104,7 +104,7 @@ describe('Luật Cho / Cấm', () => {
   let restrictionId = '';
 
   beforeAll(async () => {
-    roleId = (await newRole({ code: 'ke_toan_kho', label: 'Kế toán kho', kind: 'job', baseRole: 'viewer' })).body.data.id;
+    roleId = (await newRole({ code: 'ke_toan_kho', label: 'Kế toán kho', kind: 'job', baseRole: 'staff' })).body.data.id;
     restrictionId = (await newRole({ code: 'cam_xem_so', label: 'Cấm xem sổ', kind: 'restriction' })).body.data.id;
   });
 
@@ -147,7 +147,7 @@ describe('Gán và thi hành quyền hiệu lực', () => {
   let assignmentId = '';
 
   beforeAll(async () => {
-    grantRole = (await newRole({ code: 'thu_ngan', label: 'Thu ngân', kind: 'job', baseRole: 'viewer' })).body.data.id;
+    grantRole = (await newRole({ code: 'thu_ngan', label: 'Thu ngân', kind: 'job', baseRole: 'staff' })).body.data.id;
     await addRule(grantRole, { permission: 'catalog:write', effect: 'allow' });
     denyRole = (await newRole({ code: 'khong_xem_so', label: 'Không xem sổ', kind: 'restriction' })).body.data.id;
     await addRule(denyRole, { permission: 'ledger:*', effect: 'deny' });
@@ -225,9 +225,9 @@ describe('Gán và thi hành quyền hiệu lực', () => {
 
 describe('Chống leo thang, vai trò quản trị, cô lập đơn vị', () => {
   it('người có users:write nhờ vai trò đơn vị không cấp được quyền mình không có', async () => {
-    const mgr = await call(ctx, 'POST', '/api/v1/users', { email: 'ql@ketoan.local', fullName: 'Quản lý phân quyền', role: 'viewer', password: 'Xem@12345' });
+    const mgr = await call(ctx, 'POST', '/api/v1/users', { email: 'ql@ketoan.local', fullName: 'Quản lý phân quyền', role: 'staff', password: 'Xem@12345' });
     const mgrId = String(mgr.body.data.id);
-    const delegated = (await newRole({ code: 'quan_ly_nguoi_dung', label: 'Quản lý người dùng', kind: 'privilege', baseRole: 'viewer' })).body.data.id;
+    const delegated = (await newRole({ code: 'quan_ly_nguoi_dung', label: 'Quản lý người dùng', kind: 'privilege', baseRole: 'staff' })).body.data.id;
     expect((await addRule(delegated, { permission: 'users:write', effect: 'allow', confirmPassword: OWNER_PASSWORD })).status).toBe(201);
     expect((await assign(mgrId, { tenantRoleId: delegated, confirmPassword: OWNER_PASSWORD })).status).toBe(201);
     const mgrToken = await login(ctx, 'ql@ketoan.local', 'Xem@12345');
@@ -264,7 +264,7 @@ describe('Chống leo thang, vai trò quản trị, cô lập đơn vị', () =>
     const mine = (await call(ctx, 'GET', '/api/v1/roles')).body.data[0];
     expect((await call(other, 'GET', `/api/v1/roles/${mine.id}`)).status).toBe(404);
     expect((await call(other, 'GET', '/api/v1/roles')).body.data).toEqual([]);
-    const otherUser = (await call(other, 'POST', '/api/v1/users', { email: 'nv@ketoan.local', fullName: 'Nhân viên', role: 'viewer', password: 'Xem@12345' })).body.data.id;
+    const otherUser = (await call(other, 'POST', '/api/v1/users', { email: 'nv@ketoan.local', fullName: 'Nhân viên', role: 'staff', password: 'Xem@12345' })).body.data.id;
     expect((await call(other, 'POST', `/api/v1/users/${otherUser}/roles`, { tenantRoleId: mine.id, reason: 'Gán vai trò đơn vị khác' })).status).toBe(404);
   });
 });
@@ -275,11 +275,11 @@ describe('Ma trận quyền × vai trò và "Xem như"', () => {
   let targetId = '';
 
   beforeAll(async () => {
-    grantRole = (await newRole({ code: 'ma_tran_cho', label: 'Ma trận Cho', kind: 'job', baseRole: 'viewer' })).body.data.id;
+    grantRole = (await newRole({ code: 'ma_tran_cho', label: 'Ma trận Cho', kind: 'job', baseRole: 'staff' })).body.data.id;
     await addRule(grantRole, { permission: 'catalog:write', effect: 'allow' });
     denyRole = (await newRole({ code: 'ma_tran_cam', label: 'Ma trận Cấm', kind: 'restriction' })).body.data.id;
     await addRule(denyRole, { permission: 'ledger:*', effect: 'deny' });
-    targetId = String((await call(ctx, 'POST', '/api/v1/users', { email: 'mt@ketoan.local', fullName: 'Người xem ma trận', role: 'viewer', password: 'Xem@12345' })).body.data.id);
+    targetId = String((await call(ctx, 'POST', '/api/v1/users', { email: 'mt@ketoan.local', fullName: 'Người xem ma trận', role: 'staff', password: 'Xem@12345' })).body.data.id);
   });
 
   it('ma trận: sổ quyền, vai trò hệ thống + vai trò đơn vị, ô Có / Cấm', async () => {
@@ -330,9 +330,9 @@ describe('Vá an toàn sau W5 (80 F1–F4, F9)', () => {
 
   beforeAll(async () => {
     // Quản lý nhân sự: nền viewer + Cho users:write (vai trò của đơn vị) — có users:write nhưng không có quyền kế toán.
-    const hr = await call(ctx, 'POST', '/api/v1/users', { email: 'nhansu@ketoan.local', fullName: 'Quản lý nhân sự', role: 'viewer', password: 'Ns@123456' });
+    const hr = await call(ctx, 'POST', '/api/v1/users', { email: 'nhansu@ketoan.local', fullName: 'Quản lý nhân sự', role: 'staff', password: 'Ns@123456' });
     hrId = String(hr.body.data.id);
-    const r = (await newRole({ code: 'nhan_su', label: 'Nhân sự', kind: 'privilege', baseRole: 'viewer' })).body.data.id;
+    const r = (await newRole({ code: 'nhan_su', label: 'Nhân sự', kind: 'privilege', baseRole: 'staff' })).body.data.id;
     expect((await addRule(r, { permission: 'users:write', effect: 'allow', confirmPassword: OWNER_PASSWORD })).status).toBe(201);
     expect((await assign(hrId, { tenantRoleId: r, confirmPassword: OWNER_PASSWORD })).status).toBe(201);
     hrToken = await login(ctx, 'nhansu@ketoan.local', 'Ns@123456');
@@ -341,8 +341,8 @@ describe('Vá an toàn sau W5 (80 F1–F4, F9)', () => {
 
   it('F1: có users:write nhưng không tạo được owner / kế toán trưởng; tạo được người xem', async () => {
     expect((await withToken(hrToken, 'POST', '/api/v1/users', { email: 'chu-gia@ketoan.local', fullName: 'Chủ giả', role: 'owner', password: 'Gia@12345' })).statusCode).toBe(403);
-    expect((await withToken(hrToken, 'POST', '/api/v1/users', { email: 'ktt-gia@ketoan.local', fullName: 'KTT giả', role: 'chief_accountant', password: 'Gia@12345' })).statusCode).toBe(403);
-    expect((await withToken(hrToken, 'POST', '/api/v1/users', { email: 'xem2@ketoan.local', fullName: 'Người xem 2', role: 'viewer', password: 'Xem@12345' })).statusCode).toBe(201);
+    expect((await withToken(hrToken, 'POST', '/api/v1/users', { email: 'ktt-gia@ketoan.local', fullName: 'KTT giả', role: 'staff', password: 'Gia@12345' })).statusCode).toBe(403);
+    expect((await withToken(hrToken, 'POST', '/api/v1/users', { email: 'xem2@ketoan.local', fullName: 'Người xem 2', role: 'staff', password: 'Xem@12345' })).statusCode).toBe(201);
   });
 
   it('F1: không tự nâng mình, không tự khoá / đặt lại mật khẩu; vẫn tự đổi tên được', async () => {
@@ -357,7 +357,7 @@ describe('Vá an toàn sau W5 (80 F1–F4, F9)', () => {
     expect((await withToken(hrToken, 'PATCH', `/api/v1/users/${owner}`, { password: 'Chiem@12345' })).statusCode).toBe(403);
     expect((await withToken(hrToken, 'PATCH', `/api/v1/users/${owner}`, { isActive: false })).statusCode).toBe(403);
     // Người xem nhưng đang giữ vai trò bổ sung mạnh hơn mình cũng không sửa được (tính theo quyền hiệu lực, không chỉ vai trò chính).
-    const strong = await call(ctx, 'POST', '/api/v1/users', { email: 'xem-manh@ketoan.local', fullName: 'Xem mạnh', role: 'viewer', password: 'Xem@12345' });
+    const strong = await call(ctx, 'POST', '/api/v1/users', { email: 'xem-manh@ketoan.local', fullName: 'Xem mạnh', role: 'staff', password: 'Xem@12345' });
     const strongId = String(strong.body.data.id);
     expect((await assign(strongId, { role: 'accountant' })).status).toBe(201);
     expect((await withToken(hrToken, 'PATCH', `/api/v1/users/${strongId}`, { password: 'Chiem@12345' })).statusCode).toBe(403);
@@ -416,7 +416,7 @@ describe('Giai đoạn 2: đệm theo authz_version, so song song (S028-16)', ()
   const tenantIdOf = async (c: TestCtx) => String((await sql<{ id: string }>`SELECT id FROM tenants WHERE code = ${c.tenantCode}`.execute(db)).rows[0]!.id);
 
   it('đổi luật ở "bản API khác" (ghi thẳng CSDL, không xoá đệm) có hiệu lực ngay yêu cầu kế tiếp', async () => {
-    const u = await call(ctx, 'POST', '/api/v1/users', { email: 'dem@ketoan.local', fullName: 'Đệm', role: 'viewer', password: 'Dem@12345' });
+    const u = await call(ctx, 'POST', '/api/v1/users', { email: 'dem@ketoan.local', fullName: 'Đệm', role: 'staff', password: 'Dem@12345' });
     const uid = String(u.body.data.id);
     const r = (await newRole({ code: 'dem_kho', label: 'Đệm khoá kỳ', kind: 'privilege' })).body.data.id;
     await addRule(r, { permission: 'periods:lock', effect: 'allow', confirmPassword: OWNER_PASSWORD });
@@ -430,7 +430,7 @@ describe('Giai đoạn 2: đệm theo authz_version, so song song (S028-16)', ()
   });
 
   it('khoá tài khoản ở "bản API khác" chặn vé ngay yêu cầu kế tiếp (trước: tới 15 giây)', async () => {
-    const u = await call(ctx, 'POST', '/api/v1/users', { email: 'khoa@ketoan.local', fullName: 'Khoá', role: 'viewer', password: 'Khoa@12345' });
+    const u = await call(ctx, 'POST', '/api/v1/users', { email: 'khoa@ketoan.local', fullName: 'Khoá', role: 'staff', password: 'Khoa@12345' });
     const t = await login(ctx, 'khoa@ketoan.local', 'Khoa@12345');
     expect((await withToken(t, 'GET', '/api/v1/auth/me')).statusCode).toBe(200);
     await sql`UPDATE users SET is_active = false WHERE id = ${String(u.body.data.id)}`.execute(db);

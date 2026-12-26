@@ -13,7 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
 import { unresolvedMessage } from '@ketoan/kernel/modules/posting/internal-unit';
-import { call, nguoiDuyet, setupTenant, type TestCtx } from './helpers.js';
+import { call, nguoiViTri, setupTenant, type TestCtx } from './helpers.js';
 
 const M = 1_000_000;
 let ctx: TestCtx;
@@ -124,7 +124,7 @@ describe('L3-01 — trả nợ, bù trừ nội bộ (phần ghi của BL-02)', 
     const vuot = await call(ctx, 'POST', BT, { ...body, amount: 70 * M, minutesNo: 'BB-01/2026' });
     expect(vuot.status, JSON.stringify(vuot.body)).toBe(400);
     // nhân viên kế toán không có quyền bù trừ
-    const kt = await nguoiDuyet(ctx, 'accountant');
+    const kt = await nguoiViTri(ctx, 'vitri-ke-toan-tong-hop');
     expect((await call(kt, 'POST', BT, { ...body, minutesNo: 'BB-01/2026' })).status).toBe(403);
 
     const ok = await call(ctx, 'POST', BT, { ...body, minutesNo: 'BB-01/2026' });

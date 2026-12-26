@@ -80,7 +80,7 @@ describe.skipIf(!HAS)('NT-BH-025 — CTKM duyệt, cảnh báo trùng, hạn m�
     await runModuleMigrations('phieu-ban', path.join(PB, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nt-bh-025', trx as never); });
     app = await buildApp();
-    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'ktt025@ketoan.local', fullName: 'Kế toán trưởng', role: 'chief_accountant', password: 'Pass@12345' })).status).toBe(201);
+    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'ktt025@ketoan.local', fullName: 'Kế toán trưởng', role: 'staff', password: 'Pass@12345' })).status).toBe(201);
     const login = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'ktt025@ketoan.local', password: 'Pass@12345' } });
     ktt = { ...ctx, token: login.json().data.token };
     const products = [['SUA330', 'Sữa 330'], ['SUA900', 'Sữa 900']];

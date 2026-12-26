@@ -19,7 +19,7 @@ beforeAll(async () => {
   await khaiKho(t); // hàng hoá bắt buộc phân kho (09/12)
   await call(t, 'PUT', `/api/v1/partners/${NCC}`, { name: 'NCC GĐ6.3', kind: 'supplier' });
   await call(t, 'PUT', `/api/v1/catalog/products/${SKU}?new=true`, { name: 'Hàng A', unit: 'Hộp', taxInCode: 'V08', units: [{ unit: 'Hộp', ratio: 1, isDefault: true }] });
-  await call(t, 'POST', '/api/v1/users', { email: 'nv-g63@ketoan.local', fullName: 'Nhân viên', role: 'accountant', password: 'KeToan@123' });
+  await call(t, 'POST', '/api/v1/users', { email: 'nv-g63@ketoan.local', fullName: 'Nhân viên', role: 'staff', password: 'KeToan@123' });
   kt = (await t.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: t.tenantCode, email: 'nv-g63@ketoan.local', password: 'KeToan@123' } })).json().data.token;
 }, 90_000);
 afterAll(async () => { await caiDat({}); await t.app.close(); });

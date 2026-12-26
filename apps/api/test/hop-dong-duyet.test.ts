@@ -18,9 +18,9 @@ const login = async (email: string, password: string) => (await ctx.app.inject({
 beforeAll(async () => {
   ctx = await setupTenant();
   await call(ctx, 'PUT', '/api/v1/partners/NCC-DUYET', { name: 'NCC duyệt', isSupplier: true });
-  expect((await call(ctx, 'POST', '/api/v1/users', { email: 'kt-hd@ketoan.local', fullName: 'Kế toán HĐ', role: 'accountant', password: 'KeToan@123' })).status).toBeLessThan(300);
-  expect((await call(ctx, 'POST', '/api/v1/users', { email: 'ktt-hd@ketoan.local', fullName: 'Kế toán trưởng HĐ', role: 'chief_accountant', password: 'KeToan@123' })).status).toBeLessThan(300);
-  expect((await call(ctx, 'POST', '/api/v1/users', { email: 'xem-hd@ketoan.local', fullName: 'Người xem HĐ', role: 'viewer', password: 'Xem@12345' })).status).toBeLessThan(300);
+  expect((await call(ctx, 'POST', '/api/v1/users', { email: 'kt-hd@ketoan.local', fullName: 'Kế toán HĐ', role: 'staff', password: 'KeToan@123' })).status).toBeLessThan(300);
+  expect((await call(ctx, 'POST', '/api/v1/users', { email: 'ktt-hd@ketoan.local', fullName: 'Kế toán trưởng HĐ', role: 'staff', password: 'KeToan@123' })).status).toBeLessThan(300);
+  expect((await call(ctx, 'POST', '/api/v1/users', { email: 'xem-hd@ketoan.local', fullName: 'Người xem HĐ', role: 'staff', password: 'Xem@12345' })).status).toBeLessThan(300);
   xemToken = await login('xem-hd@ketoan.local', 'Xem@12345');
   ktToken = await login('kt-hd@ketoan.local', 'KeToan@123');
   kttToken = await login('ktt-hd@ketoan.local', 'KeToan@123');

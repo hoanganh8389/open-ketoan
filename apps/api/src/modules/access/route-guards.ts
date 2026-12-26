@@ -37,6 +37,8 @@ export interface RouteGuard {
   update?: boolean;
   /** Quyền gốc rủi ro cao lệnh vẫn đòi kèm (không mượn được). */
   requires?: string;
+  /** Chỉ gác khi tham số khớp — query hoặc tham số đường dẫn (:kind) — khi một lệnh phục vụ nhiều màn (account=111, direction=in…). '' = không gửi. */
+  query?: Record<string, string[]>;
 }
 
 // ─── Bảng gác ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -151,7 +153,6 @@ export const ROUTE_GUARDS: readonly RouteGuard[] = [
   { method: 'GET', path: '/api/v1/reports/account-ledger', permission: 'ke-toan:report-account-ledger-read', kind: 'export' },
   { method: 'GET', path: '/api/v1/reports/cash-flow', permission: 'ke-toan:report-cash-flow-read', kind: 'export' },
   { method: 'GET', path: '/api/v1/reports/gross-profit', permission: 'ban-hang:report-gross-profit-read', kind: 'export' },
-  { method: 'GET', path: '/api/v1/reports/cash-journal', permission: 'quy:report-cash-book-read', kind: 'export' },
   { method: 'GET', path: '/api/v1/periods', permission: 'ke-toan:period-read', kind: 'read' },
   { method: 'GET', path: '/api/v1/reports/cost-vs-norm', permission: 'ke-toan:cost-norm-read', kind: 'read' },
   { method: 'GET', path: '/api/v1/reports/debt-by-term', permission: 'ke-toan:report-debt-by-due-date-read', kind: 'export' },
@@ -276,6 +277,133 @@ export const ROUTE_GUARDS: readonly RouteGuard[] = [
   { method: 'DELETE', path: '/api/v1/tax-info/:eventId', permission: 'thue:tax-info-delete', kind: 'cancel' },
   { method: 'PUT', path: '/api/v1/tax-info/:eventId', permission: 'thue:tax-info-update', kind: 'write' },
   { method: 'PUT', path: '/api/v1/taxpayer', permission: 'thue:taxpayer-update', kind: 'write' },
+
+  // [2026-12-26 03:30 PM Nguyễn Văn Thủy] PHAN-QUYEN — khai là phải dùng: mỗi báo cáo / màn xem gắn đúng mã chi tiết của màn, phân biệt theo tham số query khi nhiều màn dùng chung một lệnh (đóng góp)
+  // ── Sổ chi tiết tài khoản: mỗi màn một tài khoản
+  { method: 'GET', path: '/api/v1/reports/account-ledger', permission: 'ke-toan:report-general-ledger-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/account-ledger', permission: 'quy:report-cash-book-read', kind: 'export', query: {account: ['111']} },
+  { method: 'GET', path: '/api/v1/reports/account-ledger', permission: 'quy:report-cash-detail-ledger-read', kind: 'export', query: {account: ['111']} },
+  { method: 'GET', path: '/api/v1/reports/account-ledger', permission: 'quy:report-bank-book-read', kind: 'export', query: {account: ['112']} },
+  { method: 'GET', path: '/api/v1/reports/account-ledger', permission: 'ke-toan:report-loan-ledger-read', kind: 'export', query: {account: ['341']} },
+  { method: 'GET', path: '/api/v1/reports/account-ledger', permission: 'ke-toan:report-equity-detail-read', kind: 'export', query: {account: ['411']} },
+  { method: 'GET', path: '/api/v1/reports/account-ledger', permission: 'ke-toan:report-debt-ledger-read', kind: 'export', query: {kind: ['partner']} },
+  { method: 'GET', path: '/api/v1/reports/account-ledger', permission: 'ke-toan:report-receivable-detail-read', kind: 'export', query: {account: ['131']} },
+  { method: 'GET', path: '/api/v1/reports/account-ledger', permission: 'ke-toan:report-payable-detail-read', kind: 'export', query: {account: ['331']} },
+  { method: 'GET', path: '/api/v1/reports/account-ledger', permission: 'ke-toan:report-internal-debt-detail-read', kind: 'export', query: {account: ['1368']} },
+  { method: 'GET', path: '/api/v1/reports/account-ledger', permission: 'kho:report-ledger-reconcile-read', kind: 'export', query: {account: ['151', '152', '153', '154', '155', '156', '1561', '1562', '1567', '157', '158']} },
+  // ── Công nợ
+  { method: 'GET', path: '/api/v1/reports/partner-balances', permission: 'ke-toan:report-debt-by-partner-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/partner-balances', permission: 'ke-toan:report-debt-ledger-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/partner-balances', permission: 'ke-toan:report-receivable-read', kind: 'export', query: {account: ['131']} },
+  { method: 'GET', path: '/api/v1/reports/partner-balances', permission: 'ke-toan:report-receivable-detail-read', kind: 'export', query: {account: ['131']} },
+  { method: 'GET', path: '/api/v1/reports/partner-balances', permission: 'ke-toan:report-payable-read', kind: 'export', query: {account: ['331']} },
+  { method: 'GET', path: '/api/v1/reports/partner-balances', permission: 'ke-toan:report-payable-detail-read', kind: 'export', query: {account: ['331']} },
+  { method: 'GET', path: '/api/v1/reports/partner-balances', permission: 'ke-toan:report-internal-debt-read', kind: 'export', query: {account: ['1368']} },
+  { method: 'GET', path: '/api/v1/reports/partner-balances', permission: 'ke-toan:report-internal-debt-detail-read', kind: 'export', query: {account: ['1368']} },
+  { method: 'GET', path: '/api/v1/reports/aging-due', permission: 'ke-toan:report-debt-aging-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/aging-due', permission: 'ke-toan:report-debt-aging-current-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/aging-due', permission: 'ke-toan:report-debt-aging-overdue-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/debt-by-item', permission: 'ke-toan:report-debt-by-item-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/debt-by-employee', permission: 'ke-toan:report-debt-by-employee-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/sales-journal', permission: 'ke-toan:report-sales-journal-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/purchase-journal', permission: 'ke-toan:report-purchase-journal-read', kind: 'export' },
+  // ── Quỹ, tiền gửi
+  { method: 'GET', path: '/api/v1/reports/cash-journal', permission: 'quy:report-receipt-journal-read', kind: 'export', query: {direction: ['in']} },
+  { method: 'GET', path: '/api/v1/reports/cash-journal', permission: 'quy:report-payment-journal-read', kind: 'export', query: {direction: ['out']} },
+  { method: 'GET', path: '/api/v1/reports/cash-balances', permission: 'quy:report-daily-balance-read', kind: 'export', query: {accounts: ['111,112,113']} },
+  { method: 'GET', path: '/api/v1/reports/cash-balances', permission: 'quy:report-bank-balance-read', kind: 'export', query: {accounts: ['112']} },
+  { method: 'GET', path: '/api/v1/reports/cash-balances', permission: 'quy:report-cash-flow-read', kind: 'export', query: {accounts: ['']} },
+  { method: 'GET', path: '/api/v1/reports/cash-items', permission: 'quy:report-cash-flow-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/cash-payments-by-item', permission: 'quy:report-payment-journal-by-item-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/voucher-listing', permission: 'ke-toan:report-document-listing-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/voucher-listing', permission: 'quy:report-internal-transfer-read', kind: 'export', query: {account: ['11']} },
+  { method: 'GET', path: '/api/v1/payment-requests', permission: 'ke-toan:payment-request-read', kind: 'read' },
+  // ── Tổng hợp, chi phí, hợp đồng
+  { method: 'GET', path: '/api/v1/reports/posting-summary', permission: 'ke-toan:report-document-summary-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/document-checks', permission: 'ke-toan:report-document-check-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/trial-balance', permission: 'ke-toan:report-general-ledger-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/trial-balance', permission: 'ke-toan:report-trial-balance-by-branch-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/income-statement', permission: 'ke-toan:report-income-by-branch-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/profit-by-department', permission: 'ke-toan:report-income-by-store-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/expense-by-dimension', permission: 'ke-toan:report-cost-by-item-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/expense-detail', permission: 'ke-toan:report-cost-by-item-detail-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/expense-item-branch', permission: 'ke-toan:report-account-by-cost-item-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/dimension-summary', permission: 'ke-toan:report-employee-contract-unit-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/profit-by-contract', permission: 'ke-toan:report-contract-profit-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/profit-by-contract', permission: 'ke-toan:report-contract-profit-detail-read', kind: 'export' },
+  // ── Thuế
+  { method: 'GET', path: '/api/v1/reports/tax-summary', permission: 'thue:report-vat-annual-summary-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/sales-invoices', permission: 'thue:report-output-invoices-read', kind: 'export', query: {direction: ['output', '']} },
+  { method: 'GET', path: '/api/v1/reports/sales-invoices', permission: 'thue:report-input-invoices-read', kind: 'export', query: {direction: ['input']} },
+  { method: 'GET', path: '/api/v1/vat-returns', permission: 'thue:vat-return-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/vat-returns/build', permission: 'thue:vat-return-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/taxpayer', permission: 'thue:vat-return-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/taxpayer', permission: 'thue:taxpayer-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/cit-returns/build', permission: 'thue:cit-finalization-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/authority-invoices/reconcile', permission: 'thue:authority-invoice-read', kind: 'read' },
+  // ── Tài sản
+  { method: 'GET', path: '/api/v1/assets', permission: 'tai-san:asset-card-read', kind: 'read', query: {kind: ['fixed_asset']} },
+  { method: 'GET', path: '/api/v1/assets', permission: 'tai-san:asset-disposal-read', kind: 'read', query: {kind: ['fixed_asset']} },
+  { method: 'GET', path: '/api/v1/assets', permission: 'tai-san:tool-read', kind: 'read', query: {kind: ['tool']} },
+  { method: 'GET', path: '/api/v1/assets', permission: 'tai-san:tool-disposal-read', kind: 'read', query: {kind: ['tool']} },
+  { method: 'GET', path: '/api/v1/assets', permission: 'tai-san:prepaid-expense-read', kind: 'read', query: {kind: ['prepaid']} },
+  { method: 'GET', path: '/api/v1/assets', permission: 'tai-san:prepaid-disposal-read', kind: 'read', query: {kind: ['prepaid']} },
+  { method: 'GET', path: '/api/v1/asset-events', permission: 'tai-san:asset-event-read', kind: 'read', query: {kind: ['revaluation']} },
+  { method: 'GET', path: '/api/v1/asset-events', permission: 'tai-san:asset-transfer-read', kind: 'read', query: {kind: ['transfer']} },
+  { method: 'GET', path: '/api/v1/asset-events', permission: 'tai-san:asset-count-read', kind: 'read', query: {kind: ['audit']} },
+  { method: 'GET', path: '/api/v1/assets/register', permission: 'ke-toan:report-fixed-asset-register-read', kind: 'export', query: {kind: ['fixed_asset']} },
+  { method: 'GET', path: '/api/v1/assets/register', permission: 'ke-toan:report-prepaid-allocation-read', kind: 'export', query: {kind: ['tool', 'prepaid']} },
+  { method: 'GET', path: '/api/v1/assets/register', permission: 'ke-toan:report-fixed-asset-summary-read', kind: 'export', query: {kind: ['']} },
+  { method: 'GET', path: '/api/v1/assets/register', permission: 'ke-toan:report-asset-tool-tracking-read', kind: 'export', query: {kind: ['']} },
+  // ── Kho, mua hàng, bán hàng
+  { method: 'GET', path: '/api/v1/inventory/item-ledger', permission: 'ke-toan:report-item-ledger-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/inventory/item-ledger', permission: 'kho:report-stock-card-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/inventory/stock-movement', permission: 'ke-toan:report-inventory-summary-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/inventory/stock-movement', permission: 'ke-toan:report-stock-multi-warehouse-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/inventory/stock-movement', permission: 'kho:report-ledger-reconcile-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/stock-transfers', permission: 'ke-toan:report-stock-transfer-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/lots', permission: 'kho:report-stock-by-lot-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/lots', permission: 'kho:report-internal-control-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/stock/order-analysis', permission: 'mua-hang:report-order-analysis-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/stock/order-analysis', permission: 'mua-hang:order-formula-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/stock/formulas/:branchCode', permission: 'mua-hang:order-formula-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/stock/transfer-analysis', permission: 'kho:report-transfer-analysis-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/purchase/summary', permission: 'mua-hang:report-summary-by-branch-read', kind: 'read', query: {groupBy: ['branch']} },
+  { method: 'GET', path: '/api/v1/purchase/summary', permission: 'mua-hang:report-summary-by-group-read', kind: 'read', query: {groupBy: ['brand', 'industry', 'group']} },
+  { method: 'GET', path: '/api/v1/purchase/logs', permission: 'mua-hang:report-activity-log-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/bieu-do/ban-hang', permission: 'ban-hang:sales-chart-read', kind: 'export' },
+  // ── Màn xem: chứng từ tiền, sổ cái, danh mục (mỗi màn một mã)
+  { method: 'GET', path: '/api/v1/documents', permission: 'quy:cash-transaction-read', kind: 'read', docTypes: ['receipt', 'payment'] },
+  { method: 'GET', path: '/api/v1/documents', permission: 'quy:bank-transaction-read', kind: 'read', docTypes: ['bank_receipt', 'bank_payment'] },
+  { method: 'GET', path: '/api/v1/ledger/entries', permission: 'ke-toan:ledger-entry-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/ledger/vouchers', permission: 'ke-toan:check-entry-orphan-read', kind: 'read', query: { mode: ['unlinked'] } },
+  { method: 'GET', path: '/api/v1/ledger/vouchers', permission: 'ke-toan:check-entry-line-mismatch-read', kind: 'read', query: { mode: ['unbalanced'] } },
+  { method: 'GET', path: '/api/v1/ledger/vouchers', permission: 'ke-toan:check-entry-source-mismatch-read', kind: 'read', query: { mode: ['source-diff'] } },
+  { method: 'GET', path: '/api/v1/voucher-templates', permission: 'ke-toan:entry-template-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/voucher-recurrences', permission: 'ke-toan:recurring-entry-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/default-data', permission: 'ke-toan:source-data-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/inventory/costing/formula', permission: 'ke-toan:cogs-formula-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/assets/plan', permission: 'tai-san:depreciation-plan-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/asset-categories', permission: 'tai-san:asset-type-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/long-term-balances', permission: 'thue:long-term-classification-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/purchase/settings', permission: 'mua-hang:setting-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/purchase/contracts', permission: 'he-thong:catalog-contract-read', kind: 'read', query: { type: ['all'] } },
+  { method: 'GET', path: '/api/v1/settings/overview', permission: 'he-thong:setting-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/help/cards', permission: 'he-thong:guide-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/partners', permission: 'he-thong:catalog-supplier-read', kind: 'read', query: { kind: ['supplier'] } },
+  { method: 'GET', path: '/api/v1/tax-codes', permission: 'he-thong:catalog-tax-rate-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/posting/scheme', permission: 'he-thong:setting-posting-rule-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/dimensions/:kind', permission: 'he-thong:catalog-employee-read', kind: 'read', query: { kind: ['employee'] } },
+  { method: 'GET', path: '/api/v1/dimensions/:kind', permission: 'he-thong:catalog-contract-type-read', kind: 'read', query: { kind: ['contract_type'] } },
+  { method: 'GET', path: '/api/v1/dimensions/:kind', permission: 'he-thong:catalog-cost-item-read', kind: 'read', query: { kind: ['cost_item'] } },
+  { method: 'GET', path: '/api/v1/dimensions/:kind', permission: 'he-thong:catalog-cash-category-read', kind: 'read', query: { kind: ['cash_item'] } },
+  { method: 'GET', path: '/api/v1/dimensions/:kind', permission: 'he-thong:catalog-case-read', kind: 'read', query: { kind: ['case'] } },
+  { method: 'GET', path: '/api/v1/dimensions/:kind', permission: 'he-thong:catalog-project-read', kind: 'read', query: { kind: ['project'] } },
+  { method: 'GET', path: '/api/v1/dimensions/:kind', permission: 'he-thong:catalog-tool-group-read', kind: 'read', query: { kind: ['tool_group'] } },
+  { method: 'GET', path: '/api/v1/dimensions/:kind', permission: 'he-thong:catalog-capital-source-read', kind: 'read', query: { kind: ['capital_source'] } },
+  { method: 'GET', path: '/api/v1/dimensions/:kind', permission: 'he-thong:catalog-usage-purpose-read', kind: 'read', query: { kind: ['usage_purpose'] } },
+  { method: 'POST', path: '/api/v1/purchase/invoices', permission: 'mua-hang:supplier-invoice-create', kind: 'write' },
+  { method: 'POST', path: '/api/v1/purchase/invoices/:id/cancel', permission: 'mua-hang:supplier-invoice-cancel', kind: 'cancel' },
 ];
 
 // ─── Kiểm lệnh ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -311,6 +439,12 @@ async function docKeyExists(req: FastifyRequest, tenantId: string): Promise<bool
   return (await sql`SELECT 1 FROM accounting_events WHERE tenant_id = ${tenantId} AND doc_key = ${key} LIMIT 1`.execute(db)).rows.length > 0;
 }
 
+/** Tham số của yêu cầu (đường dẫn + query) khớp mọi điều kiện của dòng gác (thiếu tham số = ''). */
+function khopQuery(req: FastifyRequest, q: Record<string, string[]>): boolean {
+  const query = { ...((req.params ?? {}) as Record<string, unknown>), ...((req.query ?? {}) as Record<string, unknown>) };
+  return Object.entries(q).every(([k, vs]) => vs.includes(query[k] === undefined || query[k] === null ? '' : String(query[k])));
+}
+
 /** Móc toàn app (sau khi áp quyền chi nhánh): áp bảng gác cho yêu cầu. `extraDeny` = Cấm của vai trò gán tại chi nhánh của yêu cầu. */
 export async function checkRouteGuards(req: FastifyRequest, auth: AuthContext, extraDeny: readonly string[] = []): Promise<void> {
   const list = byRoute.get(routeKey(req.method, req.routeOptions?.url ?? ''));
@@ -324,6 +458,7 @@ export async function checkRouteGuards(req: FastifyRequest, auth: AuthContext, e
   for (const g of list) {
     if (g.docTypes && (!type || !g.docTypes.includes(type))) continue;
     if (g.update !== undefined && g.update !== exists) continue;
+    if (g.query && !khopQuery(req, g.query)) continue;
     const p = perm(g.permission);
     if (auth.permissions.has(p)) {
       const d = await denyList();

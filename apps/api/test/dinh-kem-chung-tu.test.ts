@@ -94,7 +94,7 @@ describe('NT-QUY-001 — đính kèm chứng từ gốc trên phiếu chuyển t
   });
 
   it('người chỉ có quyền xem: xem / tải được, không đính được', async () => {
-    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'xem@ketoan.local', fullName: 'Người xem', role: 'viewer', password: 'Xem@12345' })).status).toBe(201);
+    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'xem@ketoan.local', fullName: 'Người xem', role: 'staff', password: 'Xem@12345' })).status).toBe(201);
     const login = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'xem@ketoan.local', password: 'Xem@12345' } })).json();
     const auth = { authorization: `Bearer ${login.data.token}` };
     const seen = await ctx.app.inject({ method: 'GET', url: `/api/v1/document-attachments?docRef=${encodeURIComponent(ref('CT-DK1'))}`, headers: auth });

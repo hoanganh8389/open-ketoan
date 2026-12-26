@@ -11,7 +11,7 @@ beforeAll(async () => {
   ctx = await setupTenant();
   other = await setupTenant();
   const email = 'kt-phieu-do@ketoan.local';
-  const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: 'kt', role: 'accountant', password: 'Pass@12345' });
+  const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: 'kt', role: 'staff', password: 'Pass@12345' });
   expect(u.status).toBe(201);
   ktId = String(u.body.data.id);
   const r = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Pass@12345' } });

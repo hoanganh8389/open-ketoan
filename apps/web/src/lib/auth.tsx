@@ -2,9 +2,10 @@
  * Trạng thái đăng nhập dùng chung cho toàn giao diện.
  *   const { user, login, logout, can } = useAuth();
  */
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, theoPhienLoi, tokenStore, veTu, dungPhienLoi } from './api';
 import { useWorkBranch } from './workBranch';
+import { screenByPath } from '../screens';
 
 export interface SessionUser {
   id: string;
@@ -208,6 +209,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user, wb]);
 
   return <AuthContext.Provider value={{ user, loading, login, logout, can, reload: loadMe }}>{children}</AuthContext.Provider>;
+}
+
+// [2026-12-26 03:26 PM Nguyễn Văn Thủy] PHAN-QUYEN — khai là phải dùng: nút In / Xuất Excel của mọi màn theo mã print / export của màn đang mở (đóng góp)
+/**
+ * In / Xuất Excel của màn đang mở (theo đường dẫn, src/screens): màn khai nút print / export thì người dùng phải giữ đúng mã đó;
+ * màn không khai → được. Ngoài AuthProvider (thử giao diện) → được.
+ */
+export function useInXuatMan(): { inDuoc: boolean; xuatDuoc: boolean } {
+  const ctx = useContext(AuthContext);
+  const path = typeof window === 'undefined' ? '' : window.location.pathname;
+  return useMemo(() => {
+    const a = screenByPath(path)?.actions ?? {};
+    const ok = (p?: string) => !ctx || !p || ctx.can(p);
+    return { inDuoc: ok(a.print?.permission), xuatDuoc: ok(a.export?.permission) };
+  }, [ctx, path]);
 }
 
 export function useAuth(): AuthState {

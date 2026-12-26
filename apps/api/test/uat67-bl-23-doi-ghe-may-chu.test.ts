@@ -61,13 +61,13 @@ beforeAll(async () => {
   for (const code of ['CN02', 'CN03', 'CN04']) ok(await call(ctx, 'POST', '/api/v1/branches', { code, name: `Chi nhánh ${code}` }));
   for (const b of ok(await call<{ data: { id: string; code: string }[] }>(ctx, 'GET', '/api/v1/branches'))) bid[b.code] = String(b.id);
   const vaiTro = async (code: string, label: string, quyen: string[]) => {
-    const v = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code, label, kind: 'job', baseRole: 'viewer', reason: 'Vai trò thử' })) as { id: string };
+    const v = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code, label, kind: 'job', baseRole: 'staff', reason: 'Vai trò thử' })) as { id: string };
     for (const p of quyen) ok(await call(ctx, 'POST', `/api/v1/roles/${v.id}/rules`, { permission: p, effect: 'allow', reason: 'Luật thử' }));
     return v.id;
   };
   const thuKho = await vaiTro('thu_kho', 'Thủ kho', ['kho:stock-count-read', 'kho:stock-count-create', 'kho:stock-count-update']);
   const xemKho = await vaiTro('xem_kho', 'Xem kho', ['kho:stock-count-read']);
-  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email: 'lan@uat67.local', fullName: 'Lan', role: 'viewer', password: 'Uat67@12345' })) as { id: string };
+  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email: 'lan@uat67.local', fullName: 'Lan', role: 'staff', password: 'Uat67@12345' })) as { id: string };
   ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { tenantRoleId: thuKho, scopeType: 'branch', scopeId: bid.CN02, validFrom: ngay(-30), reason: 'Ghế thủ kho CN02' }));
   ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { tenantRoleId: xemKho, scopeType: 'branch', scopeId: bid.CN03, validFrom: ngay(-30), reason: 'Ghế xem kho CN03' }));
   for (const cn of ['CN02', 'CN03', 'CN04']) {

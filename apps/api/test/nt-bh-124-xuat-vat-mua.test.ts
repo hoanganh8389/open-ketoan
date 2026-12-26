@@ -51,7 +51,7 @@ beforeAll(async () => {
   expect((await call(t, 'PUT', `/api/v1/partners/${NCC}`, { name: 'NCC thử Xuất VAT', kind: 'supplier', taxCode: '0109000124' })).status).toBeLessThan(300);
   // Kế toán + vai trò hạn chế Cấm "Bỏ tích Xuất VAT"
   const email = 'kt-xv124@ketoan.local';
-  const u = await call(t, 'POST', '/api/v1/users', { email, fullName: 'Kế toán không quyền Xuất VAT', role: 'accountant', password: 'Xv124@12345' });
+  const u = await call(t, 'POST', '/api/v1/users', { email, fullName: 'Kế toán không quyền Xuất VAT', role: 'staff', password: 'Xv124@12345' });
   expect(u.status, JSON.stringify(u.body)).toBe(201);
   const role = await call(t, 'POST', '/api/v1/roles', { code: 'cam_xuat_vat', label: 'Cấm bỏ tích Xuất VAT', kind: 'restriction', reason: 'Phép thử NT-BH-124' });
   expect(role.status, JSON.stringify(role.body)).toBeLessThan(300);

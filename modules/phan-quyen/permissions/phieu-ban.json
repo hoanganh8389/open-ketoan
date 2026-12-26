@@ -56,7 +56,7 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -64,7 +64,8 @@
           "action": "einvoice-result",
           "label": "Website báo kết quả phát hành hoá đơn phiếu bán (NT-BH-130 P3) — khoá cài đặt website, phạm vi documents:write; không gán cho người dùng",
           "risk": "low",
-          "note": "Khoá cài đặt website báo kết quả phát hành hoá đơn — không gán cho người dùng."
+          "note": "Khoá cài đặt website báo kết quả phát hành hoá đơn — không gán cho người dùng.",
+          "apiOnly": true
         }
       ]
     },

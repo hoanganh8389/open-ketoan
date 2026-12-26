@@ -33,7 +33,7 @@ const revoke = (id: string) => sql`UPDATE user_role_assignments SET revoked_by =
 beforeAll(async () => {
   ctx = await setupTenant();
   tenantId = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id);
-  viewerId = String((await call(ctx, 'POST', '/api/v1/users', { email: 'pv@ketoan.local', fullName: 'Người xem', role: 'viewer', password: 'Xem@12345' })).body.data.id);
+  viewerId = String((await call(ctx, 'POST', '/api/v1/users', { email: 'pv@ketoan.local', fullName: 'Người xem', role: 'staff', password: 'Xem@12345' })).body.data.id);
 });
 afterAll(async () => {
   await ctx.app.close();

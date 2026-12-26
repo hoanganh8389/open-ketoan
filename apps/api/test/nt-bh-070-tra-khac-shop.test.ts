@@ -99,7 +99,7 @@ describe.skipIf(!HAS)('NT-BH-070 — công tắc trả / đổi hàng khác shop
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nt-bh-070', trx as never); });
     app = await buildApp();
     // Kế toán trưởng (quyền pos:return-approve) duyệt yêu cầu trả / đổi khác shop do thu ngân (chủ đơn vị ở test) gửi.
-    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'ktt070@ketoan.local', fullName: 'Kế toán trưởng', role: 'chief_accountant', password: 'Pass@12345' })).status).toBe(201);
+    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'ktt070@ketoan.local', fullName: 'Kế toán trưởng', role: 'staff', password: 'Pass@12345' })).status).toBe(201);
     const lg = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'ktt070@ketoan.local', password: 'Pass@12345' } });
     ktt = { ...ctx, token: lg.json().data.token };
     const cn01 = await call(ctx, 'PATCH', '/api/v1/branches/CN01', { taxCode: MST });

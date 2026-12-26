@@ -42,7 +42,7 @@ const counts = async (t: string) => {
 };
 async function viewerOf(c: TestCtx): Promise<TestCtx> {
   const email = `xem${Date.now()}@setupapply.local`;
-  const r = await call(c, 'POST', '/api/v1/users', { email, fullName: 'Người xem', role: 'viewer', password: 'Pass@12345' });
+  const r = await call(c, 'POST', '/api/v1/users', { email, fullName: 'Người xem', role: 'staff', password: 'Pass@12345' });
   expect(r.status, JSON.stringify(r.body)).toBe(201);
   const login = await c.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: c.tenantCode, email, password: 'Pass@12345' } });
   return { ...c, token: login.json().data.token };

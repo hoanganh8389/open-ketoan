@@ -14,6 +14,7 @@
 import { kiemQuyenXuatVatChinhSach } from './xuat-vat-mua.js';
 import { phieuNhapChoMua } from './nhap-truoc.js';
 import { sql } from 'kysely';
+import { quyenCuaVaiTro } from '../../modules/access/tenant-role.service.js';
 import { dangKyNguonViec, type OpenTask } from '../../modules/system/queue.routes.js'; // [2026-12-26 11:48 AM Nguyễn Văn Thủy] HT12-CHUAN (đóng góp)
 import type { Permission } from '@bizcity/platform/core/auth';
 import type { FastifyInstance } from 'fastify';
@@ -70,10 +71,29 @@ const policyVersionInput = z.object({ effectiveFrom: day.nullish(), reason: z.st
 const ctxOf = async (tenantId: string) => loadCtx(db, tenantId, await listDocs(db, tenantId), { full: true });
 // [2026-12-22 11:30 PM Nguyễn Văn Thủy] KHUNG-ERP — việc cần làm của Mua hàng (lệch giá, nợ đến hạn, lô hết hạn…) đưa lên Bàn làm việc chung (đóng góp)
 // [2026-12-23 12:30 AM Nguyễn Văn Thủy] BL-25 — thành nguồn `mua-hang.purchase-todo` của bàn làm việc lõi; chỉ tính cho cả đơn vị ⇒ ghế một nơi nhận "không xác định", không nhận số sai (đóng góp)
+// [2026-12-26 03:14 PM Nguyễn Văn Thủy] HT12-CHUAN — loại việc → mã quyền của người phải xử lý (Bàn làm việc chỉ giao việc cho người làm được) (đóng góp)
+const NGUOI_XU_LY: Record<string, string> = {
+  pending: 'mua-hang:document-approve', order_pending: 'mua-hang:document-approve',
+  drafts: 'mua-hang:document-update', blocked: 'mua-hang:document-update', return_no_ref: 'mua-hang:document-update',
+  order_no_contract: 'mua-hang:document-update', price_diff: 'mua-hang:document-update', gifts: 'mua-hang:document-update',
+  inv_qty_diff: 'mua-hang:receipt-invoice-check', inv_unmatched: 'mua-hang:receipt-invoice-check', inv_replace: 'mua-hang:receipt-invoice-check',
+  inv_no_receipt: 'mua-hang:receipt-invoice-check', inv_late: 'mua-hang:receipt-invoice-check', receipt_no_invoice: 'mua-hang:receipt-invoice-check',
+  inv_wait: 'mua-hang:receipt-invoice-check', rebates: 'mua-hang:receipt-invoice-check', costs: 'mua-hang:receipt-invoice-check',
+  overdue: 'ke-toan:debt-matching-create', due: 'ke-toan:debt-matching-create', soon: 'ke-toan:debt-matching-create',
+  contract_period_overdue: 'ke-toan:debt-matching-create', contract_period_due: 'ke-toan:debt-matching-create',
+  credit_over: 'mua-hang:credit-limit-adjust', orders: 'mua-hang:document-create',
+  expired: 'kho:stock-count-create', near: 'kho:stock-count-create',
+  contract_expired: 'mua-hang:contract-update', contract_expiring: 'mua-hang:contract-update', contract_auto_renew: 'mua-hang:contract-update',
+  contract_no_price: 'mua-hang:contract-update', contract_pending: 'mua-hang:contract-approve',
+  ncc_no_tax: 'he-thong:partner-update', ncc_dup_tax: 'he-thong:partner-update', bridge_stale: 'settings:write',
+};
 defineWorkspaceSource({ key: 'mua-hang.purchase-todo', async load(c) {
   const asOf = c.now.toISOString();
   if (c.scope.kind !== 'all') return { rows: [], sources: [{ key: 'purchase-todo', state: 'unknown', asOf, expected: null, actual: null }] };
-  const items = (await purchaseTodo(db, c.tenantId, await ctxOf(c.tenantId))).items;
+  // [2026-12-26 03:14 PM Nguyễn Văn Thủy] HT12-CHUAN — quy trách nhiệm: mỗi loại việc chỉ hiện cho ghế có quyền XỬ LÝ việc đó (không phải ai xem được chứng từ mua cũng nhận cả 30 loại việc) (đóng góp)
+  const quyen = await quyenCuaVaiTro(c.tx, c.tenantId, c.seat.role);
+  const items = (await purchaseTodo(db, c.tenantId, await ctxOf(c.tenantId))).items
+    .filter((i) => quyen === 'all' || quyen.has(NGUOI_XU_LY[i.key] ?? 'mua-hang:document-update'));
   return {
     rows: items.filter((i) => i.count).map((i) => ({ label: i.text, count: i.count, level: i.level === 'error' ? 'error' : i.level === 'warn' ? 'warning' : 'info', area: 'mua-hang', openAt: i.path, ...(i.amount ? { amount: i.amount } : {}) })),
     sources: [{ key: 'purchase-todo', state: 'complete', asOf, expected: items.length, actual: items.length }],

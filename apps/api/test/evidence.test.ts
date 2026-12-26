@@ -21,7 +21,7 @@ beforeAll(async () => {
   ctx = await setupTenant();
   tenantId = (await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id;
   await call(ctx, 'PUT', '/api/v1/partners/NCC-BC', { name: 'Nhà cung cấp BC', kind: 'supplier' });
-  expect((await call(ctx, 'POST', '/api/v1/users', { email: 'ktbc@ketoan.local', fullName: 'ktbc', role: 'accountant', password: 'Pass@12345' })).status).toBe(201);
+  expect((await call(ctx, 'POST', '/api/v1/users', { email: 'ktbc@ketoan.local', fullName: 'ktbc', role: 'staff', password: 'Pass@12345' })).status).toBe(201);
   const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'ktbc@ketoan.local', password: 'Pass@12345' } });
   kt = { ...ctx, token: res.json().data.token };
 });
@@ -100,7 +100,7 @@ describe('Bằng chứng', () => {
 
   // [2026-11-03 05:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 3: bí mật không vào bằng chứng, không trả lại khi gửi lặp
   it('mật khẩu không vào bằng chứng; khoá API chỉ trả về một lần (gửi lặp nhận bản đã che)', async () => {
-    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'bimat@ketoan.local', fullName: 'Bí mật', role: 'accountant', password: 'MatKhau@98765' })).status).toBe(201);
+    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'bimat@ketoan.local', fullName: 'Bí mật', role: 'staff', password: 'MatKhau@98765' })).status).toBe(201);
     const ev = await db.selectFrom('audit_logs').select('after_data').where('tenant_id', '=', tenantId).where('action', '=', 'core.user.create').orderBy('id', 'desc').executeTakeFirstOrThrow();
     expect(JSON.stringify(ev.after_data)).not.toContain('MatKhau@98765');
     expect(ev.after_data).toMatchObject({ input: { email: 'bimat@ketoan.local', password: '***' } });
