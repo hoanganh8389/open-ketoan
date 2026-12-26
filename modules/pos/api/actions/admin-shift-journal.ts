@@ -8,6 +8,7 @@
 import { Errors, defineAction, sql, z } from '@bizcity/module-sdk';
 import { JOURNAL_DONE, submitCashDiff } from '../cash-diff.js';
 import { posSettings } from '../settings.js';
+import { recordBranchOf } from '../read.js';
 
 export default defineAction({
   id: 'pos.admin.shift-journal', title: 'Lập lại phiếu kế toán chênh lệch két của ca', tags: ['Quản trị bán lẻ'],
@@ -16,6 +17,8 @@ export default defineAction({
   input: z.object({ id: z.string().trim().min(1).max(64) }),
   output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/admin/shifts/:id/journal' }, mcp: false, ai: 'deny' },
+  // [2026-12-23 10:00 AM Võ Hoàng] SEC-08 — bản ghi của chi nhánh ngoài phạm vi phiên → 403 BRANCH_OUT_OF_SCOPE (lõi kiểm trước handler) (đóng góp)
+  branchOf: async (ctx, i) => recordBranchOf(ctx, 'shift', i.id),
   evidence: { objectType: 'pos.shift', objectId: (input) => input.id },
   handler: async (ctx, { id }) => {
     const s = await ctx.data.module(async (tx) => (await sql<{

@@ -3,12 +3,14 @@
  * Đăng nhập bằng tài khoản hệ thống quản trị (WordPress multisite là gốc tài khoản và phân quyền).
  *
  * Hệ thống quản trị tạo VÉ ngắn hạn: base64url(JSON) + "." + base64url(HMAC-SHA256(JSON, WP_SSO_SECRET)).
- * JSON = { email, name, login, perms: string[], tenant?, iat, exp } (giây). Vé sống tối đa 5 phút.
+ * JSON = { email, name, login, perms: string[], tenant?, branch_code?, iat, exp } (giây). Vé sống tối đa 5 phút.
+ * [2026-12-22 08:15 PM Võ Hoàng] SEC-08 — `branch_code` (vé máy bán, không phải vé quản trị) ⇒ phiên chỉ làm việc ở chi nhánh đó (access/quyen-chi-nhanh.ts) (đóng góp)
  * Ở đây kiểm chữ ký + hạn → tìm người dùng theo email trong đơn vị (chưa có thì tạo, vai trò viewer, mật khẩu ngẫu
  * nhiên không dùng được) → cấp phiên mang ĐÚNG danh sách quyền hệ thống quản trị gửi sang (perms trong phiên),
  * không theo vai trò. Người dùng bị khoá ở đây (is_active = false) thì vẫn chặn.
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { db } from '../../db/client.js';
 import { env } from '../../config/env.js';
 import { Errors } from '../../core/errors.js';
@@ -20,6 +22,8 @@ import { signSession } from '../../core/security/tokens.js';
 import { issueExternalSession, type LoginResult } from '@bizcity/platform/core/auth-actions';
 import type { ActionHttp } from '@bizcity/platform/core/actions';
 import { authRepository } from './auth.repository.js';
+// [2026-12-22 08:15 PM Võ Hoàng] SEC-08 — phiên vé máy bán mang chi nhánh của vé (đóng góp)
+import { ghiChiNhanhPhien } from '../access/quyen-chi-nhanh.js';
 import type { SessionUser } from './auth.schemas.js';
 
 interface Ticket {
@@ -32,9 +36,16 @@ interface Ticket {
   login?: string;
   perms?: string[];
   tenant?: string;
+  // [2026-12-22 08:15 PM Võ Hoàng] SEC-08 — vé máy bán ký kèm chi nhánh của cửa hàng mở /pos/ (plugin POS: TGS_POS_React_Shell::ticket) (đóng góp)
+  /** Mã chi nhánh của cửa hàng cấp vé. Có (và vé không phải vé quản trị) ⇒ phiên chỉ làm việc ở chi nhánh này. */
+  branch_code?: string;
   iat: number;
   exp: number;
 }
+
+// [2026-12-22 08:15 PM Võ Hoàng] SEC-08 — vé quản trị máy bán (NT-BH-055 M3: vé mang pos:report — quản trị mạng WordPress) xem / làm mọi chi nhánh như trước (đóng góp)
+/** Quyền đánh dấu vé quản trị máy bán: vé mang quyền này không bị thu phạm vi về chi nhánh của vé. */
+const QUYEN_QUAN_TRI_MAY_BAN = 'pos:report';
 
 /** Khuôn sub của bizcity_identity@1 (cùng CHECK users_external_sub_format, migration 0183). */
 const SUB_RE = /^(wp:[0-9]+|biz:[A-Za-z0-9_-]{1,64})$/;
@@ -92,6 +103,28 @@ async function findTenant(code: string | undefined) {
   return all.length === 1 ? all[0] : undefined;
 }
 
+// [2026-12-22 08:15 PM Võ Hoàng] SEC-08 — chi nhánh phiên phải theo (đóng góp)
+/**
+ * Chi nhánh phiên của vé phải làm việc: `branch_code` của vé, trừ vé quản trị (mang pos:report) và vé không ghi chi nhánh (plugin cũ) → null.
+ * Chi nhánh không có / đã ngừng trong danh mục của đơn vị → từ chối vé (không cấp phiên lệch chi nhánh).
+ */
+async function chiNhanhCuaVe(t: Ticket, tenantId: string | number): Promise<string | null> {
+  const ma = typeof t.branch_code === 'string' ? t.branch_code.trim() : '';
+  if (!ma || (t.perms ?? []).includes(QUYEN_QUAN_TRI_MAY_BAN)) return null;
+  const b = await db.selectFrom('branches').select(['code', 'is_active']).where('tenant_id', '=', String(tenantId)).where('code', '=', ma).executeTakeFirst();
+  if (!b || b.is_active === false) throw Errors.unauthorized(`Vé đăng nhập ghi chi nhánh ${ma} nhưng phần mềm kế toán không có chi nhánh này — kiểm mã chi nhánh của cửa hàng (POS)`);
+  return b.code;
+}
+
+// [2026-12-23 11:20 PM Võ Hoàng] SEC-08 — bọc matchWpTicket: kiểm chi nhánh của vé TRƯỚC khi khớp người dùng / tiêu vé, trả kèm chi nhánh (đóng góp)
+/** matchWpTicket + chi nhánh của vé. Vé sai chữ ký / hết hạn / đơn vị lạ: matchWpTicket báo lỗi như cũ; chi nhánh không có → từ chối, vé chưa bị tiêu. */
+async function matchWpTicketTheoChiNhanh(raw: string) {
+  const t = verifyTicket(raw);
+  const tenant = await findTenant(t.tenant);
+  const chiNhanh = tenant && tenant.is_active ? await chiNhanhCuaVe(t, tenant.id) : null;
+  return { ...(await matchWpTicket(raw)), chiNhanh };
+}
+
 // [2026-12-11 09:01 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-23 SSO: phần kiểm vé + khớp / tạo người dùng tách ra để khuôn cũ (vé không phiên) và phiên lõi dùng chung
 /** Kiểm vé, tìm đơn vị, khớp người dùng (sub trước, email sau; chưa có thì tạo viewer), lọc quyền. Không cấp vé. */
 async function matchWpTicket(raw: string) {
@@ -133,15 +166,39 @@ async function matchWpTicket(raw: string) {
   await tieuVe(raw, tenant.id, user.id);
 
   // Quyền Core + quyền module đang bật (registerModulePermissions). Quyền lạ vẫn bị bỏ; đọc phiên (resolveAuth) lọc cùng cách.
-  const perms = (t.perms ?? []).filter(isKnownPermission);
+  // [2026-12-23 02:40 PM Võ Hoàng] BL-25 / 0264 — mã cũ (tiếng Việt) trên vé đổi sang mã mới trước khi lọc: website chưa cập nhật vẫn được quyền (đóng góp)
+  const perms = [...new Set((t.perms ?? []).map(maQuyenMoi))].filter(isKnownPermission);
   return { tenant, user, email, fullName, perms };
+}
+
+// [2026-12-23 02:40 PM Võ Hoàng] BL-25 / 0264 — bảng mã quyền cũ → mới (modules/phan-quyen/permissions/_renames.json, cùng bảng migration 0264 dùng).
+//   Website (tgs_pos…) ký vé bằng mã cũ thì máy bán mất mọi quyền module đã đổi tên (403 ở chuyển kho, xuất điều chỉnh…) (đóng góp)
+let doiMa: Map<string, string> | null = null;
+/** Mã quyền cũ → mã mới theo _renames.json; mã không có trong bảng giữ nguyên. */
+export function maQuyenMoi(key: string): string {
+  if (!doiMa) {
+    try {
+      const f = JSON.parse(readFileSync(new URL('../../../../../modules/phan-quyen/permissions/_renames.json', import.meta.url), 'utf8')) as { renames?: Record<string, string> };
+      doiMa = new Map(Object.entries(f.renames ?? {}));
+    } catch {
+      doiMa = new Map(); // nuot-loi: bản chưa có bảng đổi mã (trước 0264) — vé giữ mã như gửi
+    }
+  }
+  return doiMa.get(key) ?? key;
 }
 
 /** Khuôn cũ: vé không phiên (ngừng dùng — route gắn `Deprecation`). Đăng xuất không thu hồi được vé này. */
 export async function loginWithWpTicket(raw: string): Promise<{ token: string; user: SessionUser }> {
-  const { tenant, user, email, fullName, perms } = await matchWpTicket(raw);
+  const { tenant, user, email, fullName, perms, chiNhanh } = await matchWpTicketTheoChiNhanh(raw);
   await authRepository.touchLogin(db, user.id);
-  const token = await signSession({ sub: user.id, tid: tenant.id, role: user.role, name: fullName, perms, sv: Number(user.session_version) });
+  const sign = () => signSession({ sub: user.id, tid: tenant.id, role: user.role, name: fullName, perms, sv: Number(user.session_version) });
+  let token = await sign();
+  // [2026-12-22 08:15 PM Võ Hoàng] SEC-08 — ghi chi nhánh trước khi trả vé phiên; vé phiên trùng (cùng người, cùng giây) đã gắn chi nhánh khác → ký lại ở giây sau (đóng góp)
+  for (let lan = 0; chiNhanh && !(await ghiChiNhanhPhien(tenant.id, user.id, token, chiNhanh)); lan++) {
+    if (lan >= 2) throw Errors.conflict('Đang đăng nhập máy bán ở cửa hàng khác cùng lúc — thử lại sau vài giây');
+    await new Promise((r) => setTimeout(r, 1000 - (Date.now() % 1000) + 5));
+    token = await sign();
+  }
   return {
     token,
     user: { id: user.id, email, fullName, role: user.role, tenant: { id: tenant.id, code: tenant.code, name: tenant.name }, permissions: perms },
@@ -155,7 +212,10 @@ export async function loginWithWpTicket(raw: string): Promise<{ token: string; u
  * Lõi ghi last_login_at + bằng chứng `core.auth.external` (không email / vé / danh sách quyền).
  */
 export async function wpTicketCoreSession(raw: string, o: { http?: ActionHttp; transport?: 'cookie' | 'body'; requestId?: string } = {}): Promise<LoginResult> {
-  const { tenant, user, perms } = await matchWpTicket(raw);
+  const { tenant, user, perms, chiNhanh } = await matchWpTicketTheoChiNhanh(raw);
+  // [2026-12-22 08:15 PM Võ Hoàng] SEC-08 — phiên lõi chưa mang được chi nhánh (issueExternalSession không có ô phạm vi): vé gắn chi nhánh
+  // không đổi lấy phiên lõi, để không cấp phiên mất phạm vi; máy bán dùng khuôn { token } (đóng góp)
+  if (chiNhanh) throw Errors.unauthorized('Vé máy bán gắn chi nhánh chưa đổi được lấy phiên lõi — đăng nhập máy bán theo khuôn vé cũ (không gửi refreshTransport)');
   return issueExternalSession({
     tenantId: tenant.id, userId: user.id, source: 'wp-sso', perms,
     ...(o.http ? { http: o.http } : {}), ...(o.transport ? { transport: o.transport } : {}), ...(o.requestId ? { requestId: o.requestId } : {}),

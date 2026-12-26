@@ -8,6 +8,7 @@ import { defineAction, z } from '@bizcity/module-sdk';
 import { deliveryChangeSchema } from '../domain/delivery.js';
 import { changeDelivery, deliveryBranchOf, deliverySettings } from '../delivery.js';
 import { allowedBranch } from '../sales-report.js';
+import { recordBranchOf } from '../read.js';
 
 export default defineAction({
   id: 'pos.delivery.update', title: 'Cập nhật trạng thái đơn giao (máy bán)', tags: ['Máy bán POS'],
@@ -16,6 +17,8 @@ export default defineAction({
   input: deliveryChangeSchema.extend({ orderId: z.string().trim().min(1).max(64) }),
   output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/deliveries/:orderId' }, mcp: false, ai: 'deny' },
+  // [2026-12-23 10:00 AM Võ Hoàng] SEC-08 — bản ghi của chi nhánh ngoài phạm vi phiên → 403 BRANCH_OUT_OF_SCOPE (lõi kiểm trước handler) (đóng góp)
+  branchOf: async (ctx, i) => recordBranchOf(ctx, 'delivery', i.orderId),
   evidence: { objectType: 'pos.delivery', objectId: (input) => input.orderId },
   handler: async (ctx, { orderId, ...change }) => {
     const { staleDays } = await deliverySettings(ctx);

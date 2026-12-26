@@ -97,6 +97,39 @@
           "note": "Khoá cài đặt website báo kết quả phát hành hoá đơn — không gán cho người dùng."
         }
       ]
+    },
+    {
+      "key": "wholesale",
+      "label": "Bán buôn (BH32)",
+      "scope": "branch",
+      "owner": {
+        "business": "Nguyễn Văn Thủy",
+        "technical": "Nguyễn Văn Thủy"
+      },
+      "permissions": [
+        {
+          "key": "phieu-ban:wholesale-approve",
+          "action": "approve",
+          "label": "Ghi sổ phiếu bán buôn (BH32)",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "phieu-ban:wholesale-adjust",
+          "action": "adjust",
+          "label": "Lập điều chỉnh, huỷ phiếu bán buôn đã ghi sổ (BH32)",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        }
+      ]
     }
   ]
 }

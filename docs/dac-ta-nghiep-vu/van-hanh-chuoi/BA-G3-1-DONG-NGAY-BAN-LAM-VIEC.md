@@ -45,4 +45,14 @@ Bật thật cho đơn vị nào, mốc cắt theo chi nhánh, chuyển tiếp c
 
 <!-- [2026-12-22 10:59 PM Johnny Chu - Chu Hoàng Anh] BA-G3-1 — chủ chốt vai cửa hàng trưởng -->
 - **Vai cửa hàng trưởng** (chủ chốt 22/12/2026): module POS khai vai mẫu `store-lead` ("Cửa hàng trưởng"). Vai mang quyền duyệt chốt Store Day cuối ngày (`pos:close-day`, cùng quyền xem `pos:report`) cho các cửa hàng mình quản lý: đơn vị gán vai theo chi nhánh, nên chỉ thấy và ký được nghĩa vụ của chi nhánh đó. Quyền mở lại (`pos:close-day-reopen`) không thuộc vai này.
+<!-- [2026-12-25 04:44 PM Võ Hoàng] BH31 — BA-G3-1: vai cửa hàng trưởng theo chủ chốt 24/12 STORE-DAY §7 dòng 14 — vai trò đơn vị ở HT12, module không khai vai mẫu (đóng góp) -->
+- **Sửa 25/12/2026, theo chủ chốt 24/12 STORE-DAY §7 dòng 14** (chốt sau, đứng trên ý 22/12 ở trên): cửa hàng trưởng là **vai trò đơn vị** lập ở HT12 (nền Nhân viên, cho `pos:close-day` + `documents:read`, gán tại chi nhánh, bật `bizcity.authz.branch_scope`); **module POS không khai vai mẫu `store-lead`, không thêm vai trò hệ thống**. Cách lập: [STORE-DAY.md §7](STORE-DAY.md) dưới bảng. Ghế `seatRole` của nghĩa vụ = mã vai trò đơn vị `cua-hang-truong` (cùng mã ca API `apps/api/test/bl-30-cua-hang-truong.test.ts`), chỉ đặt tên ghế, không mang quyền; đơn vị chưa lập vai trò đó thì lõi báo nghĩa vụ chưa có ghế.
 - Lane 2 (H-Joyy) nắm việc này và bổ sung phía POS: dòng L2-02 trong [lane-2-h-joyy.md](../chia-viec/lane-2-h-joyy.md).
+
+## 6. Tiến độ
+
+<!-- [2026-12-26 09:21 AM Võ Hoàng] BA-G3-1 — L2-H3 + L2-H4: mã vào dev (#2802), kết quả test, chỗ hở approve (đóng góp) -->
+- **26/12/2026 — L2-H3 + L2-H4 có mã** (PR #2802 vào `dev`, commit 0de5348ae; mã chưa lên `main`). Nghĩa vụ `pos.close-day` khai trong module POS, tắt mặc định bằng `bizcity.pos.close_day_enabled`. Phát hiện: `POS-SHIFT-OPEN` (ca còn mở, chặn), `POS-CASH-DIFF` (mỗi ca chênh một phát hiện, không bù trừ), `POS-QR-OVERDUE` (QR chờ quá `bizcity.pos.qr_wait_hours`, chặn) và `POS-QR-WAITING` (đang chờ, chỉ báo). Quyền mở lại `pos:close-day-reopen` đã bỏ `reservedFor`.
+- **Ca §3:** 8 ca BA-G3-1-01…08 đạt (ca 1–6 như §3; ca 7 tách thành U30-01 nguồn ca thiếu và U30-03 QR chờ 30 giờ: mặc định 24 giờ ⇒ chặn, đặt 48 giờ ⇒ chỉ báo). Chạy cùng bộ b1, b3, chốt ngày POS, BL-30 hội tụ, cửa hàng trưởng, mô hình đóng ngày, BL-08: 63/63 đạt, run_id `20261226T021038142Z-4f6f63f184d79533`; mốc cắt ngày L2-H9: 7/7, run_id `20261226T021335160Z-22845c4eb3c54cf5`.
+- **Chỗ hở (chờ Lane 1):** HT12 chỉ gán mục đích `operate`, còn lõi ký / mở lại nghĩa vụ đòi mục đích `approve` (AUTHZ-NO-ASSIGNMENT). Test chèn thẳng dòng `approve` cùng vai, cùng chi nhánh để thử phần của module (có ghi chú trong test). Cửa hàng trưởng thật chưa ký được tới khi HT12 gán được `approve`.
+- Chưa bật cho đơn vị nào (§1, §4 giữ nguyên).

@@ -7,7 +7,8 @@
 
 > <!-- [2026-11-17 11:38 AM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-7 (B5a): 1.5.0-draft — STD-ACT-10 đơn vị mẫu không chạy action external -->
 > <!-- [2026-11-17 05:50 PM khanhtd] NT-HT-003 — GĐ4: 1.6.0-draft branchOf, ctx.branchScope -->
-> **Phiên bản:** 1.6.0-draft · 2026-11-17 · **Trạng thái:** Đề xuất · **Thuộc:** [Standard v1](../standard/README.md) (hợp đồng 4/7)
+> <!-- [2026-12-24 10:34 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1-D8 — 1.7.0-draft: STD-ACT-11 ghế quyết nơi ghi -->
+> **Phiên bản:** 1.7.0-draft · 2026-12-24 · **Trạng thái:** Đề xuất · **Thuộc:** [Standard v1](../standard/README.md) (hợp đồng 4/7)
 > **Vận chuyển HTTP:** [`bizcity_api@1`](BIZCITY-API-v1.md) · **Luật nền:** [R-API](../rules/RULE-API.md) · **Năng lực:** `actions.runtime`, `actions.idempotency`, `actions.dry-run`, `mcp.tools`
 
 ## 1. Mục đích
@@ -173,6 +174,7 @@ Thư viện `bizcity_library@1` ([BIZCITY-LIBRARY-v1](BIZCITY-LIBRARY-v1.md)) l�
 | STD-ACT-8 | 1 | Action chạm sổ khai `errors` gồm `PERIOD_LOCKED`, `POSTING_FAILED` | CONF-MAN-6 |
 | STD-ACT-9 | 0 | **Capability Contract**: action ghi khai `sideEffects` (chạm vào đâu; `ledger` = có thể sinh bút toán qua một cửa sổ cái); action đọc không có. Runtime công bố mỗi action ở `GET /system/capabilities` với input / output schema, quyền, `sideEffects`, idempotency, loại bằng chứng (`receipt` cho ghi) | `defineAction` từ chối khi nạp; `test/actions.test.ts` |
 | STD-ACT-10 | 0 | **Đơn vị mẫu không gửi ra ngoài**: action có `sideEffects` chứa `external` trên đơn vị `tenants.is_sample` bị runtime từ chối `CONFLICT` `details.reason = SAMPLE_TENANT` **trước handler** (kể cả `dryRun`); hàm dùng chung `assertNotSampleTenant(conn, tenantId, việc)` cho các đường gửi ra ngoài không khai `external` (kết nối app: `core.app.install` / `enable`). Chặn ở máy chủ, không chỉ ẩn nút | `packages/platform/src/core/actions.ts`; test Công ty Mẫu của S036-7 <!-- [2026-11-17 11:38 AM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-7 (B5a, PHASE-036 · 00 §14, T036-4) --> |
+| STD-ACT-11 | 1 | **Ghế quyết nơi ghi (WSF-1, ADR-0024)**: action ghi **mới** khai `seat: 'required'` (ghi theo nơi của ghế đang chọn) hoặc `seat: 'optional'`, rồi lọc nơi bằng `ctx.seat.require` / `workspaceWhere`. Action ghi có trước quy tắc này do một chỗ chặn của app (hook `quyen-chi-nhanh`, YC-L1-BL23-1 D3) giữ nơi ghi và nằm trong baseline của selfcheck; khai ghế cho action cũ thì bớt nợ, không bao giờ thêm | `tests/conformance/checks/action/seat-declared.check.mjs` (SC-ACT-3, bánh cóc); `docs/dac-ta-nghiep-vu/khong-gian-lam-viec/YC-L1-BL23-1-MOT-GHE-MOI-LAN-GHI.md` D8 <!-- [2026-12-24 10:34 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1-D8 — STD-ACT-11 --> |
 
 ## 6. Phơi ra cho AI (MCP)
 
@@ -230,3 +232,4 @@ Giữ nguyên các mã hiện có trong `packages/contracts/src/api.ts` và thê
 | 1.4.0-draft | 2026-11-09 | Chốt §4.5 `ctx.libraries` (validate / require theo thư viện dùng chung, cấu hình đơn vị, bằng chứng `notes.libraries`, đếm sử dụng) — PHASE-030 S030-51a. Cộng tương thích: action không dùng thì không đổi. |
 | 1.5.0-draft <!-- [2026-11-17 11:38 AM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-7 --> | 2026-11-17 | STD-ACT-10: action `external` bị từ chối trên đơn vị mẫu (`SAMPLE_TENANT`), `assertNotSampleTenant` (PHASE-036 · 00 §14, T036-4) |
 | 1.6.0-draft <!-- [2026-11-17 05:30 PM khanhtd] NT-HT-003 — GĐ4 --> | 2026-11-17 | `branchOf(ctx, input)` (tuỳ chọn): chi nhánh của bản ghi action chạm tới, đọc ở bảng module; runtime so với `ctx.branchScope` (phạm vi chi nhánh của người gọi, `null` = mọi chi nhánh) trước handler — NT-HT-003 GĐ4, chuẩn DANG-KY-QUYEN H14 |
+| 1.7.0-draft <!-- [2026-12-24 10:34 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1-D8 --> | 2026-12-24 | STD-ACT-11: action ghi mới khai `seat:`; action cũ nằm trong baseline, SC-ACT-3 chỉ cho bớt (YC-L1-BL23-1 D8) |

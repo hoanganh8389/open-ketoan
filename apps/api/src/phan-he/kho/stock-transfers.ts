@@ -62,12 +62,18 @@ export async function stockTransferRoutes(app: FastifyInstance): Promise<void> {
       // FR48: đầu nhận của biên bản chênh lệch (khoá chứng từ erp:ck:<id>:bb:<n>, rồi điều chỉnh giảm) là hàng MẤT, tách khỏi số nhận; lô theo dòng (đóng góp)
       const t = sql`
         WITH mv AS (${valuedMovements({ tenantId: auth.tenantId, to: q.to, branchIds: null, search: q.search || undefined })}),
+        -- [2026-12-26 02:24 AM Nguyễn Văn Thủy] T07-NAP — mã nhóm chuyển đọc payload MỖI PHIẾU một lần (OFFSET 0 giữ riêng), không bung payload lớn cho từng dòng thẻ kho: 1 tháng 8,8 s → 0,2 s mỗi câu (đóng góp)
+        ev AS (
+          SELECT d.id, d.doc_no, d.doc_key, COALESCE(NULLIF(d.payload->'extra'->>'transferGroup', ''), 'ev:' || d.id::text) AS grp
+            FROM accounting_events d
+           WHERE d.tenant_id = ${auth.tenantId} AND d.id IN (SELECT m.event_id FROM inventory_movements m WHERE m.tenant_id = ${auth.tenantId} AND m.kind IN ('transfer_out', 'transfer_in') AND m.doc_date <= ${q.to}::date)
+          OFFSET 0
+        ),
         t AS (
-          SELECT mv.*, d.doc_no, d.doc_key, b.code AS bcode, cb.code AS ccode,
-                 COALESCE(NULLIF(d.payload->'extra'->>'transferGroup', ''), 'ev:' || d.id::text) AS grp,
+          SELECT mv.*, d.doc_no, d.doc_key, b.code AS bcode, cb.code AS ccode, d.grp,
                  (mv.kind = 'transfer_in' AND d.doc_key LIKE 'erp:ck:%:bb:%') AS mat
             FROM mv
-            JOIN accounting_events d ON d.id = mv.event_id
+            JOIN ev d ON d.id = mv.event_id
             JOIN branches b ON b.id = mv.branch_id
             LEFT JOIN branches cb ON cb.id = mv.counter_branch_id
            WHERE mv.kind IN ('transfer_out', 'transfer_in')
@@ -110,7 +116,8 @@ export async function stockTransferRoutes(app: FastifyInstance): Promise<void> {
                SUM(ABS(m.qty)) FILTER (WHERE t.kind = 'transfer_in' AND NOT t.mat) AS in_qty,
                SUM(ABS(m.qty)) FILTER (WHERE t.mat) AS lost_qty
           FROM t JOIN inventory_lot_moves m ON m.movement_id = t.id JOIN item_lots l ON l.id = m.lot_id
-         WHERE t.grp || '|' || t.sku = ANY(${keys}::text[])
+         -- [2026-12-26 02:15 AM Nguyễn Văn Thủy] T07-NAP — lọc khoá bằng IN (unnest) để thành nối băm; = ANY(mảng) dò cả mảng mỗi dòng (1 tháng: ~60 nghìn khoá × 120 nghìn dòng) (đóng góp)
+         WHERE t.grp || '|' || t.sku IN (SELECT unnest(${keys}::text[]))
          GROUP BY 1, 2 ORDER BY 1, 2`.execute(db) : { rows: [] };
       const loTheo = new Map<string, LoChuyen[]>();
       for (const x of loRes.rows) {

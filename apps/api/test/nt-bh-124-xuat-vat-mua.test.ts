@@ -192,7 +192,7 @@ describe('NT-BH-124 — chuyển kho: cột Z → Xuất VAT', () => {
     expect(r.status, JSON.stringify(r.body).slice(0, 400)).toBeLessThan(300);
     const main = r.body.data as Ck;
     expect(main.lines.map((l) => l.xuatVat)).toEqual([undefined, false, undefined]);
-    const ship = await call(t, 'POST', `/api/v1/kho/transfers/${main.id}/ship`, { receiveNow: true });
+    const ship = await call(kt, 'POST', `/api/v1/kho/transfers/${main.id}/ship`, { receiveNow: true });
     expect(ship.status).toBe(400); expect(ship.body.error.message).toMatch(/bỏ tích Xuất VAT.*chưa tách/);
     const s = await call(t, 'POST', `/api/v1/kho/transfers/${main.id}/split-z`);
     expect(s.status, JSON.stringify(s.body).slice(0, 400)).toBe(200);

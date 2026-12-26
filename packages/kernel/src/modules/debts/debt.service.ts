@@ -290,12 +290,14 @@ export async function settleOffsets(trx: Db, tenantId: string, saleEventId: stri
  * Chứng từ vừa định khoản: ghép lại các chứng từ đã nhận trước đó có trỏ tới nó — phiếu thanh toán ghi trả hoá đơn này
  * (invoiceDocKey), phiếu bán đối trừ phiếu hoàn này (offsets).
  */
-export async function settleLinkedTo(trx: Db, tenantId: string, docKey: string, actor: string): Promise<void> {
+// [2026-12-25 09:45 PM Nguyễn Văn Thủy] T07-NAP — chỉ phiếu hoàn mới là đích của đối trừ (offsets): phiếu khác bỏ lượt quét mọi phiếu bán (nạp 1 tháng chậm dần O(n²)) (đóng góp)
+export async function settleLinkedTo(trx: Db, tenantId: string, docKey: string, actor: string, docType?: string): Promise<void> {
   const pays = await sql<{ id: string }>`
     SELECT id FROM accounting_events
      WHERE tenant_id = ${tenantId} AND doc_type IN ('customer_payment', 'supplier_payment') AND posted_version IS NOT NULL AND status <> 'cancelled'
        AND payload->'lines' @> ${JSON.stringify([{ invoiceDocKey: docKey }])}::jsonb`.execute(trx);
   for (const p of pays.rows) await settleByInvoiceKeys(trx, tenantId, String(p.id), actor);
+  if (docType && docType !== 'sale_return') return;
   const sales = await sql<{ id: string }>`
     SELECT id FROM accounting_events
      WHERE tenant_id = ${tenantId} AND doc_type = 'sale' AND posted_version IS NOT NULL AND status <> 'cancelled'

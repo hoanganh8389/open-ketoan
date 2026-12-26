@@ -7,7 +7,7 @@
 import { randomUUID } from 'node:crypto';
 import { Errors, sql, type ActionContext } from '@bizcity/module-sdk';
 import {
-  CUSTOMER_QUOTA, EDITABLE, overlapOf, quotaFor, quotaMessage, quotaRows, skusOf, windowOf,
+  CUSTOMER_QUOTA, EDITABLE, overlapOf, quotaFor, stackOf, windowMeet, quotaMessage, quotaRows, skusOf, windowOf,
   type DraftContent, type DraftStatus, type Overlap, type PromoShape, type PromoUse, type Quota, type QuotaShort,
 } from './domain/promo.js';
 import { todayVn } from './read.js';
@@ -215,14 +215,15 @@ export async function overlapsFor(ctx: ActionContext, me: Omit<PromoShape, 'from
   for (const p of seen.values()) {
     const other: PromoShape = { key: p.policyKey, contract: p.ruleContract, params: p.params!, branchCodes: p.scope?.branchCodes ?? [], ...windowOf(p.params!, p.effectiveFrom, p.effectiveTo ?? null) };
     const o = overlapOf(shape, other, kindOf);
-    if (o) out.push({ key: other.key, source: 'published', status: 'published', name: String(p.params!.name ?? ''), branches: other.branchCodes, from: other.from, to: other.to, skus: o.skus });
+    // [2026-12-23 11:02 PM Võ Hoàng] NGHIEM-THU — chốt 23/12 mục 11: kèm áp riêng / ưu tiên + thời gian giao (đóng góp)
+    if (o) out.push({ key: other.key, source: 'published', status: 'published', name: String(p.params!.name ?? ''), branches: other.branchCodes, from: other.from, to: other.to, skus: o.skus, ...stackOf(p.params), ...windowMeet(shape, other) });
   }
   const drafts = await ctx.data.module(async (tx) => (await sql<DraftRow>`SELECT ${COLS} FROM mod_pos.promo_drafts
     WHERE status IN ('pending', 'approved') ${excludeDraftId ? sql`AND draft_id <> ${excludeDraftId}::uuid` : sql``}`.execute(tx)).rows);
   for (const d of drafts) {
     const other: PromoShape = { key: d.policy_key, contract: d.rule_contract, params: d.params, branchCodes: d.branch_codes ?? [], ...windowOf(d.params, d.effective_from) };
     const o = overlapOf(shape, other, kindOf);
-    if (o) out.push({ key: other.key, source: 'draft', status: d.status, name: d.reason ?? '', branches: other.branchCodes, from: other.from, to: other.to, skus: o.skus });
+    if (o) out.push({ key: other.key, source: 'draft', status: d.status, name: d.reason ?? '', branches: other.branchCodes, from: other.from, to: other.to, skus: o.skus, ...stackOf(d.params), ...windowMeet(shape, other) });
   }
   // Tên của chương trình đã phát hành: lý do của nháp đã phát hành gần nhất (màn lưu tên ở lý do).
   const names = await ctx.data.module(async (tx) => new Map((await sql<{ policy_key: string; reason: string | null }>`

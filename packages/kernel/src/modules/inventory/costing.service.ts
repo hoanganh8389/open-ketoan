@@ -1304,10 +1304,11 @@ export const documentCogs = {
     if (!br) throw Errors.validation(`Không có chi nhánh ${input.branchCode}`);
     const skus = [...new Set(input.lines.map((l) => l.sku).filter(Boolean))];
     const rows = skus.length ? (await sql<{ sku: string; unit_cost: string; ym: number }>`
+      WITH s AS MATERIALIZED (SELECT u.sku, COALESCE(bizcity_item_at(${auth.tenantId}, u.sku, ${input.date}::date), u.sku) AS k FROM unnest(${skus}::text[]) AS u(sku))
       SELECT DISTINCT ON (s.sku) s.sku, c.unit_cost, (c.year * 12 + c.month) AS ym
-        FROM unnest(${skus}::text[]) AS s(sku)
+        FROM s
         JOIN inventory_costs c ON c.tenant_id = ${auth.tenantId} AND c.cost_group::text = ${br.grp} AND c.wh_type = ''
-             AND COALESCE(c.item_id, c.sku) = COALESCE(bizcity_item_at(${auth.tenantId}, s.sku, ${input.date}::date), s.sku)
+             AND COALESCE(c.item_id, c.sku) = s.k -- [2026-12-25 08:40 PM Nguyễn Văn Thủy] T07-NAP — định danh tính một lần mỗi mã (đóng góp)
              AND (c.year * 12 + c.month) <= ${p.year * 12 + p.month}
        ORDER BY s.sku, c.year DESC, c.month DESC`.execute(db)).rows : [];
     const unit = new Map(rows.map((r) => [r.sku, { unit: Number(r.unit_cost), period: `${Math.floor((r.ym - 1) / 12)}-${String(((r.ym - 1) % 12) + 1).padStart(2, '0')}` }]));

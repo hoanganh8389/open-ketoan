@@ -5,7 +5,9 @@
  *   BH03  Bảng tổng hợp thu tiền theo hình thức thanh toán (rptTKThuChi.rpt)
  *   BH05  Báo cáo thu tiền bán hàng (rptTKThutienkhachhang.rpt): theo phiếu thu / theo hình thức thanh toán
  */
+// [2026-12-23 10:08 AM Võ Hoàng] S047-20 — PR hai: chữ trong nhãn nhóm / dòng của mẫu in qua t() (thành phần Chu), màn vi không đổi chữ (đóng góp)
 import type { ReactNode } from 'react';
+import { useT } from '@bizcity/web-shell/i18n';
 import { date } from '@/lib/format';
 import { BOOK_SIGNS, LedgerForm, m, mb, qty, screenTemplate, type LedgerCol, type LedgerData, type PrintCtx, type PrintTemplate, type Row, type Sign } from '@/components/print';
 
@@ -18,6 +20,11 @@ const SCOPE: Record<string, string> = { invoice: 'Có hoá đơn', noInvoice: 'K
 /** Điều kiện lọc loại phiếu / phạm vi (chỉ in khi khác "tất cả"). */
 const kindInfo = (kind: string, scope: string): Row[] => [...(KIND[kind] ? [['Loại', KIND[kind]] as Row] : []), ...(SCOPE[scope] ? [['Phạm vi', SCOPE[scope]] as Row] : [])];
 const sheet = <R,>(ctx: PrintCtx, d: LedgerData<R>) => <LedgerForm ctx={ctx} d={d} />;
+/** Chữ vùng `banhang` trong mẫu in: mẫu dựng ngoài hook, bản in vẽ trong cây React của app (portal) nên thành phần này gọi được useT. */
+function Chu({ k }: { k: string }) {
+  const { t } = useT();
+  return <>{t(`banhang:${k}`)}</>;
+}
 
 /* ------------------------------------------------------------------ BH01 */
 export interface SaleLine {
@@ -31,26 +38,26 @@ const DETAIL: Record<DetailBy, { id: string; name: string; source: string; title
   none: { id: 'ct', name: 'Báo cáo chi tiết bán hàng', source: 'rptTKChitietbanhang.rpt', title: 'BÁO CÁO CHI TIẾT BÁN HÀNG', drop: [] },
   customer: {
     id: 'kh', name: 'Chi tiết bán hàng theo khách hàng', source: 'rptTKChitietbanhangtheoKH.rpt', title: 'BÁO CÁO CHI TIẾT BÁN HÀNG THEO KHÁCH HÀNG', drop: ['kh'], subtotal: 'Cộng khách hàng',
-    key: (r) => r.partnerCode || r.partnerName || '', label: (k, rs) => <>Khách hàng: <b>{rs[0]?.partnerCode || ''}</b> {rs[0]?.partnerName || (k ? '' : '(khách lẻ)')}</>,
+    key: (r) => r.partnerCode || r.partnerName || '', label: (k, rs) => <><Chu k="in.customer" /> <b>{rs[0]?.partnerCode || ''}</b> {rs[0]?.partnerName || (k ? '' : <Chu k="in.walk_in" />)}</>,
   },
   product: {
     id: 'mh', name: 'Chi tiết bán hàng theo mặt hàng', source: 'rptTKChitietbanhangtheoMH.rpt', title: 'BÁO CÁO CHI TIẾT BÁN HÀNG THEO MẶT HÀNG', drop: ['sku', 'ten', 'dvt'], subtotal: 'Cộng mặt hàng',
-    key: (r) => r.sku, label: (k, rs) => <>Mặt hàng: <b>{k}</b> — {rs[0]?.name}{rs[0]?.unit ? ` (${rs[0].unit})` : ''}</>,
+    key: (r) => r.sku, label: (k, rs) => <><Chu k="in.item" /> <b>{k}</b> — {rs[0]?.name}{rs[0]?.unit ? ` (${rs[0].unit})` : ''}</>,
   },
   branch: {
     id: 'kho', name: 'Chi tiết bán hàng theo chi nhánh (kho)', source: 'rptTKChitietbanhangtheoKho.rpt', title: 'BÁO CÁO CHI TIẾT BÁN HÀNG THEO CHI NHÁNH', drop: ['cn'], subtotal: 'Cộng chi nhánh',
-    key: (r) => r.branchCode, label: (k, _, ctx) => <>Chi nhánh: <b>{k}</b> — {ctx.branchName(k)}</>,
+    key: (r) => r.branchCode, label: (k, _, ctx) => <><Chu k="in.branch" /> <b>{k}</b> — {ctx.branchName(k)}</>,
   },
 };
 const saleCols: LedgerCol<SaleLine>[] = [
   { key: 'stt', h: 'STT', w: 28, center: true, v: (_, i) => i + 1 },
   { key: 'ngay', h: 'Ngày', w: 56, center: true, v: (r) => date(r.docDate) },
-  { key: 'so', h: 'Số chứng từ', w: 88, v: (r) => <>{r.docNo}{r.isReturn ? <i> (trả lại)</i> : null}</> },
+  { key: 'so', h: 'Số chứng từ', w: 88, v: (r) => <>{r.docNo}{r.isReturn ? <i> <Chu k="in.returned" /></i> : null}</> },
   { key: 'hd', h: 'Số hoá đơn', w: 72, v: (r) => (r.invoiceNo ? `${r.invoiceSerial ? `${r.invoiceSerial}-` : ''}${r.invoiceNo}` : '') },
   { key: 'cn', h: 'CN', w: 40, center: true, v: (r) => r.branchCode },
   { key: 'kh', h: 'Khách hàng', w: 120, v: (r) => r.partnerName || r.partnerCode || '' },
   { key: 'sku', h: 'Mã hàng', w: 80, v: (r) => r.sku },
-  { key: 'ten', h: 'Tên hàng', v: (r) => <>{r.name}{r.isGift ? <i> (tặng)</i> : null}</> },
+  { key: 'ten', h: 'Tên hàng', v: (r) => <>{r.name}{r.isGift ? <i> <Chu k="in.gift" /></i> : null}</> },
   { key: 'dvt', h: 'ĐVT', w: 36, center: true, v: (r) => r.unit },
   { key: 'sl', h: 'Số lượng', w: 50, num: true, v: (r) => qty(r.qty), sum: (r) => r.qty },
   { key: 'dg', h: 'Đơn giá', w: 70, num: true, v: (r) => mb(r.unitPrice) },
@@ -97,7 +104,7 @@ const documentList: PrintTemplate<SummarySheet> = {
     cols: [
       { key: 'stt', h: 'STT', w: 28, center: true, v: (_, i) => i + 1 },
       { key: 'ngay', h: 'Ngày', w: 56, center: true, v: (r) => date(r.docDate) },
-      { key: 'so', h: 'Số chứng từ', w: 90, v: (r) => <>{r.docNo ?? r.label}{r.isReturn ? <i> (trả lại)</i> : null}</> },
+      { key: 'so', h: 'Số chứng từ', w: 90, v: (r) => <>{r.docNo ?? r.label}{r.isReturn ? <i> <Chu k="in.returned" /></i> : null}</> },
       { key: 'hd', h: 'Số hoá đơn', w: 72, v: (r) => (r.invoiceNo ? `${r.invoiceSerial ? `${r.invoiceSerial}-` : ''}${r.invoiceNo}` : '') },
       { key: 'cn', h: 'CN', w: 40, center: true, v: (r) => r.branchCode ?? '' },
       { key: 'kh', h: 'Khách hàng', v: (r) => <>{r.partnerCode ? <b>{r.partnerCode} </b> : null}{r.partnerName}</> },
@@ -189,7 +196,7 @@ const receiptsBook = (byMethod: boolean): PrintTemplate<ReceiptsSheet> => ({
     title: byMethod ? 'BÁO CÁO THU TIỀN BÁN HÀNG THEO HÌNH THỨC THANH TOÁN' : 'BÁO CÁO THU TIỀN BÁN HÀNG', branchCode: oneBranch(s.branchCodes), from: s.from, to: s.to,
     info: branchInfo(s.branchCodes, ctx.branchName), signs: CASH_SIGNS, total: 'Tổng cộng',
     rows: byMethod ? [...s.rows].sort((a, b) => `${a.method}|${a.bank}`.localeCompare(`${b.method}|${b.bank}`)) : s.rows,
-    groupBy: byMethod ? { key: (r) => `${r.method}${r.bank ? ` (${r.bank})` : ''}`, label: (k) => <>Hình thức thanh toán: <b>{k || '(không rõ)'}</b></>, subtotal: 'Cộng hình thức' } : undefined,
+    groupBy: byMethod ? { key: (r) => `${r.method}${r.bank ? ` (${r.bank})` : ''}`, label: (k) => <><Chu k="in.payment_method" /> <b>{k || <Chu k="in.unknown" />}</b></>, subtotal: 'Cộng hình thức' } : undefined,
     cols: receiptCols(byMethod),
   }),
 });

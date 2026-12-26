@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 35
+      "count": 37
     },
     {
       "key": "merging",
@@ -15,7 +15,7 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 36
+      "count": 35
     },
     {
       "key": "todo",
@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 101
+      "count": 100
     },
     {
       "key": "paused",
@@ -12960,8 +12960,14 @@
       "title": "SUC-04 · = S046-9d — DIALOG + ô nhập: Modal / Field / NumInput / Money / NgayInput sang form-kit / filter-kit / dialog-host; sửa Modal đóng khi Esc lúc form cò…",
       "priority": "P1",
       "status": "partial",
-      "column": "partial",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "H-Joyy (Võ Hoàng, phiên Claude, s047-49)",
+        "branch": "feat/s047-49-mh11",
+        "state": "đang làm",
+        "since": "2026-12-26",
+        "dot": "PHASE-047 · S047-48 đợt 3 + S047-49 lát 3 (MH11) — MH11 (phiếu mua) vào khung chứng từ chung; hộp t…"
+      },
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
@@ -12973,8 +12979,14 @@
       "title": "SUC-05 — DOCUMENT: một phiếu thử (mua / bán / quỹ) sang document-kit + LineGrid; chuyển trạng thái chứng từ do nguồn lệnh quyết, giao diện không tự suy (C); lõ…",
       "priority": "P2",
       "status": "partial",
-      "column": "partial",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "H-Joyy (Võ Hoàng, phiên Claude, s047-49)",
+        "branch": "feat/s047-49-mh11",
+        "state": "đang làm",
+        "since": "2026-12-26",
+        "dot": "PHASE-047 · S047-48 đợt 3 + S047-49 lát 3 (MH11) — MH11 (phiếu mua) vào khung chứng từ chung; hộp t…"
+      },
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
@@ -12985,8 +12997,8 @@
       "phase": "PHASE-047",
       "title": "SUC-06 · = S046-9b · 9f · 9g — SHELL: PageHeader, khung menu / thẻ / cửa sổ sang nav-kit / dock-kit; @ketoan/ui-kit + uiKitHost chỉ còn adapter; lõi xét G9 (gi…",
       "priority": "P2",
-      "status": "blocked",
-      "column": "blocked",
+      "status": "partial",
+      "column": "partial",
       "claim": null,
       "modules": [],
       "facet": "F1",

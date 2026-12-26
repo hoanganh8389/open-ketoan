@@ -30,6 +30,7 @@
  *     · lệnh không lọc được theo chi nhánh → bỏ quyền đọc dữ liệu (ledger:read, reports:read, documents:read và quyền xem chứng từ chúng kéo
  *       theo) cho riêng yêu cầu đó — đóng mặc định, không trả số liệu toàn đơn vị.
  */
+import { createHash } from 'node:crypto';
 import fp from 'fastify-plugin';
 import { sql } from 'kysely';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -41,7 +42,10 @@ import { extraAuthz } from '@bizcity/platform/core/security/role-assignments';
 import { db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 import { ok } from '../../core/http.js';
-import { getSetting } from '@bizcity/platform/core/settings';
+import { getSetting, registerCoreSetting } from '@bizcity/platform/core/settings';
+import { listActions } from '@bizcity/platform/core/actions';
+import { AppError } from '@bizcity/platform/core/errors';
+import { openWorkspace, requireSeatOf, seatScope } from '@bizcity/platform/core/workspace/seats';
 import { checkRouteGuards } from './route-guards.js';
 import { permissionRoutes } from './permission-routes.js';
 
@@ -161,6 +165,71 @@ export async function quyenTaiTungChiNhanh(auth: AuthContext, uid: string, gan?:
 
 /** Quyền bị luật Cấm `cam` chặn: khớp chính quyền đó hoặc quyền gốc kéo theo nó (Cấm documents:write chặn cả quyền chi tiết của phiếu). */
 export const biCam = (cam: readonly string[], p: string): boolean => cam.some((d) => matchPattern(d, p) || impliersOf(p).some((b) => matchPattern(d, b)));
+
+// [2026-12-22 08:15 PM Võ Hoàng] SEC-08 — chi nhánh của phiên vé máy bán: ghi lúc đổi vé (wp-sso.ts), đọc ở móc dưới (đóng góp)
+/**
+ * CHI NHÁNH CỦA PHIÊN VÉ MÁY BÁN (SEC-08).
+ *
+ * Vé máy bán (plugin POS WordPress) ký kèm `branch_code` = chi nhánh của cửa hàng mở /pos/. Phiên đổi từ vé đó chỉ làm việc ở chi nhánh
+ * này: móc của tệp này thu phạm vi chi nhánh của yêu cầu về đúng chi nhánh của vé (403 BRANCH_OUT_OF_SCOPE khi nêu chi nhánh khác).
+ *
+ * Nơi lưu: vé phiên khuôn cũ do lõi ký (`signSession`) không mang được ô riêng, nên chi nhánh ghi ở máy chủ theo BĂM vé phiên, trong
+ * `action_requests` — cùng chỗ wp-sso.ts đã ghi vé SSO đã dùng (thao tác `core.auth.wp-sso`). Không lưu vé, chỉ lưu băm. Dòng không bị dọn
+ * trước khi vé phiên hết hạn (bảng không có việc dọn theo hạn), nên không có trường hợp vé còn hạn mà mất chi nhánh.
+ * Bỏ khi lõi có năng lực "phiên ngoài mang phạm vi chi nhánh" (đề xuất ở phiếu SEC-08): khi đó chi nhánh đi trong phiên của lõi.
+ */
+/** Mã thao tác ghi ở action_requests cho chi nhánh của một vé phiên. */
+const PHIEN_CHI_NHANH = 'core.auth.wp-sso.branch';
+
+const bam = (token: string): string => createHash('sha256').update(token).digest('hex');
+
+/** Đệm nhỏ trong tiến trình: băm vé phiên → chi nhánh (null = phiên không gắn chi nhánh). Dòng ghi TRƯỚC khi vé phiên trả về, nên không có lần đọc nào thấy thiếu rồi sau mới có. */
+const DEM_MS = 60_000;
+const DEM_TOI_DA = 5_000;
+const dem = new Map<string, { ma: string | null; den: number }>();
+
+/**
+ * Ghi chi nhánh cho vé phiên vừa ký (gọi trước khi trả vé cho máy bán). Trả false khi CÙNG vé phiên đã gắn chi nhánh khác: hai vé SSO của
+ * một người ở hai cửa hàng đổi trong cùng một giây cho ra vé phiên giống hệt (cùng người, cùng giây ký) — người gọi ký lại ở giây sau.
+ */
+export async function ghiChiNhanhPhien(tenantId: string | number, userId: string | number, token: string, branchCode: string): Promise<boolean> {
+  const h = bam(token);
+  const moi = await db.insertInto('action_requests')
+    .values({ tenant_id: String(tenantId), action_id: PHIEN_CHI_NHANH, idem_key: h, request_hash: h, actor: `user:${userId}`, response: JSON.stringify({ branchCode }) } as never)
+    .onConflict((oc) => oc.columns(['tenant_id', 'action_id', 'idem_key']).doNothing())
+    .returning('id').executeTakeFirst();
+  if (moi) return true;
+  const co = await db.selectFrom('action_requests').select('response')
+    .where('tenant_id', '=', String(tenantId)).where('action_id', '=', PHIEN_CHI_NHANH).where('idem_key', '=', h).executeTakeFirst();
+  return maCuaDong(co?.response) === branchCode;
+}
+
+/** Mã chi nhánh trong cột response của dòng (jsonb, có driver trả chuỗi). */
+function maCuaDong(r: unknown): string | null {
+  const o = (typeof r === 'string' ? JSON.parse(r) : r) as { branchCode?: unknown } | null | undefined;
+  return typeof o?.branchCode === 'string' && o.branchCode ? o.branchCode : null;
+}
+
+/**
+ * Chi nhánh của phiên đang gọi; null = phiên không gắn chi nhánh. Chỉ xét vé phiên khuôn cũ (không có `sessionId`) của người dùng: khoá API
+ * và phiên lõi không có dòng này. Vé đã được lõi kiểm chữ ký ở chính yêu cầu này (req.auth có nghĩa là header Authorization hợp lệ).
+ */
+export async function chiNhanhCuaPhien(req: FastifyRequest, auth: AuthContext): Promise<string | null> {
+  if (auth.kind !== 'user' || auth.sessionId) return null;
+  const header = req.headers.authorization;
+  if (typeof header !== 'string' || !header.startsWith('Bearer ') || req.headers['x-api-key']) return null;
+  const h = bam(header.slice(7));
+  const now = Date.now();
+  const co = dem.get(h);
+  if (co && co.den > now) return co.ma;
+  const row = await db.selectFrom('action_requests').select('response')
+    .where('tenant_id', '=', auth.tenantId).where('action_id', '=', PHIEN_CHI_NHANH).where('idem_key', '=', h)
+    .executeTakeFirst();
+  const ma = maCuaDong(row?.response);
+  if (dem.size >= DEM_TOI_DA) dem.clear();
+  dem.set(h, { ma, den: now + DEM_MS });
+  return ma;
+}
 
 /* ───────────────────────────── chi nhánh của yêu cầu ───────────────────────────── */
 
@@ -379,18 +448,107 @@ function boQuyenDocDuLieu(auth: AuthContext): void {
   for (const g of QUYEN_DOC_DU_LIEU) { set.delete(g); for (const p of impliedBy(g)) set.delete(p as Permission); }
 }
 
+/* ───────────────────────────── một ghế cho mỗi lần ghi ───────────────────────────── */
+// [2026-12-24 04:12 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1 — một ghế cho mỗi lần ghi (thiết kế docs/dac-ta-nghiep-vu/khong-gian-lam-viec/YC-L1-BL23-1-MOT-GHE-MOI-LAN-GHI.md, chủ chốt Q-SEAT-1…4 24/12)
+/** Cờ đơn vị: bật thì lệnh ghi của người dùng phải mang ghế (D4). Tắt mặc định (Q-SEAT-1). */
+export const KHOA_GHE_BAT_BUOC = 'bizcity.phan_quyen.ghe_bat_buoc_khi_ghi';
+registerCoreSetting({
+  key: KHOA_GHE_BAT_BUOC, label: 'Bắt buộc chọn ghế khi ghi (một ghế cho mỗi lần ghi)', owner: 'core', class: 'B', scopes: ['tenant'],
+  storage: 'setting_values', valueType: 'enum(on|off)', default: JSON.stringify('off'), permission: 'settings:write',
+});
+/** Header ghế của lõi (WSF-1): id ghế của lõi, hoặc id dòng gán. */
+export const HEADER_GHE = 'x-bizcity-seat';
+const PHUONG_THUC_DOC = new Set(['GET', 'HEAD', 'OPTIONS']);
+/** Không áp: đăng nhập, ghế và phạm vi của chính mình, báo lỗi hệ thống, quản trị site (Q-SEAT-3: không gắn chi nhánh). */
+const MIEN_GHE: readonly RegExp[] = [/^\/api\/v1\/auth\//, /^\/api\/v1\/quyen-chi-nhanh(\/|$)/, /^\/api\/v1\/system\/loi\//, /^\/_sites\//];
+const MUC_DICH = ['operate', 'approve', 'report', 'export'] as const;
+let routeCaNhan: Set<string> | null = null;
+/** Lệnh của action cá nhân (không cần quyền nghiệp vụ: phiếu dở của tôi, chọn ghế…): không bắt mang ghế. */
+function laActionCaNhan(req: FastifyRequest): boolean {
+  routeCaNhan ??= new Set(listActions().filter((d) => d.permission === 'public' || d.permission === 'core:signed-in')
+    .flatMap((d) => (d.expose.http ? [`${d.expose.http.method} ${d.expose.http.path}`] : [])));
+  return routeCaNhan.has(`${req.method} ${req.routeOptions?.url ?? ''}`);
+}
+/**
+ * Lệnh ghi của người dùng: có header ghế ⇒ ghế phải của người gọi và còn dùng được (mã của lõi), chi nhánh của yêu cầu nằm trong nơi của
+ * ghế (WS-OUT-OF-SCOPE); trả tập quyền ghế có, để phiên chỉ giữ các quyền đó. Không header ⇒ cờ bật thì WS-SEAT-REQUIRED, tắt thì như cũ (null).
+ */
+async function apGhe(req: FastifyRequest, auth: AuthContext): Promise<Set<Permission> | null> {
+  if (PHUONG_THUC_DOC.has(req.method) || MIEN_GHE.some((r) => r.test(req.routeOptions?.url ?? ''))) return null;
+  const h = req.headers[HEADER_GHE];
+  const id = typeof h === 'string' ? h.trim() : '';
+  if (!id) {
+    if (laActionCaNhan(req) || (await getSetting(db, auth.tenantId, KHOA_GHE_BAT_BUOC)).value !== 'on') return null;
+    throw new AppError('VALIDATION_ERROR', 'Chọn một ghế làm việc trước khi ghi — mở dải ghế, chọn ghế rồi gửi lại (WS-SEAT-REQUIRED)', 400, { reason: 'WS-SEAT-REQUIRED' });
+  }
+  const ws = await openWorkspace(db, auth, { seat: id });
+  const ghe = requireSeatOf(ws); // lõi báo WS-SEAT-UNKNOWN / WS-SEAT-REVOKED / WS-SEAT-EXPIRED / WS-SEAT-UPCOMING / … — không tự tính lại (D1)
+  if (ghe.branchCodes) {
+    const ngoai = (await chiNhanhCuaYeuCau(req, auth, null)).ma.filter((c) => !ghe.branchCodes!.includes(c));
+    if (ngoai.length) {
+      throw new AppError('FORBIDDEN', `Ghế ${ghe.roleLabel} chỉ làm việc ở ${ghe.branchCodes.join(', ') || '(chưa có chi nhánh)'} — không ghi được ở ${ngoai.join(', ')}; chọn ghế ở chi nhánh đó (WS-OUT-OF-SCOPE)`, 403,
+        { reason: 'WS-OUT-OF-SCOPE', seat: ghe.id, branches: ngoai });
+    }
+  }
+  const uid = userIdOf(auth);
+  const them = uid ? Object.values((await quyenTaiTungChiNhanh(auth, uid)).theoChiNhanh).flat() : [];
+  const co = new Set<Permission>();
+  for (const p of new Set<Permission>([...auth.permissions, ...them])) {
+    for (const m of MUC_DICH) if ((await seatScope(ws, ghe, p, m)).kind !== 'empty') { co.add(p); break; }
+  }
+  return co;
+}
+/** Phiên chỉ còn quyền của ghế: quyền cộng theo chi nhánh hay của vai trò khác không vượt ghế. */
+const chiGiuQuyenGhe = (auth: AuthContext, co: ReadonlySet<Permission>): void => {
+  const set = auth.permissions as Set<Permission>;
+  for (const p of [...set]) if (!co.has(p)) set.delete(p);
+};
+
 async function moc(req: FastifyRequest): Promise<void> {
   const auth = req.auth;
-  if (!auth || auth.kind !== 'user' || laChuDonVi(auth)) return;
-  const cam = await apChiNhanh(req, auth);
+  if (!auth || auth.kind !== 'user') return;
+  // [2026-12-22 08:15 PM Võ Hoàng] SEC-08 — chi nhánh của phiên vé máy bán áp cho mọi tài khoản, kể cả chủ đơn vị: đó là phạm vi của PHIÊN (cửa hàng cấp vé), không phải của người (đóng góp)
+  // [2026-12-24 04:12 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1 — cổng ghế trước, áp cả Chủ đơn vị (Q-SEAT-2)
+  // [2026-12-24 06:30 PM Nguyễn Văn Thủy] DEV-MERGE — gộp main vào dev: giữ cả vé máy bán (SEC-08) lẫn cổng ghế (đóng góp)
+  const ve = await chiNhanhCuaPhien(req, auth);
+  const ghe = await apGhe(req, auth);
+  if (laChuDonVi(auth)) {
+    if (ve) await apChiNhanh(req, auth, ve);
+    if (ghe) chiGiuQuyenGhe(auth, ghe);
+    return;
+  }
+  const cam = await apChiNhanh(req, auth, ve);
+  if (ghe) chiGiuQuyenGhe(auth, ghe);
   await checkRouteGuards(req, auth, cam); // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — gác lệnh dùng chung bằng quyền module (route-guards.ts), sau khi áp quyền chi nhánh (đóng góp)
 }
 
-/** Áp quyền theo chi nhánh của yêu cầu; trả luật Cấm của chi nhánh đó (để gác lệnh màn trừ tiếp). */
-async function apChiNhanh(req: FastifyRequest, auth: AuthContext): Promise<string[]> {
+// [2026-12-22 08:15 PM Võ Hoàng] SEC-08 — thu phạm vi về chi nhánh của vé; tham số `branch` (khuôn của module máy bán) cũng là chi nhánh yêu cầu nêu (đóng góp)
+/**
+ * Phạm vi của phiên vé máy bán = chi nhánh của vé ∩ phạm vi theo phân quyền (HT12). Vé ở chi nhánh tài khoản không được làm việc → 403.
+ * Mức chặt chưa giao nơi làm việc (rỗng) giữ nguyên: rỗng vẫn rỗng.
+ */
+function theoVe(q: QuyenChiNhanh, ve: string | null): QuyenChiNhanh {
+  if (!ve || q.rong) return q;
+  if (q.branches && !q.branches.includes(ve)) {
+    throw Errors.forbidden(`Phiên máy bán của chi nhánh ${ve} nhưng tài khoản không làm việc ở ${ve} — chỉ ở: ${q.branches.join(', ')} (BRANCH_OUT_OF_SCOPE)`);
+  }
+  return { ...q, branches: [ve] };
+}
+/** Mã chi nhánh trong tham số `branch` (querystring, thân) — module máy bán gọi chi nhánh bằng tên này (một mã, hoặc nhiều mã cách dấu phẩy). */
+function thamSoBranch(req: FastifyRequest): string[] {
+  const out = new Set<string>();
+  for (const o of [req.query, req.body]) {
+    const v = o && typeof o === 'object' && !Array.isArray(o) ? (o as Record<string, unknown>).branch : undefined;
+    for (const x of tachMa(v)) out.add(x);
+  }
+  return [...out];
+}
+
+/** Áp quyền theo chi nhánh của yêu cầu; trả luật Cấm của chi nhánh đó (để gác lệnh màn trừ tiếp). `ve` = chi nhánh của phiên vé máy bán (SEC-08). */
+async function apChiNhanh(req: FastifyRequest, auth: AuthContext, ve: string | null = null): Promise<string[]> {
   // Hai API phiên trả quyền GỐC (giao diện tự cộng / trừ theo chi nhánh đang làm việc) — không áp trước.
   if (req.routeOptions?.url === '/api/v1/quyen-chi-nhanh' || req.routeOptions?.url === '/api/v1/auth/me') return [];
-  const q = await quyenTheoChiNhanh(auth);
+  const q = theoVe(await quyenTheoChiNhanh(auth), ve);
   // [2026-11-17 04:10 PM khanhtd] NT-HT-003 — GĐ3: ghi phạm vi chi nhánh vào ngữ cảnh xác thực (runtime action, action liệt kê đọc)
   (auth as { branchScope?: readonly string[] | null }).branchScope = q.branches;
   if (!q.branches && !Object.keys(q.camTheoChiNhanh).length) return [];
@@ -412,6 +570,7 @@ async function apChiNhanh(req: FastifyRequest, auth: AuthContext): Promise<strin
     if (loc) ma = loc;
     else { ma = []; khongLocDuoc = true; } // header không cấp quyền đọc cho lệnh trả dữ liệu mọi chi nhánh
   }
+  if (ve) ma = [...new Set([...ma, ...thamSoBranch(req)])]; // SEC-08: phiên vé máy bán nêu chi nhánh khác qua `branch` → chặn ở bước dưới
   if (q.branches) {
     const ngoai = ma.filter((c) => !q.branches!.includes(c));
     if (ngoai.length) {
@@ -479,6 +638,8 @@ export interface GheDto {
   tuNgay: string | null; denNgay: string | null; trangThai: TrangThaiGhe; lyDo: string | null;
   // [2026-12-22 11:25 AM Võ Hoàng] L2-01 — giờ bắt đầu / giờ hết đúng thời điểm (ISO, nửa khoảng: tới giờ hết là đã hết); null = không đặt (đóng góp)
   tuLuc: string | null; denLuc: string | null;
+  // [2026-12-24 04:12 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1 — D2: id ghế của lõi để gửi ở header `x-bizcity-seat`; null = lõi không còn ghế này (hết hạn lâu / thu hồi)
+  ghe?: string | null;
 }
 // [2026-12-22 11:25 AM Võ Hoàng] L2-01 — lõi 0.9.9 (migration 0028) thêm giờ phút cho lần gán; app còn ghim 0.9.8 thì cột chưa có ⇒ lùi về theo ngày (đóng góp)
 /** CSDL đã có `user_role_assignments.valid_from_at` / `valid_until` chưa — hỏi một lần mỗi tiến trình. */
@@ -622,7 +783,13 @@ export const quyenChiNhanh = fp(async (app: FastifyInstance) => {
     handler: async (req) => {
       const uid = req.auth ? userIdOf(req.auth) : null;
       if (!req.auth || !uid) throw Errors.unauthorized();
-      return ok(await gheCuaToi(req.auth.tenantId, uid));
+      // [2026-12-24 04:12 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1 — D2: thêm `ghe` = id ghế của lõi (ghế chính trả `chinh` mà lõi không nhận); web gửi trường này ở header ghế
+      const kq = await gheCuaToi(req.auth.tenantId, uid);
+      const ws = await openWorkspace(db, req.auth);
+      const idLoi = (g: GheDto): string | null => (g.id === 'chinh'
+        ? ws.seats.find((s) => s.place.type === 'tenant' && !s.assignmentIds.length && s.role === g.vaiTro)?.id
+        : ws.seats.find((s) => s.assignmentIds.includes(g.id))?.id) ?? null;
+      return ok({ ...kq, ghe: kq.ghe.map((g) => ({ ...g, ghe: idLoi(g) })) });
     },
   });
   app.get('/api/v1/quyen-chi-nhanh', {

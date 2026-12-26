@@ -84,20 +84,21 @@ export const kho: AreaFile = {
       },
     },
     {
-      id: 'he-thong.cn-danh-muc-so-do-to-chuc', code: 'DM16', name: 'Cơ cấu tổ chức', menuKey: 'so-do-to-chuc', kind: 'catalog', area: 'kho', section: 'Danh mục', order: 201, module: 'he-thong', path: '/danh-muc/so-do-to-chuc', alsoIn: [{ area: 'danh-muc', section: 'Tổ chức', order: 300 }], status: 'active',
+      // [2026-12-25 10:30 AM Nguyễn Văn Thủy] DANH-MUC — vị trí trong menu Danh mục theo quy trình khai báo 1 → 8 (Tổ chức · Kế toán và thuế · Tiền và ngân hàng · Hàng hoá và kho · Tài sản và CCDC · Mua hàng · Bán hàng · Theo dõi chi tiết) (đóng góp)
+      id: 'he-thong.cn-danh-muc-so-do-to-chuc', code: 'DM16', name: 'Cơ cấu tổ chức', menuKey: 'so-do-to-chuc', kind: 'catalog', area: 'kho', section: 'Danh mục', order: 201, module: 'he-thong', path: '/danh-muc/so-do-to-chuc', alsoIn: [{ area: 'danh-muc', section: 'Tổ chức', order: 110 }], status: 'active',
       actions: {
         read: { permission: 'he-thong:catalog-org-chart-read', label: 'Xem', kind: 'read' },
       },
     },
     {
-      id: 'he-thong.loai-kho', code: 'DM18', name: 'Loại kho', menuKey: 'loai-kho', kind: 'catalog', area: 'kho', section: 'Danh mục', order: 202, module: 'he-thong', path: '/danh-muc/loai-kho', alsoIn: [{ area: 'danh-muc', section: 'Mặt hàng', order: 202 }], status: 'active',
+      id: 'he-thong.loai-kho', code: 'DM18', name: 'Loại kho', menuKey: 'loai-kho', kind: 'catalog', area: 'kho', section: 'Danh mục', order: 202, module: 'he-thong', path: '/danh-muc/loai-kho', alsoIn: [{ area: 'danh-muc', section: 'Hàng hoá và kho', order: 411 }], status: 'active',
       actions: {
         read: { permission: 'catalog:read', label: 'Xem', kind: 'read' },
         update: { permission: 'he-thong:warehouse-type-update', label: 'Thêm / sửa', kind: 'write' },
       },
     },
     {
-      id: 'he-thong.don-vi-tinh', code: 'DM15', name: 'Đơn vị tính', menuKey: 'don-vi-tinh', kind: 'catalog', area: 'kho', section: 'Danh mục', order: 203, module: 'he-thong', path: '/danh-muc/don-vi-tinh', alsoIn: [{ area: 'danh-muc', section: 'Mặt hàng', order: 203 }], status: 'active',
+      id: 'he-thong.don-vi-tinh', code: 'DM15', name: 'Đơn vị tính', menuKey: 'don-vi-tinh', kind: 'catalog', area: 'kho', section: 'Danh mục', order: 203, module: 'he-thong', path: '/danh-muc/don-vi-tinh', alsoIn: [{ area: 'danh-muc', section: 'Hàng hoá và kho', order: 410 }], status: 'active',
       actions: {
         read: { permission: 'catalog:read', label: 'Xem', kind: 'read' },
         create: { permission: 'he-thong:unit-create', label: 'Thêm', kind: 'write' },

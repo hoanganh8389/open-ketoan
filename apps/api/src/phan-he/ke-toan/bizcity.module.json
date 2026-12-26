@@ -2533,6 +2533,77 @@
         "chief_accountant"
       ],
       "risk": "high"
+    },
+    {
+      "key": "ke-toan:internal-elimination-read",
+      "label": "Xem bảng loại trừ nội bộ và chứng từ hai bên",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "ke-toan:internal-elimination-create",
+      "label": "Lập và gửi duyệt bảng loại trừ nội bộ",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "ke-toan:internal-elimination-approve",
+      "label": "Duyệt, trả lại bảng loại trừ nội bộ",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "high"
+    },
+    {
+      "key": "ke-toan:tax-feed-read",
+      "label": "Đọc dữ liệu chuyển kho khác MST cho sổ thuế (bot kéo dữ liệu)",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "ke-toan:consolidation-run-read",
+      "label": "Xem các lần hợp nhất và cấu hình loại trừ",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "ke-toan:consolidation-run-create",
+      "label": "Lập, tính lại, gửi duyệt lần hợp nhất",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "ke-toan:consolidation-run-approve",
+      "label": "Duyệt, trả lại lần hợp nhất",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "high"
     }
   ],
   "data": {
@@ -2542,7 +2613,8 @@
       "allocation_runs",
       "allocation_run_lines",
       "cost_allocation_exceptions",
-      "cost_allocation_settings"
+      "cost_allocation_settings",
+      "internal_elimination_lines"
     ],
     "reads": [
       "bizcity_read.ledger_entries",
@@ -2584,7 +2656,11 @@
     "ke-toan.phan-bo.cai-dat",
     "ke-toan.chi-phi-chua-gan.chap-nhan",
     "ke-toan.chi-phi-chua-gan.bo-chap-nhan",
-    "ke-toan.cong-no-noi-bo.bu-tru"
+    "ke-toan.cong-no-noi-bo.bu-tru",
+    "ke-toan.internal-elimination.prepare",
+    "ke-toan.internal-elimination.submit",
+    "ke-toan.internal-elimination.approve",
+    "ke-toan.internal-elimination.return"
   ],
   "ui": {
     "icon": "Calculator",

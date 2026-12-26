@@ -8,7 +8,8 @@ import { customerInvoiceInfoOf, type OrderDraft } from './domain/schema.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-027: số bill theo dạng của cửa hàng (shop / HD) (đóng góp)
 import { issueCodes, wasIssued } from './codes.js';
 import { schemeOf } from './domain/codes.js';
-import { activePaymentMethods, catalogFor, partnerByCode, pricesFor, resolveBranch, todayVn } from './read.js';
+import { activePaymentMethods, catalogFor, decimalUnitsOf, partnerByCode, pricesFor, resolveBranch, todayVn } from './read.js';
+import { qtyDecimalIssues, qtyDecimalMessage } from './domain/qty-decimals.js'; // NT-DM-033
 import { changedMessage, checkPrices, noPriceMessage, type PriceIssue } from './domain/price.js';
 import { giftWarehouses, posSettings } from './settings.js';
 import { openShiftOf } from './shifts.js';
@@ -31,7 +32,7 @@ import { submitPointVoucherJournal } from './point-voucher.js';
 import { deliveryProblem, priceCheckedLines, shipLineIds, vouchersWithoutShip, withoutShip } from './domain/delivery.js';
 import { deliverySettings, recordDelivery } from './delivery.js';
 // [2026-12-01 12:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-077: đơn mất mạng gửi bù — không từ chối vì lệch giá / khuyến mại; ghi theo tiền đã thu + chờ duyệt (đóng góp)
-import { alignToCollected, flaggedReasons, missingRefs, receiptOf, type OfflineReason } from './domain/offline-review.js';
+import { alignToCollected, flaggedReasons, missingRefs, qtyDecimalOffline, receiptOf, type OfflineReason } from './domain/offline-review.js';
 import { offlineCustomer, recheckPromo, recordReview } from './offline-review.js';
 // [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087: quà tay / giảm tay theo danh sách nhân viên (BH18 thẻ Kiểm soát), bắt lý do (đóng góp)
 import { manualLines, missingReasonMessage, missingReasons, noRightMessage, noRightOffline } from './domain/manual-promo.js';
@@ -232,7 +233,7 @@ async function chinhSachKhongVatOf(ctx: Pick<ActionContext, 'actions'>, date: st
 export type CreatedOrder = { order: Record<string, unknown>; nextReservedCodes: string[]; einvoiceReview: typeof EINVOICE_NONE; replayed: boolean };
 
 export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: { exchange?: { credit: number; returnDocKey: string } } = {}): Promise<CreatedOrder> {
-  const { requireOpenShift, featureManualPromoAll, featureSellOnCredit, featureOnlineOrders, featureShipCollect, featureInvoiceHold, billZMode } = await posSettings(ctx);
+  const { requireOpenShift, featureManualPromoAll, featureSellOnCredit, featureOnlineOrders, featureShipCollect, featureInvoiceHold, featureDecimalQty, billZMode } = await posSettings(ctx);
   // Cài đặt đọc ngoài giao dịch của module: kho quà theo cửa hàng (NT-BH-028).
   const giftMap = await giftWarehouses(ctx);
   // [2026-11-30 11:04 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: mã phí ship (BH17), chỉ đơn giao đọc; chốt 30/11 câu 3: hỏi voucher / điểm và trừ voucher bỏ dòng phí ship (đóng góp)
@@ -261,6 +262,12 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
       await checkOnlineOpen(tx, draft.onlineOrderId, branch.code);
     }
     const catalog = await catalogFor(tx, draft.lines.map((l) => l.sku));
+    // [2026-12-24 02:50 PM Võ Hoàng] NGHIEM-THU — NT-DM-033: BH17 ⑦ bật Bán số lượng lẻ → ĐVT có tích ở DM15 tối đa 3 chữ số lẻ, ĐVT khác số nguyên.
+    //   Lỗi kiểm dữ liệu `field: lines.unitQty` (không thêm mã reason). Tắt: như cũ. Đơn mất mạng gửi bù: hàng đã giao → nhận (đóng góp)
+    // [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-DM-033 R6 (Hoàng chốt 25/12, cách B): đơn mất mạng gửi bù sai luật số lẻ (ĐVT đã bỏ tích / công tắc vừa bật)
+    //   → vẫn nhận, ghi sổ theo tiền đã thu, chờ duyệt BH13 lý do QTY_DECIMAL (cơ chế NT-BH-077) (đóng góp)
+    const decimalBad = featureDecimalQty ? qtyDecimalIssues(draft.lines, await decimalUnitsOf(tx, draft.lines.map((l) => l.unitName))) : [];
+    if (decimalBad.length && !draft.offlineCreatedAt) throw Errors.validation(qtyDecimalMessage(decimalBad), { field: 'lines.unitQty', items: decimalBad });
     // [2026-11-17 Võ Hoàng] NGHIEM-THU — NT-BH-022 (đóng góp): bán đúng bảng giá cửa hàng, không giảm tay, chưa có giá thì không bán.
     // Đơn bán dự phòng lúc mất mạng gửi bù mà giá đã đổi / chưa có giá: hàng đã giao, tiền đã thu → nhận, đánh dấu cho kế toán xem.
     // NT-BH-073: đơn giao — phí ship > 0 phải có mã dịch vụ + dòng phí ship đúng phí; dòng phí ship không xét bảng giá; đổi hàng không kèm giao.
@@ -405,6 +412,7 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
       const refs = missingRefs(draft);
       if (refs) offlineReasons.push(refs);
       if (manual.length && !manualRight) offlineReasons.push(noRightOffline(manual, ctx.actor.name));
+      if (decimalBad.length) offlineReasons.push(qtyDecimalOffline(decimalBad)); // NT-DM-033 R6
       offlineReasons.push(...await recheckPromo(ctx, draft, branch.code, saleSource.code));
       offlineReasons.push(...flaggedReasons({ price: priceOffline, quota: [...quotaShort, ...customerShort], channel: channelShort, stock: stockShort, limits: limitShort }));
     }

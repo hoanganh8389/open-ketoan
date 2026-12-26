@@ -166,8 +166,9 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
   });
   if (warn) {
     return (
-      <Modal title={`Đã lưu ${f.key.trim()} — có chương trình trùng`} onClose={() => onDone(warn.msg, warn.act)} footer={<button type="button" className="btn btn-primary" onClick={() => onDone(warn.msg, warn.act)}>Đã hiểu</button>}>
-        <div style={{ gridColumn: '1 / -1', display: 'grid', gap: 8 }}><span>{warn.msg}</span><OverlapList overlaps={warn.overlaps} /></div>
+      // [2026-12-23 11:02 PM Võ Hoàng] NGHIEM-THU — chốt 23/12 mục 11: hộp rộng, bảng trùng gọn; bấm mã chương trình mở hộp chi tiết chồng lên, đóng thì về đây (đóng góp)
+      <Modal wide title={`Đã lưu ${f.key.trim()} — có chương trình trùng`} onClose={() => onDone(warn.msg, warn.act)} footer={<button type="button" className="btn btn-primary" onClick={() => onDone(warn.msg, warn.act)}>Đã hiểu</button>}>
+        <div style={{ gridColumn: '1 / -1', display: 'grid', gap: 8 }}><span>{warn.msg}</span><OverlapList overlaps={warn.overlaps} me={{ exclusive: !f.allowStack }} /></div>
       </Modal>
     );
   }

@@ -77,7 +77,7 @@ describe.skipIf(!HAS)('NT-BH-006 — máy bán đọc danh mục, giá, tồn t�
   it('§5 dòng 1–4: giá theo bảng giá chi nhánh, ô trống lấy công ty, hàng chính chỉ giá công ty, chi nhánh chưa gán lấy công ty', async () => {
     const sua = (await product('CN01', 'SUA400'))!;
     expect(sua.price).toBe(320_000);
-    expect(sua.units).toEqual([{ unit: 'Hộp', ratio: 1, price: 320_000, isDefault: true }, { unit: 'Thùng', ratio: 12, price: 3_800_000, isDefault: false }]);
+    expect(sua.units).toEqual([{ unit: 'Hộp', ratio: 1, price: 320_000, isDefault: true, allowDecimal: false }, { unit: 'Thùng', ratio: 12, price: 3_800_000, isDefault: false, allowDecimal: false }]); // NT-DM-033: allowDecimal (Hộp, Thùng không tích)
     expect((await product('CN01', 'SUAC'))!.price).toBe(500_000);
     expect((await product('CN02', 'SUA400'))!.price).toBe(330_000);
   });
