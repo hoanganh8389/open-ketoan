@@ -51,7 +51,7 @@ Chủ dự án giao lane 1 làm tiếp BL-08 ngày 26/12. Kiên không phải tr
 - **Chi tiết ca × hình thức.** Bảng độ đủ dữ liệu (`GET /api/v1/m/pos/data-completeness`) trả thêm cho mỗi cửa hàng các ca của ngày D, kèm tiền theo từng hình thức thanh toán của ca đã chốt. Số tiền lấy từ biên bản chốt ca (`report.byPayment`). Trả thêm tổng theo hình thức của cửa hàng và của cả bảng. Tiền không bù trừ giữa các ca. Cửa hàng chưa gửi vẫn ghi "Chưa nhận" (không ghi 0).
 - **UAT21 qua API thật.** Ca chạy qua đường thật: mở ca, bán tiền mặt và chia tiền (tiền mặt + chuyển khoản), rồi chốt ca bằng API máy bán. Cửa hàng im lặng 40 ngày vẫn bị nêu tên. Nhận bù một ca thì số đã gửi tăng đúng 1, doanh thu tăng đúng bằng ca đó. Trước đây UAT21 chỉ có test thuần, scoreboard ghi "mô hình".
 - **Nguồn thật cho đóng ngày.** Đóng ngày chạy theo đường hội tụ: nghĩa vụ lõi `pos.close-day` kiểm ca thật, cửa hàng trưởng ký, Kernel đóng ngày. L1-C26 nay đạt: đóng ngày không khoá kỳ. L1-C21 cũng đạt: thừa 200.000 ở ca này, thiếu 200.000 ở ca kia là hai phát hiện riêng.
-- **Chưa làm.** Màn `DoDuDuLieu.tsx` chưa hiện cột theo hình thức. Tệp này đang thuộc dòng HT12-CHUAN + KHUNG-ERP trong CLAIMS. Ai làm màn này thì lấy `stores[].byPayment` của API.
+- **Màn độ đủ dữ liệu** (`DoDuDuLieu.tsx`, ở BH15) hiện tiền theo hình thức của cả bảng, từng cửa hàng và từng ca (tối đa 5 ca, còn lại ghi "… và n ca khác"). Lane 1 lấy tạm tệp theo lệnh chủ 26/12. <!-- [2026-12-26 10:00 PM Johnny Chu - Chu Hoàng Anh] DODU-HINH-THUC --> Ai làm màn này thì lấy `stores[].byPayment` của API.
 
 Câu đã chốt: <!-- [2026-12-26 09:20 PM Johnny Chu - Chu Hoàng Anh] BL-08-C19 — chủ 26/12 "ok, giữ quầy và làm tiếp" -->
 

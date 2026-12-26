@@ -56,6 +56,11 @@ Hai việc này làm sau phần A tới C, vì còn chờ lane 2 và lane 4.
 - **Chị Thủy cần làm:** gộp `origin/main` vào `feat/danh-muc-quy-trinh`; nếu nhánh có thêm khoá ở hai tệp này thì giữ cả hai phía (chỉ thêm phần tử, không sửa phần tử cũ).
 - **Ảnh hưởng nghiệp vụ lane 3:** không đổi định khoản, giá vốn hay kho; máy bán nhận thêm `businessDate` / `dayCutoff`; mặc định 00:00 giữ hành vi cũ.
 
+<!-- [2026-12-26 10:00 PM Johnny Chu - Chu Hoàng Anh] DODU-HINH-THUC — chủ 26/12 "lấy và làm luôn": lane 1 lấy tạm màn độ đủ dữ liệu -->
+- **Lần hai, lane 1 lấy tạm:** `modules/pos/web/screens/DoDuDuLieu.tsx` (giữ chỗ #2839), theo lệnh chủ dự án 26/12. Nhánh `feat/danh-muc-quy-trinh` chưa đổi tệp này.
+- **Đã thêm:** cột "Theo hình thức" và "Từng ca" ở bảng cửa hàng; dòng tóm tắt kèm tiền theo hình thức. Số tiền lấy từ API độ đủ dữ liệu (#2836), màn không tự cộng lại. Không đổi gì khác trong tệp.
+- **Đã trả:** tệp về lại dòng HT12-CHUAN + KHUNG-ERP khi PR mã merge. Chị Thủy gộp `origin/main` vào nhánh trước khi sửa tệp này.
+
 ## Ca nghiệm thu riêng của lane
 
 | Ca | Kết quả mong đợi | Nguồn kết quả |
