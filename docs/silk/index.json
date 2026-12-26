@@ -1263,14 +1263,14 @@
         "POS",
         "realtime"
       ],
-      "version": "0.7.0",
+      "version": "0.8.0",
       "spec": "proposed",
       "implementation": "partial",
       "verification": "run",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "d2b78ebb34813bdffba88c4cf915f0aa2ff5b6de",
+      "commit": "f97bfe8a61717f5d443012a9112262318614d053",
       "path": "docs/silk/sales.pos-store-day-realtime.silk.md",
       "relations": {
         "requires": [],
