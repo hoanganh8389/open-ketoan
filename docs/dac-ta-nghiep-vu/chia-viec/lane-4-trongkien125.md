@@ -39,9 +39,25 @@
 
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
-| BL-08 | Độ đủ dữ liệu của từng cửa hàng | — | UAT21 | ✅ <!-- [2026-12-21 06:30 PM kiennt] BL-08 — xong: feat/bl-08-do-du-du-lieu đã vào dev (UAT21 đạt) (đóng góp) --> |
+| BL-08 | Độ đủ dữ liệu của từng cửa hàng | — | UAT21 | ✅ <!-- [2026-12-21 06:30 PM kiennt] BL-08 — xong: feat/bl-08-do-du-du-lieu đã vào dev (UAT21 đạt) (đóng góp) --> <!-- [2026-12-26 08:30 PM Johnny Chu - Chu Hoàng Anh] BL-08-NOI — lane 1 làm thay theo lệnh chủ 26/12: thêm chi tiết ca × hình thức thanh toán; UAT21 có test API thật (apps/api/test/bl-08-nguon-that.test.ts); mức quầy chờ Q-BL08-1 --> |
 | BL-01 | Phân biệt hết việc, thiếu quyền, thiếu dữ liệu. Dùng `State` có sẵn của lõi | BL-08 | UAT34 | ✅ <!-- [2026-12-21 09:00 PM kiennt] BL-01 — xong: #2304 (UAT34 đạt) (đóng góp) --> |
 | BL-29 | Nhật ký ghế, máy, phiếu dở gốc | L1-05, BL-24 | UAT83 | ☐ |
+
+## Bàn giao BL-08 với lane 1 (26/12)
+
+<!-- [2026-12-26 08:30 PM Johnny Chu - Chu Hoàng Anh] BL-08-NOI — chủ 26/12 "làm luôn BL08 của kiên"; kiennt đã trả chỗ BL-08 ngày 21/12 -->
+Chủ dự án giao lane 1 làm tiếp BL-08 ngày 26/12. Kiên không phải trả lại tệp nào, vì chỗ BL-08 đã trả từ 21/12. Phần đã làm:
+
+- **Chi tiết ca × hình thức.** Bảng độ đủ dữ liệu (`GET /api/v1/m/pos/data-completeness`) trả thêm cho mỗi cửa hàng các ca của ngày D, kèm tiền theo từng hình thức thanh toán của ca đã chốt. Số tiền lấy từ biên bản chốt ca (`report.byPayment`). Trả thêm tổng theo hình thức của cửa hàng và của cả bảng. Tiền không bù trừ giữa các ca. Cửa hàng chưa gửi vẫn ghi "Chưa nhận" (không ghi 0).
+- **UAT21 qua API thật.** Ca chạy qua đường thật: mở ca, bán tiền mặt và chia tiền (tiền mặt + chuyển khoản), rồi chốt ca bằng API máy bán. Cửa hàng im lặng 40 ngày vẫn bị nêu tên. Nhận bù một ca thì số đã gửi tăng đúng 1, doanh thu tăng đúng bằng ca đó. Trước đây UAT21 chỉ có test thuần, scoreboard ghi "mô hình".
+- **Nguồn thật cho đóng ngày.** Đóng ngày chạy theo đường hội tụ: nghĩa vụ lõi `pos.close-day` kiểm ca thật, cửa hàng trưởng ký, Kernel đóng ngày. L1-C26 nay đạt: đóng ngày không khoá kỳ. L1-C21 cũng đạt: thừa 200.000 ở ca này, thiếu 200.000 ở ca kia là hai phát hiện riêng.
+- **Chưa làm.** Màn `DoDuDuLieu.tsx` chưa hiện cột theo hình thức (tệp ngoài chỗ giữ). Ai làm màn này thì lấy `stores[].byPayment` của API.
+
+Câu cần chủ chốt (bảng đề xuất; mã chưa đổi theo câu này):
+
+- **Q-BL08-1: Một cửa hàng có nhiều quầy cùng mở ca không?** Hiện nay POS chỉ cho mỗi chi nhánh một ca đang mở (NT-BH-007 Q3: "một ca chung / chi nhánh"). Vì vậy mức quầy hiện bằng mức cửa hàng, và hai quầy trong L1-C19 / L1-C21 được thử thành hai ca nối nhau.
+  - **(a) Giữ như hiện tại (đề xuất).** Một ca chung mỗi chi nhánh; quầy = ca. Không thêm bảng, không thêm migration. L1-C19 viết theo ca.
+  - **(b) Thêm quầy.** Mỗi quầy một ca riêng, nhiều ca cùng mở. Cần migration `mod_pos.shifts` thêm cột quầy, bỏ chỉ mục "một ca mở mỗi chi nhánh", màn mở ca chọn quầy, và đổi phép kiểm của nghĩa vụ. Chủ phải chốt lại NT-BH-007 Q3.
 
 ## Ca nghiệm thu riêng của lane
 
