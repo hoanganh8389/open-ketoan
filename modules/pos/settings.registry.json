@@ -579,6 +579,40 @@
       "permission": "settings:write",
       "audit": "có",
       "affectsPosting": false
+    },
+    {
+      "key": "bizcity.pos.day_cutoff",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true,
+      "storage": "tenants.settings.pos.day_cutoff",
+      "schema": "mốc cắt ngày kinh doanh chung của công ty, chuỗi HH:MM (00:00–23:59), giờ Việt Nam cố định +07:00 (BL-30 · L1-C18, chủ chốt 25/12): bill lập trước mốc này thuộc ngày hôm trước (mốc 04:00 ⇒ bill 01:30 sáng ngày 15 thuộc ngày 14); 00:00 = ngày lịch như trước. Cửa hàng khai riêng ở bizcity.pos.day_cutoff_by_shop. Đổi mốc ghi một phiên bản có lịch sử",
+      "valueType": "string",
+      "default": "00:00",
+      "readBy": "modules/pos/api/business-day.ts (ngày kinh doanh của cửa hàng: bootstrap báo máy bán, mặc định ngày khi giữ trước số phiếu)",
+      "writeBy": "HT13 Cấu hình hệ thống → PUT /api/v1/settings/values/:key"
+    },
+    {
+      "key": "bizcity.pos.day_cutoff_by_shop",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true,
+      "storage": "tenants.settings.pos.day_cutoff_by_shop",
+      "schema": "mốc cắt ngày kinh doanh riêng của từng cửa hàng: mảng \"<mã cửa hàng>=<HH:MM>\" (vd \"CN01=04:00\"); cửa hàng chưa khai lấy bizcity.pos.day_cutoff của công ty. Mốc sai khuôn ⇒ máy bán của cửa hàng đó báo lỗi, không lặng lẽ về 00:00",
+      "valueType": "string[]",
+      "default": "[]",
+      "readBy": "modules/pos/api/business-day.ts",
+      "writeBy": "HT13 Cấu hình hệ thống → PUT /api/v1/settings/values/:key"
     }
   ]
 }

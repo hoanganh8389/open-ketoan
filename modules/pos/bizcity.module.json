@@ -499,6 +499,8 @@
     "bizcity.pos.posting_mode",
     "bizcity.pos.posting_now_shops",
     "bizcity.pos.qr_wait_hours",
-    "bizcity.pos.close_day_enabled"
+    "bizcity.pos.close_day_enabled",
+    "bizcity.pos.day_cutoff",
+    "bizcity.pos.day_cutoff_by_shop"
   ]
 }
