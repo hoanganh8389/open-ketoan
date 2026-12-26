@@ -38,9 +38,9 @@ describe('NT-BH-144 — hàm thuần', () => {
     expect((run(saleComboV2, byName('NT-BH-144 V7')) as { blocked: string }).blocked).toContain('không thấp hơn giá lẻ 240.000');
   });
 
-  it('explain: bảng khuyến mại / bill in "Combo <tên bộ> × <số bộ>: −<giảm>"', () => {
+  it('explain: bảng khuyến mại / bill in "<tên bộ như khai> × <số bộ>: −<giảm>" (chốt 26/12: không thêm chữ Combo)', () => {
     const v = byName('NT-BH-144 V1');
-    expect(saleComboV2.explain(saleComboV2.params.parse(v.params), run(saleComboV2, v) as never)).toBe('Combo Bí đỏ + thịt 500 g × 1: −40.000');
+    expect(saleComboV2.explain(saleComboV2.params.parse(v.params), run(saleComboV2, v) as never)).toBe('Bí đỏ + thịt 500 g × 1: −40.000');
   });
 
   // [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-BH-144 chốt 25/12 B2–B5 (đóng góp)
@@ -59,10 +59,10 @@ describe('NT-BH-144 — hàm thuần', () => {
   it('B4: đã có bộ áp, explain vẫn nối lý do bộ chưa thành (máy bán hiện "thiếu X để thành bộ")', () => {
     const v = byName('NT-BH-144 B3/B4');
     expect(saleComboV2.explain(saleComboV2.params.parse(v.params), run(saleComboV2, v) as never))
-      .toBe('Combo Bí đỏ + thịt 500 g × 1: −40.000 · Thiếu 1 quả Bí đỏ (đã vào bộ Bí đỏ + thịt 500 g) để thành bộ Bí đỏ + hành 200 g');
+      .toBe('Bí đỏ + thịt 500 g × 1: −40.000 · Thiếu 1 quả Bí đỏ (đã vào bộ Bí đỏ + thịt 500 g) để thành bộ Bí đỏ + hành 200 g');
     const w = byName('NT-BH-144: bộ 1 thiếu');
     expect(saleComboV2.explain(saleComboV2.params.parse(w.params), run(saleComboV2, w) as never))
-      .toBe('Combo Bí đỏ + hành 200 g × 1: −5.000 · Thiếu 0,5 kg THIT để thành bộ Bí đỏ + thịt 500 g');
+      .toBe('Bí đỏ + hành 200 g × 1: −5.000 · Thiếu 0,5 kg THIT để thành bộ Bí đỏ + thịt 500 g');
   });
 
   it('B5: mặc định áp riêng; trần NĐ81 theo cả bộ — 300.000 bán 160.000 → trả 160.000; bán 120.000 → kẹp còn trả 150.000 kèm lý do; Miễn trần → 120.000', () => {
@@ -75,7 +75,7 @@ describe('NT-BH-144 — hàm thuần', () => {
     expect(tra('NT-BH-144 B5: như trên, chương trình Miễn trần')).toBe(120_000);
     const v = byName('NT-BH-144 B5: bộ giá lẻ 300.000 bán 120.000');
     expect(saleComboV2.explain(saleComboV2.params.parse(v.params), run(saleComboV2, v) as never))
-      .toBe('Combo Bộ A + B × 1: −150.000 (trần khuyến mại 50 % giá lẻ 300.000: khách trả 150.000, chưa được giá bộ 120.000)');
+      .toBe('Bộ A + B × 1: −150.000 (trần khuyến mại 50 % giá lẻ 300.000: khách trả 150.000, chưa được giá bộ 120.000)');
   });
 
   it('T2: kiểm phát hành — trùng mã bộ, một mã hai lần trong bộ, giá bộ 0', () => {
@@ -107,7 +107,7 @@ describe('NT-BH-144 — qua endpoint', () => {
     const ev = await call(ctx, 'POST', '/api/v1/policies/evaluate', { docDate: '2026-06-15', lines: v.input.lines, policies: [{ key: 'COMBO-144' }] });
     expect(ev.status, JSON.stringify(ev.body)).toBe(200);
     expect(ev.body.data.discounts.map((x: { lineKey: string; amount: number }) => [x.lineKey, x.amount])).toEqual([['bi', 14_286], ['thit', 30_000], ['hanh', 714]]);
-    expect(ev.body.data.applied[0].explain).toBe('Combo Bí đỏ + thịt 500 g × 1: −40.000; Bí đỏ + hành 200 g × 1: −5.000');
+    expect(ev.body.data.applied[0].explain).toBe('Bí đỏ + thịt 500 g × 1: −40.000; Bí đỏ + hành 200 g × 1: −5.000');
   });
 
   it('B3 qua evaluate: bộ tính tra tên + ĐVT gốc ở danh mục → "Thiếu 0,02 kg Thịt ba chỉ để thành bộ …"', async () => {
