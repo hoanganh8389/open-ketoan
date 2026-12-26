@@ -78,8 +78,8 @@ describe('KHO01 — phạm vi chi nhánh theo phía của bản ghi (công tắc
     expect((await as('binh', 'POST', `/api/v1/kho/transfers/${a.id}/receive`, {}, 'PT')).status).toBe(403);
   });
 
-  // Chờ P4: tách nhiệm (SoD) + cột *_actor (Δ5). P1 không đổi ca này.
-  it.fails('H4 tự duyệt: Bình lập nháp ở PT rồi tự duyệt xuất → bị chặn', async () => {
+  // [2026-12-24 04:56 PM kiennt] BL-04 — đã có luật tách người lập và người duyệt (lyDoKhongDuyetXuat): it.fails → it (đóng góp)
+  it('L4-C01 · H4 tự duyệt: Bình lập nháp ở PT rồi tự duyệt xuất → bị chặn', async () => {
     const d = ok(await as('binh', 'POST', '/api/v1/kho/transfers', { docDate: D(10), fromBranchCode: 'PT', toBranchCode: 'SD', mode: 'draft', lines: line(1) })) as T;
     expect((await as('binh', 'POST', `/api/v1/kho/transfers/${d.id}/ship`, {}, 'PT')).status).toBe(403);
   });

@@ -54,7 +54,7 @@ const SAMPLE_QUERY: Record<string, string> = {
   'nhan-su.phep-nam.list': 'year=2026',
   'nhan-su.thue-nam.list': 'year=2026',
   'nhan-su.thue-tncn.bang-ke': 'period=2026-01',
-  'nhan-su.trich-truoc.goi-y': 'period=2026-01&branchCode=CN01',
+  'nhan-su.trich-truoc.goi-y': 'period=2026-01&branchCode=CN01', 'pos.chot-ngay.detail': 'branch=CN01&date=2026-10-05', // [2026-12-25 10:21 PM Johnny Chu - Chu Hoàng Anh] L1-10 — chốt ngày BH31: khuôn input bắt buộc cửa hàng và ngày
 };
 
 describe.skipIf(!targets.length)('Hợp đồng module SDK', () => {

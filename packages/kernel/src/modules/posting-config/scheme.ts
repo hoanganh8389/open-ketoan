@@ -72,7 +72,7 @@ export const RULE_KEYS: Record<string, RuleKey> = {
   internal_receivable_goods: { label: 'Phải thu nội bộ hàng', range: ['136', '138'], suggest: '13681', help: 'Chuyển kho sang chi nhánh khác đơn vị hạch toán; bán nội bộ cho chi nhánh khác.' },
   internal_receivable: { label: 'Phải thu nội bộ tiền', range: ['136', '138'], suggest: '13681', help: 'Chuyển tiền sang chi nhánh khác đơn vị hạch toán (phía chuyển).' },
   internal_payable: { label: 'Phải trả nội bộ tiền', range: ['336', '338'], suggest: '33681', help: 'Chuyển tiền từ chi nhánh khác đơn vị hạch toán (phía nhận).' },
-  cash_in_transit: { label: 'Tiền đang chuyển', range: ['113'], suggest: '11319', help: 'Chuyển tiền giữa hai chi nhánh cùng đơn vị hạch toán.' },
+  cash_in_transit: { label: 'Tiền đang chuyển', range: ['113'], suggest: '11319', help: 'Chuyển tiền giữa hai chi nhánh cùng đơn vị hạch toán.' }, bank_fee: { label: 'Phí ngân hàng', range: ['635', '641', '642', '811'], suggest: '64275', help: 'Phí ngân hàng giữ lại khi tiền về (phí QR, phí chuyển tiền) trên phiếu chuyển tiền có phí.' }, // [2026-12-25 10:55 AM Johnny Chu - Chu Hoàng Anh] L1-13 — bank_fee: phí ngân hàng giữ lại khi tiền về (BL-18 / UAT43)
   stock_surplus: { label: 'Hàng thừa chờ xử lý', range: ['338', '711'], suggest: '3381', help: 'Phiếu tăng kho không ghi mục đích (kiểm kê thừa).' },
   stock_shortage: { label: 'Hàng thiếu chờ xử lý', range: ['138', '632', '811'], suggest: '1381', help: 'Phiếu giảm kho không ghi mục đích (kiểm kê thiếu).' },
   // [2026-11-15 Nguyễn Văn Thủy] chiết khấu thanh toán được hưởng khi trả NCC đúng hạn (đóng góp)

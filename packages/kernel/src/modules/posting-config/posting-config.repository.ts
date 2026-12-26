@@ -87,15 +87,18 @@ function withSeedProducts(skus: string[], rows: ProductConfig[]): Map<string, Pr
 async function loadProducts(db: Db, tenantId: string, skus: string[], asOf?: string): Promise<{ sku: string; posting_group_code: string | null; tax_out_code: string | null }[]> {
   if (!skus.length) return [];
   if (!asOf) return db.selectFrom('products').select(['sku', 'posting_group_code', 'tax_out_code']).where('tenant_id', '=', tenantId).where('sku', 'in', skus).execute();
+  // [2026-12-25 08:40 PM Nguyễn Văn Thủy] T07-NAP — định danh tính một lần mỗi mã (CTE MATERIALIZED): dưới RLS, hàm trong điều kiện nối
+  //   theo từng dòng không dùng được chỉ mục → quét toàn bảng phân loại, gọi bizcity_item_at cho từng dòng phân loại (đóng góp)
   const r = await sql<{ sku: string; posting_group_code: string | null; tax_out_code: string | null }>`
+    WITH s AS MATERIALIZED (SELECT u.sku, bizcity_item_at(${tenantId}::bigint, u.sku, ${asOf}::date) AS iid FROM unnest(${skus}::text[]) AS u(sku))
     SELECT s.sku,
            CASE WHEN ic.id IS NULL THEN p.posting_group_code ELSE ic.posting_group_code END AS posting_group_code,
            CASE WHEN ic.id IS NULL THEN p.tax_out_code ELSE ic.tax_out_code END AS tax_out_code
-      FROM unnest(${skus}::text[]) AS s(sku)
+      FROM s
       LEFT JOIN products p ON p.tenant_id = ${tenantId}::bigint AND p.sku = s.sku
       LEFT JOIN LATERAL (
         SELECT c.id, c.posting_group_code, c.tax_out_code FROM item_classification c
-         WHERE c.tenant_id = ${tenantId}::bigint AND c.item_id = bizcity_item_at(${tenantId}::bigint, s.sku, ${asOf}::date)
+         WHERE c.tenant_id = ${tenantId}::bigint AND c.item_id = s.iid
            AND c.valid_from <= ${asOf}::date AND (c.valid_to IS NULL OR ${asOf}::date < c.valid_to)
          ORDER BY c.valid_from DESC LIMIT 1
       ) ic ON TRUE

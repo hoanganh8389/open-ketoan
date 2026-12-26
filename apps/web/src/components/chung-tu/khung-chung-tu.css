@@ -59,3 +59,5 @@
    (không nạp chung) nên khai lại trong phạm vi khung mới (đóng góp) */
 .kp-sheet.kcc-sheet .ct-link { border: 0; background: none; box-shadow: none; color: var(--nav, #2457B3); padding: 2px 6px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-size: 13px; }
 .kp-sheet.kcc-sheet .ct-link:disabled { color: var(--muted, #98a2b3); cursor: not-allowed; }
+/* [2026-12-23 11:00 AM Võ Hoàng] S047-49 — lát 3: chỗ gắn bàn làm việc của chứng từ (H4) — chỉ có khi chứng từ truyền vungViec (đóng góp) */
+.kcc-vung-viec { flex: none; }

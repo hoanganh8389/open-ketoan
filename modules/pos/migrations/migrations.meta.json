@@ -162,6 +162,18 @@
       "since": "0.7.0",
       "reversible": false,
       "sha256": "5cf545ca9896105ba75dc422945c29c77d1869fd2b48de0702098b6b94ed1414"
+    },
+    {
+      "file": "0029_online_phan_hoi_dieu_phoi.sql",
+      "since": "0.11.0",
+      "reversible": false,
+      "sha256": "dcde2bd967ea424d925f6c4d3769d4066cd1f9abea557bc2955e8effe6d9c576"
+    },
+    {
+      "file": "0030_online_tu_chia.sql",
+      "since": "0.11.0",
+      "reversible": false,
+      "sha256": "58b2d681b68b432ea7b125c1e3c8ba736496a1c63b8f04063f34f85401b3a62c"
     }
   ]
 }

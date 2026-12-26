@@ -688,30 +688,27 @@ Tri thức nghiệp vụ của repo được lập chỉ mục theo Silk ID: quy
 
 | Chỉ số | Số |
 |---|---:|
-| Silk ID đã lập chỉ mục | 13 |
-| Đã hiện thực (khai theo nguồn) | 5 |
-| Hiện thực một phần | 6 |
+| Silk ID đã lập chỉ mục | 28 |
+| Đã hiện thực (khai theo nguồn) | 7 |
+| Hiện thực một phần | 19 |
 | Mới có đặc tả | 2 |
-| Có báo cáo kiểm thử (tài liệu ghi) | 4 |
-| Kiểm chứng bằng run_id | 0 |
+| Có báo cáo kiểm thử (tài liệu ghi) | 9 |
+| Kiểm chứng bằng run_id | 2 |
 | Đã nghiệm thu | 0 |
 | Đã giải quyết (kiểm chứng + nghiệm thu) | 0 |
 
-| Silk ID | Nghiệp vụ | Mã | Kiểm | Nghiệm thu |
-|---|---|---|---|---|
-| [accounting.debt-reconciliation](docs/silk/accounting.debt-reconciliation.silk.md) | Đối trừ, đối chiếu và khớp công nợ | implemented | none | not-recorded |
-| [accounting.posting-traceability](docs/silk/accounting.posting-traceability.silk.md) | Hạch toán một cửa và truy vết chứng từ | partial | reported | not-recorded |
-| [catalog.combo-identity](docs/silk/catalog.combo-identity.silk.md) | Định danh combo và quà tặng | spec-only | none | not-recorded |
-| [catalog.item-identity](docs/silk/catalog.item-identity.silk.md) | Định danh mặt hàng | partial | none | not-recorded |
-| [inventory.fefo-picking](docs/silk/inventory.fefo-picking.silk.md) | Chọn lô hết hạn trước (FEFO) | partial | none | not-recorded |
-| [inventory.fifo-costing](docs/silk/inventory.fifo-costing.silk.md) | Giá vốn FIFO | spec-only | none | not-recorded |
-| [inventory.fifo-picking](docs/silk/inventory.fifo-picking.silk.md) | Chọn lô nhập trước (FIFO) | partial | none | not-recorded |
-| [inventory.short-receipt-return](docs/silk/inventory.short-receipt-return.silk.md) | Nhận thiếu và chuyển trả | implemented | reported | pending |
-| [inventory.stock-transfer](docs/silk/inventory.stock-transfer.silk.md) | Chuyển kho (KHO01) | partial | reported | pending |
-| [inventory.transfer-request](docs/silk/inventory.transfer-request.silk.md) | Đề nghị điều chuyển hàng hoá (KHO04) | implemented | reported | mixed |
-| [pricing.fixed-selling-price](docs/silk/pricing.fixed-selling-price.silk.md) | Giá bán cố định theo giá mua NCC hoặc giá vốn và tỷ lệ lãi (TU-DONG) | partial | none | pending |
-| [purchasing.purchase-policy](docs/silk/purchasing.purchase-policy.silk.md) | Chính sách mua hàng có và ngoài hợp đồng (MH04) | implemented | none | not-recorded |
-| [sales.pos-line-money](docs/silk/sales.pos-line-money.silk.md) | Tiền một dòng bán tại quầy và tiền hoàn | implemented | none | not-recorded |
+| Nhóm | Số |
+|---|---:|
+| accounting | 5 |
+| cash | 2 |
+| catalog | 2 |
+| hr | 1 |
+| inventory | 8 |
+| loyalty | 1 |
+| pricing | 1 |
+| purchasing | 1 |
+| sales | 6 |
+| trust | 1 |
 
 [Danh mục đầy đủ](docs/silk/README.md) · [Index cho máy](docs/silk/index.json)
 

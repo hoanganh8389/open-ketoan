@@ -116,6 +116,10 @@ export const orderDraftSchema = z.object({
   /** Chi nhánh bán. Hợp đồng gửi ở header X-Branch; ctx của module chưa đọc được header (P-MP-3) nên máy gửi thêm ở thân. */
   branchCode: z.string().trim().min(1).max(32).optional(),
   reservedCode: z.string().max(12).optional(),
+  // [2026-12-24 01:45 PM Võ Hoàng] NGHIEM-THU — NT-BH-140: nguồn số phiếu — 'wp' = số WordPress đã cấp (shop nguồn local), kế toán nhận nguyên số (đóng góp)
+  /** Ai cấp số ở `reservedCode`. Vắng = như cũ (số kế toán cấp trước cho máy; không hợp lệ thì kế toán cấp số mới). `'wp'` = số WordPress
+   *  đã cấp và in cho khách (shop nguồn `local`, đơn đến qua hộp thư đi của cầu nối): kế toán dùng đúng số đó, trùng đơn khác → CONFLICT. */
+  codeSource: z.literal('wp').optional(),
   businessDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày bán dạng YYYY-MM-DD'),
   shiftId: z.string().max(64),
   exportReasonCode: z.string().max(32),

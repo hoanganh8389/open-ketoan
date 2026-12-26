@@ -34,6 +34,18 @@ export const banHang: AreaFile = {
         export: { permission: 'ban-hang:invoice-export', label: 'Xuất Excel', kind: 'export' },
       },
     },
+    // [2026-12-24 10:05 PM Nguyễn Văn Thủy] BAN-BUON — BH32 Bán buôn: chứng từ bán buôn kiêm xuất kho (phiếu bán Loại bán = Bán buôn, có Lý do) (đóng góp)
+    {
+      id: 'ban-hang.ban-buon', code: 'BH32', name: 'Bán buôn', kind: 'document', area: 'ban-hang', section: '', order: 101.5, module: 'phieu-ban', path: '/ban-hang/ban-buon', status: 'active',
+      actions: {
+        read: { permission: 'phieu-ban:read', label: 'Xem', kind: 'read' },
+        create: { permission: 'phieu-ban:wholesale', label: 'Thêm', kind: 'write' },
+        update: { permission: 'phieu-ban:wholesale', label: 'Sửa', kind: 'write' },
+        approve: { permission: 'phieu-ban:wholesale-approve', label: 'Ghi sổ', kind: 'write' },
+        adjust: { permission: 'phieu-ban:wholesale-adjust', label: 'Lập điều chỉnh / huỷ', kind: 'cancel' },
+        export: { permission: 'ban-hang:invoice-export', label: 'Xuất Excel', kind: 'export' },
+      },
+    },
     {
       id: 'ban-hang.tra-lai', code: 'BH11', name: 'Trả lại hàng bán', menuKey: 'bh-tra-lai', kind: 'document', area: 'ban-hang', section: '', order: 102, module: 'ban-hang', path: '/ban-hang/tra-lai', status: 'active',
       actions: {
@@ -63,10 +75,14 @@ export const banHang: AreaFile = {
       },
     },
     {
+      // [2026-12-25 10:04 AM Võ Hoàng] NGHIEM-THU — NT-BH-147: BH30 ẩn khi BH17 tắt "Đơn online (bot / lập tay) chờ ở máy bán" (đóng góp)
       id: 'pos.don-online', code: 'BH30', name: 'Đơn online', i18nKey: 'pos:menu.don_online', kind: 'document', area: 'ban-hang', section: 'Bán lẻ máy POS', order: 201, module: 'pos', path: '/app/pos/don-online', status: 'active',
+      feature: 'bizcity.pos.feature_online_orders',
       actions: {
         report: { permission: 'pos:report', label: 'Xem', kind: 'read' },
         online: { permission: 'pos:online', label: 'Bot bán online', kind: 'write' },
+        // [2026-12-25 11:41 AM Võ Hoàng] NGHIEM-THU — NT-BH-147: nút Chia / Chuyển cửa hàng, thẻ Chờ chia (đóng góp)
+        assign: { permission: 'pos:online-order-assign', label: 'Chia đơn cho cửa hàng', kind: 'write' },
       },
     },
     {
@@ -116,7 +132,8 @@ export const banHang: AreaFile = {
       },
     },
     {
-      id: 'he-thong.bang-gia', code: 'DM14', name: 'Bảng giá bán', menuKey: 'bang-gia', kind: 'catalog', area: 'ban-hang', section: 'Chính sách bán', order: 302, module: 'he-thong', path: '/danh-muc/bang-gia', alsoIn: [{ area: 'danh-muc', section: 'Mặt hàng', order: 204 }], status: 'active',
+      // [2026-12-25 10:30 AM Nguyễn Văn Thủy] DANH-MUC — vị trí trong menu Danh mục theo quy trình khai báo 1 → 8 (Tổ chức · Kế toán và thuế · Tiền và ngân hàng · Hàng hoá và kho · Tài sản và CCDC · Mua hàng · Bán hàng · Theo dõi chi tiết) (đóng góp)
+      id: 'he-thong.bang-gia', code: 'DM14', name: 'Bảng giá bán', menuKey: 'bang-gia', kind: 'catalog', area: 'ban-hang', section: 'Chính sách bán', order: 302, module: 'he-thong', path: '/danh-muc/bang-gia', alsoIn: [{ area: 'danh-muc', section: 'Bán hàng', order: 712 }], status: 'active',
       actions: {
         read: { permission: 'catalog:read', label: 'Xem', kind: 'read' },
         update: { permission: 'he-thong:price-list-update', label: 'Thêm / sửa', kind: 'write' },
@@ -157,7 +174,7 @@ export const banHang: AreaFile = {
       },
     },
     {
-      id: 'he-thong.doi-tuong', code: 'DM12', name: 'Khách hàng', menuKey: 'khach-hang', kind: 'catalog', area: 'ban-hang', section: 'Danh mục', order: 500, module: 'he-thong', path: '/danh-muc/khach-hang', alsoIn: [{ area: 'danh-muc', section: 'Đối tượng', order: 100 }], status: 'active',
+      id: 'he-thong.doi-tuong', code: 'DM12', name: 'Khách hàng', menuKey: 'khach-hang', kind: 'catalog', area: 'ban-hang', section: 'Danh mục', order: 500, module: 'he-thong', path: '/danh-muc/khach-hang', alsoIn: [{ area: 'danh-muc', section: 'Bán hàng', order: 711 }], status: 'active',
       actions: {
         read: { permission: 'catalog:read', label: 'Xem', kind: 'read' },
         create: { permission: 'he-thong:partner-create', label: 'Thêm', kind: 'write' },
@@ -167,7 +184,7 @@ export const banHang: AreaFile = {
       },
     },
     {
-      id: 'he-thong.mat-hang', code: 'DM10', name: 'Danh sách hàng hoá, dịch vụ', menuKey: 'mat-hang', kind: 'catalog', area: 'ban-hang', section: 'Danh mục', order: 501, module: 'he-thong', path: '/danh-muc/mat-hang', alsoIn: [{ area: 'kho', section: 'Danh mục', order: 200 }, { area: 'danh-muc', section: 'Mặt hàng', order: 200 }], status: 'active',
+      id: 'he-thong.mat-hang', code: 'DM10', name: 'Danh sách hàng hoá, dịch vụ', menuKey: 'mat-hang', kind: 'catalog', area: 'ban-hang', section: 'Danh mục', order: 501, module: 'he-thong', path: '/danh-muc/mat-hang', alsoIn: [{ area: 'kho', section: 'Danh mục', order: 200 }, { area: 'danh-muc', section: 'Hàng hoá và kho', order: 413 }], status: 'active',
       actions: {
         read: { permission: 'catalog:read', label: 'Xem', kind: 'read' },
         update: { permission: 'he-thong:item-update', label: 'Thêm / sửa', kind: 'write' },
@@ -176,7 +193,7 @@ export const banHang: AreaFile = {
       },
     },
     {
-      id: 'he-thong.cn-cau-hinh-hinh-thuc-thanh-toan', code: 'DM05', name: 'Hình thức thanh toán', menuKey: 'hinh-thuc-tt', kind: 'catalog', area: 'ban-hang', section: 'Danh mục', order: 502, module: 'he-thong', path: '/cau-hinh/hinh-thuc-thanh-toan', alsoIn: [{ area: 'danh-muc', section: 'Tài khoản, ngân hàng', order: 404 }, { area: 'phan-rieng', section: 'Bán lẻ, giá vốn', order: 301 }], status: 'active',
+      id: 'he-thong.cn-cau-hinh-hinh-thuc-thanh-toan', code: 'DM05', name: 'Hình thức thanh toán', menuKey: 'hinh-thuc-tt', kind: 'catalog', area: 'ban-hang', section: 'Danh mục', order: 502, module: 'he-thong', path: '/cau-hinh/hinh-thuc-thanh-toan', alsoIn: [{ area: 'danh-muc', section: 'Tiền và ngân hàng', order: 311 }, { area: 'phan-rieng', section: 'Bán lẻ, giá vốn', order: 301 }], status: 'active',
       actions: {
         read: { permission: 'he-thong:setting-payment-method-read', label: 'Xem', kind: 'read' },
       },

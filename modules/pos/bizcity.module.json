@@ -189,6 +189,19 @@
         "accountant"
       ],
       "risk": "high"
+    },
+    {
+      "key": "pos:settings-read",
+      "label": "Website đọc cài đặt bán hàng an toàn (NT-BH-139: hạn trả, trả khác shop, công tắc tính năng máy bán) — khoá cài đặt website, phạm vi documents:write; không gán cho người dùng",
+      "risk": "low"
+    },
+    {
+      "key": "pos:online-order-assign",
+      "label": "Chia đơn online cho cửa hàng (người điều phối, NT-BH-147): xem hàng Chờ chia ở BH30, chia / chuyển cửa hàng — kèm pos:report để mở BH30",
+      "roles": [
+        "owner"
+      ],
+      "risk": "low"
     }
   ],
   "data": {
@@ -235,7 +248,8 @@
       "bizcity_read.monthly_unit_costs",
       "bizcity_read.lot_on_hand",
       "bizcity_read.stock_moves",
-      "bizcity_read.cash_transfers"
+      "bizcity_read.cash_transfers",
+      "bizcity_read.unit_names"
     ]
   },
   "actions": [
@@ -269,6 +283,7 @@
     "pos.admin.shifts",
     "pos.admin.dashboard",
     "pos.admin.settings",
+    "pos.settings.read",
     "pos.admin.shift-journal",
     "pos.admin.shift-reconcile",
     "pos.admin.shift-deposit-receive",
@@ -319,6 +334,11 @@
     "pos.online.browse",
     "pos.online.reconcile",
     "pos.online.view",
+    "pos.online.queue",
+    "pos.online.assign",
+    "pos.online.auto-assign.get",
+    "pos.online.auto-assign.set",
+    "pos.online.seen",
     "pos.delivery.update",
     "pos.stock.all",
     "pos.stock.others",
@@ -472,10 +492,13 @@
     "bizcity.pos.feature_online_orders",
     "bizcity.pos.feature_invoice_hold",
     "bizcity.pos.feature_ship_collect",
+    "bizcity.pos.feature_decimal_qty",
     "bizcity.pos.expiry_push_pct",
     "bizcity.pos.transfer_reserve_days",
     "bizcity.pos.bill_z_mode",
     "bizcity.pos.posting_mode",
-    "bizcity.pos.posting_now_shops"
+    "bizcity.pos.posting_now_shops",
+    "bizcity.pos.qr_wait_hours",
+    "bizcity.pos.close_day_enabled"
   ]
 }

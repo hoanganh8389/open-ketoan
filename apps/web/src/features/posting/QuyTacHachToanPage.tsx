@@ -26,6 +26,9 @@ import { useBranches } from '@/components/filters';
 //   chế độ Gọn: các nút "+ Lý do / Mục đích" vào Thêm ▾, ô Tìm và Mở mọi nhóm vào Bộ lọc, nút Sửa trên dòng thành việc trên dòng đã tích (đóng góp)
 import { BangNho, TheDanhSach, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
 import { useT } from '@bizcity/web-shell/i18n';
+// [2026-12-24 10:50 PM Nguyễn Văn Thủy] BAN-BUON — mục "Hoá đơn bán buôn" ở cột trái: mỗi lý do bán buôn một nhóm (doanh thu, thuế đầu ra, giá vốn, thu tiền),
+//   TK ngầm định khai trên chính lý do (phải thu / doanh thu / giá vốn), sửa ở hộp lý do; + Thêm lý do bán buôn điền sẵn theo lý do mẫu (đóng góp)
+import { useLyDoBanBuon, type LyDoBanBuon } from '@/phan-he/ban-hang/ban-buon/lyDoBanBuon';
 
 type Source = 'rule' | 'payment' | 'warehouse' | 'tax' | 'purpose' | 'reason';
 interface SLine { side: 'debit' | 'credit'; role: string; amount: string; source: Source; key?: string; reason?: string; when?: string }
@@ -520,7 +523,7 @@ function PreviewCard({ biz, scheme }: { biz: Business; scheme: Scheme }) {
  */
 // [2026-12-07 07:00 PM Nguyễn Văn Thủy] HT — ACC41 làm lại (tài liệu 45): mỗi thành phần hạch toán một dòng Nợ / Có (không gộp "a; b"), cột Trạng thái
 // riêng (không chèn chữ vào tên), bấm tên xem — nút Sửa sửa nhanh, MỘT form chung cho quy tắc / mục đích / lý do; phạm vi TK do lõi giữ, chỉ hiện (đóng góp)
-type GonKind = 'nhom' | 'pair' | 'purpose' | 'reason' | 'asset';
+type GonKind = 'nhom' | 'pair' | 'purpose' | 'reason' | 'asset' | 'bb';
 /** Nhóm, loại tài sản (ACC37) — TK khấu hao / phân bổ khai ở đó, ACC41 chỉ hiện và sửa đúng bản ghi ấy (không cấu hình thêm). */
 interface TsLoai { code: string; name: string; kind: 'fixed_asset' | 'tool' | 'prepaid'; assetAccount: string | null; depreciationAccount: string; expenseAccount: string; usefulLifeMonths: number | null; parentCode: string | null; isActive: boolean }
 type TrangThai = 'ok' | 'missing' | 'confirm' | 'off';
@@ -537,6 +540,8 @@ interface GonRow {
   /** Lọc TK: các đầu TK được chọn ở chứng từ (do lõi giữ). */
   locNo?: string; locCo?: string;
   purpose?: Purpose; reason?: ReasonRow; muted?: boolean; ts?: TsLoai;
+  /** BAN-BUON: dòng của một lý do bán buôn (mục Hoá đơn bán buôn). */
+  bb?: LyDoBanBuon;
 }
 const LOAI_CT: Record<string, string> = {
   purchase: 'Phiếu nhập mua', purchase_return: 'Phiếu trả hàng nhà cung cấp', sale: 'Phiếu bán', sale_return: 'Phiếu khách trả hàng', stock_adjustment: 'Phiếu nhập / xuất kho',
@@ -570,7 +575,7 @@ const TS_LOC_CP = '154;241;627;632;641;642;811';
 // [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — nút thêm mỗi nhóm một tên riêng (trước đây hai nút cùng ghi "Mục đích mua") (đóng góp)
 const NHAN_THEM: Record<string, string> = { 'Mua vào theo mục đích': 'Mục đích mua', 'Nhập kho khác': 'Lý do nhập', 'Xuất kho khác': 'Lý do xuất' };
 const xauHon = (a: TrangThai, b: TrangThai): TrangThai => (['off', 'missing', 'confirm', 'ok'].find((x) => x === a || x === b) as TrangThai);
-type NhomId = 'mua' | 'ban' | 'kho' | 'tien' | 'ts';
+type NhomId = 'mua' | 'ban' | 'bb' | 'kho' | 'tien' | 'ts';
 /** Nguồn một dòng con: nhóm dòng sổ của nghiệp vụ (mã + tên nhóm bắt đầu bằng), mục đích (lọc), lý do của nghiệp vụ, khoá tài khoản. */
 type Nguon = { ts: TsLoai['kind'] } | { biz: string; grp?: string; boKhoChung?: true } | { md: (p: Purpose) => boolean } | { lyDo: string } | { khoa: string; ten: string; side: 'debit' | 'credit' };
 /** Mục đích thuộc "Điều chỉnh, kiểm kê" (thừa / thiếu đã xác định cách xử lý); mục đích nhận quà NCC thuộc nhóm Mua hàng. */
@@ -593,6 +598,7 @@ const CAY: Record<NhomId, { ten: string; nguon: Nguon[] }[]> = {
     { ten: 'Bán hàng', nguon: [{ biz: 'sale' }] },
     { ten: 'Hàng bán trả lại', nguon: [{ biz: 'sale_return' }] },
   ],
+  bb: [], // BAN-BUON: nhóm sinh theo lý do bán buôn (nhomBb)
   kho: [
     { ten: 'Nhập kho khác', nguon: [{ biz: 'stock_in' }, { md: (p) => (p.direction === 'increase' || p.direction === 'both') && !MD_KIEM_KE.has(p.code) && !MD_NHAN_QUA.has(p.code) }] },
     { ten: 'Xuất kho khác', nguon: [{ biz: 'stock_out' }, { md: (p) => p.direction === 'decrease' && !MD_KIEM_KE.has(p.code) }] },
@@ -616,7 +622,7 @@ const CAY: Record<NhomId, { ten: string; nguon: Nguon[] }[]> = {
   ],
 };
 const NHOM: { id: NhomId; label: string }[] = [
-  { id: 'mua', label: 'Mua hàng' }, { id: 'ban', label: 'Bán hàng' }, { id: 'kho', label: 'Kho' }, { id: 'tien', label: 'Tiền và công nợ' }, { id: 'ts', label: 'CCDC, TSCĐ' },
+  { id: 'mua', label: 'Mua hàng' }, { id: 'ban', label: 'Bán hàng' }, { id: 'bb', label: 'Hoá đơn bán buôn' }, { id: 'kho', label: 'Kho' }, { id: 'tien', label: 'Tiền và công nợ' }, { id: 'ts', label: 'CCDC, TSCĐ' },
 ];
 const NGUON_NGAN: Record<Source, string> = { rule: '', payment: '111/112', warehouse: 'theo loại kho', tax: 'theo loại thuế', purpose: 'theo mục đích', reason: 'theo lý do' };
 // [2026-12-07 Nguyễn Văn Thủy] HT — kho không quyết định TK (tài liệu 45): chỗ nào trước ghi "theo loại kho" nay hiện thẳng TK kho của quy tắc (đóng góp)
@@ -638,6 +644,9 @@ function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Schem
   const [tim, setTim] = useState('');
   const keys = useMemo(() => new Map(data.keys.map((k) => [k.key, k])), [data]);
   const tsQ = useQuery({ queryKey: ['asset-categories'], queryFn: () => api.get<TsLoai[]>('/api/v1/asset-categories'), staleTime: 60_000 });
+  const bbQ = useLyDoBanBuon();
+  /** BAN-BUON: hộp lý do bán buôn — null đóng, {} thêm mới, lý do = sửa. */
+  const [themBb, setThemBb] = useState<LyDoBanBuon | Record<string, never> | null>(null);
   const payable = keys.get('payable')?.accountCode ?? '';
   const kho = keys.get('inventory')?.accountCode ?? '';
   const locKho = (keys.get('inventory')?.range ?? []).join(';');
@@ -706,8 +715,24 @@ function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Schem
     }
     return out;
   };
-  const cay = useMemo(() => CAY[nhom].map((g) => ({ ten: g.ten, con: conCua(g.ten, g.nguon) })), [data, nhom, keys, tsQ.data]); // eslint-disable-line react-hooks/exhaustive-deps
-  const dem = useMemo(() => Object.fromEntries(NHOM.map((g) => [g.id, CAY[g.id].reduce((t, x) => t + conCua(x.ten, x.nguon).length, 0)])), [data, keys, tsQ.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** BAN-BUON: mỗi lý do bán buôn một nhóm — dòng doanh thu, thuế đầu ra, giá vốn, thu tiền; TK phải thu / doanh thu / giá vốn là TK của chính lý do. */
+  const nhomBb = (): { ten: string; con: GonRow[] }[] => (bbQ.data ?? []).map((r) => {
+    const ten = `${r.name} (${r.code})`;
+    const thue = keys.get('tax_output')?.accountCode ?? 'theo loại thuế';
+    const ct = 'Chứng từ bán buôn (BH32)';
+    const dong = (id: string, title: string, no: string | undefined, co: string | undefined, can: boolean[]): GonRow => ({
+      id: `bb|${r.code}|${id}`, cha: ten, title, kind: 'bb', bb: r, no: no ?? '', co: co ?? '', docType: ct, muted: !r.isActive,
+      tt: !r.isActive ? 'off' : can.some((x) => !x) ? 'missing' : 'ok' });
+    return { ten, con: [
+      dong('dt', `Doanh thu${r.noiBo ? ' nội bộ' : ''}`, r.tk.debit, r.tk.revenue, [Boolean(r.tk.debit), Boolean(r.tk.revenue)]),
+      dong('thue', 'Thuế GTGT đầu ra', r.tk.debit, thue, [Boolean(r.tk.debit)]),
+      dong('gv', `Giá vốn hàng bán${r.noiBo ? ' (bằng tiền hàng, ghi ngay)' : ''}`, r.tk.cogs, kho, [Boolean(r.tk.cogs)]),
+      dong('tt', 'Thu tiền / phải thu', 'Theo HTTT', r.tk.debit, [Boolean(r.tk.debit)]),
+    ] };
+  });
+  const nhomCua = (id: NhomId) => (id === 'bb' ? nhomBb() : CAY[id].map((g) => ({ ten: g.ten, con: conCua(g.ten, g.nguon) })));
+  const cay = useMemo(() => nhomCua(nhom), [data, nhom, keys, tsQ.data, bbQ.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dem = useMemo(() => Object.fromEntries(NHOM.map((g) => [g.id, nhomCua(g.id).reduce((t, x) => t + x.con.length, 0)])), [data, keys, tsQ.data, bbQ.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const q = boDau(tim.trim());
   const khop = (r: GonRow) => !q || boDau(`${r.title} ${r.no} ${r.co} ${r.cha ?? ''}`).includes(q);
   const rows: GonRow[] = cay.flatMap((g) => {
@@ -719,7 +744,7 @@ function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Schem
   });
   const doiMo = (ten: string) => setMo((s) => { const n = new Set(s); if (n.has(ten)) n.delete(ten); else n.add(ten); return n; });
   const [xem, setXem] = useState<GonRow | null>(null);
-  const moDong = (r: GonRow, sua = false) => { if (r.kind === 'nhom') return; if (sua) openNextInEdit(); setXem(r); };
+  const moDong = (r: GonRow, sua = false) => { if (r.kind === 'nhom') return; if (r.kind === 'bb') { setThemBb(r.bb ?? null); return; } if (sua) openNextInEdit(); setXem(r); };
   const cols: Column<GonRow>[] = [
     { key: 'title', header: 'Nghiệp vụ / mục đích', width: 420, render: (r) => (
       <button type="button" className={`acc41-ten${r.muted ? ' muted' : ''}`} onClick={() => moDong(r)} title="Xem">{r.title}</button>) },
@@ -752,7 +777,8 @@ function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Schem
   const xuatNut = useRef<(() => void) | null>(null);
   xuatNut.current = xuat;
   const bang = { xuat: xuatNut, cot: nb.cot };
-  const luaChonThem = canWrite ? CAY[nhom].filter((g) => THEM_O[g.ten]).map((g) => ({ key: g.ten, label: NHAN_THEM[g.ten] ?? g.ten, onClick: () => themLyDo(g.ten) })) : [];
+  const luaChonThem = canWrite ? [...CAY[nhom].filter((g) => THEM_O[g.ten]).map((g) => ({ key: g.ten, label: NHAN_THEM[g.ten] ?? g.ten, onClick: () => themLyDo(g.ten) })),
+    ...(nhom === 'bb' ? [{ key: 'ly-do-ban-buon', label: 'Lý do bán buôn', onClick: () => setThemBb({}) }] : [])] : [];
   return (
     <div className="acc41-gon">
       <div className="card acc41-nhom">
@@ -786,6 +812,7 @@ function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Schem
       {xem && xem.kind === 'asset' && <FormTaiSan row={xem} onClose={() => setXem(null)} />}
       {xem && xem.kind !== 'asset' && <FormNghiepVu row={xem} phanHe={NHOM.find((g) => g.id === nhom)?.label ?? ''} keys={keys} data={data} onClose={() => setXem(null)} />}
       {nhapExcel && <NhapExcelWizard loai={nhapLoai('tai-khoan-ngam-dinh')!} onClose={() => setNhapExcel(false)} />}
+      {themBb && <FormLyDoBanBuon lyDo={'code' in themBb ? (themBb as LyDoBanBuon) : undefined} daCo={bbQ.data ?? []} onClose={() => setThemBb(null)} />}
       {themMd && <FormNghiepVu row={themMd} phanHe={NHOM.find((g) => g.id === nhom)?.label ?? ''} keys={keys} data={data} onClose={() => setThemMd(null)} />}
       {/* [2026-12-19 09:28 AM Võ Hoàng] PHASE-047 — S047-45 đợt 3: cỡ chữ lưới thu gọn áp cả lưới lõi (.bz-grid.bz-grid-compact) (đóng góp) */}
       {/* [2026-12-21 04:49 PM Võ Hoàng] PHASE-047 — S047-45 đợt 4: bỏ nhánh .dgrid.compact của lưới app đã gỡ (đóng góp) */}
@@ -963,6 +990,61 @@ function FormNghiepVu({ row, phanHe, keys, data, onClose }: { row: GonRow; phanH
         .acc41-bang td .field { margin: 0; }
         .acc41-bang td .field > label { display: none; }
       `}</style>
+    </Modal>
+  );
+}
+
+/**
+ * [2026-12-24 10:50 PM Nguyễn Văn Thủy] BAN-BUON — hộp Lý do bán buôn (ACC41 › Hoá đơn bán buôn): mã, tên, Bán nội bộ, TK ngầm định của lý do
+ * (phải thu / doanh thu / giá vốn — chọn TK chi tiết bất kỳ), Đang dùng. Thêm mới: TK điền sẵn theo lý do mẫu (XBBUON thường, XCN nội bộ).
+ * TK này điền sẵn lên dòng chứng từ Bán buôn; sổ theo TK trên dòng (đóng góp)
+ */
+function FormLyDoBanBuon({ lyDo, daCo, onClose }: { lyDo?: LyDoBanBuon; daCo: LyDoBanBuon[]; onClose: () => void }) {
+  const qc = useQueryClient();
+  const mau = (noiBo: boolean) => daCo.find((x) => x.code === (noiBo ? 'XCN' : 'XBBUON'))?.tk ?? {};
+  const [v, setV] = useState(() => ({ code: lyDo?.code ?? '', name: lyDo?.name ?? '', noiBo: lyDo?.noiBo ?? false, isActive: lyDo?.isActive ?? true, tk: { ...(lyDo ? lyDo.tk : mau(false)) } }));
+  const [thu, setThu] = useState(false);
+  const ma = v.code.trim().toUpperCase();
+  const loi = {
+    code: !ma ? 'Nhập mã' : !/^[A-Z0-9][A-Z0-9._-]{0,31}$/.test(ma) ? 'Mã chỉ gồm chữ, số, . - _' : !lyDo && daCo.some((x) => x.code === ma) ? 'Mã đã có' : null,
+    name: v.name.trim().length < 2 ? 'Nhập tên lý do' : null,
+    debit: v.tk.debit ? null : 'Chọn TK phải thu', revenue: v.tk.revenue ? null : 'Chọn TK doanh thu', cogs: v.tk.cogs ? null : 'Chọn TK giá vốn',
+  };
+  const doiNoiBo = (noiBo: boolean) => setV((x) => {
+    // lý do mới: TK chưa sửa (đang bằng lý do mẫu cũ) theo lý do mẫu mới
+    if (lyDo) return { ...x, noiBo };
+    const cu = mau(x.noiBo); const moi = mau(noiBo);
+    const tk = { ...x.tk };
+    for (const k of ['debit', 'revenue', 'cogs'] as const) if (!tk[k] || tk[k] === cu[k]) tk[k] = moi[k];
+    return { ...x, noiBo, tk };
+  });
+  const m = useMutation({
+    mutationFn: () => {
+      const flags: Record<string, unknown> = { ...(lyDo?.flags ?? {}), wholesale: true };
+      if (v.noiBo) flags.costAtSalePrice = true; else delete flags.costAtSalePrice;
+      return api.put(`/api/v1/posting/reasons/${encodeURIComponent(ma)}`, { name: v.name.trim(), kind: 'out', counterAccount: v.tk.debit, revenueAccount: v.tk.revenue,
+        expenseAccount: v.tk.cogs, ...(lyDo?.cashflowCode ? { cashflowCode: lyDo.cashflowCode } : {}), flags, isActive: v.isActive });
+    },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['reasons'] }); void qc.invalidateQueries({ queryKey: ['posting-scheme'] }); onClose(); },
+  });
+  const ghi = () => { setThu(true); if (!Object.values(loi).some(Boolean)) m.mutate(); };
+  const oTk = (k: 'debit' | 'revenue' | 'cogs', nhan: string, goiY: string) => (
+    <Field label={`${nhan} (*)`} error={thu ? loi[k] : null} truong={k} hint={goiY}>
+      <AccountPicker postingOnly value={v.tk[k] ?? ''} onChange={(c) => setV((x) => ({ ...x, tk: { ...x.tk, [k]: c || undefined } }))} />
+    </Field>);
+  return (
+    <Modal small title={`${lyDo ? 'Sửa' : 'Thêm'} — Lý do bán buôn`} onClose={onClose} helpKey="ban-buon"
+      footer={<><button className="btn btn-primary" disabled={m.isPending} onClick={ghi}>Ghi</button><button className="btn" onClick={onClose}>Đóng</button></>}>
+      <ErrorBox error={m.error ? errorText(m.error) : null} />
+      <Field label="Mã (*)" error={thu ? loi.code : null} truong="code"><input className="input mono" value={v.code} readOnly={Boolean(lyDo)} title={lyDo ? 'Mã đã dùng trên chứng từ — không đổi' : undefined} onChange={(e) => setV({ ...v, code: e.target.value.toUpperCase() })} /></Field>
+      <Field label="Tên (*)" error={thu ? loi.name : null} truong="name"><input className="input" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></Field>
+      <label className="checkbox" title="Bán / trả hàng cho chi nhánh khác MST: giá vốn ghi ngay bằng tiền hàng, không vào giá vốn bình quân tháng">
+        <input type="checkbox" checked={v.noiBo} onChange={(e) => doiNoiBo(e.target.checked)} /> Bán nội bộ (chi nhánh khác MST)</label>
+      {oTk('debit', 'TK phải thu (Nợ)', 'Nợ tiền hàng + thuế; Có khi thu tiền')}
+      {oTk('revenue', 'TK doanh thu (Có)', 'Có tiền hàng trước thuế')}
+      {oTk('cogs', 'TK giá vốn (Nợ)', 'Có TK kho theo loại kho; thuế đầu ra theo loại thuế')}
+      <label className="checkbox"><input type="checkbox" checked={v.isActive} onChange={(e) => setV({ ...v, isActive: e.target.checked })} /> Đang dùng</label>
+      <div className="muted" style={{ fontSize: 12 }}>TK ngầm định: điền sẵn lên dòng chứng từ Bán buôn, kế toán sửa được từng dòng.</div>
     </Modal>
   );
 }

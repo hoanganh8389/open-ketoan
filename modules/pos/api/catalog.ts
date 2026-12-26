@@ -13,7 +13,20 @@ type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 
 type Filter = { all: true } | { skus: readonly string[] } | { q: string; limit: number } | { code: string };
 
+// [2026-12-24 02:50 PM Võ Hoàng] NGHIEM-THU — NT-DM-033: Core cũ (chưa có 0269) / module chưa chạy lại "module migrate" (chưa được cấp
+//   bizcity_read.unit_names) → như cũ: mọi ĐVT allowDecimal = false, phiên bản danh mục không tính ĐVT (đóng góp)
+// [2026-12-25 10:06 AM Võ Hoàng] NGHIEM-THU — NT-DM-033: đổi số migration 0269 → 0273 (dev đã dùng 0269, Võ Hoàng chốt 25/12) (đóng góp)
+export async function canReadUnitFlags(tx: Tx): Promise<boolean> {
+  const r = (await sql<{ ok: boolean }>`
+    SELECT CASE WHEN to_regclass('bizcity_read.unit_names') IS NULL
+                  OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'bizcity_read' AND table_name = 'unit_names' AND column_name = 'allow_decimal') THEN false
+                ELSE has_table_privilege('bizcity_read.unit_names', 'SELECT') AND has_column_privilege('public.unit_names', 'allow_decimal', 'SELECT')
+                     AND has_column_privilege('public.unit_names', 'updated_at', 'SELECT') END AS ok`.execute(tx)).rows[0];
+  return r?.ok === true;
+}
+
 async function rows(tx: Tx, branch: string, f: Filter): Promise<CatalogRow[]> {
+  const flags = await canReadUnitFlags(tx);
   let where = sql``;
   if ('skus' in f) where = sql`AND p.sku IN (${sql.join(f.skus.length ? f.skus : [''])})`;
   if ('code' in f) where = sql`AND (p.sku = ${f.code} OR ${f.code} = ANY(string_to_array(coalesce(p.barcode, ''), '/')))`;
@@ -25,9 +38,11 @@ async function rows(tx: Tx, branch: string, f: Filter): Promise<CatalogRow[]> {
   // Mặt hàng chưa có dòng ĐVT ở danh mục vẫn hiện (giá rỗng, ĐVT của mặt hàng).
   const r = await sql<CatalogRow>`
     SELECT p.sku, p.name, p.unit AS base_unit, p.barcode, p.group_code, p.item_id, pp.item_id AS parent_item_id, p.variant_code,
-           p.send_to_tax, p.declare_tax, p.tax_out_code AS tax_code, t.rate AS tax_rate, bp.unit, bp.ratio, bp.price, bp.is_default_unit
+           p.send_to_tax, p.declare_tax, p.tax_out_code AS tax_code, t.rate AS tax_rate, bp.unit, bp.ratio, bp.price, bp.is_default_unit,
+           ${flags ? sql`un.allow_decimal` : sql`false`} AS allow_decimal
       FROM bizcity_read.products p
       LEFT JOIN bizcity_read.branch_prices bp ON bp.branch_code = ${branch} AND bp.sku = p.sku
+      ${flags ? sql`LEFT JOIN bizcity_read.unit_names un ON lower(un.name) = lower(bp.unit)` : sql``}
       LEFT JOIN bizcity_read.products pp ON pp.sku = p.parent_sku
       LEFT JOIN bizcity_read.tax_codes t ON t.code = p.tax_out_code AND t.is_active IS NOT FALSE
      WHERE p.is_active IS NOT FALSE AND p.no_sale IS NOT TRUE ${where}
@@ -36,12 +51,14 @@ async function rows(tx: Tx, branch: string, f: Filter): Promise<CatalogRow[]> {
   return r.rows;
 }
 
-/** Phiên bản danh mục của chi nhánh (bootstrap.catalogVersion = snapshot.version): số mặt hàng bán được + lần sửa gần nhất (mặt hàng / ô giá). */
+/** Phiên bản danh mục của chi nhánh (bootstrap.catalogVersion = snapshot.version): số mặt hàng bán được + lần sửa gần nhất (mặt hàng / ô giá / ĐVT — NT-DM-033). */
 export async function catalogVersionOf(tx: Tx, branch: string): Promise<string> {
+  const flags = await canReadUnitFlags(tx);
   const r = (await sql<{ n: string; t: Date | null }>`
     SELECT (SELECT count(*) FROM bizcity_read.products WHERE is_active IS NOT FALSE AND no_sale IS NOT TRUE) AS n,
            GREATEST((SELECT max(updated_at) FROM bizcity_read.products),
-                    (SELECT max(updated_at) FROM bizcity_read.branch_prices WHERE branch_code = ${branch})) AS t`.execute(tx)).rows[0]!;
+                    (SELECT max(updated_at) FROM bizcity_read.branch_prices WHERE branch_code = ${branch})
+                    ${flags ? sql`, (SELECT max(updated_at) FROM bizcity_read.unit_names)` : sql``}) AS t`.execute(tx)).rows[0]!;
   return catalogVersion(Number(r.n), r.t);
 }
 

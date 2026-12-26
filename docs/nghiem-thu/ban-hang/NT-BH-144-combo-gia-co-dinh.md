@@ -1,6 +1,7 @@
-# NT-BH-142 · Loại chương trình mới "Combo giá cố định" (nhiều bộ, mỗi bộ một giá trọn)
+# NT-BH-144 · Loại chương trình mới "Combo giá cố định" (nhiều bộ, mỗi bộ một giá trọn)
 <!-- [2026-12-23 11:04 PM Võ Hoàng] NGHIEM-THU — NT-BH-142: tạo phiếu theo chốt 23/12 mục 10 phần combo giá cố định (10b-A, 10c-A); khuôn sale.promo.combo@2 dựa trên combo@1 có sẵn, theo R-COMBO (đóng góp) -->
 <!-- [2026-12-24 02:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-142: đổi số từ NT-BH-139 (trùng phiếu POS-SETTINGS-READ); chốt 24/12 câu 3 — hàng cân phải đủ SL tối thiểu mới được giá combo, không dung sai; câu 4 — SL quy về đơn vị nhỏ nhất (đóng góp) -->
+<!-- [2026-12-24 04:04 PM Võ Hoàng] NGHIEM-THU — NT-BH-144: đổi số từ NT-BH-142 (NT-BH-142 đã giữ chỗ cho BH10-LEDGER-VERSION trên main) (đóng góp) -->
 
 | | |
 |---|---|
@@ -145,3 +146,4 @@ Giá bán: Bí đỏ 60.000 / quả; Thịt ba chỉ 360.000 / kg (đơn vị nh
 |---|---|
 | 23/12/2026 | Tạo phiếu theo chốt 23/12 mục 10 (10b-A, 10c-A), số cũ NT-BH-139 |
 | 24/12/2026 | Đổi số NT-BH-139 → NT-BH-142 (NT-BH-138, 139, 140 đã dùng cho phiếu khác). Chốt 24/12 câu 3 (đủ SL tối thiểu mới được giá combo, không dung sai; R1 hết là câu hỏi mở) và câu 4 (tính trên đơn vị nhỏ nhất). Trạng thái Đã chốt (Võ Hoàng chốt 24/12/2026) |
+| 24/12/2026 (chiều) | Đổi số NT-BH-142 → NT-BH-144 (NT-BH-142 đã giữ chỗ cho phiếu BH10 trả ledgerVersion; NT-BH-143 là phiếu combo pool) |

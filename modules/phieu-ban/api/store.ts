@@ -5,7 +5,7 @@
 // [2026-11-13 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-015: kho dữ liệu phiếu bán / trả nhập tay (đóng góp)
 import { daXuatHoaDon } from './domain/xuat-vat.js';
 import { Errors, roundMoney, sql, type ActionContext } from '@bizcity/module-sdk';
-import { DEFAULT_CHANNEL, formatNo, periodOf, type Body, type CatalogItem, type Kind } from './domain/doc.js';
+import { COUNTER_BAN_BUON, DEFAULT_CHANNEL, PREFIX_BAN_BUON, formatNo, periodOf, type Body, type CatalogItem, type Kind } from './domain/doc.js';
 
 export type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 
@@ -25,6 +25,8 @@ export function toTradeDoc(r: DocRow) {
     ...r.body, warehouseCode: r.warehouse_code ?? undefined,
     // [2026-11-26 09:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-047: người lập (mã người dùng) cho cột Người lập ở danh sách — không ghi vào thân phiếu (giữ phiên bản sổ chứng từ) (đóng góp)
     ledgerStatus: r.ledger_status, createdAt: r.created_at.toISOString(), updatedAt: r.updated_at.toISOString(), createdBy: r.created_by,
+    // [2026-12-24 04:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-142: số bản sổ của phiếu (0 = chưa ghi sổ lần nào) cho cầu nối quét bù BH10 (đóng góp)
+    ledgerVersion: r.ledger_version,
     ...(r.approved_at ? { approvedAt: r.approved_at.toISOString(), approvedBy: r.approved_by } : {}),
     // [2026-12-15 12:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: chứng từ đã xuất hoá đơn → màn khoá ô Xuất VAT (máy chủ vẫn kiểm) (đóng góp)
     ...(daXuatHoaDon(r) ? { xuatVatKhoa: true } : {}),
@@ -38,7 +40,7 @@ export async function getDoc(tx: Tx, id: string, lock = false): Promise<DocRow> 
   return r;
 }
 
-export type ListFilter = { kind: Kind; from?: string; to?: string; branches: string[]; status?: string; search?: string; page: number; pageSize: number; channel?: string; saleType?: string };
+export type ListFilter = { kind: Kind; from?: string; to?: string; branches: string[]; status?: string; search?: string; page: number; pageSize: number; channel?: string; saleType?: string; reasonCode?: string };
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: mã kênh của phiếu (phiếu không chọn kênh = kênh mặc định) (đóng góp)
 const channelOf = (body: string) => sql`coalesce(nullif(${sql.ref(body)}->>'saleChannel', ''), ${DEFAULT_CHANNEL})`;
 // [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: Loại bán của phiếu (phiếu cũ không có ô = Bán lẻ) — lọc danh sách (đóng góp)
@@ -51,6 +53,7 @@ export async function listDocs(tx: Tx, f: ListFilter): Promise<{ rows: DocRow[];
     ${f.status ? sql`AND status = ${f.status}` : sql``}
     ${f.channel ? sql`AND ${channelOf('body')} = ${f.channel.trim().toUpperCase()}` : sql``}
     ${f.saleType ? sql`AND ${saleTypeSql('body')} = ${f.saleType}` : sql``}
+    ${f.reasonCode ? sql`AND coalesce(body->>'reasonCode', '') = ${f.reasonCode.trim().toUpperCase()}` : sql``}
     ${q ? sql`AND (doc_no ILIKE ${`%${q}%`} OR coalesce(partner_code, '') ILIKE ${`%${q}%`} OR body->'partner'->>'name' ILIKE ${`%${q}%`}
               OR body->'invoice'->>'no' ILIKE ${`%${q}%`} OR coalesce(body->>'note', '') ILIKE ${`%${q}%`})` : sql``}`;
   const total = Number((await sql<{ n: string }>`SELECT count(*) AS n FROM mod_phieu_ban.docs WHERE ${where}`.execute(tx)).rows[0]!.n);
@@ -60,13 +63,15 @@ export async function listDocs(tx: Tx, f: ListFilter): Promise<{ rows: DocRow[];
 }
 
 /** Cấp số kế tiếp của cửa hàng × loại × tháng (khoá dòng bộ đếm trong giao dịch — hai người Ghi cùng lúc không trùng). */
-export async function takeNo(tx: Tx, tenantId: string, branch: string, kind: Kind, docDate: string): Promise<string> {
+// [2026-12-24 09:30 PM Nguyễn Văn Thủy] BAN-BUON — phiếu Bán buôn: bộ đếm riêng (kind 'wholesale'), đầu số BB (đóng góp)
+export async function takeNo(tx: Tx, tenantId: string, branch: string, kind: Kind, docDate: string, banBuon = false): Promise<string> {
   const period = periodOf(docDate);
+  const counter = banBuon && kind === 'sale' ? COUNTER_BAN_BUON : kind;
   const n = (await sql<{ last_no: number }>`
-    INSERT INTO mod_phieu_ban.code_counters (tenant_id, branch_code, kind, period, last_no) VALUES (${tenantId}, ${branch}, ${kind}, ${period}, 1)
+    INSERT INTO mod_phieu_ban.code_counters (tenant_id, branch_code, kind, period, last_no) VALUES (${tenantId}, ${branch}, ${counter}, ${period}, 1)
     ON CONFLICT (tenant_id, branch_code, kind, period) DO UPDATE SET last_no = mod_phieu_ban.code_counters.last_no + 1, updated_at = now()
     RETURNING last_no`.execute(tx)).rows[0]!.last_no;
-  return formatNo(kind, period, n);
+  return banBuon && kind === 'sale' ? formatNo(kind, period, n, PREFIX_BAN_BUON) : formatNo(kind, period, n);
 }
 
 export async function noTaken(tx: Tx, branch: string, kind: Kind, docNo: string, exceptId?: string): Promise<boolean> {

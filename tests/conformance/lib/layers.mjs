@@ -119,6 +119,7 @@ export const LAYER_MAP = [
   ['modules/masterdata/', 'K', 'kernel/masterdata'], // [2026-11-03 10:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-024 — B2a: Item Resolver // [2026-11-03 09:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-025 — W1: truy vết vòng đời mặt hàng
   ['modules/posting/', 'K', 'kernel/posting'],
   ['modules/posting-config/', 'K', 'kernel/config'],
+  ['modules/store-day/', 'K', 'kernel/store-day'], // [2026-12-24 06:40 PM Johnny Chu - Chu Hoàng Anh] BL-30 — cổng ghi sổ Store Day + lần chuyển sổ
   ['modules/ledger/', 'K', 'kernel/ledger'],
   ['modules/periods/', 'K', 'kernel/periods'],
   ['modules/accounts/', 'K', 'kernel/accounts'],
@@ -147,7 +148,7 @@ export const LAYER_MAP = [
   ['modules/partners/tra-mst.ts', 'A', 'adapters/tax-lookup'],
   ['modules/products/', 'M', 'data/masterdata'],
   ['modules/branches/', 'M', 'data/masterdata'],
-  // [2026-11-20 Nguyễn Văn Thủy] modules/co-cau/ (cơ cấu tổ chức một bảng đơn vị, 0174 thay org-units) cùng lớp M danh mục với chi nhánh (đóng góp)
+  // [2026-11-20 08:34 PM Nguyễn Văn Thủy] CO-CAU — modules/co-cau/ (cơ cấu tổ chức một bảng đơn vị, 0174 thay org-units) cùng lớp M danh mục với chi nhánh (đóng góp)
   ['modules/sync/', 'M', 'data/masterdata'], // [2026-11-24 07:10 PM Johnny Chu - Chu Hoàng Anh] SPINE-3 — Q-SPINE-3: changefeed + digest danh mục (bizcity_sync@1), chỉ đọc trên items / partners / branches
   ['modules/co-cau/', 'M', 'data/masterdata'],
   ['core/secrets.ts', 'P', 'secrets'], // [2026-11-25 11:32 PM Võ Hoàng] FLOW — platform.secrets: bí mật mã hoá theo đơn vị (BIZCITY-SECRETS-v1) (đóng góp)

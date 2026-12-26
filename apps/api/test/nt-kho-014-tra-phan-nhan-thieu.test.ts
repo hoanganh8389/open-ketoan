@@ -11,6 +11,7 @@ import { db } from '../src/db/client.js';
 import { call, setupTenant, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx;
+let nguoiDuyet: TestCtx;
 let tenantId = '';
 const ok = <T>(r: { status: number; body: unknown }) => { expect([200, 201], JSON.stringify(r.body)).toContain(r.status); return (r.body as { data: T }).data; };
 const lots = async (branch: string) => Object.fromEntries((await sql<{ lot_no: string; q: string }>`
@@ -21,6 +22,9 @@ type Doc = { id: string; docNo: string; status: string; totalReceived: number; l
 
 beforeAll(async () => {
   ctx = await setupTenant();
+  // [2026-12-24 04:56 PM kiennt] BL-04 — người lập không tự duyệt xuất phiếu nháp: người thứ hai duyệt (đóng góp)
+  await call(ctx, 'POST', '/api/v1/users', { email: 'duyet.bl04@example.test', fullName: 'Người duyệt xuất', role: 'accountant', password: 'DuyetXuat@12345' });
+  nguoiDuyet = { ...ctx, token: (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'duyet.bl04@example.test', password: 'DuyetXuat@12345' } })).json().data.token };
   tenantId = (await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id;
   for (const b of [{ code: 'TK', name: 'Kho tổng' }, { code: 'SH', name: 'Cửa hàng' }]) await call(ctx, 'POST', '/api/v1/branches', b);
   for (const w of [{ code: 'TK-1', branchCode: 'TK', name: 'Kho hàng', isDefault: true }, { code: 'SH-1', branchCode: 'SH', name: 'Kho cửa hàng', isDefault: true }]) ok(await call(ctx, 'POST', '/api/v1/warehouses', w));
@@ -58,7 +62,7 @@ describe('NT-KHO-014 — nhận thiếu theo A1, phiếu trả lập tay', () =>
   });
 
   it('duyệt xuất + bên chuyển nhận phiếu trả → SH L1 3, TK L1 1; bỏ lần nhận của phiếu gốc khi phiếu trả đã xuất → chặn; nhận tiếp 4 → đủ', async () => {
-    ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${tra.id}/ship`, {}));
+    ok(await call(nguoiDuyet, 'POST', `/api/v1/kho/transfers/${tra.id}/ship`, {}));
     ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${tra.id}/receive`, { receivedDate: '2026-10-07' }));
     expect(await lots('SH')).toEqual({ L1: 3 });
     expect(await lots('TK')).toEqual({ L1: 1 });

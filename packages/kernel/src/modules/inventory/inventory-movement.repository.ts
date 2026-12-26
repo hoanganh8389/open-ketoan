@@ -65,17 +65,24 @@ async function serviceLineIndexes(db: Db, tenantId: string, date: string, lines:
   if (!lines.length) return new Set();
   const ids = lines.map((l) => l.itemId ?? '');
   const skus = lines.map((l) => l.sku ?? '');
+  // [2026-12-25 08:05 PM Nguyễn Văn Thủy] T07-NAP — định danh của dòng tính MỘT lần mỗi dòng (CTE MATERIALIZED) rồi mới tra phân loại:
+  //   khi thống kê bảng phân loại cũ (vừa nạp danh mục lớn), kế hoạch cũ gọi bizcity_item_at cho từng dòng phân loại × từng dòng phiếu
+  //   (phiếu cân tồn 949 dòng: 166 s → ~2 s) (đóng góp)
   const r = await sql<{ i: string }>`
+    WITH x AS MATERIALIZED (
+      SELECT u.i, COALESCE(NULLIF(u.item_id, ''), CASE WHEN u.sku <> '' THEN bizcity_item_at(${tenantId}::bigint, u.sku, ${date}::date) END) AS iid
+        FROM unnest(${ids}::text[], ${skus}::text[]) WITH ORDINALITY AS u(item_id, sku, i)
+    )
     SELECT x.i::text AS i
-      FROM unnest(${ids}::text[], ${skus}::text[]) WITH ORDINALITY AS x(item_id, sku, i)
+      FROM x
       JOIN LATERAL (
         SELECT c.kind FROM item_classification c
          WHERE c.tenant_id = ${tenantId}::bigint
-           AND c.item_id = COALESCE(NULLIF(x.item_id, ''), CASE WHEN x.sku <> '' THEN bizcity_item_at(${tenantId}::bigint, x.sku, ${date}::date) END)
+           AND c.item_id = x.iid
            AND c.valid_from <= ${date}::date AND (c.valid_to IS NULL OR ${date}::date < c.valid_to)
          ORDER BY c.valid_from DESC LIMIT 1
       ) k ON TRUE
-     WHERE k.kind = 'service'`.execute(db);
+     WHERE x.iid IS NOT NULL AND k.kind = 'service'`.execute(db);
   return new Set(r.rows.map((x) => Number(x.i) - 1));
 }
 
@@ -104,7 +111,7 @@ export const inventoryMovementRepository = {
       counterBranchId: string | null = null,
     ) => {
       if (!l.sku || service.has(i)) return;
-      // [2026-11-17 Nguyễn Văn Thủy] thuế, chiết khấu của dòng mua / trả NCC (cùng dấu amount) cho công thức giá vốn tuỳ chọn (0153) (đóng góp)
+      // [2026-11-17 10:08 AM Nguyễn Văn Thủy] GIA-VON — thuế, chiết khấu của dòng mua / trả NCC (cùng dấu amount) cho công thức giá vốn tuỳ chọn (0153) (đóng góp)
       const sg = (kind === 'purchase' || kind === 'purchase_return') && amount ? Math.sign(amount) : 0;
       rows.push({ ...base, branch_id: branchId, line_no: i + 1, line_key: l.lineKey || null, kind, sku: l.sku, name: l.name, unit: l.unit, warehouse_code: l.warehouseCode ?? '', qty, amount, counter_branch_id: counterBranchId, is_gift: Boolean(l.isGift), exclude_cost: Boolean(l.excludeFromCost), priced_at_sale: false,
         tax_amount: sg * Math.abs(Number(l.taxAmount ?? 0)), discount_amount: sg * Math.abs(Number(l.discount ?? 0)) });

@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Banknote, BarChart3, BookOpen, Building2, ChartLine, ChevronRight, Hammer, IdCard, Landmark, List, ListEnd, Network, PanelLeftClose, PanelLeftOpen, Percent, PiggyBank, Pin, PinOff, Puzzle, Search, Settings, ShieldCheck, ShoppingBag, ShoppingCart, Store, Target, Users, Wallet, Warehouse, type LucideIcon } from 'lucide-react';
+import { Banknote, BarChart3, BookOpen, Building2, ChartLine, ChevronRight, Hammer, IdCard, Landmark, List, ListEnd, Network, PanelLeftClose, PanelLeftOpen, Percent, PiggyBank, Pin, PinOff, Puzzle, Search, Settings, ShieldCheck, ShoppingBag, ShoppingCart, Store, Target, Users, Wallet, Warehouse, Workflow, type LucideIcon } from 'lucide-react';
 import { usePins } from './pins';
 import { DANG_PHAT_TRIEN, DANG_PHAT_TRIEN_PAGE, matchHere, nhomHien, REPORT_PAGE, type GonGroup } from './menu-gon';
 import type { MenuItem } from '@ketoan/contracts';
@@ -34,6 +34,11 @@ export function GonIcon({ name, size, color }: { name: string; size?: number; co
 }
 
 /** Báo cáo hiện trong danh sách bung: mục trùng tên nhóm thì chỉ mục đó, không thì mọi mục (NT-MH-005). */
+// [2026-12-25 10:30 AM Nguyễn Văn Thủy] DANH-MUC — menu Danh mục theo quy trình khai báo 1 → 8: đầu bung có Quy trình khai báo + ô tìm danh mục / mã, nhóm đánh số (đóng góp)
+/** Bỏ dấu, chữ thường — để tìm danh mục gõ không dấu vẫn ra. */
+const boDau = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase();
+/** Nhóm có menu theo quy trình khai báo (đầu tìm + nhóm đánh số). */
+const NHOM_QUY_TRINH = 'danh-muc';
 const baoCaoBung = (g: GonGroup) => { const rieng = g.reports.filter((s) => s.label === g.label); return rieng.length ? rieng : g.reports; };
 
 /** Số cột của danh sách bung theo số dòng, để danh mục dài không phải cuộn. */
@@ -51,6 +56,7 @@ export function SideNav({ menu, groups, active, onChoose, collapsed, onCollapse,
   const [open, setOpen] = useState<{ key: string; top: number; left: number } | null>(null);
   const root = useRef<HTMLElement>(null);
   const fly = useRef<HTMLDivElement>(null);
+  const [timDm, setTimDm] = useState('');
   // [2026-11-21 kiennt] NT-MH-005 — tính cả báo cáo (báo cáo đã bung trong danh sách) (đóng góp)
   const best = active ? Math.max(0, ...[...active.sections, ...baoCaoBung(active)].flatMap((s) => s.items.map((m) => matchHere(m.path, pathname, search)))) : 0;
 
@@ -93,6 +99,9 @@ export function SideNav({ menu, groups, active, onChoose, collapsed, onCollapse,
     setOpen((o) => (o?.key === g.key ? null : { key: g.key, top: r.top, left: r.right + 4 }));
   };
   const openGroup = groups.find((g) => g.key === open?.key);
+  const laDm = openGroup?.key === NHOM_QUY_TRINH;
+  useEffect(() => { setTimDm(''); }, [open?.key]);
+  const locDm = (items: MenuItem[]) => (laDm && timDm.trim() ? items.filter((m) => boDau(`${m.label} ${m.code ?? ''}`).includes(boDau(timDm.trim()))) : items);
 
   return (
     <aside className={`sidenav gon${collapsed ? ' collapsed' : ''}`} aria-label="Menu chức năng" ref={root}>
@@ -128,13 +137,22 @@ export function SideNav({ menu, groups, active, onChoose, collapsed, onCollapse,
       {!collapsed && onResizeStart && <div className="sidenav-resize" onMouseDown={onResizeStart} title="Kéo để đổi bề rộng menu" />}
       {/* Gắn thẳng vào body để không bị bảng, cột lọc của màn bên dưới đè lên. */}
       {open && openGroup && createPortal(
-        <div ref={fly} className={`gon-fly cot-${columnsOf(openGroup)}`} style={{ top: open.top, left: open.left }} onMouseEnter={huyHen} onMouseLeave={reRa}>
+        <div ref={fly} className={`gon-fly cot-${laDm ? 3 : columnsOf(openGroup)}${laDm ? ' gon-fly-qt' : ''}`} style={{ top: open.top, left: open.left }} onMouseEnter={huyHen} onMouseLeave={reRa}>
+          {laDm && (
+            <div className="gon-fly-qt-dau">
+              <div className="gon-fly-qt-hang">
+                <Link className="gon-fly-qt-link" to={openGroup.home} onClick={() => onChoose(openGroup.key)}><Workflow size={16} /> Quy trình khai báo</Link>
+                <input className="input" value={timDm} onChange={(e) => setTimDm(e.target.value)} placeholder="Tìm danh mục hoặc mã, ví dụ DM12" aria-label="Tìm danh mục" />
+              </div>
+              <div className="gon-fly-qt-chu">Khai báo theo thứ tự 1 đến {openGroup.sections.length}. Trong mỗi bước, danh mục phía trên cần có trước.</div>
+            </div>
+          )}
           <div className="gon-fly-body">
-            <Link className="gon-fly-item" to={openGroup.home} onClick={() => onChoose(openGroup.key)}><span>{openGroup.homeLabel ?? 'Tổng quan'}</span></Link>
-            {openGroup.sections.map((s, i) => (
+            {!laDm && <Link className="gon-fly-item" to={openGroup.home} onClick={() => onChoose(openGroup.key)}><span>{openGroup.homeLabel ?? 'Tổng quan'}</span></Link>}
+            {openGroup.sections.map((s, i) => locDm(s.items).length > 0 && (
               <div key={s.label ?? i} className="gon-fly-sec">
-                {s.label && <div className="gon-fly-head">{s.label}</div>}
-                {s.items.map((m) => (
+                {s.label && <div className="gon-fly-head">{laDm && <span className="gon-fly-so">{i + 1}</span>}{s.label}</div>}
+                {locDm(s.items).map((m) => (
                   <Link key={m.key} to={m.path!} onClick={() => onChoose(openGroup.key)} title={m.code ? `${m.label} (${m.code})` : m.label} className={`gon-fly-item${active?.key === openGroup.key && best > 0 && matchHere(m.path, pathname, search) === best ? ' active' : ''}${isPinned(m.key) ? ' pinned' : ''}`}>
                     <span>{m.label}</span>
                     {/* [2026-11-17 kiennt] hiện lại mã màn cạnh tên (DM05, ACC41…) (đóng góp) */}
@@ -148,7 +166,7 @@ export function SideNav({ menu, groups, active, onChoose, collapsed, onCollapse,
               </div>
             ))}
             {/* [2026-11-21 kiennt] NT-MH-005 — báo cáo bung như các mục khác; chỉ một mục thì tiêu đề "Báo cáo" (đóng góp) */}
-            {baoCaoBung(openGroup).map((s, i, ds) => (
+            {!laDm && baoCaoBung(openGroup).map((s, i, ds) => (
               <div key={`bc-${s.label ?? i}`} className="gon-fly-sec">
                 <div className="gon-fly-head">{ds.length === 1 || !s.label ? 'Báo cáo' : `Báo cáo · ${s.label}`}</div>
                 {s.items.map((m) => (
@@ -163,7 +181,7 @@ export function SideNav({ menu, groups, active, onChoose, collapsed, onCollapse,
               </div>
             ))}
             {/* [2026-12-11 Nguyễn Văn Thủy] MENU — mục Báo cáo cuối menu mỗi phân hệ: mở trang báo cáo lọc sẵn đúng phân hệ (mọi nhóm báo cáo của nó) (đóng góp) */}
-            {openGroup.reports.length > 0 && (
+            {!laDm && openGroup.reports.length > 0 && (
               <div className="gon-fly-sec">
                 <Link className={`gon-fly-item${pathname === REPORT_PAGE && new URLSearchParams(search).get('nhom') === openGroup.key ? ' active' : ''}`} to={`${REPORT_PAGE}?nhom=${openGroup.key}`} onClick={() => onChoose(openGroup.key)}
                   title={`Mọi báo cáo của ${openGroup.label}`}>
