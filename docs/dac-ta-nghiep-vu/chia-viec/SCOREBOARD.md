@@ -8,7 +8,7 @@
 
 | Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / mô hình / chưa chạy | Làm được ngay | Đánh giá |
 |---|---:|---:|---:|---:|---|---|
-| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **86,9** | 16 / 19 | 3 | 16 / 0 / 0 / 10 | — | Ghi xong nhưng ca chưa đạt: L1-16, L1-17 |
+| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **88,9** | 16 / 19 | 3 | 18 / 0 / 0 / 8 | — | Đang chạy |
 | [2 · H-Joyy](lane-2-h-joyy.md) | **90,7** | 9 / 15 | 5 | 12 / 0 / 0 / 0 | L2-02 | Đang chạy |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **80,5** | 10 / 12 | 1 | 22 / 2 / 0 / 5 | — | Ghi xong nhưng ca chưa đạt: BL-18 |
 | [4 · TrongKien125](lane-4-trongkien125.md) | **50,3** | 7 / 11 | 1 | 10 / 0 / 3 / 13 | BL-16 | Ghi xong nhưng ca chưa đạt: BL-14, BL-17, BL-08, BL-01 |
@@ -25,7 +25,7 @@ Làm trước những việc ở đầu bảng.
 
 ## Lane 1 · hoanganh8389: nền dùng chung
 
-Điểm lane tính theo tỷ trọng đã giao (16% dự án); đóng góp hiện tại 13,9% dự án. Nhóm chưa có tỷ trọng không vào điểm.
+Điểm lane tính theo tỷ trọng đã giao (16% dự án); đóng góp hiện tại 14,2% dự án. Nhóm chưa có tỷ trọng không vào điểm.
 
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
@@ -34,7 +34,7 @@ Làm trước những việc ở đầu bảng.
 | C. Vòng đời xử lý ngoại lệ | 2% | 100 | 1 / 1 | 1 / 1 |
 | D. Hợp đồng, migration, tương thích | 2% | 68 | 3 / 5 | 3 / 5 |
 | E. Trust Framework bổ sung | 1% | 100 | 1 / 1 | 1 / 1 |
-| F. Nâng cấp OpenSilk dùng chung | 3% | 51,4 | 3 / 4 | 3 / 11 |
+| F. Nâng cấp OpenSilk dùng chung | 3% | 62,3 | 3 / 4 | 5 / 11 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
@@ -55,8 +55,8 @@ Làm trước những việc ở đầu bảng.
 | L1-14 | ✅ | — | L1-C15 đạt |
 | BL-30 | 🟡 | — | L1-C18 chưa chạy, L1-C19 chưa chạy, L1-C20 chưa chạy, L1-C21 chưa chạy, L1-C22 chưa chạy, L1-C23 đạt, L1-C24 đạt, L1-C25 đạt, L1-C26 chưa chạy |
 | L1-15 | ✅ | — | — |
-| L1-16 | ✅ | — | L1-C16 chưa chạy |
-| L1-17 | ✅ | — | L1-C17 chưa chạy |
+| L1-16 | ✅ | — | L1-C16 đạt |
+| L1-17 | ✅ | — | L1-C17 đạt |
 
 ## Lane 2 · H-Joyy: giao diện, không gian làm việc
 
@@ -137,8 +137,8 @@ Làm trước những việc ở đầu bảng.
 | L4-C01 | ĐẠT | apps/api/test/bl-04-khong-tu-duyet-chuyen-kho.test.ts, apps/api/test/kho01-pham-vi-theo-phia.test.ts | 2026-12-24 05:35 PM |
 | UAT50 | ĐẠT | bl-02-cong-no-noi-bo-hai-chieu.test.ts | 2026-12-24 05:36 AM |
 | UAT51 | ĐẠT | bl-02-cong-no-noi-bo-hai-chieu.test.ts | 2026-12-24 05:36 AM |
-| UAT46 | ĐẠT | bl-06-hang-treo-theo-lo.test.ts | 2026-12-24 05:36 AM |
-| UAT48 | ĐẠT | bl-06-hang-treo-theo-lo.test.ts | 2026-12-24 05:36 AM |
+| UAT46 | ĐẠT | apps/api/test/bl-06-hang-treo-theo-lo.test.ts @ 4a45320d7 | 2026-12-26 12:26 PM |
+| UAT48 | ĐẠT | apps/api/test/bl-06-hang-treo-theo-lo.test.ts @ 4a45320d7 | 2026-12-26 12:26 PM |
 | UAT47 | **CŨ** (đổi sau lần chạy: bl-19-hanh-trinh-chuyen-kho.test.ts) | bl-19-hanh-trinh-chuyen-kho.test.ts | 2026-12-24 05:36 AM |
 | UAT49 | **ĐỎ** | bl-19-hanh-trinh-chuyen-kho.test.ts, uat49-trung-ma-khac-noi-dung.test.ts | 2026-12-24 05:36 AM |
 | UAT30 | **CŨ** (đổi sau lần chạy: queue.routes.ts, bl-17-viec-dung-ghe.test.ts) | bl-17-viec-dung-ghe.test.ts | 2026-12-21 09:48 AM |
@@ -202,12 +202,13 @@ Làm trước những việc ở đầu bảng.
 | L1-C23 | ĐẠT | apps/api/test/bl-30-cong-ghi-so.test.ts @ ced5cc199 | 2026-12-25 10:14 PM |
 | L1-C24 | ĐẠT | apps/api/test/bl-30-cong-ghi-so.test.ts @ ced5cc199 | 2026-12-25 10:14 PM |
 | L1-C25 | ĐẠT | apps/api/test/bl-30-cong-ghi-so-lon.test.ts, apps/api/test/bl-30-cong-ghi-so.test.ts @ ced5cc199 | 2026-12-25 10:14 PM |
+| L1-C16 | ĐẠT | apps/api/test/l1-c16-ban-loi-ghim.test.ts @ 4a45320d7 | 2026-12-26 12:26 PM |
+| L1-C17 | ĐẠT | apps/api/test/l1-c17-nang-loi-ban-sao.test.ts @ 4a45320d7 | 2026-12-26 12:26 PM |
 
 ## Lịch sử
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-24 11:42 PM | 95,1 | 59,3 | 80,5 | 50,3 |
 | 2026-12-24 11:49 PM | 95,1 | 59,3 | 80,5 | 50,3 |
 | 2026-12-25 11:08 AM | 85,9 | 59,3 | 80,5 | 50,3 |
 | 2026-12-25 10:27 PM | 86,9 | 59,3 | 80,5 | 50,3 |
@@ -217,3 +218,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-25 11:50 PM | 86,9 | 80,7 | 80,5 | 50,3 |
 | 2026-12-26 12:15 AM | 86,9 | 85,7 | 80,5 | 50,3 |
 | 2026-12-26 12:35 AM | 86,9 | 90,7 | 80,5 | 50,3 |
+| 2026-12-26 12:31 PM | 88,9 | 90,7 | 80,5 | 50,3 |
