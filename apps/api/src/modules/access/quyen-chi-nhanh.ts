@@ -49,6 +49,7 @@ import { listActions } from '@bizcity/platform/core/actions';
 import { AppError } from '@bizcity/platform/core/errors';
 import { openWorkspace, requireSeatOf, seatScope } from '@bizcity/platform/core/workspace/seats';
 import { checkRouteGuards } from './route-guards.js';
+import { damBaoVaiTroNen } from './tenant-role.service.js';
 import { permissionRoutes } from './permission-routes.js';
 
 const TODAY_VN = sql`(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date`;
@@ -527,6 +528,7 @@ const chiGiuKhongGian = (auth: AuthContext, u: ReadonlySet<Permission>): void =>
 async function moc(req: FastifyRequest): Promise<void> {
   const auth = req.auth;
   if (!auth || auth.kind !== 'user') return;
+  await damBaoVaiTroNen(auth.tenantId, req.log); // [2026-12-26 06:05 PM Nguyễn Văn Thủy] HT12-CHUAN — đơn vị mới có vai trò nền ngay lần gọi đầu (đóng góp)
   // [2026-12-22 08:15 PM Võ Hoàng] SEC-08 — chi nhánh của phiên vé máy bán áp cho mọi tài khoản, kể cả chủ đơn vị: đó là phạm vi của PHIÊN (cửa hàng cấp vé), không phải của người (đóng góp)
   // [2026-12-24 04:12 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1 — cổng ghế trước, áp cả Chủ đơn vị (Q-SEAT-2)
   // [2026-12-24 06:30 PM Nguyễn Văn Thủy] DEV-MERGE — gộp main vào dev: giữ cả vé máy bán (SEC-08) lẫn cổng ghế (đóng góp)

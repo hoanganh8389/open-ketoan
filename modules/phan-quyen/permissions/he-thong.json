@@ -277,9 +277,14 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
-      },
+        "technical": "Nguyễn Văn Thủy"      },
       "permissions": [
+        {
+          "key": "he-thong:account-read",
+          "action": "read",
+          "label": "Xem — Hệ thống tài khoản",
+          "risk": "low"
+        },
         {
           "key": "he-thong:account-create",
           "action": "create",
@@ -327,9 +332,14 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
-      },
+        "technical": "Nguyễn Văn Thủy"      },
       "permissions": [
+        {
+          "key": "he-thong:bank-account-read",
+          "action": "read",
+          "label": "Xem — Tài khoản ngân hàng",
+          "risk": "low"
+        },
         {
           "key": "he-thong:bank-account-update",
           "action": "update",

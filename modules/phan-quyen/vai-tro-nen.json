@@ -285,6 +285,7 @@
    ],
    "permissions": [
     "catalog:write",
+    "he-thong:account-read",
     "ke-toan:cogs-read",
     "ke-toan:pending-document-read",
     "ke-toan:report-inventory-summary-export",
@@ -383,6 +384,8 @@
     "doi-soat-qr:reconcile-create",
     "doi-soat-qr:reconcile-read",
     "doi-soat-qr:statement-import",
+    "he-thong:account-read",
+    "he-thong:bank-account-read",
     "ledger:read",
     "pos:shift-deposit-confirm",
     "quy:bank-credit-cancel",
@@ -460,6 +463,8 @@
    ],
    "permissions": [
     "catalog:write",
+    "he-thong:account-read",
+    "he-thong:bank-account-read",
     "ke-toan:debt-confirmation-read",
     "ke-toan:debt-deposit-read",
     "ke-toan:debt-matching-create",
@@ -538,6 +543,7 @@
     "Thuế"
    ],
    "permissions": [
+    "he-thong:account-read",
     "hoa-don-dien-tu:setting-read",
     "ledger:read",
     "mua-hang:supplier-invoice-read",
@@ -588,6 +594,7 @@
     "Tài sản"
    ],
    "permissions": [
+    "he-thong:account-read",
     "ke-toan:report-asset-tool-tracking-export",
     "ke-toan:report-asset-tool-tracking-print",
     "ke-toan:report-asset-tool-tracking-read",
@@ -636,6 +643,8 @@
     "Nhân sự"
    ],
    "permissions": [
+    "he-thong:account-read",
+    "he-thong:bank-account-read",
     "nhan-su:annual-leave-create",
     "nhan-su:annual-leave-read",
     "nhan-su:bonus-create",
@@ -708,7 +717,9 @@
     "documents:write",
     "he-thong:account-create",
     "he-thong:account-delete",
+    "he-thong:account-read",
     "he-thong:account-update",
+    "he-thong:bank-account-read",
     "ke-toan:addin-read",
     "ke-toan:allocation-read",
     "ke-toan:allocation-run",
@@ -1121,7 +1132,10 @@
     "documents:write",
     "he-thong:account-create",
     "he-thong:account-delete",
+    "he-thong:account-read",
     "he-thong:account-update",
+    "he-thong:bank-account-read",
+    "he-thong:setting-read",
     "hoa-don-dien-tu:setting-update",
     "ke-toan:addin-read",
     "ke-toan:allocation-approve",
@@ -1774,6 +1788,9 @@
     "ban-hang:sales-program-read",
     "conformance:read",
     "documents:read",
+    "he-thong:account-read",
+    "he-thong:bank-account-read",
+    "he-thong:setting-read",
     "ke-toan:addin-read",
     "ke-toan:allocation-read",
     "ke-toan:cash-plan-read",
@@ -2579,10 +2596,12 @@
    "permissions": [
     "he-thong:account-create",
     "he-thong:account-delete",
+    "he-thong:account-read",
     "he-thong:account-update",
     "he-thong:api-key-create",
     "he-thong:api-key-revoke",
     "he-thong:bank-account-delete",
+    "he-thong:bank-account-read",
     "he-thong:bank-account-update",
     "he-thong:branch-create",
     "he-thong:branch-delete",

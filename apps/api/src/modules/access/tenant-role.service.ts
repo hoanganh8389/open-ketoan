@@ -283,28 +283,48 @@ export async function dongBoVaiTroNen(trx: ActionTx, tenantId: string, actor: st
   }
 }
 
-/** Lúc API khởi động: mọi đơn vị đang hoạt động có đủ vai trò nền đúng tệp (tệp là chuẩn, không cần bấm tay). Lỗi một đơn vị không chặn khởi động. */
-export async function dongBoNenMoiDonVi(log: { warn: (o: object, m: string) => void; info: (o: object, m: string) => void }, opts: { truoc?: number } = {}): Promise<{ nen: Promise<void>; dung: () => void }> {
-  // Dấu băm tệp nền lưu ở tenants.settings.vaiTroNen: đơn vị đã đúng bản tệp hiện tại thì bỏ qua (khởi động nhanh, chỉ chạy khi tệp đổi / đơn vị mới).
-  // [2026-12-26 04:23 PM Nguyễn Văn Thủy] HT12-CHUAN — đơn vị mới nhất (`truoc`, mặc định 3) đồng bộ trước khi máy chủ sẵn sàng; phần còn lại chạy nền, `dung()` khi tắt app — không chặn khởi động khi có hàng nghìn đơn vị (đóng góp)
-  const bam = createHash('sha256').update(JSON.stringify(vaiTroNen())).digest('hex').slice(0, 16);
-  const { rows } = await sql<{ id: string }>`SELECT id::text FROM tenants WHERE coalesce(settings->>'vaiTroNen', '') <> ${bam} ORDER BY id DESC`.execute(db);
+// [2026-12-26 06:05 PM Nguyễn Văn Thủy] HT12-CHUAN — đơn vị tạo khi API đang chạy (seed) cũng có vai trò nền ngay: đảm bảo ở lần gọi API đầu của đơn vị, nhớ trong tiến trình; khởi động chỉ còn chạy nền (đóng góp)
+/** Dấu băm của vai-tro-nen.json hiện tại — lưu ở tenants.settings.vaiTroNen của đơn vị đã đồng bộ. */
+const bamNen = (() => { let b: string | null = null; return () => (b ??= createHash('sha256').update(JSON.stringify(vaiTroNen())).digest('hex').slice(0, 16)); })();
+const daDungNen = new Set<string>();
+const dangDongBo = new Map<string, Promise<void>>();
+type NhatKy = { warn: (o: object, m: string) => void; info: (o: object, m: string) => void };
+
+/** Đồng bộ vai trò nền của một đơn vị rồi ghi dấu băm. Lỗi chỉ ghi nhật ký. */
+async function dongBoMotDonVi(id: string, log?: NhatKy): Promise<void> {
+  try {
+    const kq = await db.transaction().execute(async (trx) => {
+      const r = await dongBoVaiTroNen(trx as unknown as ActionTx, id, 'system:vai-tro-nen');
+      await sql`UPDATE tenants SET settings = coalesce(settings, '{}'::jsonb) || jsonb_build_object('vaiTroNen', ${bamNen()}::text) WHERE id = ${id}`.execute(trx);
+      return r;
+    });
+    daDungNen.add(id);
+    if (kq.tao || kq.them || kq.go || kq.doiTen) log?.info({ tenantId: id, ...kq }, 'Đồng bộ vai trò nền');
+  } catch (e) {
+    log?.warn({ tenantId: id, err: e }, 'Không đồng bộ được vai trò nền');
+  }
+}
+
+/** Đơn vị có đủ vai trò nền đúng tệp hiện tại chưa; chưa thì đồng bộ (một lần mỗi đơn vị mỗi tiến trình, các yêu cầu cùng lúc chờ chung). */
+export async function damBaoVaiTroNen(tenantId: string, log?: NhatKy): Promise<void> {
+  if (daDungNen.has(tenantId)) return;
+  let p = dangDongBo.get(tenantId);
+  if (!p) {
+    p = (async () => {
+      const { rows } = await sql<{ bam: string | null }>`SELECT settings->>'vaiTroNen' AS bam FROM tenants WHERE id = ${tenantId}`.execute(db);
+      if (rows[0]?.bam === bamNen()) daDungNen.add(tenantId);
+      else await dongBoMotDonVi(tenantId, log);
+    })().finally(() => dangDongBo.delete(tenantId));
+    dangDongBo.set(tenantId, p);
+  }
+  await p;
+}
+
+/** Lúc API khởi động: đồng bộ nền các đơn vị chưa đúng tệp hiện tại (không chặn khởi động); đơn vị nào gọi API trước thì được đảm bảo ngay ở lần gọi đó. `dung()` khi tắt app. */
+export async function dongBoNenMoiDonVi(log: NhatKy): Promise<{ nen: Promise<void>; dung: () => void }> {
+  const { rows } = await sql<{ id: string }>`SELECT id::text FROM tenants WHERE coalesce(settings->>'vaiTroNen', '') <> ${bamNen()} ORDER BY id DESC`.execute(db);
   let dungLai = false;
-  const mot = async (id: string) => {
-    try {
-      const kq = await db.transaction().execute(async (trx) => {
-        const r = await dongBoVaiTroNen(trx as unknown as ActionTx, id, 'system:vai-tro-nen');
-        await sql`UPDATE tenants SET settings = coalesce(settings, '{}'::jsonb) || jsonb_build_object('vaiTroNen', ${bam}::text) WHERE id = ${id}`.execute(trx);
-        return r;
-      });
-      if (kq.tao || kq.them || kq.go || kq.doiTen) log.info({ tenantId: id, ...kq }, 'Đồng bộ vai trò nền');
-    } catch (e) {
-      log.warn({ tenantId: id, err: e }, 'Không đồng bộ được vai trò nền');
-    }
-  };
-  const n = opts.truoc ?? 3;
-  for (const t of rows.slice(0, n)) await mot(t.id);
-  const nen = (async () => { for (const t of rows.slice(n)) { if (dungLai) return; await mot(t.id); } })();
+  const nen = (async () => { for (const t of rows) { if (dungLai) return; await damBaoVaiTroNen(t.id, log); } })();
   return { nen, dung: () => { dungLai = true; } };
 }
 

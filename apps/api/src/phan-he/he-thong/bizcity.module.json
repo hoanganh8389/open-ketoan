@@ -319,6 +319,16 @@
       "key": "he-thong:guide-read",
       "label": "Thẻ hướng dẫn — xem",
       "risk": "low"
+    },
+    {
+      "key": "he-thong:account-read",
+      "label": "Xem — Hệ thống tài khoản",
+      "risk": "low"
+    },
+    {
+      "key": "he-thong:bank-account-read",
+      "label": "Xem — Tài khoản ngân hàng",
+      "risk": "low"
     }
   ],
   "extensions": {}

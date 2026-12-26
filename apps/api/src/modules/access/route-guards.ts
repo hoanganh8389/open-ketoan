@@ -60,6 +60,9 @@ export const ROUTE_GUARDS: readonly RouteGuard[] = [
   { method: 'PUT', path: '/api/v1/sale-programs/:id/quotas', permission: 'ban-hang:sales-program-limit-update', kind: 'write' },
 
   // ── Hệ thống (he-thong)
+  // [2026-12-26 05:55 PM Nguyễn Văn Thủy] PHAN-QUYEN — khoá xem màn ACC1 / DM09 (ai đọc sổ là có; vị trí không đọc sổ thì không thấy màn) (đóng góp)
+  { method: 'GET', path: '/api/v1/accounts', permission: 'he-thong:account-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/bank-accounts', permission: 'he-thong:bank-account-read', kind: 'read' },
   { method: 'POST', path: '/api/v1/accounts', permission: 'he-thong:account-create', kind: 'write' },
   { method: 'DELETE', path: '/api/v1/accounts/:code', permission: 'he-thong:account-delete', kind: 'cancel' },
   { method: 'PATCH', path: '/api/v1/accounts/:code', permission: 'he-thong:account-update', kind: 'write' },

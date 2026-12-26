@@ -101,19 +101,22 @@ export const heThong: AreaFile = {
     {
       id: 'he-thong.chinh-sach', code: 'HT15', name: 'Chính sách', menuKey: 'chinh-sach', kind: 'setting', area: 'he-thong', section: 'Thiết lập', order: 307, module: 'he-thong', path: '/he-thong/chinh-sach', status: 'active',
       actions: {
-        read: { permission: 'catalog:read', label: 'Xem', kind: 'read' },
+        // [2026-12-26 05:55 PM Nguyễn Văn Thủy] PHAN-QUYEN — màn xem theo khoá riêng, không theo quyền tra danh mục nền (đóng góp)
+        read: { permission: 'he-thong:setting-read', label: 'Xem', kind: 'read' },
       },
     },
     {
       id: 'he-thong.quy-dinh-du-lieu-danh-muc', code: 'HT09', name: 'Quy định dữ liệu danh mục', menuKey: 'quy-dinh-danh-muc', kind: 'setting', area: 'he-thong', section: 'Thiết lập', order: 308, module: 'he-thong', path: '/he-thong/quy-dinh-danh-muc', status: 'active',
       actions: {
-        read: { permission: 'catalog:read', label: 'Xem', kind: 'read' },
+        // [2026-12-26 05:55 PM Nguyễn Văn Thủy] PHAN-QUYEN — màn xem theo khoá riêng, không theo quyền tra danh mục nền (đóng góp)
+        read: { permission: 'he-thong:setting-read', label: 'Xem', kind: 'read' },
       },
     },
     {
       id: 'he-thong.nhat-ky-kiem-khai-bao', code: 'HT19', name: 'Nhật ký kiểm khai báo', menuKey: 'nhat-ky-kiem', kind: 'setting', area: 'he-thong', section: 'Thiết lập', order: 309, module: 'he-thong', path: '/he-thong/nhat-ky-kiem', status: 'active',
       actions: {
-        read: { permission: 'catalog:read', label: 'Xem', kind: 'read' },
+        // [2026-12-26 05:55 PM Nguyễn Văn Thủy] PHAN-QUYEN — màn xem theo khoá riêng, không theo quyền tra danh mục nền (đóng góp)
+        read: { permission: 'he-thong:setting-read', label: 'Xem', kind: 'read' },
       },
     },
     {
