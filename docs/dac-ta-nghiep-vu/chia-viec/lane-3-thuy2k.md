@@ -46,6 +46,16 @@ Hai việc này làm sau phần A tới C, vì còn chờ lane 2 và lane 4.
 | BL-25 | Bàn làm việc theo vai, mẫu bàn | BL-01, BL-14, BL-17, BL-23 | UAT64, UAT65, UAT77, UAT78, UAT79 | ✅ |
 | BL-27 | Khung chứng từ chung: bước tiếp theo, ai làm được, trao đổi | S047-49, BL-19 | UAT73, UAT74, UAT75, UAT76 | ☐ |
 
+## Bàn giao với lane 1 (26/12)
+
+<!-- [2026-12-26 06:10 PM Johnny Chu - Chu Hoàng Anh] L2-H9-NOI — chủ 26/12: lane 1 lấy chỗ hai tệp khai báo POS của dòng HT12-CHUAN + KHUNG-ERP để nối mốc cắt ngày (BL-30 · L1-C18) -->
+
+- **Lane 1 đã lấy tạm:** `modules/pos/settings.registry.json`, `modules/pos/bizcity.module.json` (theo lệnh chủ dự án 26/12; giữ chỗ #2829).
+- **Lane 1 đã thêm:** hai khoá cuối danh sách: `bizcity.pos.day_cutoff`, `bizcity.pos.day_cutoff_by_shop` (không đổi khoá nào khác).
+- **Đã trả:** hai tệp về lại dòng HT12-CHUAN + KHUNG-ERP khi PR mã merge.
+- **Chị Thủy cần làm:** gộp `origin/main` vào `feat/danh-muc-quy-trinh`; nếu nhánh có thêm khoá ở hai tệp này thì giữ cả hai phía (chỉ thêm phần tử, không sửa phần tử cũ).
+- **Ảnh hưởng nghiệp vụ lane 3:** không đổi định khoản, giá vốn hay kho; máy bán nhận thêm `businessDate` / `dayCutoff`; mặc định 00:00 giữ hành vi cũ.
+
 ## Ca nghiệm thu riêng của lane
 
 | Ca | Kết quả mong đợi | Nguồn kết quả |

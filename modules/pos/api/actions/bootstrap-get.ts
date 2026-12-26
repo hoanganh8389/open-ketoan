@@ -4,9 +4,10 @@
  */
 import { defineAction, z } from '@bizcity/module-sdk';
 import { paymentKind } from '../domain/order.js';
-import { activePaymentMethods, resolveBranch, todayVn } from '../read.js';
+import { activePaymentMethods, resolveBranch } from '../read.js';
 import { giftWarehouses, posSettings, receiptSettings } from '../settings.js';
 import { openShiftOf } from '../shifts.js';
+import { businessDayOf, dayCutoffSettings } from '../business-day.js';
 import { catalogVersionOf, warehousesFor } from '../catalog.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-027 dạng số bill, NT-BH-028 kho bán / kho quà của cửa hàng cho máy bán (đóng góp)
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-027 (18/11 anh chốt): website tự báo số cuối, bootstrap nâng bộ đếm dạng shop (đóng góp)
@@ -48,6 +49,10 @@ export default defineAction({
     minTotal: z.number(),
     returnPolicy: z.object({ days: z.number(), crossShop: z.enum(['same_shop', 'same_tax_code']) }),
     openShift: z.object({ id: z.string(), openedAt: z.string() }).nullable(),
+    // [2026-12-26 05:45 PM Johnny Chu - Chu Hoàng Anh] L2-H9-NOI — ngày kinh doanh của cửa hàng theo mốc cắt (BL-30 · L1-C18): máy bán ghi ngày này vào đơn (businessDate)
+    /** Ngày kinh doanh của cửa hàng lúc này (YYYY-MM-DD) theo mốc cắt `dayCutoff` (HH:MM, giờ Việt Nam +07:00). Máy bán dùng làm `businessDate` của đơn. */
+    businessDate: z.string(),
+    dayCutoff: z.string(),
     /** Cài đặt bán hàng bắt buộc mở ca (NT-BH-011): true mà openShift = null thì máy bán chặn bán, dẫn sang mở ca. */
     requireOpenShift: z.boolean(),
     reservedCodes: z.object({ sale: z.array(z.string()) }),
@@ -82,10 +87,12 @@ export default defineAction({
     const receiptT = await receiptSettings(ctx);
     const giftMap = await giftWarehouses(ctx);
     const ds = await deliverySettings(ctx);
+    const cutoffs = await dayCutoffSettings(ctx);
     return ctx.data.module(async (tx) => {
     const branch = await resolveBranch(tx, input.branch);
     const methods = await activePaymentMethods(tx);
-    const day = todayVn();
+    const bday = businessDayOf(cutoffs, branch.code);
+    const day = bday.date;
     const shift = await openShiftOf(tx, branch.code);
     const wh = await warehousesFor(tx, branch.code, giftMap);
     const scheme = schemeOf(branch.code);
@@ -109,6 +116,8 @@ export default defineAction({
         crossShop: acceptsOtherShop({ enabled: settings.returnCrossShop, offShops: settings.returnCrossShopOffShops }, branch.code) ? 'same_tax_code' as const : 'same_shop' as const,
       },
       openShift: shift ? { id: shift.shift_id, openedAt: shift.opened_at.toISOString() } : settings.requireOpenShift ? null : { id: `ngay-${day}`, openedAt: `${day}T00:00:00+07:00` },
+      businessDate: bday.date,
+      dayCutoff: bday.cutoff,
       requireOpenShift: settings.requireOpenShift,
       reservedCodes: { sale: [] },
       coreVersion: '',
