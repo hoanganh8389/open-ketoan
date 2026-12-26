@@ -9,7 +9,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -20,8 +20,7 @@
           "roles": [
             "owner",
             "chief_accountant",
-            "accountant",
-            "staff"
+            "accountant"
           ]
         },
         {
@@ -32,8 +31,7 @@
           "roles": [
             "owner",
             "chief_accountant",
-            "accountant",
-            "staff"
+            "accountant"
           ]
         },
         {

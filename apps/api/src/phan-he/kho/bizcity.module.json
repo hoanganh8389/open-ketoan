@@ -58,8 +58,7 @@
         "accountant",
         "viewer",
         "auditor",
-        "developer",
-        "staff"
+        "developer"
       ],
       "risk": "low"
     },
@@ -69,8 +68,7 @@
       "roles": [
         "owner",
         "chief_accountant",
-        "accountant",
-        "staff"
+        "accountant"
       ],
       "risk": "low"
     },
@@ -88,8 +86,7 @@
         "accountant",
         "viewer",
         "auditor",
-        "developer",
-        "staff"
+        "developer"
       ],
       "risk": "low"
     },
@@ -99,8 +96,7 @@
       "roles": [
         "owner",
         "chief_accountant",
-        "accountant",
-        "staff"
+        "accountant"
       ],
       "risk": "low"
     },
@@ -135,8 +131,7 @@
       "roles": [
         "owner",
         "chief_accountant",
-        "accountant",
-        "staff"
+        "accountant"
       ],
       "risk": "low"
     },
@@ -171,8 +166,7 @@
       "roles": [
         "owner",
         "chief_accountant",
-        "accountant",
-        "staff"
+        "accountant"
       ],
       "risk": "low"
     },
@@ -185,8 +179,7 @@
         "accountant",
         "viewer",
         "auditor",
-        "developer",
-        "staff"
+        "developer"
       ],
       "risk": "low"
     },
@@ -196,8 +189,7 @@
       "roles": [
         "owner",
         "chief_accountant",
-        "accountant",
-        "staff"
+        "accountant"
       ],
       "risk": "low"
     },
@@ -207,8 +199,7 @@
       "roles": [
         "owner",
         "chief_accountant",
-        "accountant",
-        "staff"
+        "accountant"
       ],
       "risk": "low"
     },

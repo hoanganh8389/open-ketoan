@@ -173,7 +173,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -187,8 +187,7 @@
             "accountant",
             "viewer",
             "auditor",
-            "developer",
-            "staff"
+            "developer"
           ],
           "impliedBy": "documents:read"
         },
@@ -200,8 +199,7 @@
           "roles": [
             "owner",
             "chief_accountant",
-            "accountant",
-            "staff"
+            "accountant"
           ],
           "impliedBy": "documents:write"
         },
@@ -225,8 +223,7 @@
           "roles": [
             "owner",
             "chief_accountant",
-            "accountant",
-            "staff"
+            "accountant"
           ],
           "impliedBy": "documents:write"
         },
@@ -238,8 +235,7 @@
           "roles": [
             "owner",
             "chief_accountant",
-            "accountant",
-            "staff"
+            "accountant"
           ],
           "impliedBy": "documents:write"
         },
@@ -289,7 +285,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -303,8 +299,7 @@
             "accountant",
             "viewer",
             "auditor",
-            "developer",
-            "staff"
+            "developer"
           ]
         },
         {
@@ -315,8 +310,7 @@
           "roles": [
             "owner",
             "chief_accountant",
-            "accountant",
-            "staff"
+            "accountant"
           ]
         },
         {
@@ -327,8 +321,7 @@
           "roles": [
             "owner",
             "chief_accountant",
-            "accountant",
-            "staff"
+            "accountant"
           ]
         },
         {
@@ -671,7 +664,7 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -685,8 +678,7 @@
             "accountant",
             "viewer",
             "auditor",
-            "developer",
-            "staff"
+            "developer"
           ],
           "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
         },
@@ -698,8 +690,7 @@
           "roles": [
             "owner",
             "chief_accountant",
-            "accountant",
-            "staff"
+            "accountant"
           ],
           "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
         },
