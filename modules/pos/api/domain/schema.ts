@@ -21,6 +21,9 @@ export const lineComboSchema = z.object({
   name: z.string().trim().min(1).max(120),
   times: z.number().int().min(1),
   qty: z.number().min(0).optional(),
+  // [2026-12-26 Võ Hoàng] NGHIEM-THU — NT-BH-144 chốt 26/12: tiền giảm Core chia vào dòng cho bộ (detail.bundles[].lines[].amount, cả các lần bộ) —
+  //   bill gom bộ thành một dòng giá bộ, in lại từ bản chụp đơn. Chỉ hiển thị: không vào tiền / chứng từ; đơn cũ không có (đóng góp)
+  amount: z.number().int().min(0).optional(),
 });
 
 export const orderLineDraftSchema = z.object({

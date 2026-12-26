@@ -28,7 +28,7 @@ type Line = { lineId: string; sku: string; combo?: unknown[]; promoDiscount: num
 describe.skipIf(!HAS)('NT-BH-144 — máy bán: bill combo + bản chụp đơn', () => {
   const s = { ctx: null as unknown as TestCtx, app: null as unknown as FastifyInstance, tenantId: '', k: 0 };
   let refs: { key: string; version: number; hash: string }[] = [];
-  let bundles: { code: string; name: string; times: number; lines: { lineKey: string; qty: number }[] }[] = [];
+  let bundles: { code: string; name: string; times: number; lines: { lineKey: string; qty: number; amount: number }[] }[] = [];
   const post = (url: string, payload: unknown) =>
     s.app.inject({ method: 'POST', url: `${M}${url}`, payload: payload as never, headers: { authorization: `Bearer ${s.ctx.token}`, 'idempotency-key': `nt144b-${++s.k}-${Date.now()}` } });
   const order = (id: string, lines: unknown[], clientTotal: number) => ({
@@ -71,7 +71,7 @@ describe.skipIf(!HAS)('NT-BH-144 — máy bán: bill combo + bản chụp đơn'
   });
 
   it('T4/T5: đơn gửi lines[].combo → bản chụp đơn giữ combo, khách trả 200.000; phiếu bán hai dòng hàng thật, chứng từ không mang combo', async () => {
-    const combo = (lineKey: string) => bundles.flatMap((b) => b.lines.filter((l) => l.lineKey === lineKey).map((l) => ({ key: 'COMBO-144B', code: b.code, name: b.name, times: b.times, qty: l.qty })));
+    const combo = (lineKey: string) => bundles.flatMap((b) => b.lines.filter((l) => l.lineKey === lineKey).map((l) => ({ key: 'COMBO-144B', code: b.code, name: b.name, times: b.times, qty: l.qty, amount: l.amount })));
     const ref = { key: 'COMBO-144B', version: refs[0]!.version, line: 'discount' };
     const lines = [
       { lineId: 'bi', sku: 'BI-DO', unitName: 'Quả', unitQty: 1, clientUnitPrice: 60_000, promoDiscount: 10_000, policyRef: ref, combo: combo('bi') },
@@ -82,13 +82,15 @@ describe.skipIf(!HAS)('NT-BH-144 — máy bán: bill combo + bản chụp đơn'
     const o = r.json().data.order as { total: number; lines: Line[] };
     expect(o.total).toBe(200_000);
     expect(o.lines.map((l) => [l.sku, l.promoDiscount, l.combo])).toEqual([
-      ['BI-DO', 10_000, [{ key: 'COMBO-144B', code: 'BO-BI-THIT', name: 'Bí đỏ + thịt 500 g', times: 1, qty: 1 }]],
-      ['THIT', 30_000, [{ key: 'COMBO-144B', code: 'BO-BI-THIT', name: 'Bí đỏ + thịt 500 g', times: 1, qty: 500 }]],
+      ['BI-DO', 10_000, [{ key: 'COMBO-144B', code: 'BO-BI-THIT', name: 'Bí đỏ + thịt 500 g', times: 1, qty: 1, amount: 10_000 }]],
+      ['THIT', 30_000, [{ key: 'COMBO-144B', code: 'BO-BI-THIT', name: 'Bí đỏ + thịt 500 g', times: 1, qty: 500, amount: 30_000 }]],
     ]);
     // Đọc lại đơn (in lại bill) vẫn có combo.
     const again = await s.app.inject({ method: 'GET', url: `${M}/orders/${ID(1)}`, headers: { authorization: `Bearer ${s.ctx.token}` } });
     expect(again.statusCode, again.body).toBe(200);
     expect((again.json().data.lines as Line[]).map((l) => l.combo?.length)).toEqual([1, 1]);
+    // Chốt 26/12: bản chụp giữ tiền giảm của dòng cho bộ (bill in lại gom bộ thành một dòng giá bộ).
+    expect((again.json().data.lines as { combo?: { amount?: number }[] }[]).map((l) => l.combo?.[0]?.amount)).toEqual([10_000, 30_000]);
 
     const ev = (await sql<{ status: string; payload: { lines: { sku: string }[] } }>`
       SELECT status, payload FROM accounting_events WHERE tenant_id = ${s.tenantId} AND doc_key = ${`pos:CN01:sale:${ID(1)}`}`.execute(db)).rows[0]!;
