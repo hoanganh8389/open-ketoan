@@ -99,9 +99,19 @@ Vị trí hiện có (17): Thu ngân / NV bán hàng · Quản lý shop / vùng 
 
 Quyền lõi hay dùng (khai thẳng vào `permissions` của vị trí): `catalog:write` sửa danh mục · `documents:read|write` chứng từ chung · `documents:edit-all` sửa phiếu người khác · `documents:bypass-date-lock` vượt khoá ngày · `ledger:read` sổ cái · `reports:read` báo cáo · `periods:lock` khoá / mở kỳ · `settings:write` cấu hình đơn vị · `users:write` quản trị người dùng · `payments:approve` / `payments:approve-final` duyệt chi cấp 1 / 2 · `review:read`, `conformance:*` kiểm soát.
 
-**Thêm / bớt quyền cho một vị trí:** sửa tệp → `npm run kiem:quyen` → sau khi lên máy chủ, **HT12 › Danh sách vai trò › Đồng bộ vai trò nền** (`POST /api/v1/roles/vai-tro-nen/dong-bo`, cần `users:write` toàn đơn vị). Đồng bộ chỉ đưa vai trò nền về đúng tệp; biến thể không bị đụng.
+**Thêm / bớt quyền cho một vị trí:** sửa tệp → `npm run kiem:quyen` → đẩy lên. **Máy chủ tự đồng bộ khi khởi động**: băm `vai-tro-nen.json`, đơn vị nào có băm khác (`tenants.settings.vaiTroNen`) thì đưa vai trò nền về đúng tệp. Nút **HT12 › Danh sách vai trò › Đồng bộ vai trò nền** (`POST /api/v1/roles/vai-tro-nen/dong-bo`, cần `users:write`) vẫn còn để đồng bộ tay. Đồng bộ chỉ đụng vai trò nền; biến thể giữ nguyên.
+
+**Mọi quyền khai phải có vị trí nắm** (cổng P10). Quyền chỉ máy gọi (kết quả HĐĐT từ nhà cung cấp…) khai `"apiOnly": true`; quyền để dành khai `reservedFor`.
 
 **Quy trách nhiệm theo vị trí:** chỗ nào cần "ai xử lý" (việc trên bàn làm việc, cảnh báo, người duyệt) thì trỏ **mã quyền**, không trỏ tên vai trò. Ai có quyền khâu đó tại chi nhánh đó là người phải làm.
+
+```ts
+// Nguồn việc của phân hệ: mỗi loại việc → mã quyền của người xử lý; ghế không giữ mã đó thì không thấy việc.
+const NGUOI_XU_LY: Record<string, string> = { pending: 'mua-hang:document-approve', drafts: 'mua-hang:document-update', overdue: 'ke-toan:debt-matching-create' };
+const quyen = await quyenCuaVaiTro(ctx.tx, ctx.tenantId, ctx.seat.role); // 'all' (chủ đơn vị) hoặc Set mã quyền của vai trò
+items.filter((i) => quyen === 'all' || quyen.has(NGUOI_XU_LY[i.key]));
+```
+Mẫu thật: `apps/api/src/phan-he/mua-hang/routes.ts` (nguồn "Việc mua hàng").
 
 ## 4. Chứng từ có vòng đời (Nháp → Duyệt → Điều chỉnh → Huỷ…)
 
@@ -140,6 +150,15 @@ defineAction({ id: 'kho.transfer.approve', get permission() { return perm('kho:t
 Việc gắn với một chi nhánh: kiểm cả nơi bằng `workspaceWhere(ctx, perm, { branch: 'branch_id' })` / `ctx.seat.require` — lấy nơi từ bản ghi đã lưu, không lấy từ yêu cầu.
 Lệnh dùng chung của lõi (`POST /api/v1/documents`…) không sửa được tại chỗ → thêm dòng vào `apps/api/src/modules/access/route-guards.ts`.
 
+**Báo cáo / màn xem dùng chung một lệnh** (sổ chi tiết tài khoản phục vụ sổ quỹ 111, tiền gửi 112, tiền vay 341…): mỗi màn một dòng gác, phân biệt bằng `query` (tham số query hoặc tham số đường dẫn như `:kind`; `''` = không gửi):
+```ts
+{ method: 'GET', path: '/api/v1/reports/account-ledger', permission: 'quy:report-cash-book-read', kind: 'export', query: { account: ['111'] } },
+{ method: 'GET', path: '/api/v1/dimensions/:kind', permission: 'he-thong:catalog-cost-item-read', kind: 'read', query: { kind: ['cost_item'] } },
+```
+Có mã của màn → được mượn quyền gốc rủi ro thấp (`reports:read`, `documents:read`…) **trong đúng yêu cầu đó**; bị Cấm mã → 403. Vì vậy vị trí chỉ cần giữ mã của màn, không cần `reports:read` (Kế toán quỹ mở sổ quỹ nhưng không mở được Bảng cân đối). `reports:read` = "xem mọi báo cáo", chỉ giao vị trí cần thấy hết (Kế toán trưởng, tổng hợp, kiểm soát, giám đốc). Thêm dòng gác thì test `apps/api/test/phan-quyen-gac-bao-cao-man.test.ts` kiểm lệnh có thật + mã đã khai.
+
+**In / Xuất Excel** chạy ở trình duyệt: khai nút `print` / `export` của màn ở `src/screens` là đủ — nút In (`PrintButton`, thanh báo cáo, thanh danh mục) và nút Xuất Excel (`NutBang`) tự ẩn theo mã của màn đang mở (`useInXuatMan` ở `lib/auth.tsx`). Không tự viết điều kiện trong trang.
+
 **Giao diện** — khai màn ở `apps/web/src/screens/<nhóm menu>.ts`:
 ```ts
 { id: 'kho.chuyen-kho', code: 'KHO01', name: 'Chuyển kho', module: 'kho', path: '/kho/chuyen-kho',
@@ -157,6 +176,15 @@ Trang: `const can = useScreenActions('kho.chuyen-kho'); {can.approve && <button>
 3. **Code**: route gắn `perm('<mã>')`; màn khai `actions`.
 4. **Chạy cổng**: `npm run kiem:quyen` (hook trước khi đẩy cũng chạy, đỏ là chặn).
 
+### Test theo vị trí
+
+Không tạo người dùng với vai trò hệ thống cũ (`accountant`, `chief_accountant`, `viewer`… đã bỏ). Dùng helper ở `apps/api/test/helpers.ts`:
+```ts
+const quy = await nguoiViTri(ctx, VI_TRI.keToanQuy);                       // tạo + giao vị trí toàn đơn vị + đăng nhập
+const tk  = await nguoiViTri(ctx, VI_TRI.thuKho, undefined, { type: 'branch', id: cnId }); // giao tại một chi nhánh
+await ganViTri(ctx, userId, VI_TRI.keToanTruong);                            // giao thêm cho người đã có
+```
+
 ## 7. Cổng quyền chặn gì (`scripts/cong-quyen.mjs`)
 
 | Luật | Đỏ khi |
@@ -170,6 +198,8 @@ Trang: `const can = useScreenActions('kho.chuyen-kho'); {can.approve && <button>
 | P7 | Quyền khai mà không route / màn / vòng đời nào dùng. Có `reservedFor` thì chỉ cảnh báo |
 | P8 | Nhóm thêm / sửa thiếu `owner.technical` |
 | P9 | `vai-tro-nen.json`: mã không dạng `vitri-…` / trùng; thiếu tên, nhóm; mã quyền chưa khai |
+| P10 | Quyền khai mà **không vị trí nền nào nắm** (trực tiếp hoặc qua `impliedBy`), trừ `apiOnly` / `reservedFor` |
+| P11 *(cảnh báo)* | Quyền chỉ gác ở giao diện, máy chủ chưa chặn — gắn `perm('<mã>')` vào route hoặc thêm dòng gác. `node scripts/cong-quyen.mjs --chi-web` liệt kê. In / Xuất khai ở màn không tính |
 
 Route không gác quyền: kiểm chuẩn SC-ACT chặn. Hook trước khi đẩy (`node scripts/moi-truong-dev.mjs --sua` cài một lần) chạy cổng mỗi lần `git push`. Không dùng `--no-verify`.
 
