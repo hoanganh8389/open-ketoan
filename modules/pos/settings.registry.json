@@ -557,7 +557,24 @@
       "schema": "số giờ (1–720) một khoản QR chưa báo có được coi là \"chờ\" ở kiểm đóng ngày Store Day; quá hạn mới thành phát hiện chặn (STORE-DAY §7 dòng 6, chủ chốt 24/12: mặc định 24 giờ, quản trị đổi được)",
       "valueType": "integer[1..720]",
       "default": "24",
-      "readBy": "apps/api/src/phan-he/ke-toan/dong-ngay/routes.ts (kiểm đóng ngày: hạn chờ QR = lúc bắt đầu chờ + số giờ)",
+      "readBy": "apps/api/src/phan-he/ke-toan/dong-ngay/routes.ts (kiểm đóng ngày: hạn chờ QR = lúc bắt đầu chờ + số giờ); modules/pos/api/dong-ngay.ts (phép kiểm nghĩa vụ pos.close-day)",
+      "writeBy": "HT13 Cấu hình hệ thống → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
+      "key": "bizcity.pos.close_day_enabled",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.pos.close_day_enabled",
+      "schema": "bật nghĩa vụ đóng ngày cửa hàng trên bàn làm việc (pos.close-day, BA-G3-1): true = mỗi cửa hàng đã từng mở ca có một nghĩa vụ mỗi ngày kinh doanh, cửa hàng trưởng kiểm và ký; false (mặc định) = không tạo nghĩa vụ, lõi báo chưa đo",
+      "valueType": "boolean",
+      "default": "false",
+      "readBy": "modules/pos/api/dong-ngay.ts (expected của nghĩa vụ pos.close-day)",
       "writeBy": "HT13 Cấu hình hệ thống → PUT /api/v1/settings/values/:key",
       "permission": "settings:write",
       "audit": "có",
