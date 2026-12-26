@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // [2026-12-23 12:40 AM Johnny Chu - Chu Hoàng Anh] KHUNG-ERP — duyệt tệp khung phân quyền (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+// [2026-12-26 02:33 PM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt bỏ vai trò hệ thống đời đầu, quyền theo vai trò nền (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — cổng gác quyền: tệp quyền là nơi khai duy nhất, mọi lần đẩy đều quét (đóng góp)
 // [2026-12-22 08:10 PM Nguyễn Văn Thủy] KHUNG-ERP — quét route API + màn giao diện: mã quyền dùng phải được khai, quyền khai phải có chỗ dùng (đóng góp)
 /**
@@ -24,6 +25,7 @@
  *   P6 màn giao diện (src/screens) / menu module dùng mã chưa khai → đỏ;
  *   P7 quyền khai mà không route / màn / vòng đời nào dùng → đỏ (quyền mồ côi: gắn vào route hoặc bỏ khai);
  *      quyền khai TRƯỚC cho việc đang làm ghi "reservedFor": "<mã việc>" → chỉ cảnh báo, kèm mã việc (dùng rồi thì bỏ trường);
+ *   P9 vai trò nền (modules/phan-quyen/vai-tro-nen.json): mã vitri-… không trùng, có tên / nhóm, mọi mã quyền trong permissions[] phải đã khai;
  *   P8 nhóm sửa / thêm so với base phải ghi owner.technical (người chịu trách nhiệm); bật ký duyệt (_config.json
  *      "requireApproval") thì phải có approval { by, date }.
  * Route không gác quyền: kiểm chuẩn SC-ACT (R-API-6) đã chặn.
@@ -100,7 +102,8 @@ for (const f of files) {
       if (!KEBAB.test(p.action ?? '') || viet(p.action)) red('P1', 'action: tiếng Anh (read, create, update, delete, cancel, approve, print, export…)', at);
       if (!p.label) red('P1', 'thiếu label (tên quyền tiếng Việt hiện ở HT12)', at);
       if (!RISK.has(p.risk)) red('P1', 'risk phải là low | medium | high', at);
-      if (p.roles !== undefined && !(Array.isArray(p.roles) && p.roles.every((r) => typeof r === 'string'))) red('P1', 'roles phải là mảng mã vai trò', at);
+      // [2026-12-26 02:18 PM Nguyễn Văn Thủy] HT12-CHUAN — bỏ trường roles: quyền mặc định theo vị trí chỉ khai ở vai-tro-nen.json (đóng góp)
+      if (p.roles !== undefined) red('P1', 'không khai roles trong tệp quyền — Chủ đơn vị tự có mọi quyền; vị trí nào có quyền thì khai ở modules/phan-quyen/vai-tro-nen.json', at);
       if (p.impliedBy !== undefined && !IMPLIED.has(p.impliedBy)) red('P1', 'impliedBy phải là documents:read | documents:write | reports:read', at);
       if (p.impliedBy && p.risk === 'high') red('P1', 'quyền rủi ro cao không được quyền lõi kéo theo (bỏ impliedBy)', at);
       if (p.requires !== undefined && !core.has(p.requires)) red('P1', `requires "${p.requires}" không phải quyền lõi`, at);
@@ -166,6 +169,22 @@ for (const [k, d] of decl) {
   else red('P7', `quyền "${k}" khai mà không route / màn / vòng đời nào dùng — gắn vào route hoặc bỏ khai`, d.where);
 }
 
+// ---- P9 vai trò nền
+// [2026-12-26 02:18 PM Nguyễn Văn Thủy] HT12-CHUAN — một tệp nền cho các vị trí: mã không trùng, quyền phải đã khai (đóng góp)
+{
+  const NEN = 'modules/phan-quyen/vai-tro-nen.json';
+  const ma = new Set();
+  for (const [i, v] of (rd(NEN).items ?? []).entries()) {
+    const at = `${NEN} · ${v.code ?? `#${i}`}`;
+    if (!/^vitri-[a-z0-9]+(-[a-z0-9]+)*$/.test(v.code ?? '')) red('P9', 'mã vai trò nền phải dạng vitri-<tên-không-dấu>', at);
+    if (ma.has(v.code)) red('P9', `mã "${v.code}" khai hai lần`, at);
+    ma.add(v.code);
+    if (!v.label || !v.group) red('P9', 'thiếu label / group (tên vị trí và nhóm hiện ở HT12)', at);
+    if (!Array.isArray(v.permissions)) { red('P9', 'thiếu permissions[] (danh sách mã quyền của vị trí)', at); continue; }
+    for (const k of v.permissions) if (!decl.has(k) && !core.has(k)) red('P9', `mã quyền "${k}" chưa khai ở tệp quyền nào`, at);
+  }
+}
+
 // ---- P8 vết so với base
 const vet = { base: BASE, them: [], sua: [], bo: [] };
 const coBase = git('rev-parse', '--verify', '--quiet', BASE).status === 0;
@@ -176,7 +195,8 @@ if (coBase) {
   baseCo = ls.status === 0;
   for (const f of baseCo ? ls.stdout.split('\n').filter((x) => x.endsWith('.json') && !x.startsWith('_')) : []) {
     const r = git('show', `${BASE}:${DIR}/${f}`);
-    if (r.status === 0) for (const g of JSON.parse(r.stdout).groups ?? []) cu.set(`${f.replace(/\.json$/, '')}/${g.key}`, JSON.stringify(g));
+    // [2026-12-26 02:18 PM Nguyễn Văn Thủy] HT12-CHUAN — so vết bỏ qua roles (trường đã cấm ở P1): gỡ roles không tính là sửa nhóm (đóng góp)
+    if (r.status === 0) for (const g of JSON.parse(r.stdout).groups ?? []) cu.set(`${f.replace(/\.json$/, '')}/${g.key}`, JSON.stringify({ ...g, permissions: (g.permissions ?? []).map(({ roles: _r, ...p }) => p) }));
   }
 }
 if (baseCo) {

@@ -23,664 +23,301 @@
     {
       "key": "he-thong:item-update",
       "label": "Thêm / sửa — Danh mục mặt hàng",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:item-delete",
       "label": "Xoá — Danh mục mặt hàng",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:item-import",
       "label": "Nhập Excel — Danh mục mặt hàng",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:item-group-update",
       "label": "Thêm / sửa — Nhóm hàng",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:item-group-delete",
       "label": "Xoá — Nhóm hàng",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:unit-create",
       "label": "Thêm — Đơn vị tính",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:unit-update",
       "label": "Sửa — Đơn vị tính",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:unit-delete",
       "label": "Xoá — Đơn vị tính",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:partner-create",
       "label": "Thêm — Khách hàng / nhà cung cấp",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:partner-update",
       "label": "Sửa — Khách hàng / nhà cung cấp",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:partner-delete",
       "label": "Xoá — Khách hàng / nhà cung cấp",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:partner-import",
       "label": "Nhập Excel — Khách hàng / nhà cung cấp",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:partner-group-update",
       "label": "Thêm / sửa — Nhóm đối tượng",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:partner-group-delete",
       "label": "Xoá — Nhóm đối tượng",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:branch-create",
       "label": "Thêm — Chi nhánh",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:branch-update",
       "label": "Sửa — Chi nhánh",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:branch-delete",
       "label": "Xoá — Chi nhánh",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:warehouse-create",
       "label": "Thêm — Danh mục kho",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:warehouse-update",
       "label": "Sửa — Danh mục kho",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:warehouse-delete",
       "label": "Xoá — Danh mục kho",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:warehouse-type-update",
       "label": "Thêm / sửa — Loại kho",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:account-create",
       "label": "Thêm — Hệ thống tài khoản",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:account-update",
       "label": "Sửa — Hệ thống tài khoản",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:account-delete",
       "label": "Xoá — Hệ thống tài khoản",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:bank-account-update",
       "label": "Thêm / sửa — Tài khoản ngân hàng",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:bank-account-delete",
       "label": "Xoá — Tài khoản ngân hàng",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:price-list-update",
       "label": "Thêm / sửa — Bảng giá",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:price-list-delete",
       "label": "Xoá — Bảng giá",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:company-update",
       "label": "Sửa thông tin / cài đặt — Thông tin đơn vị, cài đặt",
-      "roles": [
-        "owner",
-        "chief_accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:company-snapshot",
       "label": "Khối ảnh — Thông tin đơn vị, cài đặt",
-      "roles": [
-        "owner",
-        "chief_accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:user-create",
       "label": "Thêm — Người dùng",
-      "roles": [
-        "owner"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:user-update",
       "label": "Sửa / khoá / đặt lại mật khẩu — Người dùng",
-      "roles": [
-        "owner"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:user-role-assign",
       "label": "Gán / thu hồi vai trò — Người dùng",
-      "roles": [
-        "owner"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:api-key-create",
       "label": "Cấp khoá — Khoá API",
-      "roles": [
-        "owner"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:api-key-revoke",
       "label": "Thu hồi khoá — Khoá API",
-      "roles": [
-        "owner"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:setting-posting-rule-read",
       "label": "Tài khoản ngầm định — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:catalog-tax-rate-read",
       "label": "Biểu thuế — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:setting-payment-method-read",
       "label": "Hình thức thanh toán — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:catalog-supplier-read",
       "label": "Nhà cung cấp — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:catalog-org-chart-read",
       "label": "Cơ cấu tổ chức — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:catalog-employee-read",
       "label": "Nhân viên — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:catalog-contract-read",
       "label": "Hợp đồng — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:catalog-contract-type-read",
       "label": "Loại hợp đồng — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:catalog-cost-item-read",
       "label": "Khoản mục chi phí — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:catalog-cash-category-read",
       "label": "Mục thu/chi — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:catalog-case-read",
       "label": "Vụ việc — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:catalog-project-read",
       "label": "Công trình, dự án — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:catalog-tool-group-read",
       "label": "Loại công cụ dụng cụ — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:catalog-capital-source-read",
       "label": "Nguồn vốn — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:catalog-usage-purpose-read",
       "label": "Mục đích sử dụng — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:integration-api-tester-read",
       "label": "Thử API — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:integration-data-source-read",
       "label": "Nguồn dữ liệu màn hình — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:setting-print-template-read",
       "label": "Mẫu in — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:setting-report-document-read",
       "label": "Báo cáo, chứng từ — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:setting-report-document-print",
       "label": "Báo cáo, chứng từ — in",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:setting-report-document-export",
       "label": "Báo cáo, chứng từ — xuất excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:system-error-read",
       "label": "Lỗi hệ thống — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:pillar-read",
       "label": "Trụ cột & mức đạt — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:setting-read",
       "label": "Cấu hình hệ thống — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "he-thong:guide-read",
       "label": "Thẻ hướng dẫn — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     }
   ],

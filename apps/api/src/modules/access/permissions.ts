@@ -5,10 +5,11 @@
  * ============================================================================================================================
  * KHAI BÁO QUYỀN (PERMISSION REGISTRY)
  * ----------------------------------------------------------------------------------------------------------------------------
- * Nguồn duy nhất: modules/phan-quyen/permissions/<module>.json — chỉ khai QUYỀN (mã, nhãn, rủi ro, vai trò mặc định) và VÒNG ĐỜI
+ * Nguồn duy nhất: modules/phan-quyen/permissions/<module>.json — chỉ khai QUYỀN (mã, nhãn, rủi ro) và VÒNG ĐỜI
  * chứng từ. Không khai màn, đường dẫn, menu (những thứ đó là code của module: route API, route / menu giao diện).
  *
- *   module → groups[] → permissions[] { key, action, label, risk, roles?, impliedBy?, requires? } (+ workflow? của nhóm)
+ *   module → groups[] → permissions[] { key, action, label, risk, impliedBy?, requires? } (+ workflow? của nhóm)
+ * Vị trí nào có quyền nào: modules/phan-quyen/vai-tro-nen.json (vai trò nền). Chủ đơn vị tự có mọi quyền.
  *
  * Route dùng quyền bằng mã viết thẳng:  requirePermission(perm('kho:transfer-approve'))  — cổng quyền quét các mã này.
  * Quyền hiệu lực của người dùng lấy từ CSDL (vai trò → luật Cho / Cấm), trả ở GET /api/v1/auth/me.
@@ -30,7 +31,7 @@ export interface PermissionDef {
   /** Nhãn tiếng Việt hiện ở HT12 khi chọn quyền. */
   label: string;
   risk: Risk;
-  /** Vai trò hệ thống có sẵn quyền này; không khai = chỉ chủ đơn vị. */
+  /** ĐÃ BỎ (cổng quyền P1 báo đỏ): vị trí nào có quyền thì khai ở modules/phan-quyen/vai-tro-nen.json; Chủ đơn vị tự có mọi quyền. */
   roles?: string[];
   impliedBy?: ImpliedBy;
   /** Quyền lõi rủi ro cao mà lệnh vẫn đòi kèm (HT12 nhắc "cần kèm"). */

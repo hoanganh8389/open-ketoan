@@ -33,6 +33,7 @@ import type { FastifyRequest } from 'fastify';
 import { authOf } from '../../core/auth.js';
 
 // [2026-11-17 02:25 PM khanhtd] NT-HT-003 — vai trò staff (Nhân viên, migration 0149)
+// [2026-12-26 02:20 PM Nguyễn Văn Thủy] HT12-CHUAN — giữ các mã đời đầu làm mã cấm đặt (tránh vai trò mới trùng tên vai đã bỏ) (đóng góp)
 const ROLES_SYSTEM = ['owner', 'chief_accountant', 'accountant', 'viewer', 'developer', 'auditor', 'staff'] as const;
 
 export interface TenantRoleRow { id: string; code: string; label: string; kind: 'job' | 'privilege' | 'restriction'; base_role: Role | null; is_active: boolean; version: number }
@@ -62,7 +63,8 @@ async function loadRole(trx: ActionTx | Db, tenantId: string, id: string, lock =
 
 // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — VAI TRÒ NỀN: các vị trí do hệ thống khai sẵn (modules/phan-quyen/vai-tro-nen.json, mã vitri-…),
 //   quyền tích sẵn theo vị trí, không sửa / không tạo tay; vai trò người dùng tạo là biến thể. Đồng bộ về chuẩn bằng một nút ở HT12 (đóng góp)
-export interface ViTriNen { code: string; label: string; group: string; scope: string; grantedBy: string; editWindow: string; modules: string[]; derived: string[] }
+// [2026-12-26 02:18 PM Nguyễn Văn Thủy] HT12-CHUAN — tệp nền đổi derived → permissions, bỏ baseRole (đóng góp)
+export interface ViTriNen { code: string; label: string; group: string; scope: string; grantedBy: string; editWindow: string; modules: string[]; permissions: string[] }
 // Cùng độ sâu từ src/ và dist/ như sổ quyền (ảnh chạy có chép modules/).
 const NEN_FILE = new URL('../../../../../modules/phan-quyen/vai-tro-nen.json', import.meta.url);
 let nen: ViTriNen[] | null = null;
@@ -233,7 +235,7 @@ export const tenantRoleService = {
    */
   async dongBoNenIn(trx: ActionTx, auth: AuthContext) {
     const chuan = vaiTroNen();
-    assertHolds(auth, [...new Set(chuan.flatMap((v) => v.derived.filter((p) => isKnownPermission(p as never))))], 'vai trò nền');
+    assertHolds(auth, [...new Set(chuan.flatMap((v) => v.permissions.filter((p) => isKnownPermission(p as never))))], 'vai trò nền');
     const kq = { tao: 0, doiTen: 0, them: 0, go: 0, vaiTro: chuan.length };
     for (const v of chuan) {
       const { rows: co } = await sql<{ id: string; label: string }>`SELECT id::text, label FROM tenant_roles WHERE tenant_id = ${auth.tenantId} AND code = ${v.code} FOR UPDATE`.execute(trx);
@@ -248,7 +250,7 @@ export const tenantRoleService = {
       }
       const { rows: luat } = await sql<{ id: string; permission: string }>`
         SELECT id::text, permission FROM tenant_role_rules WHERE tenant_id = ${auth.tenantId} AND tenant_role_id = ${id} AND effect = 'allow' AND removed_at IS NULL`.execute(trx);
-      const muon = new Set(v.derived.filter((p) => isKnownPermission(p as never)));
+      const muon = new Set(v.permissions.filter((p) => isKnownPermission(p as never)));
       const dang = new Set(luat.map((x) => x.permission));
       for (const p of muon) if (!dang.has(p)) {
         await sql`INSERT INTO tenant_role_rules (tenant_id, tenant_role_id, permission, effect, note, created_by)

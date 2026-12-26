@@ -33,7 +33,8 @@ export function UsersTab({ initialUserId = null }: { initialUserId?: string | nu
   const sua1 = lanDoi(lichSu.data ?? []).suaTk;
   const toanDonVi = raSoat.data?.toanDonVi ?? [];
   const pcCua = (id: string): PhanCong[] => phanCong.data?.[id] ?? [];
-  const nhomCua = (u: TaiKhoan): string => [...new Set([ROLE_TEXT[u.role] ?? u.role, ...pcCua(u.id).map((p) => (p.ma && laRieng(p.ma) ? 'Quyền riêng' : p.ma ? ROLE_TEXT[p.ma] ?? p.ma : p.ten))])].join(', ');
+  // [2026-12-26 02:20 PM Nguyễn Văn Thủy] HT12-CHUAN — cột Vai trò: Chủ đơn vị / vai trò nền / biến thể / Quyền riêng; không in "Nhân viên" (tư cách thành viên) (đóng góp)
+  const nhomCua = (u: TaiKhoan): string => [...new Set([u.role === 'owner' ? ROLE_TEXT.owner : null, ...pcCua(u.id).map((p) => (p.ma && laRieng(p.ma) ? 'Quyền riêng' : p.ma === 'owner' ? ROLE_TEXT.owner : p.ma === 'staff' ? null : p.ten ?? p.ma))].filter((x): x is string => !!x))].join(', ') || 'Chưa giao vai trò';
   /** Nơi làm việc của một tài khoản: Toàn đơn vị, các chi nhánh / vùng được giao, hoặc Chưa giao. */
   const noiDs = (u: TaiKhoan): string[] => {
     if (u.role === 'owner' || toanDonVi.includes(String(u.id)) || pcCua(u.id).some((p) => p.ma === 'owner' && p.scopeType === 'tenant')) return [TOAN];

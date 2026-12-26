@@ -12,9 +12,9 @@
     "capabilities": ["ledger.submit", "ledger.cancel", "data.tenant-tx", "data.read-views", "data.migrations.module", "actions.runtime", "actions.idempotency", "evidence.receipt"]
   },
   "permissions": [
-    { "key": "xuat-dieu-chinh:voucher-read", "label": "Phiếu xuất điều chỉnh — xem, in", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
-    { "key": "xuat-dieu-chinh:voucher-create", "label": "Phiếu xuất điều chỉnh — lập, lưu nháp, ghi sổ", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
-    { "key": "xuat-dieu-chinh:voucher-cancel", "label": "Phiếu xuất điều chỉnh — huỷ (bút toán đảo)", "roles": ["owner", "chief_accountant", "accountant"], "risk": "high" }
+    { "key": "xuat-dieu-chinh:voucher-read", "label": "Phiếu xuất điều chỉnh — xem, in", "risk": "low" },
+    { "key": "xuat-dieu-chinh:voucher-create", "label": "Phiếu xuất điều chỉnh — lập, lưu nháp, ghi sổ", "risk": "low" },
+    { "key": "xuat-dieu-chinh:voucher-cancel", "label": "Phiếu xuất điều chỉnh — huỷ (bút toán đảo)", "risk": "high" }
   ],
   "data": {
     "schema": "mod_xuat_dieu_chinh",

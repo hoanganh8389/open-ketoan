@@ -49,7 +49,7 @@ export function SoSanhTab({ onClose }: { onClose: () => void }) {
     return ids.flatMap((id, i) => {
       const h = hieuLuc[i]?.data;
       const u = users.data?.find((x) => x.id === id);
-      return h ? [{ id, nhan: u?.fullName || u?.email || id, tuCach: h.roles.map(nhanVai).join(', '), o: oNhanVien(h) }] : [];
+      return h ? [{ id, nhan: u?.fullName || u?.email || id, tuCach: h.roles.filter((x) => x !== 'staff').map(nhanVai).join(', '), o: oNhanVien(h) }] : [];
     });
   }, [cheDo, chon, matrix.data, roles, ids, hl.dataUpdatedAt, users.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -60,9 +60,10 @@ export function SoSanhTab({ onClose }: { onClose: () => void }) {
   if (matrix.error) return <ErrorBox error={errorText(matrix.error)} />;
 
   const dangChon = chon[cheDo];
+  // [2026-12-26 02:18 PM Nguyễn Văn Thủy] HT12-CHUAN — không in "Nhân viên" cạnh tên tài khoản (đóng góp)
   const luaChon = cheDo === 'nhom'
     ? roles.filter((r) => r.isActive && !dangChon.includes(r.id)).map((r) => ({ id: r.id, nhan: roleLabel(r) }))
-    : (users.data ?? []).filter((u) => u.isActive && !dangChon.includes(u.id)).map((u) => ({ id: u.id, nhan: `${u.fullName || u.email} · ${nhanVai(u.role)}` }));
+    : (users.data ?? []).filter((u) => u.isActive && !dangChon.includes(u.id)).map((u) => ({ id: u.id, nhan: u.role === 'staff' ? u.fullName || u.email : `${u.fullName || u.email} · ${nhanVai(u.role)}` }));
   const them = (id: string) => id && setChon((c) => ({ ...c, [cheDo]: [...c[cheDo], id] }));
   const bo = (id: string) => setChon((c) => ({ ...c, [cheDo]: c[cheDo].filter((x) => x !== id) }));
 

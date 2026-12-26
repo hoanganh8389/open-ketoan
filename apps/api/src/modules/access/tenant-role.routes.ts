@@ -86,7 +86,8 @@ export async function tenantRoleReadRoutes(app: FastifyInstance): Promise<void> 
   // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — danh sách vai trò nền chuẩn (vị trí, phạm vi, ai cấp) cho HT12 và Cài đặt mua hàng (đóng góp)
   r.get('/api/v1/roles/vai-tro-nen', {
     preHandler: requireAuthenticated(), schema: { tags, summary: 'Vai trò nền do hệ thống khai sẵn: mã, tên, nhóm, phạm vi, ai cấp, thời hạn sửa (không kèm quyền)' },
-    handler: async () => ok(vaiTroNen().map(({ derived: _d, ...v }) => v)),
+  // [2026-12-26 02:18 PM Nguyễn Văn Thủy] HT12-CHUAN — tệp nền đổi derived → permissions, bỏ baseRole (đóng góp)
+    handler: async () => ok(vaiTroNen().map(({ permissions: _p, ...v }) => v)),
   });
   registerActions([roleCreateLegacy, roleUpdateLegacy, rolesCreateAction, rolesUpdateAction, rolesGetAction]);
 }

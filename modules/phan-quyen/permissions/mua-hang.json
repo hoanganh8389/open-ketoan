@@ -17,13 +17,6 @@
           "action": "read",
           "label": "Xem chứng từ mua hàng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -31,11 +24,6 @@
           "action": "create",
           "label": "Thêm chứng từ mua hàng (đơn mua, phiếu nhập, trả lại, giảm giá…)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -43,11 +31,6 @@
           "action": "update",
           "label": "Sửa chứng từ mua hàng nháp / chờ duyệt",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -55,11 +38,6 @@
           "action": "submit",
           "label": "Gửi duyệt chứng từ mua hàng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -67,10 +45,6 @@
           "action": "approve",
           "label": "Duyệt (ghi sổ) chứng từ mua hàng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -78,10 +52,6 @@
           "action": "unapprove",
           "label": "Bỏ duyệt chứng từ mua hàng (huỷ chứng từ kế toán đã sinh)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -89,10 +59,6 @@
           "action": "cancel",
           "label": "Huỷ chứng từ mua hàng chưa duyệt",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -100,10 +66,6 @@
           "action": "approve-exception",
           "label": "Duyệt ngoại lệ vượt hạn mức / rà soát nhập ngoài đơn (còn cần quyền duyệt chi)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "impliedBy": "documents:write",
           "requires": "payments:approve"
         }
@@ -327,13 +289,6 @@
           "action": "read",
           "label": "Xem kế hoạch đặt hàng tuần",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "reservedFor": "VONG-DOI-MUA"
         },
         {
@@ -341,10 +296,6 @@
           "action": "create",
           "label": "Lập / sửa kế hoạch đặt hàng tuần (từ phân tích đặt hàng, gồm nhập hộ chi nhánh khác)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "reservedFor": "VONG-DOI-MUA"
         },
         {
@@ -352,10 +303,6 @@
           "action": "submit",
           "label": "Gửi duyệt kế hoạch đặt hàng tuần",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "reservedFor": "VONG-DOI-MUA"
         },
         {
@@ -363,10 +310,6 @@
           "action": "approve",
           "label": "Duyệt / trả lại kế hoạch đặt hàng tuần (kế toán trưởng, giám đốc chi nhánh)",
           "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "reservedFor": "VONG-DOI-MUA"
         },
         {
@@ -374,10 +317,6 @@
           "action": "cancel",
           "label": "Huỷ kế hoạch đặt hàng tuần chưa lên đơn",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "reservedFor": "VONG-DOI-MUA"
         }
       ]
@@ -397,13 +336,6 @@
           "action": "read",
           "label": "Xem đơn đặt hàng nhà cung cấp",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "reservedFor": "VONG-DOI-MUA"
         },
         {
@@ -411,10 +343,6 @@
           "action": "create",
           "label": "Lập / sửa đơn đặt hàng nháp (theo kế hoạch đã duyệt), xuất Excel gửi nhà cung cấp",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "reservedFor": "VONG-DOI-MUA"
         },
         {
@@ -422,50 +350,31 @@
           "action": "submit",
           "label": "Gửi kiểm đơn đặt hàng; đánh dấu đã gửi nhà cung cấp",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "reservedFor": "VONG-DOI-MUA"
         },
         {
           "key": "mua-hang:order-check",
           "action": "check",
           "label": "Kiểm đơn đặt hàng — cấp 1 (số lượng so kế hoạch, chương trình, chính sách, giá, công nợ) / trả lại",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "mua-hang:order-approve",
           "action": "approve",
           "label": "Duyệt đơn đặt hàng — cấp 2 (kế toán trưởng) / trả lại",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         },
         {
           "key": "mua-hang:order-approve-final",
           "action": "approve-final",
           "label": "Duyệt đơn đặt hàng — cấp 3 khi vượt ngưỡng (giám đốc chi nhánh, theo Cài đặt mua hàng) / trả lại",
-          "risk": "high",
-          "roles": [
-            "owner"
-          ]
+          "risk": "high"
         },
         {
           "key": "mua-hang:order-reopen",
           "action": "reopen",
           "label": "Mở lại đơn đã duyệt để sửa (phải kiểm, duyệt lại)",
           "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "reservedFor": "VONG-DOI-MUA"
         },
         {
@@ -473,10 +382,6 @@
           "action": "cancel",
           "label": "Huỷ đơn đặt hàng chưa nhận hàng",
           "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "reservedFor": "VONG-DOI-MUA"
         }
       ]
@@ -496,13 +401,6 @@
           "action": "read",
           "label": "Xem phiếu nhập mua",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "reservedFor": "VONG-DOI-MUA"
         },
         {
@@ -510,51 +408,31 @@
           "action": "create",
           "label": "Lập / sửa phiếu nhập mua nháp theo đơn đặt (kế toán nhập)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "reservedFor": "VONG-DOI-MUA"
         },
         {
           "key": "mua-hang:receipt-confirm",
           "action": "confirm",
           "label": "Xác nhận nhận hàng: chủng loại, số lượng thực nhận, date, tem nhãn (thủ kho / phụ trách nhập hàng)",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "mua-hang:receipt-invoice-check",
           "action": "invoice-check",
           "label": "Kiểm hoá đơn ↔ đơn đặt ↔ phiếu giao; hoá đơn sai → chờ hoá đơn (kế toán nhập)",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "mua-hang:receipt-post",
           "action": "post",
           "label": "Ghi nhận công nợ nhà cung cấp — ghi sổ phiếu nhập (kế toán công nợ)",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         },
         {
           "key": "mua-hang:receipt-adjust",
           "action": "adjust",
           "label": "Lập điều chỉnh / huỷ (đảo) phiếu nhập đã ghi sổ",
           "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "reservedFor": "VONG-DOI-MUA"
         },
         {
@@ -562,10 +440,6 @@
           "action": "cancel",
           "label": "Huỷ phiếu nhập chưa ghi sổ",
           "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "reservedFor": "VONG-DOI-MUA"
         }
       ]
@@ -584,11 +458,6 @@
           "action": "create",
           "label": "Thêm / nhập / đọc hoá đơn đầu vào của NCC",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -596,10 +465,6 @@
           "action": "cancel",
           "label": "Huỷ hoá đơn đầu vào của NCC",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -607,13 +472,6 @@
           "action": "read",
           "label": "Xem hoá đơn đầu vào của NCC",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -621,11 +479,6 @@
           "action": "update",
           "label": "Sửa hoá đơn đầu vào của NCC, xoá cách ghi mã đã học",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -644,13 +497,6 @@
           "action": "read",
           "label": "Xem đối chiếu hoá đơn (MH31): phiếu nhập theo tình trạng hoá đơn NCC",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -669,13 +515,6 @@
           "action": "read",
           "label": "Xem hạn mức & công nợ đến hạn NCC",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -683,10 +522,6 @@
           "action": "adjust",
           "label": "Điều chỉnh hạn mức công nợ nhãn: phân bổ theo tuần, điều chuyển giữa chi nhánh",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -705,13 +540,6 @@
           "action": "read",
           "label": "Xem phiếu đăng ký tồn max",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -719,11 +547,6 @@
           "action": "create",
           "label": "Lập phiếu đăng ký tồn max",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -731,11 +554,6 @@
           "action": "update",
           "label": "Sửa phiếu đăng ký tồn max",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -743,10 +561,6 @@
           "action": "approve",
           "label": "Duyệt phiếu đăng ký tồn max (ghi tồn max)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -754,10 +568,6 @@
           "action": "cancel",
           "label": "Huỷ phiếu đăng ký tồn max",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -776,13 +586,6 @@
           "action": "read",
           "label": "Xem tồn max",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -790,11 +593,6 @@
           "action": "update",
           "label": "Ghi tồn max / min, cài riêng từng mã",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -813,13 +611,6 @@
           "action": "read",
           "label": "Xem công thức đặt hàng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -827,10 +618,6 @@
           "action": "update",
           "label": "Lưu công thức đặt hàng (còn cần quyền cấu hình)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -849,14 +636,6 @@
           "action": "read",
           "label": "Phân tích đặt hàng — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -864,14 +643,6 @@
           "action": "print",
           "label": "Phân tích đặt hàng — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -879,14 +650,6 @@
           "action": "export",
           "label": "Phân tích đặt hàng — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -905,13 +668,6 @@
           "action": "read",
           "label": "Xem đề nghị chuyển hàng xuống shop",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -919,11 +675,6 @@
           "action": "create",
           "label": "Chốt đề nghị chuyển hàng xuống shop",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -931,11 +682,6 @@
           "action": "complete",
           "label": "Đánh dấu đề nghị chuyển đã lên phiếu / mở lại",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -943,10 +689,6 @@
           "action": "cancel",
           "label": "Huỷ đề nghị chuyển hàng xuống shop",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -965,13 +707,6 @@
           "action": "read",
           "label": "Xem tính thưởng cuối kỳ",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -990,14 +725,6 @@
           "action": "read",
           "label": "Phân bổ & giá vốn thực tế — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -1016,13 +743,6 @@
           "action": "read",
           "label": "Xem lô & hạn dùng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -1041,13 +761,6 @@
           "action": "read",
           "label": "Xem quà tặng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -1066,14 +779,6 @@
           "action": "read",
           "label": "Sổ chi tiết mua hàng — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -1081,14 +786,6 @@
           "action": "print",
           "label": "Sổ chi tiết mua hàng — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -1096,14 +793,6 @@
           "action": "export",
           "label": "Sổ chi tiết mua hàng — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -1122,14 +811,6 @@
           "action": "read",
           "label": "Tổng hợp mua hàng theo mặt hàng — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -1137,14 +818,6 @@
           "action": "print",
           "label": "Tổng hợp mua hàng theo mặt hàng — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -1152,14 +825,6 @@
           "action": "export",
           "label": "Tổng hợp mua hàng theo mặt hàng — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -1178,14 +843,6 @@
           "action": "read",
           "label": "Tổng hợp mua hàng theo chi nhánh — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -1193,14 +850,6 @@
           "action": "print",
           "label": "Tổng hợp mua hàng theo chi nhánh — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -1208,14 +857,6 @@
           "action": "export",
           "label": "Tổng hợp mua hàng theo chi nhánh — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -1234,14 +875,6 @@
           "action": "read",
           "label": "Tổng hợp mua hàng theo ngành, nhãn, nhóm hàng — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -1249,14 +882,6 @@
           "action": "print",
           "label": "Tổng hợp mua hàng theo ngành, nhãn, nhóm hàng — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -1264,14 +889,6 @@
           "action": "export",
           "label": "Tổng hợp mua hàng theo ngành, nhãn, nhóm hàng — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -1290,13 +907,6 @@
           "action": "read",
           "label": "Xem đối chiếu đơn đặt ↔ phiếu nhập",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -1315,14 +925,6 @@
           "action": "read",
           "label": "Nhật ký thao tác mua hàng — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -1330,14 +932,6 @@
           "action": "print",
           "label": "Nhật ký thao tác mua hàng — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -1345,14 +939,6 @@
           "action": "export",
           "label": "Nhật ký thao tác mua hàng — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -1371,14 +957,6 @@
           "action": "read",
           "label": "Chi tiết chính sách mua hàng — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -1386,14 +964,6 @@
           "action": "print",
           "label": "Chi tiết chính sách mua hàng — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -1401,14 +971,6 @@
           "action": "export",
           "label": "Chi tiết chính sách mua hàng — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -1427,13 +989,6 @@
           "action": "read",
           "label": "Xem sổ kho theo mặt hàng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -1452,13 +1007,6 @@
           "action": "read",
           "label": "Xem tồn kho theo mặt hàng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -1477,11 +1025,6 @@
           "action": "purchase-price-update",
           "label": "Thêm / sửa / xoá mặt hàng & giá mua NCC (còn cần quyền danh mục)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -1489,13 +1032,6 @@
           "action": "read",
           "label": "Xem hợp đồng mua hàng và công nợ theo hợp đồng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -1503,11 +1039,6 @@
           "action": "update",
           "label": "Thêm / sửa / thanh lý hợp đồng mua hàng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -1515,10 +1046,6 @@
           "action": "approve",
           "label": "Duyệt / từ chối hợp đồng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -1537,13 +1064,6 @@
           "action": "read",
           "label": "Xem chính sách mua hàng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -1551,11 +1071,6 @@
           "action": "create",
           "label": "Thêm chính sách mua hàng (còn cần quyền danh mục)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -1563,11 +1078,6 @@
           "action": "update",
           "label": "Sửa chính sách mua hàng, điều chuyển hạn mức (còn cần quyền danh mục)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -1575,22 +1085,13 @@
           "action": "delete",
           "label": "Xoá chính sách mua hàng chưa áp (còn cần quyền danh mục)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
           "key": "mua-hang:policy-approve",
           "action": "approve",
           "label": "Duyệt / bỏ duyệt, ngừng / áp lại chính sách mua hàng",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "high"
         }
       ]
     },
@@ -1608,13 +1109,6 @@
           "action": "read",
           "label": "Xem màn nhập dữ liệu khởi đầu",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -1622,11 +1116,6 @@
           "action": "import",
           "label": "Ghi dữ liệu khởi đầu: giá mua, cân tồn, tồn max (còn cần quyền danh mục)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -1645,13 +1134,6 @@
           "action": "read",
           "label": "Xem cài đặt mua hàng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -1659,10 +1141,6 @@
           "action": "update",
           "label": "Lưu cài đặt mua hàng (còn cần quyền cấu hình)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "impliedBy": "documents:write",
           "requires": "settings:write"
         }
@@ -1681,33 +1159,19 @@
           "key": "mua-hang:ai-read",
           "action": "read",
           "label": "Xem cấu hình AI, lịch sử nhận diện, mẫu học (HT21)",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "mua-hang:ai-config-update",
           "action": "config-update",
           "label": "Sửa cấu hình AI, đặt khoá API, mẫu học (HT21)",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         },
         {
           "key": "mua-hang:ai-recognize",
           "action": "recognize",
           "label": "Nhận diện văn bản (hợp đồng…) từ bản scan bằng AI",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         }
       ]
     },
@@ -1725,13 +1189,6 @@
           "action": "read",
           "label": "Xem biến thể mặt hàng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -1739,10 +1196,6 @@
           "action": "update",
           "label": "Lưu biến thể mặt hàng (còn cần quyền cấu hình)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -1761,14 +1214,6 @@
           "action": "read",
           "label": "Phân tích hàng hoá và giá vốn — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -1776,14 +1221,6 @@
           "action": "print",
           "label": "Phân tích hàng hoá và giá vốn — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -1791,14 +1228,6 @@
           "action": "export",
           "label": "Phân tích hàng hoá và giá vốn — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -1817,14 +1246,6 @@
           "action": "read",
           "label": "Tổng quan và dữ liệu mẫu — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "documents:read"
         }
       ]

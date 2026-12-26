@@ -45,9 +45,10 @@ const MODULE_LABELS: Record<string, string> = {
 /** Một thang chữ cho mọi thẻ của HT12 (theo ứng dụng): tiêu đề 18, khung / nhóm 15, nội dung 14, chữ phụ 12. */
 export const FS = { title: 18, group: 15, body: 14, small: 12 } as const;
 
-/** Tên tiếng Việt của 6 vai trò hệ thống (API trả mã). */
+// [2026-12-26 02:20 PM Nguyễn Văn Thủy] HT12-CHUAN — chỉ Chủ đơn vị là vai trò hệ thống; staff = tư cách thành viên (đóng góp)
+/** Vai trò hệ thống duy nhất: Chủ đơn vị (mọi quyền). staff là tư cách thành viên, không phải vai trò — không hiện. */
 export const ROLE_TEXT: Record<string, string> = {
-  owner: 'Chủ đơn vị', chief_accountant: 'Kế toán trưởng', accountant: 'Kế toán', viewer: 'Người xem', developer: 'Nhà phát triển', auditor: 'Kiểm soát', staff: 'Nhân viên',
+  owner: 'Chủ đơn vị',
 };
 /** Tên hiển thị của một vai trò: vai trò hệ thống theo ROLE_TEXT, vai trò đơn vị theo tên đặt. */
 export const roleLabel = (r: Pick<MatrixRole, 'code' | 'label' | 'system'>): string => (r.system ? ROLE_TEXT[r.code] ?? r.label : r.label);

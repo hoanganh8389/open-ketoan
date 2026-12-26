@@ -17,14 +17,6 @@
           "action": "read",
           "label": "Quản lý công cụ dụng cụ — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -43,14 +35,6 @@
           "action": "read",
           "label": "Chi phí chờ phân bổ — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -69,13 +53,6 @@
           "action": "read",
           "label": "Tính khấu hao, phân bổ: Xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -83,10 +60,6 @@
           "action": "calculate",
           "label": "Tính khấu hao, phân bổ: Tính khấu hao và ghi sổ",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -94,10 +67,6 @@
           "action": "manual-update",
           "label": "Tính khấu hao, phân bổ: Sửa tay số trích",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "impliedBy": "documents:write",
           "requires": "periods:lock"
         }
@@ -117,14 +86,6 @@
           "action": "read",
           "label": "Điều chuyển tài sản — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -143,14 +104,6 @@
           "action": "read",
           "label": "Ghi giảm công cụ dụng cụ — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -169,14 +122,6 @@
           "action": "read",
           "label": "Ghi giảm chi phí chờ phân bổ — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -195,14 +140,6 @@
           "action": "read",
           "label": "Kiểm kê tài sản — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -221,13 +158,6 @@
           "action": "read",
           "label": "Thẻ tài sản (tăng / giảm TSCĐ): Xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -235,11 +165,6 @@
           "action": "create",
           "label": "Thẻ tài sản (tăng / giảm TSCĐ): Thêm / nhập Excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -247,11 +172,6 @@
           "action": "update",
           "label": "Thẻ tài sản (tăng / giảm TSCĐ): Sửa (cả ghi giảm, tạm ngừng, ảnh)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -259,11 +179,6 @@
           "action": "delete",
           "label": "Thẻ tài sản (tăng / giảm TSCĐ): Xoá thẻ chưa trích",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -271,11 +186,6 @@
           "action": "post",
           "label": "Thẻ tài sản (tăng / giảm TSCĐ): Lập chứng từ ghi tăng / điều chuyển",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -294,13 +204,6 @@
           "action": "read",
           "label": "Biến động tài sản (đánh giá lại, điều chuyển, kiểm kê): Xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -308,11 +211,6 @@
           "action": "create",
           "label": "Biến động tài sản (đánh giá lại, điều chuyển, kiểm kê): Thêm sự kiện",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -320,11 +218,6 @@
           "action": "delete",
           "label": "Biến động tài sản (đánh giá lại, điều chuyển, kiểm kê): Xoá sự kiện",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -343,14 +236,6 @@
           "action": "read",
           "label": "Ghi giảm tài sản cố định — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -369,13 +254,6 @@
           "action": "read",
           "label": "Loại tài sản: Xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -383,11 +261,6 @@
           "action": "create",
           "label": "Loại tài sản: Thêm",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -395,11 +268,6 @@
           "action": "update",
           "label": "Loại tài sản: Sửa",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -407,11 +275,6 @@
           "action": "delete",
           "label": "Loại tài sản: Xoá",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -430,14 +293,6 @@
           "action": "read",
           "label": "Kế hoạch khấu hao, phân bổ — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "documents:read"
         }
       ]

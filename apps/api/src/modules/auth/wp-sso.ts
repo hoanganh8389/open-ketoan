@@ -153,7 +153,8 @@ async function matchWpTicket(raw: string) {
   if (!user) {
     user = await db
       .insertInto('users')
-      .values({ tenant_id: tenant.id, email, full_name: fullName, role: 'viewer', password_hash: await hashPassword(randomBytes(24).toString('base64url')), is_active: true, external_sub: sub })
+      // [2026-12-26 02:20 PM Nguyễn Văn Thủy] HT12-CHUAN — người mới qua SSO là thành viên chưa giao vai trò (không còn Người xem); chủ đơn vị giao vai trò nền ở HT12 (đóng góp)
+      .values({ tenant_id: tenant.id, email, full_name: fullName, role: 'staff', password_hash: await hashPassword(randomBytes(24).toString('base64url')), is_active: true, external_sub: sub })
       .returning(cols)
       .executeTakeFirstOrThrow();
   } else if (!user.is_active) {

@@ -202,9 +202,8 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
     setToan(toanDonVi.includes(String(k.u.id)));
   };
   // [2026-12-23 04:15 PM Nguyễn Văn Thủy] HT12-CHUAN — danh sách vai trò chia hai khu: của đơn vị / mặc định, dải tiêu đề nhạt (đóng góp)
+  // [2026-12-26 02:20 PM Nguyễn Văn Thủy] HT12-CHUAN — chỉ còn Toàn quyền (Chủ đơn vị) + vai trò nền + biến thể; vai trò hệ thống đời đầu đã bỏ (0276) (đóng góp)
   const vaiDv = (roles.data ?? []).filter((r) => r.isActive && !laRieng(r.code)).map((r) => r.code);
-  // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — chọn vai trò nền / biến thể; vai trò mặc định chung không chọn mới, chỉ hiện khi người này đang giữ (để thu hồi) (đóng góp)
-  const vaiMd = [...new Set(daCo.filter((x) => x !== 'owner' && !vaiDv.includes(x)))];
   const soRieng = rieng && matrix.data ? matrix.data.cells[`tenant:${rieng.id}`]?.allow.length ?? 0 : 0;
 
   /** Quyền riêng mới tạo: gán cùng nơi làm việc của tài khoản (Toàn đơn vị / chưa giao ⇒ cả đơn vị). */
@@ -272,7 +271,7 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
                     <button type="button" className="btn btn-xs" title="Xem các quyền" onClick={() => setHop('owner')}>Xem</button>)}
                 </div>
               ) : null}
-              {([['Vai trò nền', vaiDv.filter(laVaiTroNen)], ['Vai trò biến thể', vaiDv.filter((x) => !laVaiTroNen(x))], ['Vai trò cũ đang giữ', vaiMd]] as const).map(([tieuDe, ds]) => {
+              {([['Vai trò nền', vaiDv.filter(laVaiTroNen)], ['Vai trò biến thể', vaiDv.filter((x) => !laVaiTroNen(x))]] as const).map(([tieuDe, ds]) => {
                 const loc = ds.filter((x) => !timV || boDau(tenVai(x)).includes(timV));
                 return loc.length ? [
                   <div key={tieuDe} style={{ padding: '3px 8px', fontSize: 12, fontWeight: 600, color: '#64748b', background: '#f1f5f9', borderBottom: `1px solid ${VIEN}` }}>{tieuDe}</div>,

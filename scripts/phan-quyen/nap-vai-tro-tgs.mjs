@@ -34,14 +34,15 @@ export async function seedTgsRoles(request, groups, opts = {}) {
   // [2026-12-26 12:25 AM Nguyễn Văn Thủy] T07-NAP — trừ quyền theo ĐÚNG vai trò nền của nhóm (trước luôn trừ theo viewer → nền staff thiếu quyền) (đóng góp)
   const nenCo = (base) => new Set(matrix.status === 200 ? matrix.body.data.cells[`system:${base}`]?.allow ?? [] : []);
   for (const g of groups) {
-    const baseHas = nenCo(g.baseRole ?? 'viewer');
+    // [2026-12-26 02:18 PM Nguyễn Văn Thủy] HT12-CHUAN — tệp nền đổi derived → permissions, bỏ baseRole (đóng góp)
+    const baseHas = nenCo(g.baseRole ?? (g.permissions ? 'staff' : 'viewer'));
     if (existing.has(g.code)) { out.skipped.push(g.code); continue; }
     const label = `${g.label} (TGS · bản nháp)`.slice(0, 120);
-    const c = await request('POST', '/api/v1/roles', { code: g.code, label, kind: 'job', baseRole: g.baseRole ?? 'viewer', reason: REASON });
+    const c = await request('POST', '/api/v1/roles', { code: g.code, label, kind: 'job', baseRole: g.baseRole ?? (g.permissions ? 'staff' : 'viewer'), reason: REASON });
     if (c.status !== 201) { out.failed.push({ code: g.code, step: 'create', status: c.status, error: c.body?.error?.message }); continue; }
     const { id } = c.body.data;
     let ok = true;
-    for (const permission of g.derived.filter((p) => !baseHas.has(p))) {
+    for (const permission of (g.permissions ?? g.derived).filter((p) => !baseHas.has(p))) {
       const r = await request('POST', `/api/v1/roles/${id}/rules`, { permission, effect: 'allow', note: 'TGS', reason: REASON, ...(opts.confirmPassword ? { confirmPassword: opts.confirmPassword } : {}) });
       if (r.status !== 201) { out.failed.push({ code: g.code, step: `rule ${permission}`, status: r.status, error: r.body?.error?.message }); ok = false; }
     }

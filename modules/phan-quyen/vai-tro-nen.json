@@ -1,6 +1,6 @@
 {
- "title": "Vai trò mặc định theo vị trí công việc ở chi nhánh (TGS)",
- "rule": "Một vai trò = một vị trí. Gán người theo phạm vi (shop / kho / chi nhánh / toàn đơn vị), có hạn hiệu lực và lý do; một người giữ nhiều vai trò thì quyền cộng lại. Nhân viên kho không có tài khoản — thao tác kho do Quản lý kho / Thủ kho. Vai trò nền luôn là staff (tối thiểu): nền viewer mở quyền xem mọi phân hệ, làm mất ý nghĩa phân quyền theo vị trí.",
+ "title": "Vai trò nền — các vị trí công việc khai sẵn của hệ thống (một tệp duy nhất)",
+ "rule": "Mỗi mục = một vị trí (mã vitri-…). permissions[] là bộ mã quyền mặc định của vị trí — khai quyền ở modules/phan-quyen/permissions/<module>.json rồi thêm mã vào vị trí cần có ở đây. Chủ đơn vị không nằm trong tệp này: tự có mọi quyền. Không có vai trò Nhân viên / Người xem / Kế toán chung: ai làm gì thì giao đúng vị trí; cần khác đi thì Nhân bản thành vai trò biến thể ở HT12. Một người giữ nhiều vị trí thì quyền cộng lại; phạm vi (chi nhánh / kho) giao ở Chi nhánh làm việc. Sửa tệp này xong: HT12 › Danh sách vai trò › Đồng bộ vai trò nền.",
  "noUserPositions": [
   [
    "Mua hàng – kho",
@@ -14,7 +14,6 @@
    "code": "vitri-thu-ngan-nhan-vien-ban-hang",
    "label": "Thu ngân / Nhân viên bán hàng",
    "group": "Cửa hàng",
-   "baseRole": "staff",
    "scope": "Shop được giao",
    "grantedBy": "Quản lý shop đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Sửa / huỷ đơn trong ca, trước chốt ngày; sau chốt ngày chỉ Quản lý shop mở lại",
@@ -26,7 +25,7 @@
     "Voucher",
     "Điểm thành viên"
    ],
-   "derived": [
+   "permissions": [
     "ban-hang:invoice-export",
     "ban-hang:invoice-read",
     "ban-hang:report-collection-by-method-export",
@@ -53,7 +52,6 @@
    "code": "vitri-quan-ly-shop-quan-ly-vung",
    "label": "Quản lý shop / Quản lý vùng",
    "group": "Cửa hàng",
-   "baseRole": "staff",
    "scope": "Một shop, hoặc nhiều shop / cả vùng",
    "grantedBy": "Giám đốc chi nhánh đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Mở lại ngày đã chốt trong tháng chưa khoá sổ; duyệt trả hàng trong ngày",
@@ -67,7 +65,7 @@
     "Voucher",
     "Đề nghị điều chuyển"
    ],
-   "derived": [
+   "permissions": [
     "ban-hang:invoice-approve",
     "ban-hang:invoice-export",
     "ban-hang:invoice-read",
@@ -151,7 +149,6 @@
    "code": "vitri-bo-phan-mua-hang",
    "label": "Bộ phận Mua hàng",
    "group": "Mua hàng – kho",
-   "baseRole": "staff",
    "scope": "Chi nhánh (mọi kho, mọi shop)",
    "grantedBy": "Giám đốc chi nhánh đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Đơn đặt sửa được khi chưa duyệt; đã duyệt phải bỏ duyệt (Giám đốc chi nhánh)",
@@ -160,7 +157,8 @@
     "Mua hàng",
     "Đề nghị điều chuyển"
    ],
-   "derived": [
+   "permissions": [
+    "catalog:write",
     "de-nghi-dieu-chuyen:request-approve",
     "de-nghi-dieu-chuyen:request-read",
     "de-nghi-dieu-chuyen:request-receiver-approve",
@@ -233,7 +231,6 @@
    "code": "vitri-quan-ly-kho-thu-kho",
    "label": "Quản lý kho / Thủ kho",
    "group": "Mua hàng – kho",
-   "baseRole": "staff",
    "scope": "Kho được giao (kho tổng, kho luân chuyển…)",
    "grantedBy": "Giám đốc chi nhánh đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Xác nhận thực nhập / thực xuất trong ngày; lệch phải lập phiếu xử lý chênh lệch",
@@ -242,7 +239,7 @@
     "Mua hàng",
     "Phiếu xuất điều chỉnh"
    ],
-   "derived": [
+   "permissions": [
     "kho:issue-read",
     "kho:receipt-read",
     "kho:report-pending-stock-move-export",
@@ -278,7 +275,6 @@
    "code": "vitri-ke-toan-hang-hoa-nhap-xuat",
    "label": "Kế toán hàng hoá (nhập – xuất)",
    "group": "Mua hàng – kho",
-   "baseRole": "staff",
    "scope": "Chi nhánh",
    "grantedBy": "Kế toán trưởng đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Sửa / huỷ phiếu nhập – xuất – chuyển đến trước khoá sổ tháng; sau khoá sổ phải Kế toán trưởng mở kỳ",
@@ -288,7 +284,8 @@
     "Mua hàng",
     "Phiếu xuất điều chỉnh"
    ],
-   "derived": [
+   "permissions": [
+    "catalog:write",
     "ke-toan:cogs-read",
     "ke-toan:pending-document-read",
     "ke-toan:report-inventory-summary-export",
@@ -372,7 +369,6 @@
    "code": "vitri-ke-toan-quy",
    "label": "Kế toán quỹ",
    "group": "Kế toán",
-   "baseRole": "staff",
    "scope": "Chi nhánh",
    "grantedBy": "Kế toán trưởng đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Phiếu thu / chi sửa trong ngày; sau đó lập điều chỉnh, không sửa phiếu đã ghi sổ",
@@ -382,7 +378,7 @@
     "Quỹ",
     "Đối soát bill QR"
    ],
-   "derived": [
+   "permissions": [
     "ban-hang:report-collection-by-method-export",
     "ban-hang:report-collection-by-method-print",
     "ban-hang:report-collection-by-method-read",
@@ -392,6 +388,7 @@
     "doi-soat-qr:reconcile-create",
     "doi-soat-qr:reconcile-read",
     "doi-soat-qr:statement-import",
+    "ledger:read",
     "pos:shift-deposit-confirm",
     "quy:bank-credit-cancel",
     "quy:bank-credit-create",
@@ -458,7 +455,6 @@
    "code": "vitri-ke-toan-cong-no",
    "label": "Kế toán công nợ",
    "group": "Kế toán",
-   "baseRole": "staff",
    "scope": "Chi nhánh",
    "grantedBy": "Kế toán trưởng đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Đối trừ, ghi tăng / giảm công nợ trước khoá sổ",
@@ -467,7 +463,8 @@
     "Mua hàng",
     "Quỹ"
    ],
-   "derived": [
+   "permissions": [
+    "catalog:write",
     "ke-toan:debt-confirmation-read",
     "ke-toan:debt-deposit-read",
     "ke-toan:debt-matching-create",
@@ -515,6 +512,7 @@
     "ke-toan:report-receivable-export",
     "ke-toan:report-receivable-print",
     "ke-toan:report-receivable-read",
+    "ledger:read",
     "mua-hang:contract-read",
     "mua-hang:credit-limit-read",
     "mua-hang:document-approve",
@@ -538,7 +536,6 @@
    "code": "vitri-ke-toan-thue",
    "label": "Kế toán thuế",
    "group": "Kế toán",
-   "baseRole": "staff",
    "scope": "Theo mã số thuế",
    "grantedBy": "Kế toán trưởng đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Tờ khai lưu nháp được sửa; đã nộp chỉ khai bổ sung",
@@ -548,8 +545,9 @@
     "Máy bán POS",
     "Thuế"
    ],
-   "derived": [
+   "permissions": [
     "hoa-don-dien-tu:setting-read",
+    "ledger:read",
     "mua-hang:supplier-invoice-read",
     "pos:einvoice-issue",
     "thue:authority-invoice-delete",
@@ -590,7 +588,6 @@
    "code": "vitri-ke-toan-tai-san",
    "label": "Kế toán tài sản",
    "group": "Kế toán",
-   "baseRole": "staff",
    "scope": "Chi nhánh",
    "grantedBy": "Kế toán trưởng đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Khấu hao / phân bổ chạy lại được trước khoá sổ tháng",
@@ -598,7 +595,7 @@
     "Kế toán",
     "Tài sản"
    ],
-   "derived": [
+   "permissions": [
     "ke-toan:report-asset-tool-tracking-export",
     "ke-toan:report-asset-tool-tracking-print",
     "ke-toan:report-asset-tool-tracking-read",
@@ -640,14 +637,13 @@
    "code": "vitri-ke-toan-luong",
    "label": "Kế toán lương",
    "group": "Kế toán",
-   "baseRole": "staff",
    "scope": "Chi nhánh",
    "grantedBy": "Kế toán trưởng đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Bảng lương sửa trước khi duyệt; đã duyệt phải bỏ duyệt",
    "modules": [
     "Nhân sự"
    ],
-   "derived": [
+   "permissions": [
     "nhan-su:annual-leave-create",
     "nhan-su:annual-leave-read",
     "nhan-su:bonus-create",
@@ -678,7 +674,6 @@
    "code": "vitri-ke-toan-tong-hop",
    "label": "Kế toán tổng hợp",
    "group": "Kế toán",
-   "baseRole": "staff",
    "scope": "Chi nhánh",
    "grantedBy": "Kế toán trưởng đề nghị → Giám đốc chi nhánh duyệt → Quản trị hệ thống cấp",
    "editWindow": "Gần như Kế toán trưởng; không khoá / mở sổ, không duyệt báo cáo tài chính, không xem lương mật",
@@ -692,7 +687,7 @@
     "Thuế",
     "Tài sản"
    ],
-   "derived": [
+   "permissions": [
     "ban-hang:invoice-export",
     "ban-hang:invoice-read",
     "ban-hang:report-collection-by-method-export",
@@ -714,6 +709,11 @@
     "ban-hang:return-read",
     "ban-hang:sales-chart-read",
     "ban-hang:sales-program-read",
+    "catalog:write",
+    "conformance:read",
+    "conformance:run",
+    "documents:read",
+    "documents:write",
     "he-thong:account-create",
     "he-thong:account-delete",
     "he-thong:account-update",
@@ -950,6 +950,7 @@
     "kho:stock-count-read",
     "kho:stock-value-read",
     "kho:transfer-read",
+    "ledger:read",
     "mua-hang:ai-read",
     "mua-hang:contract-read",
     "mua-hang:cost-allocation-read",
@@ -1041,6 +1042,8 @@
     "quy:report-receipt-journal-print",
     "quy:report-receipt-journal-read",
     "quy:supplier-payment-read",
+    "reports:read",
+    "review:read",
     "tai-san:asset-card-post",
     "tai-san:asset-card-read",
     "tai-san:asset-count-read",
@@ -1078,7 +1081,6 @@
    "code": "vitri-ke-toan-truong",
    "label": "Kế toán trưởng",
    "group": "Kế toán",
-   "baseRole": "staff",
    "scope": "Chi nhánh (cả hai MST nếu kiêm)",
    "grantedBy": "Giám đốc chi nhánh đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Khoá sổ / mở kỳ; duyệt chứng từ điều chỉnh sau khoá sổ",
@@ -1093,7 +1095,7 @@
     "Thuế",
     "Tài sản"
    ],
-   "derived": [
+   "permissions": [
     "ban-hang:invoice-approve",
     "ban-hang:invoice-export",
     "ban-hang:invoice-read",
@@ -1117,6 +1119,14 @@
     "ban-hang:return-read",
     "ban-hang:sales-chart-read",
     "ban-hang:sales-program-read",
+    "catalog:write",
+    "conformance:approve",
+    "conformance:read",
+    "conformance:run",
+    "documents:bypass-date-lock",
+    "documents:edit-all",
+    "documents:read",
+    "documents:write",
     "he-thong:account-create",
     "he-thong:account-delete",
     "he-thong:account-update",
@@ -1363,6 +1373,7 @@
     "kho:transfer-adjust-approve",
     "kho:transfer-approve-issue",
     "kho:transfer-read",
+    "ledger:read",
     "mua-hang:ai-read",
     "mua-hang:contract-approve",
     "mua-hang:contract-read",
@@ -1457,6 +1468,8 @@
     "nhan-su:termination-read",
     "nhan-su:timesheet-approve",
     "nhan-su:timesheet-read",
+    "payments:approve",
+    "periods:lock",
     "quy:bank-credit-approve",
     "quy:bank-credit-cancel",
     "quy:bank-credit-create",
@@ -1520,6 +1533,9 @@
     "quy:supplier-payment-cancel",
     "quy:supplier-payment-create",
     "quy:supplier-payment-read",
+    "reports:read",
+    "review:read",
+    "settings:write",
     "tai-san:asset-card-create",
     "tai-san:asset-card-delete",
     "tai-san:asset-card-post",
@@ -1581,7 +1597,6 @@
    "code": "vitri-marketing",
    "label": "Marketing",
    "group": "Quản lý",
-   "baseRole": "staff",
    "scope": "Chi nhánh",
    "grantedBy": "Giám đốc chi nhánh đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Chương trình chưa chạy được sửa; đang chạy phải dừng rồi lập mới",
@@ -1590,7 +1605,7 @@
     "Voucher",
     "Điểm thành viên"
    ],
-   "derived": [
+   "permissions": [
     "ban-hang:report-collection-by-method-export",
     "ban-hang:report-collection-by-method-print",
     "ban-hang:report-collection-by-method-read",
@@ -1623,7 +1638,6 @@
    "code": "vitri-giam-doc-kinh-doanh",
    "label": "Giám đốc kinh doanh",
    "group": "Quản lý",
-   "baseRole": "staff",
    "scope": "Chi nhánh",
    "grantedBy": "Ban giám đốc công ty đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Duyệt hàng mới, soát xét nhà cung cấp; không lập phiếu",
@@ -1633,7 +1647,7 @@
     "Kho",
     "Mua hàng"
    ],
-   "derived": [
+   "permissions": [
     "ban-hang:report-collection-by-method-export",
     "ban-hang:report-collection-by-method-print",
     "ban-hang:report-collection-by-method-read",
@@ -1724,14 +1738,14 @@
     "mua-hang:store-transfer-read",
     "mua-hang:supplier-invoice-read",
     "mua-hang:supplier-return-read",
-    "mua-hang:variant-read"
+    "mua-hang:variant-read",
+    "reports:read"
    ]
   },
   {
    "code": "vitri-kiem-soat-noi-bo",
    "label": "Kiểm soát nội bộ",
    "group": "Quản lý",
-   "baseRole": "staff",
    "scope": "Toàn đơn vị",
    "grantedBy": "Ban giám đốc công ty chỉ định",
    "editWindow": "Chỉ xem; ký nháy hợp đồng mua trước khi trình ký",
@@ -1744,7 +1758,7 @@
     "Thuế",
     "Tài sản"
    ],
-   "derived": [
+   "permissions": [
     "ban-hang:invoice-export",
     "ban-hang:invoice-read",
     "ban-hang:report-collection-by-method-export",
@@ -1766,6 +1780,8 @@
     "ban-hang:return-read",
     "ban-hang:sales-chart-read",
     "ban-hang:sales-program-read",
+    "conformance:read",
+    "documents:read",
     "ke-toan:addin-read",
     "ke-toan:allocation-read",
     "ke-toan:cash-plan-read",
@@ -1969,6 +1985,7 @@
     "kho:stock-count-read",
     "kho:stock-value-read",
     "kho:transfer-read",
+    "ledger:read",
     "mua-hang:ai-read",
     "mua-hang:contract-approve",
     "mua-hang:contract-read",
@@ -2061,6 +2078,8 @@
     "quy:report-receipt-journal-print",
     "quy:report-receipt-journal-read",
     "quy:supplier-payment-read",
+    "reports:read",
+    "review:read",
     "tai-san:asset-card-read",
     "tai-san:asset-count-read",
     "tai-san:asset-disposal-read",
@@ -2096,7 +2115,6 @@
    "code": "vitri-giam-doc-chi-nhanh",
    "label": "Giám đốc chi nhánh",
    "group": "Quản lý",
-   "baseRole": "staff",
    "scope": "Chi nhánh",
    "grantedBy": "Ban giám đốc công ty đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Duyệt; không lập phiếu kế toán",
@@ -2119,7 +2137,7 @@
     "Đề nghị điều chuyển",
     "Đối soát bill QR"
    ],
-   "derived": [
+   "permissions": [
     "ban-hang:invoice-approve",
     "ban-hang:invoice-export",
     "ban-hang:invoice-read",
@@ -2473,6 +2491,7 @@
     "nhan-su:termination-read",
     "nhan-su:timesheet-approve",
     "nhan-su:timesheet-read",
+    "payments:approve-final",
     "phieu-ban:order-approve",
     "phieu-ban:read",
     "phieu-ban:wholesale-approve",
@@ -2528,6 +2547,7 @@
     "quy:report-receipt-journal-print",
     "quy:report-receipt-journal-read",
     "quy:supplier-payment-read",
+    "reports:read",
     "tai-san:asset-card-read",
     "tai-san:asset-count-read",
     "tai-san:asset-disposal-read",
@@ -2566,14 +2586,13 @@
    "code": "vitri-quan-tri-he-thong",
    "label": "Quản trị hệ thống",
    "group": "Quản lý",
-   "baseRole": "staff",
    "scope": "Toàn đơn vị",
    "grantedBy": "Ban giám đốc công ty chỉ định",
    "editWindow": "Cấp / thu hồi quyền có hiệu lực từ – đến, ghi lý do",
    "modules": [
     "Hệ thống"
    ],
-   "derived": [
+   "permissions": [
     "he-thong:account-create",
     "he-thong:account-delete",
     "he-thong:account-update",
@@ -2633,7 +2652,9 @@
     "he-thong:warehouse-create",
     "he-thong:warehouse-delete",
     "he-thong:warehouse-type-update",
-    "he-thong:warehouse-update"
+    "he-thong:warehouse-update",
+    "settings:write",
+    "users:write"
    ]
   }
  ]
