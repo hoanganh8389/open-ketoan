@@ -4,16 +4,16 @@ id: sales.pos-store-day-realtime
 title: Store Day realtime — nhận chứng từ POS ngay ở ACC14, ghi sổ sau khi chốt ngày khớp
 intent: Chứng từ POS vào danh sách chờ ghi sổ ACC14 ngay khi phát sinh; kho, doanh thu, công nợ quản trị cập nhật ngay; cuối ngày Store Day kiểm khớp, cửa hàng trưởng đóng ngày và khoá tập chứng từ, Kernel mới ghi Nợ/Có hàng loạt.
 keywords: [Store Day, chốt ngày, BH31, ACC14, chờ ghi sổ, ghi sổ cuối ngày, cổng ghi sổ, POS, realtime]
-version: 0.7.0
+version: 0.8.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: d2b78ebb34813bdffba88c4cf915f0aa2ff5b6de
-updated: 2026-12-25
+commit: f97bfe8a61717f5d443012a9112262318614d053
+updated: 2026-12-26
 origin: native
 spec: proposed
 implementation: partial
 verification: run
-runs: [20261224T091841182Z-8d04605096800be3, 20261225T013416138Z-019190344124babd, 20261225T013523150Z-827fd45088259cf1]
+runs: [20261224T091841182Z-8d04605096800be3, 20261225T013416138Z-019190344124babd, 20261225T013523150Z-827fd45088259cf1, 20261226T021038142Z-4f6f63f184d79533]
 acceptance: not-recorded
 sharing: repo
 related: []
@@ -44,6 +44,7 @@ Chứng từ POS vào danh sách chờ ghi sổ ACC14 ngay khi phát sinh; kho, 
 | R12 | ACC14 thẻ **Chờ Store Day** chỉ đọc: chứng từ nguồn `pos` đang `pending` (tham số sẵn có của danh sách chứng từ), không chọn dòng, không nút định khoản; cột Trạng thái gắn nhãn Chờ Store Day cho chứng từ máy bán chờ hoặc bị cổng giữ (`SD-HOLD`) | `apps/web/src/features/documents/store-day.ts#laChoStoreDay` |
 | R13 | Một cơ chế đóng ngày (hội tụ, chủ chốt 24/12): cửa hàng trưởng ký nghĩa vụ lõi `pos.close-day`; Kernel nghe `core.duty.signed` thì cấp và chạy lần chuyển, `core.duty.reopened` thì dừng; POS không gọi API đóng / chuyển sổ. Hàng chờ POS và `da-chuyen` là tạm, bỏ ở L2-H6 | `docs/dac-ta-nghiep-vu/van-hanh-chuoi/BL-30-HOI-TU-LANE-2.md` §2 |
 | R14 | Dữ liệu muộn hoặc huỷ chứng từ của ngày đã ký ⇒ Kernel phát `ke-toan.store-day.late`, nghĩa vụ chuyển "cần kiểm lại" (giữ chữ ký, không đảo chứng từ, không mở kỳ) — mục R06 của tài liệu hội tụ | `packages/kernel/src/modules/store-day/gate.ts#storeDayOnCancel` |
+| R15 | Nghĩa vụ lõi `pos.close-day` do module POS khai, **tắt mặc định** (`bizcity.pos.close_day_enabled`; tắt ⇒ lõi báo "chưa đo"): mỗi cửa hàng × ngày một nghĩa vụ; ca còn mở (`POS-SHIFT-OPEN`) và mỗi ca chênh két khác 0 (`POS-CASH-DIFF`, không bù trừ giữa các ca) chặn ký; QR chưa về quá `bizcity.pos.qr_wait_hours` (`POS-QR-OVERDUE`) chặn, chưa quá thì chỉ báo (`POS-QR-WAITING`); ký cần `pos:close-day`, mở lại cần `pos:close-day-reopen`, hai quyền tách nhau | `docs/dac-ta-nghiep-vu/van-hanh-chuoi/BA-G3-1-DONG-NGAY-BAN-LAM-VIEC.md` §2, §6 |
 
 ## Quyết định
 
@@ -87,10 +88,12 @@ Võ Hoàng tự quyết định ngày 24/12/2026 (sếp hoanganh8389 giao xử l
 - 2026-12-25: 0.5.0 (EVOLVE) — bước 3 có mã @c58d6ed07: R11 (đồng bộ `da-chuyen` → `da-ghi` khi kế toán ghi ở ACC14), R12 (ACC14 thẻ Chờ Store Day chỉ đọc); test `apps/api/test/bh31-store-day-rt-b3.test.ts`, `apps/web/src/features/documents/bh31-store-day-rt-b3.test.ts` (run xanh `20261225T013416138Z-019190344124babd`, `20261225T013523150Z-827fd45088259cf1`; PR #2724); thêm Q05 (kế toán huỷ ở ACC14). <!-- [2026-12-25 08:27 AM Võ Hoàng] BH31 — bước 3: 0.5.0 (đóng góp) -->
 - 2026-12-25: 0.6.0 (EVOLVE) — Q05 → D-SDRT-9 (báo lệch cuối ngày khi kế toán huỷ ở ACC14 chứng từ `da-chuyen`, sau chặn ở cổng BL-30); mã @425bed913 chưa vào dev; test BH31-B3-e (run xanh `20261225T022420943Z-8f69ac386428c364`). <!-- [2026-12-25 09:29 AM Võ Hoàng] BH31 — 0.6.0 (đóng góp) -->
 - 2026-12-25: 0.7.0 (EVOLVE) — theo hội tụ của chủ dự án (L2-H7): R03 nguồn cổng Kernel (có mã, chưa bật), thêm R13 (một cơ chế qua nghĩa vụ lõi), R14 (huỷ / muộn ngày đã ký ⇒ kiểm lại); thêm Q06, Q07. <!-- [2026-12-25 04:44 PM Võ Hoàng] BH31 — L2-H7: theo hội tụ đóng ngày của chủ dự án (BL-30-HOI-TU-LANE-2.md, STORE-DAY §7 dòng 15) (đóng góp) -->
+- 2026-12-26: 0.8.0 (EVOLVE) — BA-G3-1 (L2-H3 + L2-H4) có mã @0de5348ae (PR #2802 vào `dev`, chưa lên `main`): thêm R15 (nghĩa vụ `pos.close-day` tắt mặc định, phát hiện ca mở / chênh két từng ca / QR quá giờ chờ, hai quyền ký và mở lại tách nhau); 8 ca BA-G3-1 cùng b1, b3, chốt ngày, BL-30 (run xanh `20261226T021038142Z-4f6f63f184d79533`). Chỗ hở: HT12 chưa gán được mục đích `approve` nên cửa hàng trưởng thật chưa ký được — chờ Lane 1. <!-- [2026-12-26 09:21 AM Võ Hoàng] BA-G3-1 — 0.8.0 (đóng góp) -->
 
 ## Nguồn
 
 - `docs/dac-ta-nghiep-vu/van-hanh-chuoi/BL-30-HOI-TU-LANE-2.md`
+- `docs/dac-ta-nghiep-vu/van-hanh-chuoi/BA-G3-1-DONG-NGAY-BAN-LAM-VIEC.md`
 - `packages/kernel/src/modules/store-day/gate.ts`
 - `docs/dac-ta-nghiep-vu/chia-viec/store-day-rt-s0.md`
 - `modules/pos/api/ghi-so.ts`
