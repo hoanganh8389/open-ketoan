@@ -25,6 +25,15 @@ export function NutKhongGian() {
   const [tim, setTim] = useState('');
   const [dangDoi, setDangDoi] = useState(false);
   const hop = useRef<HTMLDivElement>(null);
+  // [2026-12-26 12:58 PM Nguyễn Văn Thủy] HT12-CHUAN — phiên nạp quyền (/auth/me) trước khi biết người dùng nên chưa mang header không gian:
+  //   biết người dùng rồi mà đang chọn không gian thì nạp lại quyền + mọi số liệu một lần (đóng góp)
+  const daNap = useRef('');
+  const khoaPhien = user ? `${user.tenant.id}:${user.id}:${dang.join(',')}` : '';
+  useEffect(() => {
+    if (!user || !dang.length || daNap.current === khoaPhien) return;
+    daNap.current = khoaPhien;
+    void reload().then(() => qc.invalidateQueries());
+  }, [khoaPhien]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!mo) return;
     const ngoai = (e: MouseEvent) => { if (hop.current && !hop.current.contains(e.target as Node)) setMo(false); };
@@ -49,6 +58,7 @@ export function NutKhongGian() {
     setDangDoi(true);
     try {
       khongGian.set(ds);
+      if (user) daNap.current = `${user.tenant.id}:${user.id}:${ds.join(',')}`; // vừa nạp lại ở đây — móc trên không nạp lần nữa
       await reload();
       await qc.invalidateQueries();
       setMo(false);
