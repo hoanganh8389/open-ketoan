@@ -27,6 +27,7 @@
  *      quyền khai TRƯỚC cho việc đang làm ghi "reservedFor": "<mã việc>" → chỉ cảnh báo, kèm mã việc (dùng rồi thì bỏ trường);
  *   P9 vai trò nền (modules/phan-quyen/vai-tro-nen.json): mã vitri_… không trùng, có tên / nhóm, mọi mã quyền trong permissions[] phải đã khai;
  *   P11 quyền chỉ dùng ở giao diện, máy chủ không chặn: quyền MỚI (chưa có ở base) → chặn; quyền cũ → cảnh báo;
+ *       miễn quyền xem khai "screenOnly": "<lý do>" (dữ liệu tham chiếu / kho dữ liệu dùng chung đã gác ở route của nó, hoặc màn tĩnh);
  *   P10 mỗi quyền khai phải có ít nhất một vị trí nền nắm (trực tiếp / qua impliedBy), trừ apiOnly và reservedFor;
  *   P8 nhóm sửa / thêm so với base phải ghi owner.technical (người chịu trách nhiệm); bật ký duyệt (_config.json
  *      "requireApproval") thì phải có approval { by, date }.
@@ -111,6 +112,8 @@ for (const f of files) {
       if (p.requires !== undefined && !core.has(p.requires)) red('P1', `requires "${p.requires}" không phải quyền lõi`, at);
       if (p.apiOnly !== undefined && p.apiOnly !== true) red('P1', 'apiOnly chỉ nhận true (quyền chỉ cấp cho khoá API)', at);
       if (p.reservedFor !== undefined && !/^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+$/.test(String(p.reservedFor))) red('P1', 'reservedFor phải là mã việc (vd BA-G3-1)', at);
+      // [2026-12-27 09:10 AM Nguyễn Văn Thủy] HT12-CHUAN — screenOnly: chỉ cho quyền xem, phải nêu lý do (đóng góp)
+      if (p.screenOnly !== undefined && (p.action !== 'read' || String(p.screenOnly).trim().length < 20)) red('P1', 'screenOnly chỉ cho quyền xem (action read) và phải nêu lý do (≥ 20 ký tự)', at);
       if (decl.has(p.key)) red('P2', `mã "${p.key}" khai hai nơi`, `${decl.get(p.key).where}, ${at}`);
       else decl.set(p.key, { where: at, module: j.module, group: g.key, p });
     }
@@ -171,7 +174,8 @@ scan('P6', [...code('apps/web/src'), ...readdirSync(path.join(ROOT, 'modules')).
 // In / Xuất Excel chạy ở trình duyệt: nút print / export khai ở src/screens được gác chung (useInXuatMan) — không tính.
 const inXuat = new Set(readdirSync(path.join(ROOT, 'apps/web/src/screens')).flatMap((f) => [...readFileSync(path.join(ROOT, 'apps/web/src/screens', f), 'utf8').matchAll(/^\s*(?:print|export): \{ permission: '([^']+)'/gm)].map((m) => m[1])));
 const chiWeb = [];
-for (const [k, noi] of usedBy) if (!inXuat.has(k) && [...noi].every((x) => x.startsWith('Web '))) chiWeb.push(k);
+for (const [k, noi] of usedBy) if (!inXuat.has(k) && !decl.get(k)?.p.screenOnly && [...noi].every((x) => x.startsWith('Web '))) chiWeb.push(k);
+for (const [k, d] of decl) if (d.p.screenOnly && [...(usedBy.get(k) ?? [])].some((x) => !x.startsWith('Web '))) canh.push({ luat: 'P11', chu: `quyền "${k}" đã được máy chủ dùng — bỏ trường screenOnly`, noi: d.where });
 if (argv.includes('--chi-web')) { for (const k of chiWeb.sort()) console.log(k, [...usedBy.get(k)].map((x) => x.slice(4)).join(' ')); process.exit(0); }
 if (chiWeb.length) {
   const theoModule = {};

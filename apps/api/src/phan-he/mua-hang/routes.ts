@@ -274,9 +274,10 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => { const a = authOf(req); return ok(await purchaseSummary(db, a.tenantId, await ctxOf(a.tenantId), req.query)); } });
   r.get('/api/v1/purchase/rebates/overview', { preHandler: requirePermission(perm('mua-hang:rebate-read')), schema: { tags, summary: 'Tổng hợp thưởng mọi chính sách trong kỳ', querystring: z.object({ month: z.string().regex(/^\d{4}-\d{2}$/) }) },
     handler: async (req) => { const a = authOf(req); return ok(await rebateOverview(db, a.tenantId, await ctxOf(a.tenantId), req.query.month)); } });
-  r.get('/api/v1/purchase/allocations/:id', { preHandler: read, schema: { tags, summary: 'Phân bổ phiếu chi phí vào phiếu nhập', params: idParamSchema, querystring: z.object({ basis: z.enum(['value', 'qty']).optional() }) },
+  // [2026-12-27 09:40 AM Nguyễn Văn Thủy] HT12-CHUAN — màn MH07 gác ở máy chủ: phân bổ / giá vốn thực tế theo quyền của màn (gồm người đọc chứng từ) (đóng góp)
+  r.get('/api/v1/purchase/allocations/:id', { preHandler: requirePermission(perm('mua-hang:cost-allocation-read')), schema: { tags, summary: 'Phân bổ phiếu chi phí vào phiếu nhập', params: idParamSchema, querystring: z.object({ basis: z.enum(['value', 'qty']).optional() }) },
     handler: async (req) => ok(costAllocation(await ctxOf(authOf(req).tenantId), req.params.id, req.query.basis)) });
-  r.get('/api/v1/purchase/real-cost/:id', { preHandler: read, schema: { tags, summary: 'Giá vốn thực tế từng mã của phiếu nhập', params: idParamSchema }, handler: async (req) => ok(await realCost(db, authOf(req).tenantId, await ctxOf(authOf(req).tenantId), req.params.id)) });
+  r.get('/api/v1/purchase/real-cost/:id', { preHandler: requirePermission(perm('mua-hang:cost-allocation-read')), schema: { tags, summary: 'Giá vốn thực tế từng mã của phiếu nhập', params: idParamSchema }, handler: async (req) => ok(await realCost(db, authOf(req).tenantId, await ctxOf(authOf(req).tenantId), req.params.id)) });
   // [2026-11-25 12:00 AM Nguyễn Văn Thủy] nháp lỗi còn chờ sửa: bản mới nhất của mỗi phiếu, bỏ phiếu đã ghi được / đã bỏ (90 ngày gần nhất) (đóng góp)
   r.get('/api/v1/purchase/save-failed', { preHandler: read, schema: { tags, summary: 'Nháp lỗi chờ sửa (phiếu không ghi được), mới nhất trước' }, handler: async (req) => {
     const from = new Date(Date.now() - 90 * 86_400_000).toISOString().slice(0, 10);

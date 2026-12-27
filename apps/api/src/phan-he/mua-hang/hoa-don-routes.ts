@@ -29,7 +29,9 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import type { ParsedInvoice } from '@bizcity/mua-hang-domain';
 import { db } from '../../db/client.js';
-import { authOf, requirePermission } from '../../core/auth.js';
+import { authOf, requireAuthenticated, requirePermission } from '../../core/auth.js';
+import { perm } from '../../modules/access/permissions.js';
+import { coMotTrong } from '../../modules/access/quyen-chi-nhanh.js';
 import { idParamSchema, ok } from '../../core/http.js';
 import { listDocs } from './store.js';
 import { listPolicies } from './store.js';
@@ -68,7 +70,8 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
   // [2026-12-04 11:00 PM Nguyễn Văn Thủy] HD — hàng NCC chưa ghép / chờ duyệt / đã ghép + tồn còn dưới mã tạm (đóng góp)
   r.get('/api/v1/purchase/provisional-items', { preHandler: read, schema: { tags, summary: 'Hàng NCC chưa ghép mã (mã tạm) — tồn, đề nghị ghép, đã ghép', querystring: z.object({ status: z.enum(['cho_ghep', 'cho_duyet', 'da_ghep']).optional() }) },
     handler: async (req) => ok(await dsHangNcc(db, authOf(req).tenantId, req.query.status)) });
-  r.get('/api/v1/purchase/invoices', { preHandler: read, schema: { tags, summary: 'Hoá đơn NCC + tình trạng đối soát', querystring: z.object({ partnerCode: z.string().optional(), from: day.optional(), to: day.optional(), status: z.enum(['active', 'cancelled']).optional() }) },
+  // [2026-12-27 09:40 AM Nguyễn Văn Thủy] HT12-CHUAN — danh sách hoá đơn NCC dùng ở MH22, MH31 (đối chiếu) và form phiếu mua: gác theo quyền của các màn đó (đóng góp)
+  r.get('/api/v1/purchase/invoices', { preHandler: [requireAuthenticated(), coMotTrong(perm('mua-hang:supplier-invoice-read'), perm('mua-hang:invoice-match-read'), perm('mua-hang:document-read'))], schema: { tags, summary: 'Hoá đơn NCC + tình trạng đối soát', querystring: z.object({ partnerCode: z.string().optional(), from: day.optional(), to: day.optional(), status: z.enum(['active', 'cancelled']).optional() }) },
     handler: async (req) => { const a = authOf(req); const c = await invoiceCtx(a.tenantId, req.query.partnerCode); return ok(await listInvoices(db, a.tenantId, c.docs, c.policies, req.query)); } });
   // [2026-11-23 11:20 AM Nguyễn Văn Thủy] MH22 — cầu nối hoá đơn hỏi khoá thuộc công ty nào, MH22 đọc tình trạng cầu nối (đóng góp)
   r.get('/api/v1/purchase/invoices/bridge/whoami', { preHandler: write, schema: { tags, summary: 'Khoá API này thuộc đơn vị nào (mã, tên, MST) — cầu nối so với công ty trước khi đẩy' },

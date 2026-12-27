@@ -12,7 +12,9 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { fromCents, toCents } from '@ketoan/contracts';
 import { db } from '../../../db/client.js';
-import { authOf, requirePermission, type AuthContext } from '../../../core/auth.js';
+import { authOf, requireAuthenticated, type AuthContext } from '../../../core/auth.js';
+import { perm } from '../../../modules/access/permissions.js';
+import { coMotTrong } from '../../../modules/access/quyen-chi-nhanh.js';
 import { ok } from '../../../core/http.js';
 import { Errors } from '../../../core/errors.js';
 import { reportService } from './report.service.js';
@@ -61,8 +63,9 @@ export async function debtConfirmation(auth: AuthContext, q: { from: string; to:
 
 export async function debtConfirmationRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
+  // [2026-12-27 09:40 AM Nguyễn Văn Thủy] HT12-CHUAN — màn CN07 gác ở máy chủ: quyền báo cáo hoặc quyền xem đối chiếu công nợ (đóng góp)
   r.get('/api/v1/reports/debt-confirmation', {
-    preHandler: requirePermission('reports:read'),
+    preHandler: [requireAuthenticated(), coMotTrong('reports:read', perm('ke-toan:debt-confirmation-read'))],
     schema: {
       tags: ['Báo cáo'],
       summary: 'Biên bản đối chiếu công nợ theo đối tác',

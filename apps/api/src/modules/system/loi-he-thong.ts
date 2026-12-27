@@ -14,10 +14,11 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import { db } from '@bizcity/platform/db/client';
-import { authOf, requireAuthenticated, requirePermission } from '@bizcity/platform/core/auth';
+import { authOf, requirePermission } from '@bizcity/platform/core/auth';
 import { Errors } from '@bizcity/platform/core/errors';
 import { ok } from '@bizcity/platform/core/http';
 import { getJson } from './devtools.sources.js';
+import { perm } from '../access/permissions.js';
 
 const tags = ['Lỗi hệ thống'];
 const DIR = () => path.resolve(process.env.DATA_DIR ?? './data', 'he-thong', 'loi');
@@ -251,10 +252,11 @@ async function donViTheoKhoa(req: FastifyRequest): Promise<string> {
 export async function loiHeThongRoutes(app: FastifyInstance): Promise<void> {
   batMayQuet();
   /* --- màn HT20 (đăng nhập) --- */
-  app.get('/api/v1/system/loi', { preHandler: requireAuthenticated(), schema: { tags, summary: 'Mục lỗi (gom theo phân hệ, loại, trạng thái) + tình trạng dựng lại', querystring: locQuery } },
+  // [2026-12-27 08:52 AM Nguyễn Văn Thủy] HT12-CHUAN — HT20 xem lỗi theo quyền của màn (trước: ai đăng nhập cũng xem được); đổi trạng thái cùng mức settings:write như quét / tự sửa (đóng góp)
+  app.get('/api/v1/system/loi', { preHandler: requirePermission(perm('he-thong:system-error-read')), schema: { tags, summary: 'Mục lỗi (gom theo phân hệ, loại, trạng thái) + tình trạng dựng lại', querystring: locQuery } },
     async (req) => ok(await danhSach(authOf(req).tenantId, req.query as z.infer<typeof locQuery>)));
   // @bizcity-route: công cụ HT20 — sổ lỗi hệ thống (JSONL dưới DATA_DIR, không phải dữ liệu nghiệp vụ / sổ cái), đã gác quyền; không cần bằng chứng nghiệp vụ / Idempotency-Key
-  app.post('/api/v1/system/loi/trang-thai', { preHandler: requireAuthenticated(), schema: { tags, summary: 'Đổi trạng thái một mục lỗi (Sửa lỗi này / Bỏ qua / Đã sửa…)', body: ttInput } }, async (req) => {
+  app.post('/api/v1/system/loi/trang-thai', { preHandler: requirePermission('settings:write'), schema: { tags, summary: 'Đổi trạng thái một mục lỗi (Sửa lỗi này / Bỏ qua / Đã sửa…)', body: ttInput } }, async (req) => {
     const a = authOf(req); const b = req.body as z.infer<typeof ttInput>;
     await ghi(a.tenantId, [{ t: 'trang_thai', ts: new Date().toISOString(), fp: b.fp, status: b.status, by: a.actorName, ip: ipOf(req), ...(b.note ? { note: b.note } : {}), ...(b.commit ? { commit: b.commit } : {}) }]);
     return ok({ ok: true });

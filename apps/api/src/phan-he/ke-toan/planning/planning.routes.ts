@@ -23,7 +23,7 @@ import { z } from 'zod';
 import { sql } from 'kysely';
 import { fromCents, toCents } from '@ketoan/contracts';
 import { db, toNumber, type Db } from '../../../db/client.js';
-import { authOf, requirePermission } from '../../../core/auth.js';
+import { authOf, requireAuthenticated, requirePermission } from '../../../core/auth.js';
 import { ok, idParamSchema } from '../../../core/http.js';
 import { Errors } from '../../../core/errors.js';
 import { writeAudit } from '../../../core/audit.js';
@@ -31,7 +31,7 @@ import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — kế hoạch thu chi gác theo thao tác màn KH01; định mức chi phí (catalog:write) gác thêm qua lenh ở man-hinh-ke-toan.ts (đóng góp)
 import { perm } from '../../../modules/access/permissions.js';
 // [2026-12-20 11:34 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-31: sửa / xoá dòng kế hoạch tính chi nhánh của dòng; dòng không theo chi nhánh (branch_id NULL) giữ như cũ
-import { dangKyChiNhanhBanGhi, motMa, soId } from '../../../modules/access/quyen-chi-nhanh.js';
+import { coMotTrong, dangKyChiNhanhBanGhi, motMa, soId } from '../../../modules/access/quyen-chi-nhanh.js';
 dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/cash-plans\/:id$/, tra: async (t, p) => { const id = soId(p.id); return id ? motMa((await sql<{ c: string }>`
   SELECT b.code AS c FROM cash_plans x JOIN branches b ON b.id = x.branch_id WHERE x.tenant_id = ${t} AND x.id = ${id}`.execute(db)).rows) : []; } });
 
@@ -70,8 +70,9 @@ export async function planningRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   /* ------------------------------------------------------------------ kế hoạch thu chi */
+  // [2026-12-27 09:40 AM Nguyễn Văn Thủy] HT12-CHUAN — màn KH01 gác ở máy chủ: quyền báo cáo hoặc quyền xem kế hoạch thu chi (đóng góp)
   r.get('/api/v1/cash-plans', {
-    preHandler: requirePermission('reports:read'),
+    preHandler: [requireAuthenticated(), coMotTrong('reports:read', perm('ke-toan:cash-plan-read'))],
     schema: { tags, summary: 'Dòng kế hoạch thu / chi', querystring: z.object({ from: month, to: month }) },
     handler: async (req) => {
       const { tenantId } = authOf(req);
@@ -87,7 +88,7 @@ export async function planningRoutes(app: FastifyInstance): Promise<void> {
   });
 
   r.get('/api/v1/reports/cash-plan-vs-actual', {
-    preHandler: requirePermission('reports:read'),
+    preHandler: [requireAuthenticated(), coMotTrong('reports:read', perm('ke-toan:cash-plan-read'))],
     schema: { tags, summary: 'Kế hoạch thu chi so với thực hiện', querystring: z.object({ from: month, to: month }) },
     handler: async (req) => {
       const { tenantId } = authOf(req);
