@@ -1,4 +1,4 @@
-// [2026-12-27 01:28 PM Johnny Chu - Chu Hoàng Anh] BL-16 lát 2 — khối Thẩm quyền duyệt xuất trên phiếu chuyển kho: giá trị ước tính, vì sao được / không từng bước,
+// [2026-12-27 01:28 PM Johnny Chu - Chu Hoàng Anh] BL-16 — lát 2: khối Thẩm quyền duyệt xuất trên phiếu chuyển kho: giá trị ước tính, vì sao được / không từng bước,
 //   người duyệt được, xem như người khác (quản trị); phiếu đã xuất: chữ ký xuất đúng thẩm quyền lúc ký và hôm nay (FR28, FR32)
 /**
  * Đọc GET /api/v1/kho/transfers/:id/tham-quyen (BL-16 lát 1). Không quyết gì ở màn: máy chủ quyết khi bấm Duyệt xuất; khối này chỉ giải thích trước.

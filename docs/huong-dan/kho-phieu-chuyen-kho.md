@@ -107,7 +107,7 @@ Mỗi dòng phiếu chuyển kho có ô **Xuất VAT** (thay cột *Z* cũ), cù
 - **Bỏ tích** = chuyển hàng **không hoá đơn** (tồn Z). Ghi phiếu xong phần mềm hỏi **Tách hàng không xuất VAT** — các dòng bỏ tích sang phiếu chuyển kho số + "Z" (lý do *Chuyển kho không hoá đơn*, cùng ngày, kho). Chưa tách thì chưa duyệt xuất được.
 - Phiếu **Chuyển kho không hoá đơn** (số đuôi Z): mọi dòng bỏ tích, khoá ô. Đổi phiếu sang lý do khác thì các dòng về có tích.
 
-<!-- [2026-12-27 01:44 PM Johnny Chu - Chu Hoàng Anh] BL-16 lát 2 — thẩm quyền duyệt xuất trên phiếu; hạn mức và uỷ quyền theo giờ ở hộp Tài khoản -->
+<!-- [2026-12-27 01:44 PM Johnny Chu - Chu Hoàng Anh] BL-16 — lát 2: thẩm quyền duyệt xuất trên phiếu; hạn mức và uỷ quyền theo giờ ở hộp Tài khoản -->
 ## Thẩm quyền duyệt xuất
 Phiếu nháp có khối **Thẩm quyền duyệt xuất**, cho biết trước khi bấm duyệt:
 - **Giá trị ước tính** của phiếu = số lượng × giá vốn bình quân tháng gần nhất đã tính giá vốn. Dòng chưa có giá vốn không cộng vào giá trị; phần mềm vẫn cho duyệt nhưng nhắc rằng hạn mức chưa xét đủ.

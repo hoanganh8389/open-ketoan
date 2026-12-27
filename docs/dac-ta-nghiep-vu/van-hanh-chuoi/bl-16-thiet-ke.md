@@ -75,7 +75,7 @@ Ghi chú:
 
 ## 6. Lát 2 — màn (đã làm)
 
-<!-- [2026-12-27 01:44 PM Johnny Chu - Chu Hoàng Anh] BL-16 lát 2 — màn xong; mượn tạm PhieuChuyenKhoForm (BL-04), SuaTaiKhoan + role-assignment.service (HT12-CHUAN) -->
+<!-- [2026-12-27 01:44 PM Johnny Chu - Chu Hoàng Anh] BL-16 — lát 2: màn xong; mượn tạm PhieuChuyenKhoForm (BL-04), SuaTaiKhoan + role-assignment.service (HT12-CHUAN) -->
 
 | Phần | Nơi | Kiểm |
 | --- | --- | --- |

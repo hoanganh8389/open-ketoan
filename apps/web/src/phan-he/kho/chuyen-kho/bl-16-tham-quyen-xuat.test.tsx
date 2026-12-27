@@ -1,4 +1,4 @@
-// [2026-12-27 01:28 PM Johnny Chu - Chu Hoàng Anh] BL-16 lát 2 — khối Thẩm quyền duyệt xuất trên phiếu chuyển kho
+// [2026-12-27 01:28 PM Johnny Chu - Chu Hoàng Anh] BL-16 — lát 2: khối Thẩm quyền duyệt xuất trên phiếu chuyển kho
 /**
  * Test màn (render tĩnh, dữ liệu gieo sẵn vào QueryClient, không gọi mạng). Bằng chứng UAT28, UAT29, UAT31, UAT32 là test API thật
  * apps/api/test/bl-16-tham-quyen-xuat.test.ts; ở đây chỉ kiểm màn nói đúng điều API trả về.
@@ -52,7 +52,7 @@ describe('BL-16 lát 2 — Thẩm quyền duyệt xuất trên phiếu', () => {
   });
 });
 
-// [2026-12-27 01:28 PM Johnny Chu - Chu Hoàng Anh] BL-16 lát 2 phần B — mục hạn mức / uỷ quyền có hạn trong hộp Tài khoản (HT12)
+// [2026-12-27 01:28 PM Johnny Chu - Chu Hoàng Anh] BL-16 — lát 2 phần B: mục hạn mức / uỷ quyền có hạn trong hộp Tài khoản (HT12)
 describe('BL-16 lát 2 — Hạn mức duyệt và uỷ quyền có hạn (hộp Tài khoản)', () => {
   const lan = (x: Partial<LanGan>): LanGan => ({ id: '1', role: 'gd-cn', tenantRoleId: null, scopeType: 'branch', scopeId: '2', active: true, validFrom: '2026-12-01', validTo: null, ...x });
   const veHM = (ds: LanGan[]) => {

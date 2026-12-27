@@ -257,7 +257,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
         {value.einvoice && <> · Phiếu điện tử {value.einvoice.no} đã phát hành: khi duyệt phải ghi số phiếu thay thế / điều chỉnh</>}
       </div>}
       {nhapDaGhi && quyen.approveIssue && value.khongDuyetXuat && <div className="alert alert-warn">{value.khongDuyetXuat}.</div>}
-      {/* [2026-12-27 01:28 PM Johnny Chu - Chu Hoàng Anh] BL-16 lát 2 — phiếu nháp đã ghi: vì sao được / không, người duyệt được; đã xuất: thẩm quyền chữ ký lúc ký và hôm nay */}
+      {/* [2026-12-27 01:28 PM Johnny Chu - Chu Hoàng Anh] BL-16 — lát 2: phiếu nháp đã ghi: vì sao được / không, người duyệt được; đã xuất: thẩm quyền chữ ký lúc ký và hôm nay */}
       {!isNew && !adj && (nhapDaGhi ? quyen.approveIssue : posted || value.status === 'receiving') && <ThamQuyenXuat id={value.id} status={value.status} />}
       {msg && <div className="alert alert-ok ck-msg">{msg}</div>}
       {Boolean(error) && <div className="alert alert-bad">{errorText(error)}</div>}

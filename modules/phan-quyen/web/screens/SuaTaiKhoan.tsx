@@ -309,7 +309,7 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
           <button type="button" className="btn btn-xs" style={{ marginLeft: 'auto' }} onClick={() => setHop('xem')}>Xem chi tiết</button>
         </div>
       ) : null}
-      {/* [2026-12-27 01:28 PM Johnny Chu - Chu Hoàng Anh] BL-16 lát 2 — hạn mức duyệt, uỷ quyền theo giờ (FR29, FR31) */}
+      {/* [2026-12-27 01:28 PM Johnny Chu - Chu Hoàng Anh] BL-16 — lát 2: hạn mức duyệt, uỷ quyền theo giờ (FR29, FR31) */}
       {!moi ? <HanMucUyQuyen userId={String(u.id)} /> : null}
       {ghi.o}
     </Modal>

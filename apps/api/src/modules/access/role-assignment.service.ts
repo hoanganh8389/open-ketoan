@@ -26,7 +26,7 @@ import type { RoleAssign, RoleRevoke } from './access.schemas.js';
 interface AssignmentRow {
   id: string; role: Role | null; tenant_role_id: string | null; scope_type: string; scope_id: string | null; purpose: string; valid_from: string; valid_to: string | null;
   reason: string; granted_by: string; granted_at: Date; revoked_by: string | null; revoked_at: Date | null; revoke_reason: string | null; active: boolean;
-  // [2026-12-27 01:28 PM Johnny Chu - Chu Hoàng Anh] BL-16 lát 2 — giờ phút hiệu lực và hạn mức duyệt của lần gán (lõi ADR-0021 D1/D3)
+  // [2026-12-27 01:28 PM Johnny Chu - Chu Hoàng Anh] BL-16 — lát 2: giờ phút hiệu lực và hạn mức duyệt của lần gán (lõi ADR-0021 D1/D3)
   valid_from_at: Date | null; valid_until: Date | null; amount_max: string | null;
 }
 

@@ -1,4 +1,4 @@
-// [2026-12-27 01:28 PM Johnny Chu - Chu Hoàng Anh] BL-16 lát 2 — HT12: giao phân công có hạn mức duyệt và / hoặc giờ hết hiệu lực (uỷ quyền theo giờ); FR29, FR31
+// [2026-12-27 01:28 PM Johnny Chu - Chu Hoàng Anh] BL-16 — lát 2: HT12: giao phân công có hạn mức duyệt và / hoặc giờ hết hiệu lực (uỷ quyền theo giờ); FR29, FR31
 /**
  * Mục "Hạn mức duyệt và uỷ quyền có hạn" trong hộp Tài khoản (SuaTaiKhoan). Một dòng = người × vai trò × nơi (đơn vị / chi nhánh / kho) × hạn mức × giờ hết.
  * Gán qua POST /api/v1/users/:id/roles (core.roles.assign: amountMax, validUntil); thu hồi qua …/roles/:id/revoke. Hạn mức chỉ áp cho quyền duyệt
@@ -69,16 +69,14 @@ export function HanMucUyQuyen({ userId }: { userId: string }) {
       <b>Hạn mức duyệt và uỷ quyền có hạn</b>
       <div className="muted" style={{ fontSize: 12 }}>Hạn mức chỉ áp cho quyền duyệt (vd duyệt xuất phiếu chuyển kho). Hết giờ thì máy chủ tự từ chối. Vai trò và nơi trùng một dòng đang có thì giữ dòng cũ: thu hồi dòng cũ trước.</div>
       {dong.length ? (
-        <table className="grid" style={{ marginTop: 6 }}>
-          <thead><tr><th>Vai trò</th><th>Nơi</th><th className="num">Hạn mức duyệt</th><th>Hiệu lực đến</th><th /></tr></thead>
-          <tbody>{dong.map((a) => (
-            <tr key={a.id}>
-              <td>{tenVai(a)}</td><td>{tenNoi(a)}</td><td className="num">{a.amountMax != null ? vnd(a.amountMax) : 'Không giới hạn'}</td>
-              <td>{a.validUntil ? gio(a.validUntil) : a.validTo ?? 'Không hạn'}</td>
-              <td><button type="button" className="btn btn-xs" disabled={ban} onClick={() => void thuHoi(a)}>Thu hồi</button></td>
-            </tr>
-          ))}</tbody>
-        </table>
+        <ul style={{ listStyle: 'none', padding: 0, margin: '6px 0 0' }}>{dong.map((a) => (
+          <li key={a.id} style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '3px 0' }}>
+            <b>{tenVai(a)}</b><span>{tenNoi(a)}</span>
+            <span>Hạn mức duyệt: {a.amountMax != null ? vnd(a.amountMax) : 'Không giới hạn'}</span>
+            <span>Hiệu lực đến: {a.validUntil ? gio(a.validUntil) : a.validTo ?? 'Không hạn'}</span>
+            <button type="button" className="btn btn-xs" disabled={ban} onClick={() => void thuHoi(a)}>Thu hồi</button>
+          </li>
+        ))}</ul>
       ) : <div className="muted" style={{ fontSize: 12.5, marginTop: 4 }}>Chưa có phân công nào có hạn mức hoặc giờ hết.</div>}
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'flex-end', marginTop: 6 }}>
         <label>Vai trò<br /><select className="input input-sm" value={vai} onChange={(e) => setVai(e.target.value)}>
