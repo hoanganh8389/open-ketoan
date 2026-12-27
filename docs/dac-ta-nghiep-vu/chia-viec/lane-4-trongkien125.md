@@ -41,7 +41,7 @@
 |---|---|---|---|---|
 | BL-08 | Độ đủ dữ liệu của từng cửa hàng | — | UAT21 | ✅ <!-- [2026-12-21 06:30 PM kiennt] BL-08 — xong: feat/bl-08-do-du-du-lieu đã vào dev (UAT21 đạt) (đóng góp) --> <!-- [2026-12-26 08:30 PM Johnny Chu - Chu Hoàng Anh] BL-08-NOI — lane 1 làm thay theo lệnh chủ 26/12: thêm chi tiết ca × hình thức thanh toán; UAT21 có test API thật (apps/api/test/bl-08-nguon-that.test.ts); mức quầy chờ Q-BL08-1 --> |
 | BL-01 | Phân biệt hết việc, thiếu quyền, thiếu dữ liệu. Dùng `State` có sẵn của lõi | BL-08 | UAT34 | ✅ <!-- [2026-12-21 09:00 PM kiennt] BL-01 — xong: #2304 (UAT34 đạt) (đóng góp) --> <!-- [2026-12-27 03:05 PM Johnny Chu - Chu Hoàng Anh] UAT23-34 — UAT34 thêm test qua API thật (apps/api/test/bl-01-uat34-nguon-that.test.ts): máy chủ không cấp quyền đọc của thanh việc khi chưa có phân công hiệu lực, nguồn chung trả 403; nguồn ca bán nêu cửa hàng chưa gửi --> |
-| BL-29 | Nhật ký ghế, máy, phiếu dở gốc | L1-05, BL-24 | UAT83 | ☐ |
+| BL-29 | Nhật ký ghế, máy, phiếu dở gốc | L1-05, BL-24 | UAT83 | ✅ <!-- [2026-12-27 07:10 PM Johnny Chu - Chu Hoàng Anh] BL-29 — xong (lane 1 làm thay theo lệnh chủ 27/12): lõi open-silk 0.9.17 ghi máy (#1032) và ghế đang ngồi (#1034, không thu hẹp quyền) vào bằng chứng mọi việc ghi; web gửi hai header, đổi ghế gọi core.workspace.switch, Đăng xuất luôn gọi lõi; UAT83 qua API thật 8/8 (apps/api/test/bl-29-uat83-nhat-ky.test.ts), web 7/7; giới hạn ở bl-29-thiet-ke.md (phiên tự hết hạn không có dòng, ghế chính người thường chỉ ghi mã lý do) --> |
 
 ## Bàn giao BL-08 với lane 1 (26/12)
 

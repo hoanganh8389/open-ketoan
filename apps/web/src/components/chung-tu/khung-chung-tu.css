@@ -4,7 +4,7 @@
    đè lên bố cục chuẩn. Chỉ áp trong .kcc-sheet — KhungPhieu / DocSheet của module không mang lớp này nên không đổi. */
 .kp-sheet.kcc-sheet .mh-main { padding: 0 20px 12px; background: var(--c-page); }
 .kp-sheet.kcc-sheet .mh-head.cx-dau { margin-bottom: 0; }
-.kp-sheet.kcc-sheet .cx-dau .field > label { font-size: 13px; }
+.kp-sheet.kcc-sheet .cx-dau .field > label, .kp-sheet.kcc-sheet .cx-dau .bz-field.bz-field > label { font-size: 13px; }
 .kp-sheet.kcc-sheet .cx-dau .picker { display: block; width: 100%; }
 .kp-sheet.kcc-sheet .cx-dau .picker > .input { width: 100%; }
 .kp-sheet.kcc-sheet .mh-sheet-head h2 { flex: none; }

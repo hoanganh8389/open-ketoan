@@ -137,7 +137,7 @@ export function ChiTietHoaDon({ rows, all, id, onMove, onClose, onViec, onSua }:
     return () => document.removeEventListener('keydown', phim);
   }, [i, rows, onMove, onClose]);
   // vf-ngoai-le: trình xem hoá đơn toàn màn — chia đôi kéo giãn, phím ← / → chuyển hoá đơn, mở hoá đơn liên quan tại chỗ; Modal chung chưa có khung xem chia đôi (đề xuất kèm VFER-007) — [2026-12-14 07:35 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp)
-  if (!row) return createPortal(<div className="modal-mask hd-ct-mask" onMouseDown={(e) => e.target === e.currentTarget && onClose()}><div className="modal" style={{ padding: 24 }}>{q.isError ? <div className="alert alert-bad">{errorText(q.error)}</div> : <Loading />}</div></div>, document.body);
+  if (!row) return createPortal(<div className="modal-mask hd-ct-mask" data-bz-dialog="app" onMouseDown={(e) => e.target === e.currentTarget && onClose()}><div className="modal" style={{ padding: 24 }}>{q.isError ? <div className="alert alert-bad">{errorText(q.error)}</div> : <Loading />}</div></div>, document.body);
   const d = q.data;
   // Nút mở một hoá đơn liên quan (thay thế / bị thay thế / điều chỉnh); hoá đơn chưa có trên phần mềm thì chỉ hiện số.
   const moHd = (n: (typeof lienQuan)[number], kem = true) => (n.id
@@ -149,7 +149,7 @@ export function ChiTietHoaDon({ rows, all, id, onMove, onClose, onViec, onSua }:
   const kt = d?.kiemTra;
   const nhanKt = KIEM_LABEL[kt?.trangThai ?? row.kiemTra];
   return createPortal(
-    <div className="modal-mask hd-ct-mask" onMouseDown={(e) => e.target === e.currentTarget && onClose()} /* vf-ngoai-le: trình xem hoá đơn toàn màn — chia đôi kéo giãn, phím ← / → chuyển hoá đơn, mở hoá đơn liên quan tại chỗ; Modal chung chưa có khung xem chia đôi (đề xuất kèm VFER-007) — [2026-12-14 07:35 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp) */>
+    <div className="modal-mask hd-ct-mask" data-bz-dialog="app" onMouseDown={(e) => e.target === e.currentTarget && onClose()} /* vf-ngoai-le: trình xem hoá đơn toàn màn — chia đôi kéo giãn, phím ← / → chuyển hoá đơn, mở hoá đơn liên quan tại chỗ; Modal chung chưa có khung xem chia đôi (đề xuất kèm VFER-007) — [2026-12-14 07:35 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp) */>
       <div className="modal hd-ct" role="dialog" aria-modal="true" aria-label="Chi tiết hoá đơn đầu vào">
         <div className="modal-head">
           <b>Chi tiết hoá đơn đầu vào</b>

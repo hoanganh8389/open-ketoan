@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, ArrowRight, Truck, UserMinus, UserPlus, ListTodo } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { Loading } from '@/components/ui';
+import { num } from '@/lib/format';
 
 export interface TruocSau { truoc: string | null; sau: string | null; doi: boolean }
 interface Nguoi { userId: string; ten: string; vaiTro: string; vung: string }
@@ -21,7 +22,7 @@ export interface AnhHuong {
 }
 
 const ngayVN = (s: string) => s.split('-').reverse().join('/');
-const soVN = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 3 });
+const soVN = (n: number) => num(n, 3);
 
 export function AnhHuongDoiCap({ code, parentCode, taxCode, validFrom }: { code: string; parentCode?: string | null; taxCode?: string; validFrom: string }) {
   const q = useQuery({

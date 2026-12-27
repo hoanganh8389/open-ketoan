@@ -78,8 +78,8 @@ html table.bang-dong tbody td > .input { min-width: 100%; box-sizing: border-box
 .ct-ngan-dau button { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 6px; background: none; color: var(--ink-500, #566); cursor: pointer; }
 .ct-ngan-dau button:hover { background: var(--brand-50, #eef3fc); }
 .ct-ngan-than { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 14px; padding: 8px 20px 16px; }
-.ct-ngan-than .field { margin: 0; }
-.ct-ngan-than .field > label { display: block; margin-bottom: 4px; font-size: 13px; color: var(--ink-800, inherit); }
+.ct-ngan-than .field, .ct-ngan-than .bz-field.bz-field { margin: 0; }
+.ct-ngan-than .field > label, .ct-ngan-than .bz-field.bz-field > label { display: block; margin-bottom: 4px; font-size: 13px; color: var(--ink-800, inherit); }
 .ct-ngan-than .select, .ct-ngan-than .input { width: 100%; height: 34px; }
 .ct-ngan-chan { display: flex; justify-content: space-between; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line, #dfe4ec); }
 .ct-ngan-chan .btn { height: 34px; padding: 0 16px; }
@@ -140,32 +140,32 @@ html .bang-dong-khung table.bang-dong .o-tim-cot:empty::before { content: attr(d
 .hop-tom-tat { font-size: 12.5px; color: var(--ink-700, #445); }
 
 /* [2026-12-02 04:22 PM kiennt] NT-MH-039 — hộp nhỏ của khung hộp thoại chung (hep) và hộp xác nhận chung: rộng vừa chữ, không chiều cao tối thiểu, nổi trên mọi hộp thoại (đóng góp) */
-.modal:has(> .modal-body > .hop-nho) { width: min(560px, 100%); }
-.modal-body:has(> .hop-nho) { min-height: 0; }
+.modal:has(> .modal-body > .hop-nho), .bz-modal.bz-modal:has(> .bz-modal-body.bz-modal-body > .hop-nho) { width: min(560px, 100%); }
+.modal-body:has(> .hop-nho), .bz-modal-body.bz-modal-body:has(> .hop-nho) { min-height: 0; }
 .hop-nho { font-size: 13.5px; line-height: 1.55; }
-.modal-mask.hop-xn-mask, html body .modal-mask.hop-xn-mask { z-index: 140 !important; } /* [2026-12-02 05:13 PM kiennt] NT-MH-039 — !important: thắng quy tắc "hộp thoại trên phiếu toàn màn hình = 100" của phân hệ (đóng góp) */
-.modal.hop-xn { width: min(480px, 100%); }
+.modal-mask.hop-xn-mask, html body .modal-mask.hop-xn-mask, .bz-modal-mask.bz-modal-mask.hop-xn-mask, html body .bz-modal-mask.bz-modal-mask.hop-xn-mask { z-index: 140 !important; } /* [2026-12-02 05:13 PM kiennt] NT-MH-039 — !important: thắng quy tắc "hộp thoại trên phiếu toàn màn hình = 100" của phân hệ (đóng góp) */
+.modal.hop-xn, .bz-modal.bz-modal.hop-xn { width: min(480px, 100%); }
 .hop-xn-than { padding: 16px 18px; display: grid; gap: 12px; font-size: 13.5px; line-height: 1.55; }
-.hop-xn-than .field { display: grid; gap: 4px; }
-.hop-xn-than .field > span { font-size: 12px; color: var(--muted); }
+.hop-xn-than .field, .hop-xn-than .bz-field.bz-field { display: grid; gap: 4px; }
+.hop-xn-than .field > span, .hop-xn-than .bz-field.bz-field > span { font-size: 12px; color: var(--muted); }
 .hop-xn-than textarea { resize: vertical; min-height: 64px; }
 .hop-xn-loi { color: var(--danger, #c0392b); }
 /* [2026-12-02 04:36 PM kiennt] NT-MH-039 — nút bật / đang chọn trên thanh nút và chân hộp thoại chung (nơi nhận, Các cột, Lịch sử) (đóng góp) */
-html .hop-thanh .btn.is-on, html .modal-foot .btn.is-on { background: var(--brand-50, #eef3fc); border-color: var(--brand-600, #1d4ed8); color: var(--brand-700, #1e40af); font-weight: 600; }
+html .hop-thanh .btn.is-on, html .modal-foot .btn.is-on, html .bz-modal-foot.bz-modal-foot .btn.is-on { background: var(--brand-50, #eef3fc); border-color: var(--brand-600, #1d4ed8); color: var(--brand-700, #1e40af); font-weight: 600; }
 /* [2026-12-02 04:59 PM kiennt] NT-MH-039 — phiếu ở chế độ xem: ô nhập / ô chọn trong bảng hàng hiện như chữ của bảng thường (không viền, không nền, không mũi tên, ẩn nút +),
    vì không nhập được (người dùng: "hiện thị như bảng thông thường không để input nữa") (đóng góp) */
-html :is(fieldset:disabled, .modal.is-locked) table.bang-dong tbody td :is(input, select, textarea, .input) {
+html :is(fieldset:disabled, .modal.is-locked) table.bang-dong tbody td :is(input, select, textarea, .input), html :is(fieldset:disabled, .bz-modal.bz-modal.bz-modal-locked.bz-modal-locked) table.bang-dong tbody td :is(input, select, textarea, .input) {
   border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; height: auto !important; min-height: 0 !important;
   color: inherit !important; -webkit-text-fill-color: currentColor; opacity: 1 !important; appearance: none; -webkit-appearance: none; -moz-appearance: textfield; cursor: default; font: inherit;
 }
 html :is(fieldset:disabled, .modal.is-locked) table.bang-dong tbody td input::-webkit-inner-spin-button,
-html :is(fieldset:disabled, .modal.is-locked) table.bang-dong tbody td input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-html :is(fieldset:disabled, .modal.is-locked) table.bang-dong tbody td :is(.picker-add, .picker-caret, .lp-caret) { display: none !important; }
-html :is(fieldset:disabled, .modal.is-locked) table.bang-dong tbody td :is(.picker, .lp, .list-picker) { border: 0 !important; background: transparent !important; box-shadow: none !important; }
-html :is(fieldset:disabled, .modal.is-locked) table.bang-dong tbody td button:not([data-view-ok]) { display: none !important; }
+html :is(fieldset:disabled, .modal.is-locked) table.bang-dong tbody td input::-webkit-outer-spin-button, html :is(fieldset:disabled, .bz-modal.bz-modal.bz-modal-locked.bz-modal-locked) table.bang-dong tbody td input::-webkit-inner-spin-button, html :is(fieldset:disabled, .bz-modal.bz-modal.bz-modal-locked.bz-modal-locked) table.bang-dong tbody td input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+html :is(fieldset:disabled, .modal.is-locked) table.bang-dong tbody td :is(.picker-add, .picker-caret, .lp-caret), html :is(fieldset:disabled, .bz-modal.bz-modal.bz-modal-locked.bz-modal-locked) table.bang-dong tbody td :is(.picker-add, .picker-caret, .lp-caret) { display: none !important; }
+html :is(fieldset:disabled, .modal.is-locked) table.bang-dong tbody td :is(.picker, .lp, .list-picker), html :is(fieldset:disabled, .bz-modal.bz-modal.bz-modal-locked.bz-modal-locked) table.bang-dong tbody td :is(.picker, .lp, .list-picker) { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+html :is(fieldset:disabled, .modal.is-locked) table.bang-dong tbody td button:not([data-view-ok]), html :is(fieldset:disabled, .bz-modal.bz-modal.bz-modal-locked.bz-modal-locked) table.bang-dong tbody td button:not([data-view-ok]) { display: none !important; }
 /* [2026-12-03 01:05 AM kiennt] NT-MH-040 — hộp đang ở chế độ xem (Modal viewFirst, chưa bấm Sửa): bảng dòng hiện như chữ giống fieldset khoá; ẩn nút thêm dòng ở thanh bảng (đóng góp) */
-html .modal.is-locked .thanh-bang > button:not([data-view-ok]) { display: none; }
-html .modal.is-locked .modal-body table.bang-dong tbody td :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-view-ok]) {
+html .modal.is-locked .thanh-bang > button:not([data-view-ok]), html .bz-modal.bz-modal.bz-modal-locked.bz-modal-locked .thanh-bang > button:not([data-view-ok]) { display: none; }
+html .modal.is-locked .modal-body table.bang-dong tbody td :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-view-ok]), html .bz-modal.bz-modal.bz-modal-locked.bz-modal-locked .bz-modal-body.bz-modal-body table.bang-dong tbody td :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-view-ok]) {
   border: 0 !important; background: transparent !important; padding-left: 0 !important; border-radius: 0; }
 @keyframes ct-ngan-vao { from { transform: translateX(16px); opacity: 0; } }
 /* [2026-12-02 02:38 PM kiennt] NT-MH-039 — ô chọn chứng từ không có nút Chọn: số chứng từ có thể chọn hiện nhỏ ở cuối ô (đóng góp) */
@@ -201,18 +201,18 @@ html .modal.is-locked .modal-body table.bang-dong tbody td :is(input:not([type="
 .ct-toolbar .tm-parent .select, .ct-toolbar .tm-parent .input { height: 30px; }
 .ct-toolbar .tm-parent select { min-width: 0; width: auto; max-width: 240px; } /* ton-max.css đặt min-width 260px cho ô chọn trong .tm-parent */
 /* [2026-12-02 07:30 PM kiennt] NT-MH-039 — ô lọc kiểu bảng lọc (vd Nhóm hàng: .field.multi) đặt trên thanh nút: nhãn cùng hàng, ô cao 30px, rộng vừa (đóng góp) */
-.ct-toolbar > .field { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; }
-.ct-toolbar > .field > label { margin: 0; font-size: 12.5px; color: var(--muted, #6b7686); white-space: nowrap; }
-.ct-toolbar > .field > .select, .ct-toolbar > .field > .input { width: auto; min-width: 130px; max-width: 220px; height: 30px; }
+.ct-toolbar > .field, .ct-toolbar > .bz-field.bz-field { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; }
+.ct-toolbar > .field > label, .ct-toolbar > .bz-field.bz-field > label { margin: 0; font-size: 12.5px; color: var(--muted, #6b7686); white-space: nowrap; }
+.ct-toolbar > .field > .select, .ct-toolbar > .field > .input, .ct-toolbar > .bz-field.bz-field > .select, .ct-toolbar > .bz-field.bz-field > .input { width: auto; min-width: 130px; max-width: 220px; height: 30px; }
 /* [2026-12-02 07:43 PM kiennt] NT-MH-039 — ô lọc có nhãn trên thanh nút (Nhóm hàng, Shop, Phân kho, Hiện…) dạng CHIP như ô Chi nhánh: nhãn + giá trị trong một khung viền cao 30px,
    ô bên trong không viền, giá trị chữ đậm; khung sáng viền khi đang chọn (người dùng: "thiết kế phần này cho gọn hơn") (đóng góp) */
-html .ct-toolbar > .field, html .ct-toolbar .tm-parent { height: 30px; padding: 0 2px 0 10px; gap: 4px; border: 1px solid var(--line, #dfe4ec); border-radius: 6px; background: var(--surface, #fff); box-sizing: border-box; }
-html .ct-toolbar > .field:focus-within, html .ct-toolbar .tm-parent:focus-within { border-color: var(--brand-500, #2f80ed); }
-html .ct-toolbar > .field > label, html .ct-toolbar .tm-parent > span { font-size: 12.5px; font-weight: 400; color: var(--muted, #6b7686); }
-html .ct-toolbar > .field > :is(.select, .input), html .ct-toolbar .tm-parent :is(select, .select, .input) {
+html .ct-toolbar > .field, html .ct-toolbar .tm-parent, html .ct-toolbar > .bz-field.bz-field { height: 30px; padding: 0 2px 0 10px; gap: 4px; border: 1px solid var(--line, #dfe4ec); border-radius: 6px; background: var(--surface, #fff); box-sizing: border-box; }
+html .ct-toolbar > .field:focus-within, html .ct-toolbar .tm-parent:focus-within, html .ct-toolbar > .bz-field.bz-field:focus-within { border-color: var(--brand-500, #2f80ed); }
+html .ct-toolbar > .field > label, html .ct-toolbar .tm-parent > span, html .ct-toolbar > .bz-field.bz-field > label { font-size: 12.5px; font-weight: 400; color: var(--muted, #6b7686); }
+html .ct-toolbar > .field > :is(.select, .input), html .ct-toolbar .tm-parent :is(select, .select, .input), html .ct-toolbar > .bz-field.bz-field > :is(.select, .input) {
   height: 28px !important; min-height: 0; padding-left: 2px; border: 0 !important; box-shadow: none !important; background-color: transparent !important; font-size: 13px; font-weight: 600; color: var(--ink-900, inherit);
 }
-html .ct-toolbar > .field > .select { width: auto !important; min-width: 0; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html .ct-toolbar > .field > .select, html .ct-toolbar > .bz-field.bz-field > .select { width: auto !important; min-width: 0; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html .ct-toolbar .tm-parent select { max-width: 140px; text-overflow: ellipsis; }
 /* [2026-12-02 08:06 PM kiennt] NT-MH-039 — thanh nút màn danh sách cách bảng bên dưới thêm (lề dưới 6px → 12px); thanh nút trong hộp thoại (hop-thanh) giữ nguyên (người dùng: "giãn khoảng cách với phần bên dưới thêm một chút") (đóng góp) */
 html .ct-toolbar:not(.hop-thanh) { padding-bottom: 12px; }
@@ -237,11 +237,11 @@ html .ct-toolbar:not(.hop-thanh) { padding-bottom: 12px; }
 @media screen and (min-width: 901px) {
   .modal-mask:has(> .modal > .modal-body > .hop-toan) { top: var(--env-h, 0px); left: 0; right: var(--rail-w, 0px); padding: 0; place-items: stretch; }
   /* [2026-12-02 09:58 PM kiennt] NT-MH-039 — hàng lưới của lớp phủ cao đúng bằng màn (trước giãn theo nội dung → màn thấp thì chân hộp bị đẩy ra ngoài) (đóng góp) */
-  .modal-mask:has(> .modal > .modal-body > .hop-toan) { grid-template-rows: minmax(0, 1fr); }
-  .modal:has(> .modal-body > .hop-toan) { min-height: 0; }
-  .modal:has(> .modal-body > .hop-toan) { width: 100%; max-width: none; height: 100%; max-height: none; border-radius: 0; box-shadow: none; }
-  .modal-body:has(> .hop-toan) { flex: 1; min-height: 0; align-content: start; }
-  body:has(.modal-mask:not(.is-min) .hop-toan) .win-dock { left: 0; }
+  .modal-mask:has(> .modal > .modal-body > .hop-toan), .bz-modal-mask.bz-modal-mask:has(> .bz-modal.bz-modal > .bz-modal-body.bz-modal-body > .hop-toan) { grid-template-rows: minmax(0, 1fr); }
+  .modal:has(> .modal-body > .hop-toan), .bz-modal.bz-modal:has(> .bz-modal-body.bz-modal-body > .hop-toan) { min-height: 0; }
+  .modal:has(> .modal-body > .hop-toan), .bz-modal.bz-modal:has(> .bz-modal-body.bz-modal-body > .hop-toan) { width: 100%; max-width: none; height: 100%; max-height: none; border-radius: 0; box-shadow: none; }
+  .modal-body:has(> .hop-toan), .bz-modal-body.bz-modal-body:has(> .hop-toan) { flex: 1; min-height: 0; align-content: start; }
+  body:has(.modal-mask:not(.is-min) .hop-toan) .win-dock, body:has(.bz-modal-mask.bz-modal-mask:not(.is-min) .hop-toan) .win-dock { left: 0; }
 }
 
 /* ===== ĐẦU PHIẾU / THẺ PHIẾU / THANH BẢNG — chuyển từ phiếu mua (mua-hang.css) để mọi phiếu dùng chung (KhungThongTin, ThePhieu, ThanhBang trong DauPhieu.tsx) ===== */
@@ -278,7 +278,7 @@ fieldset:has(> .mh-head.co-nhom) { container-type: inline-size; }
 .mh-head.co-nhom { flex-wrap: wrap; }
 .mh-head.co-nhom > .nhom-dong { flex: 1 0 100%; min-width: 0; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line, #dfe4ec); } /* ô một hàng cuối khối (Diễn giải) */
 @container (max-width: 1250px) { .mh-head.co-nhom { flex-wrap: nowrap; } .mh-head.co-nhom > .mh-nhom, .mh-head.co-nhom > .nhom-dong { flex: none; } .mh-head.co-nhom > .nhom-dong { margin-top: 0; } }
-.mh-head.co-nhom .mh-nhom > .field { min-width: 0; }
+.mh-head.co-nhom .mh-nhom > .field, .mh-head.co-nhom .mh-nhom > .bz-field.bz-field { min-width: 0; }
 @container (max-width: 1250px) {
   .mh-head.co-nhom { flex-direction: column; gap: 10px; }
   .mh-head.co-nhom .mh-nhom { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); padding: 10px 0 0; border-left: 0; border-top: 1px solid var(--line, #dfe4ec); }
@@ -292,7 +292,7 @@ fieldset:has(> .mh-head.co-nhom) { container-type: inline-size; }
 /* [2026-12-02 02:45 PM kiennt] NT-MH-039 — ô chọn (Hợp đồng, Nhà cung cấp, Bộ phận…) trong đầu phiếu kéo dài hết bề rộng ô, cân với các ô khác (đóng góp) */
 .mh-head.co-nhom .picker { display: block; width: 100%; }
 .mh-head.co-nhom .picker > .input { width: 100%; }
-.mh-head-khung .field label { font-size: 11px; }
+.mh-head-khung .field label, .mh-head-khung .bz-field.bz-field label { font-size: 11px; }
 /* [2026-12-03 09:30 AM kiennt] NT-MH-041 — bỏ kiểu hàng thẻ trong phiếu (.the-phieu): phiếu dùng các phần ▶ / ▼ (PhanPhieu) (đóng góp) */
 .thanh-bang { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 0 0 8px; }
 .thanh-bang-phai { display: flex; gap: 6px; align-items: center; margin-left: auto; }
@@ -302,7 +302,7 @@ fieldset:has(> .mh-head.co-nhom) { container-type: inline-size; }
 .thanh-bang [data-tip]:hover::after { content: attr(data-tip); position: absolute; top: calc(100% + 6px); right: 0; z-index: 130; padding: 4px 8px; border-radius: 5px; background: #1f2937; color: #fff; font-size: 12px; font-weight: 500; white-space: nowrap; pointer-events: none; }
 .thanh-bang [data-tip][aria-expanded="true"]::after { display: none; }
 /* [2026-12-02 09:50 PM kiennt] NT-MH-039 — hộp phiếu (HopThoaiChung phieu): thân xếp dọc, chỉ bảng dòng cuộn (như phiếu MH11) (đóng góp) */
-.modal-body:has(> .hop-phieu) { display: flex; flex-direction: column; overflow: hidden; }
+.modal-body:has(> .hop-phieu), .bz-modal-body.bz-modal-body:has(> .hop-phieu) { display: flex; flex-direction: column; overflow: hidden; }
 .hop-phieu { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
 .hop-phieu table.bang-dong { min-width: 100%; }
 .hop-phieu > * { flex: none; }
@@ -315,8 +315,8 @@ fieldset:has(> .mh-head.co-nhom) { container-type: inline-size; }
 /* [2026-12-03 12:30 AM kiennt] NT-MH-040 — bảng dòng: dòng chưa nhận diện mã nền vàng nhạt (dòng hoá đơn NCC) (đóng góp) */
 html .bang-dong-khung table.bang-dong > tbody > tr.dong-chua-ma > td { background: var(--warn-bg, #fff7e6); }
 /* [2026-12-03 01:00 AM kiennt] NT-MH-040 — hộp phiếu không giãn rộng hơn màn khi nội dung rộng (fieldset / bảng dòng): mọi tầng co được, bảng tự cuộn ngang (đóng góp) */
-.modal:has(> .modal-body > .hop-toan), .modal-body:has(> .hop-toan), .hop-toan, .hop-phieu > *, .mh-head-khung, .mh-head-khung > fieldset { min-width: 0; }
-.modal:has(> .modal-body > .hop-toan) { max-width: 100%; }
+.modal:has(> .modal-body > .hop-toan), .modal-body:has(> .hop-toan), .hop-toan, .hop-phieu > *, .mh-head-khung, .mh-head-khung > fieldset, .bz-modal.bz-modal:has(> .bz-modal-body.bz-modal-body > .hop-toan), .bz-modal-body.bz-modal-body:has(> .hop-toan) { min-width: 0; }
+.modal:has(> .modal-body > .hop-toan), .bz-modal.bz-modal:has(> .bz-modal-body.bz-modal-body > .hop-toan) { max-width: 100%; }
 /* [2026-12-03 09:30 AM kiennt] NT-MH-041 — PHẦN của phiếu (PhanPhieu / TieuDePhan / KhungThongTin) theo kiểu màn chi tiết hợp đồng: tiêu đề màu chủ đạo ▶ / ▼,
    kẻ ngang trên mỗi phần, không khung viền; thân hộp phiếu cuộn cả khối (nhiều phần mở cùng lúc), bảng dòng cao tối đa theo màn (đóng góp) */
 .ph-phan-dau { display: flex; align-items: center; gap: 12px; min-width: 0; margin: 10px 0 6px; padding-top: 8px; border-top: 1px solid var(--line, #e5e9f0); }
@@ -330,7 +330,7 @@ html section.ph-phan.mh-head-khung.gon { display: block; padding: 0; }
 .hop-phieu .ph-phan-than > .bang-dong-khung, .hop-phieu .ph-phan-than > fieldset.bang-dong-khung { max-height: calc(100vh - 300px); min-height: 90px; overflow: auto; margin: 0; padding: 0; min-width: 0; }
 .hop-phieu .ph-phan-than > .bang-dong-khung tfoot td { position: sticky; bottom: 0; z-index: 2; }
 /* [2026-12-03 01:20 PM kiennt] NT-MH-041 — phiếu theo các phần (như màn chi tiết hợp đồng) nền trắng cho dễ nhìn (người dùng: "để nền trắng đi cho dễ nhìn") (đóng góp) */
-html .mh-main:has(.ph-phan, .ph-phan-dau), html .modal-body:has(> .hop-phieu), html .hop-phieu { background: var(--surface, #fff); }
+html .mh-main:has(.ph-phan, .ph-phan-dau), html .modal-body:has(> .hop-phieu), html .hop-phieu, html .bz-modal-body.bz-modal-body:has(> .hop-phieu) { background: var(--surface, #fff); }
 /* [2026-12-03 01:50 PM kiennt] NT-MH-041 — nội dung trong các phần của phiếu hiện trực tiếp: bỏ khung bo góc / sọc trái / nền của khối .mh-panel (người dùng: "bỏ các khối cong cong") (đóng góp) */
 html .mh-main:has(.ph-phan, .ph-phan-dau) .mh-panel, html .hop-phieu .mh-panel { border: 0; border-left: 0; border-radius: 0; background: none; padding: 0; margin-bottom: 10px; box-shadow: none; }
 /* [2026-12-03 02:30 PM kiennt] NT-MH-042 — ô Chiết khấu ở thanh bảng hàng (kiểu + % / nút phân bổ) và ngăn Phân bổ chiết khấu (rộng hơn ngăn Bộ lọc) (đóng góp) */
@@ -361,7 +361,7 @@ html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) :is(.input, .select, 
 html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) :is(.input, .select, textarea)::placeholder { color: #64748b; -webkit-text-fill-color: #64748b; }
 html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) :is(input, select, textarea, .input):disabled:not(td *) { color: #111827; -webkit-text-fill-color: #111827; opacity: 1; background-color: #f1f5f9; border-color: #8a9bb0; }
 html .mh-main:has(.ph-phan, .ph-phan-dau) .view-plain :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not(td *),
-html .modal.is-locked .modal-body .hop-phieu :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-view-ok]):not(td *) {
+html .modal.is-locked .modal-body .hop-phieu :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-view-ok]):not(td *), html .bz-modal.bz-modal.bz-modal-locked.bz-modal-locked .bz-modal-body.bz-modal-body .hop-phieu :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-view-ok]):not(td *) {
   background: #f1f5f9 !important; border: 1px solid #8a9bb0 !important; color: #111827 !important; -webkit-text-fill-color: #111827 !important; }
 
 html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .ph-phan-nut .ph-so,
@@ -369,7 +369,7 @@ html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .muted,
 html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .mh-head-mini i { color: #475569; }
 html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .ph-tong-dong > span { color: #1f2937; }
 /* [2026-12-03 04:00 PM kiennt] NT-MH-045 — hộp phiếu (MH22 hoá đơn, MH17 phiếu đăng ký max): tiêu đề không có nhãn viên thuốc "Chế độ xem" (chân hộp đã có nút Sửa) (đóng góp) */
-.modal:has(> .modal-body > .hop-phieu) .modal-head .modal-viewing { display: none; }
+.modal:has(> .modal-body > .hop-phieu) .modal-head .modal-viewing, .bz-modal.bz-modal:has(> .bz-modal-body.bz-modal-body > .hop-phieu) .bz-modal-head.bz-modal-head .bz-modal-viewing.bz-modal-viewing { display: none; }
 /* [2026-12-03 04:30 PM kiennt] NT-MH-045 — phiếu DỄ NHÌN HƠN (người dùng: "các phần đang ríu vào nhau khó nhìn"): giãn khoảng giữa các phần, tiêu đề phần to hơn,
    ô Thông tin phiếu cách nhau thoáng hơn, khối tổng tách khỏi bảng; khu Đính kèm gọn một dòng thấp (đóng góp) */
 
@@ -385,8 +385,8 @@ html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .mh-head.co-nhom .mh-
 /* [2026-12-03 06:20 PM kiennt] NT-MH-047 — CỠ CHỮ / KIỂU CHỮ / KHOẢNG CÁCH thân phiếu theo màn chi tiết hợp đồng mua hàng (giữ nguyên bố cục) (người dùng: "tham khảo màn hợp đồng mua hàng.
    Bố cục giữ nguyên nhưng tham khảo kích thước kiểu chữ khoảng cách"): nhãn 12px đậm vừa màu ink-700; ô cao 28px chữ 12,5px viền màu chung bo 4px; hàng ô cách 10px, cột 14px;
    tiêu đề phần 13px đậm màu chủ đạo; giữa các phần kẻ ngang cách 14px. Khối này đứng cuối để thay các chỉnh cỡ / khoảng cách trước đó của thân phiếu (đóng góp) */
-html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .field { gap: 4px; }
-html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .field > label { font-size: 12px; font-weight: 500; color: var(--ink-700, #364352); margin-bottom: 0; }
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .field, html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .bz-field.bz-field { gap: 4px; }
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .field > label, html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .bz-field.bz-field > label { font-size: 12px; font-weight: 500; color: var(--ink-700, #364352); margin-bottom: 0; }
 html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) :is(.input, .select):not(td *):not(textarea) { height: 28px; min-height: 28px; font-size: 12.5px; border-radius: 4px; }
 html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) :is(.input, .select, textarea):not(td *) { border-color: var(--line-strong, #b7c7da); color: var(--ink-900, #1c2733); }
 html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .mh-head.co-nhom .mh-nhom { row-gap: 10px; column-gap: 14px; padding: 0 14px; }
@@ -410,7 +410,7 @@ html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .ph-tong-dong.ph-tong
 /* [2026-12-03 06:30 PM kiennt] NT-MH-048 — phần phiếu theo màn hợp đồng mua hàng V2 (khung khai báo nhiều phần): mỗi phần là một thẻ trắng viền bo 8px
    trên nền xám nhạt, cách nhau 10px; tiêu đề cao 46px: số thứ tự tròn 24px · tên 15px đậm · mô tả 12,5px xám · mũi tên (thu gọn xoay ngang);
    thân thẻ đệm 12px 14px. Đè các quy tắc kẻ ngang / ▶ ▼ của NT-MH-041…047 (đóng góp) */
-html :is(.mh-main:has(.ph-the), .hop-phieu:has(.ph-the)), html .modal-body:has(> .mh-sheet-body .ph-the), html .mh-sheet-body:has(.ph-the) { background: var(--bg, #f3f5f8); }
+html :is(.mh-main:has(.ph-the), .hop-phieu:has(.ph-the)), html .modal-body:has(> .mh-sheet-body .ph-the), html .mh-sheet-body:has(.ph-the), html .bz-modal-body.bz-modal-body:has(> .mh-sheet-body .ph-the) { background: var(--bg, #f3f5f8); }
 html :is(.mh-main, .hop-phieu) .ph-phan.ph-the,
 html :is(.mh-main, .hop-phieu) section.ph-phan.ph-the.mh-head-khung,
 html :is(.mh-main, .hop-phieu) section.ph-phan.ph-the.mh-head-khung.gon { display: block; margin: 0 0 10px; padding: 0; background: var(--surface, #fff); border: 1px solid var(--line, #dfe5ec); border-left-width: 1px; border-radius: 8px; box-shadow: none; }
@@ -533,14 +533,14 @@ html .bang-dong-khung.o-co-dan table.bang-dong tbody td :is(input.input, select,
 html .bang-dong-khung.o-co-dan table.bang-dong tbody td > :is(span, div):has(input, select) { display: flex; width: 100%; min-width: 0; }
 html .bang-dong-khung.o-co-dan table.bang-dong thead th { white-space: nowrap; }
 /* [2026-12-09 kiennt] NT-MH-052 — đầu phiếu: ô ngày rộng bằng các ô khác trong cùng lưới (trước 9em, hẹp hơn ô bên cạnh) (đóng góp) */
-.mh-head .field > input.o-tg[data-o-tg="date"] { width: 100%; }
+.mh-head .field > input.o-tg[data-o-tg="date"], .mh-head .bz-field.bz-field > input.o-tg[data-o-tg="date"] { width: 100%; }
 /* [2026-12-09 kiennt] NT-MH-052 — ô chọn chứng từ: chữ cắt "…" trong ô, số chứng từ chọn được đứng cuối cùng hàng (trước bị rớt xuống dòng dưới) (đóng góp) */
 .o-chon-ct > button.input { display: flex; align-items: center; gap: 6px; }
 .o-chon-ct > button.input > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .o-chon-ct > button.input > .o-chon-so { float: none; flex: none; margin-left: 0; }
 
 /* [2026-12-15 01:00 AM Nguyễn Văn Thủy] KHO — phiếu kho toàn màn cùng nền với phiếu mua (--c-page), bảng hàng giữ nền trắng (đóng góp) */
-html .modal-body:has(> .hop-toan) { background: var(--c-page, #ecedef) !important; }
+html .modal-body:has(> .hop-toan), html .bz-modal-body.bz-modal-body:has(> .hop-toan) { background: var(--c-page, #ecedef) !important; }
 html .hop-toan section.ph-phan.ph-the { background: transparent !important; border-color: transparent !important; }
 
 

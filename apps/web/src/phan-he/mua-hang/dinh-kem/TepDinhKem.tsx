@@ -10,8 +10,10 @@ import { errorText } from '@/lib/api';
 import { purchaseApi, type Attachment, type OwnerType } from '../du-lieu';
 import { XemTep, canPreview } from './XemTep';
 import { BangNho } from '@/components/khung';
+import { dateTime, num } from '@/lib/format';
 
-const size = (n: number) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+/** Cỡ tệp: số lẻ theo ngôn ngữ đang chọn (vi "1,5 MB", en "1.5 MB"). */
+export const kichThuocTep = (n: number) => (n > 1024 * 1024 ? `${num(n / 1024 / 1024, 1, 1)} MB` : `${num(Math.max(1, Math.round(n / 1024)), 0)} KB`);
 const toBase64 = (f: File) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] ?? ''); r.onerror = rej; r.readAsDataURL(f); });
 
 // [2026-11-19 Nguyễn Văn Thủy] simple: chỉ kéo thả / chọn tệp, không chọn loại (bản scan hợp đồng) (đóng góp)
@@ -52,9 +54,9 @@ export function TepDinhKem({ ownerType, ownerId, defaultKind = 'khac', compact, 
         { key: 'fileName', header: 'Tệp', render: (f) => <span style={{ whiteSpace: 'nowrap' }}><button type="button" data-view-ok className="btn btn-xs btn-ghost" onClick={() => (canPreview(f) ? setPreview(f) : void purchaseApi.openAttachment(f))} title={canPreview(f) ? 'Xem nhanh trên web' : 'Tải về'}>{canPreview(f) ? <Eye size={12} /> : <Paperclip size={12} />} {f.fileName}</button>
           <button type="button" data-view-ok className="btn btn-xs btn-ghost" title="Tải về" onClick={() => void purchaseApi.openAttachment(f)}><Download size={12} /></button></span> },
         ...(compact ? [] : [
-          { key: 'size', header: 'Dung lượng', className: 'num', render: (f: Attachment) => size(f.size) },
+          { key: 'size', header: 'Dung lượng', className: 'num', render: (f: Attachment) => kichThuocTep(f.size) },
           { key: 'uploadedBy', header: 'Người gửi' },
-          { key: 'createdAt', header: 'Thời gian', value: (f: Attachment) => new Date(f.createdAt).toLocaleString('vi-VN', { hour12: false }) },
+          { key: 'createdAt', header: 'Thời gian', value: (f: Attachment) => dateTime(f.createdAt) },
         ]),
       ]} />
       </div>

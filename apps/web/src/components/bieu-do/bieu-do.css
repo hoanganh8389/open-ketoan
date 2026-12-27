@@ -7,7 +7,7 @@
 .bd .card { background: #FFFFFF; border: 1px solid var(--bd-line); border-radius: 12px; box-shadow: none; margin: 0; }
 .bd .card + .card { margin-top: 0; }
 .bd .pos { color: #059669; }
-.bd .neg { color: #DC2626; }
+.bd .neg, .bd .bz-neg.bz-neg { color: #DC2626; }
 .bd .muted { color: var(--bd-muted); }
 .bd .mono { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
 .bd .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 1.4; white-space: nowrap; }

@@ -14,6 +14,7 @@ import { useAuth } from '@/lib/auth';
 import { ErrorBox, Loading } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { useChonDong, type useNutBang } from '@/components/khung';
+import { dateTime } from '@/lib/format';
 
 type Res = { done: number; skipped: { key: string; reason: string }[]; keptItems?: number };
 export type DongThungRac = { id: string; key: string; label: string; deletedBy: string; deletedAt: string };
@@ -94,7 +95,7 @@ export function useThungRacDanhSach(catalog: string, title: string) {
     ch.cot,
     { key: 'key', header: 'Mã', type: 'code', width: 160 },
     { key: 'label', header: 'Tên', width: 320 },
-    { key: 'deletedAt', header: 'Xoá lúc', width: 150, value: (r) => new Date(r.deletedAt).toLocaleString('vi-VN') },
+    { key: 'deletedAt', header: 'Xoá lúc', width: 150, value: (r) => dateTime(r.deletedAt) },
     { key: 'deletedBy', header: 'Người xoá', width: 140 },
   ];
   /** Bảng thùng rác thay bảng danh mục khi Bộ lọc chọn "Đã xoá". */

@@ -30,7 +30,7 @@ import { dmy } from '../chung';
 import '../mua-hang.css';
 import { TienDoHopDong } from './TienDoHopDong'; // [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — tiến độ theo kế hoạch (đóng góp)
 import { BangNho, useNutBang } from '@/components/khung';
-import { num } from '@/lib/format';
+import { num, dateTime } from '@/lib/format';
 
 /** Giá trị ô hợp đồng: '' = mọi hợp đồng, '-' = ngoài hợp đồng, còn lại = số hợp đồng. */
 const KHONG_HD = '-';
@@ -448,7 +448,7 @@ function ChoDuyetHopDong({ bang }: { bang?: ReturnType<typeof useNutBang> } = {}
     { key: 'ref', header: 'Số / đơn vị', width: 110 },
     { key: 'title', header: 'Nội dung', width: 320 },
     { key: 'by', header: 'Người gửi', width: 140 },
-    { key: 'at', header: 'Lúc gửi', width: 140, value: (r) => (r.at ? new Date(r.at).toLocaleString('vi-VN', { hour12: false }) : '') },
+    { key: 'at', header: 'Lúc gửi', width: 140, value: (r) => (r.at ? dateTime(r.at) : '') },
   ];
   return (<>
     <ErrorBox error={q.error ? errorText(q.error) : null} />

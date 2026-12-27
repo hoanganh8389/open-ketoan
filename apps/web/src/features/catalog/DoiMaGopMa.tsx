@@ -10,6 +10,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ItemHistory } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
 import { ErrorBox, Field, Loading, Modal } from '@/components/ui';
+import { date, dateTime } from '@/lib/format';
 
 interface MergePreview {
   fromSku: string; toSku: string; canMerge: boolean;
@@ -106,7 +107,7 @@ export function LichSuMatHang({ sku }: { sku: string }) {
   if (h.isLoading) return <Loading />;
   if (h.error) return <ErrorBox error={errorText(h.error)} />;
   const days = new Map<string, NonNullable<typeof h.data>['entries']>();
-  for (const e of h.data?.entries ?? []) { const d = new Date(e.at).toLocaleDateString('vi-VN'); days.set(d, [...(days.get(d) ?? []), e]); }
+  for (const e of h.data?.entries ?? []) { const d = date(e.at); days.set(d, [...(days.get(d) ?? []), e]); }
   return (
     <div className="ls-wrap full">
       {!days.size && <div className="muted">Chưa có thay đổi.</div>}
@@ -117,7 +118,7 @@ export function LichSuMatHang({ sku }: { sku: string }) {
             const t = tachNoiDung(e.text);
             return (
               <div key={i} className="ls-row">
-                <div className="ls-meta"><span className="ls-time">{new Date(e.at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</span><span className="ls-by" title={e.by}>{ai(e.by)}</span></div>
+                <div className="ls-meta"><span className="ls-time">{dateTime(e.at).slice(11)}</span><span className="ls-by" title={e.by}>{ai(e.by)}</span></div>
                 <div className="ls-body">
                   {t.head && <div className="ls-head">{t.head}{e.effectiveFrom ? <span className="muted"> · hiệu lực từ {e.effectiveFrom}</span> : null}</div>}
                   <ul>{t.items.map((x, j) => <DongThayDoi key={j} s={x} />)}</ul>

@@ -138,7 +138,7 @@ export function TheoHoaDon({ chieu, phuongThuc, partnerCode: dau, chonSan, onClo
 
   const tieuDe = chi ? 'Trả tiền nhà cung cấp theo hoá đơn' : 'Thu tiền theo hoá đơn';
   return (
-    <div className="kct-sheet mh-sheet">
+    <div className="kct-sheet mh-sheet" data-bz-dialog="app">
       {/* vf-ngoai-le: khung phiếu toàn màn cùng mẫu phiếu mua (mh-sheet) — Modal chung chưa có kiểu toàn màn có thanh tổng (đóng góp) */}
       <div className="mh-sheet-box uxc" role="dialog" aria-modal="true">
         <div className="mh-sheet-head">

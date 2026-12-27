@@ -20,7 +20,7 @@ import { api } from '@/lib/api';
 import { XemJson } from './ChiTietNhanDien';
 import { hopDongTrong } from './mau';
 import { NgayInput } from '@/components/NgayInput';
-import { num } from '@/lib/format';
+import { num, dateTime } from '@/lib/format';
 import { BangDong } from '@/components/khung';
 
 type Form = ContractInput & { code: string };
@@ -259,7 +259,7 @@ function XemLai({ kq: res, tep, loaiDangLap, onClose, onApply, ganVao, onGan, on
           <div><b>{s(vb.tieu_de) || '(không có tiêu đề)'}</b>{s(vb.so) && <span className="muted"> · số {s(vb.so)}</span>}{s(vb.ngay_ky) && <span className="muted"> · ký {s(vb.ngay_ky)}</span>}
             {s(vb.tom_tat) && <div className="muted" style={{ fontSize: 12.5, marginTop: 2 }}>{s(vb.tom_tat)}</div>}</div>
           <div className="nd-meta">
-            {res.tuBoNho ? <span title="Tệp này đã đọc trước đây — dùng lại kết quả, không tốn lượt AI">Kết quả đã đọc lúc {new Date(res.luc).toLocaleString('vi-VN', { hour12: false })}</span>
+            {res.tuBoNho ? <span title="Tệp này đã đọc trước đây — dùng lại kết quả, không tốn lượt AI">Kết quả đã đọc lúc {dateTime(res.luc)}</span>
               : <span>{res.moHinh} · {Math.round(res.ms / 1000)}s · {num(res.tokenVao + res.tokenRa)} token</span>}
             <span>Đã dùng {res.daDungThang}/{res.gioiHanThang} lượt tháng này</span>
             <button type="button" className="btn btn-xs" disabled={dangLamLai} title="Bỏ kết quả này, cho AI đọc lại tệp (tốn một lượt)" onClick={onLamLai}><RefreshCw size={12} /> {dangLamLai ? 'Đang đọc lại…' : 'Đọc lại bằng AI'}</button>

@@ -4,7 +4,7 @@
 import { SuaNhanhLoi } from './SuaNhanhLoi';
 import { Loading as CoreLoading, ErrorBox as CoreErrorBox, Empty as CoreEmpty, type UiError } from '@bizcity/web-shell/ui-kit';
 import { useKiemLoi } from './useKiemLoi';
-import { Children, Fragment, isValidElement, lazy, Suspense, useCallback, useEffect, useRef, useState, type InputHTMLAttributes, type ReactElement, type ReactNode, type SyntheticEvent } from 'react';
+import { isValidElement, lazy, Suspense, useEffect, useState, type InputHTMLAttributes, type ReactNode, type SyntheticEvent } from 'react';
 import { DockScope, MinimizeButton, useDockWindow } from '@/layout/WindowDock';
 import { X } from 'lucide-react';
 import '@/features/help/huong-dan.css';
@@ -24,46 +24,48 @@ export function modalHelpKey(title: ReactNode): { key: string; label: string } {
   return { key: `modal:${window.location.pathname}#${label || 'hop-thoai'}`, label: label || 'Hộp thoại' };
 }
 // [2026-12-19 11:30 PM Võ Hoàng] PHASE-047 — I18N đợt 1: tổng tiền đầu phiếu, số bản ghi theo ngôn ngữ đang chọn (đóng góp)
-import { money, num, parseNum, price as priceText } from '@/lib/format';
-import { useT } from '@bizcity/web-shell/i18n';
+import { num } from '@/lib/format';
+import { useFormat, useT } from '@bizcity/web-shell/i18n';
 // [2026-12-23 10:25 AM Võ Hoàng] S047-48 — luật hộp thoại lấy từ form-kit của lõi 0.9.11 (SUC-04): ngăn xếp hộp chung, sửa dở, đóng, phím, khoá khi xem (đóng góp)
-import { DIALOG_ATTR, blockInView, isDialogEdit, isTopDialog, modalCloseAction, modalKey } from '@bizcity/web-shell/form-kit';
+// [2026-12-23 11:00 AM Võ Hoàng] S047-48 — đợt 3: Modal / Field / NumInput / Money / useViewAgain lấy thẳng bản của form-kit lõi; app chỉ nối chỗ cắm (thu nhỏ, hướng dẫn, báo lỗi tại ô) và giữ lớp cũ cho CSS (đóng góp)
+import {
+  DIALOG_ATTR, isDialogEdit, isTopDialog, modalCloseAction,
+  Field as CoreField, Modal as CoreModal, Money as CoreMoney, numStep, numText, numTyped, openNextInEdit as coreOpenNextInEdit, useViewAgain as coreUseViewAgain, type ViewAgain,
+} from '@bizcity/web-shell/form-kit';
 
-/** Ô số tiền: căn phải, số âm màu đỏ, 0 để trống (mặc định). */
-export function Money({ value, blankZero = true, bold }: { value: number | null | undefined; blankZero?: boolean; bold?: boolean }) {
-  const v = value ?? 0;
-  return <span className={`${v < 0 ? 'neg' : ''}`} style={bold ? { fontWeight: 700 } : undefined}>{money(v, { blankZero })}</span>;
-}
+// [2026-12-23 11:00 AM Võ Hoàng] S047-48 — đợt 3: Money là bản của form-kit lõi (số âm bz-neg, đậm bz-strong) (đóng góp)
+/** Ô số tiền: căn phải, số âm màu đỏ, 0 để trống (mặc định). Bản của lõi (`Money` của form-kit). */
+export const Money = CoreMoney;
 
+// [2026-12-23 11:40 AM Võ Hoàng] S047-48 — đợt 3: NumInput giữ DOM của app (input.input.num, .num-step), phép tính lấy của lõi (numText / numStep / numTyped).
+//   Không thay bằng NumInput của lõi: lớp `.bz-num-input` (font: inherit, cao, viền, bo góc) chèn sau CSS app và hoà bậc với mọi luật `.input` gốc ⇒ ô số lệch cỡ chữ / cao / viền so với ô bên cạnh;
+//   chỉnh lại phải nhân đôi mọi luật `.input`. Đề xuất lõi: CSS form-kit vào `@layer` (CSS app không lớp luôn thắng) hoặc bỏ lớp nhìn khi app truyền className (đóng góp)
 /**
  * Ô nhập số có số lẻ (đơn giá, số lượng): đang gõ thì giữ nguyên chữ người dùng gõ (gõ được "506.018,52"),
- * rời ô thì định dạng lại. Ô cũ định dạng lại mỗi phím nên nuốt mất dấu phẩy, không gõ được số lẻ.
- * Không nhận số âm (trừ khi allowNegative). Trống → onChange(null).
+ * rời ô thì định dạng lại. Không nhận số âm (trừ khi allowNegative). Trống → onChange(null). `step`: nút ▲▼ (và Ctrl + ↑ ↓).
  */
 export function NumInput({ value, onChange, decimals = 4, allowNegative, blankZero = true, step, className = 'input num', ...rest }: {
   value: number | null | undefined; onChange: (v: number | null) => void; decimals?: number; allowNegative?: boolean; blankZero?: boolean;
   /** Có step: hiện nút ▲▼ tăng / giảm (bấm, hoặc giữ Ctrl + ↑ ↓ trong ô). Không âm trừ khi allowNegative. */
   step?: number;
 } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
+  const { t } = useT();
+  const f = useFormat();
   const [text, setText] = useState<string | null>(null);
-  const shown = value === null || value === undefined || (value === 0 && blankZero) ? '' : priceText(Math.round(value * 10 ** decimals) / 10 ** decimals);
-  const bump = (d: number) => { const n = Math.round(((value ?? 0) + d) * 10 ** decimals) / 10 ** decimals; setText(null); onChange(allowNegative ? n : Math.max(0, n)); };
+  const shown = numText(value, decimals, blankZero, f);
+  const bump = (d: number) => { setText(null); onChange(numStep(value, d, decimals, allowNegative)); };
   const input = <input {...rest} className={className} inputMode="decimal" value={text ?? shown}
     onFocus={(e) => { setText(shown); rest.onFocus?.(e); }}
     onBlur={(e) => { setText(null); rest.onBlur?.(e); }}
     onKeyDown={(e) => { if (step && e.ctrlKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); bump(e.key === 'ArrowUp' ? step : -step); } rest.onKeyDown?.(e); }}
-    onChange={(e) => {
-      const raw = allowNegative ? e.target.value : e.target.value.replace(/-/g, '');
-      setText(raw);
-      onChange(parseNum(raw, decimals));
-    }} />;
+    onChange={(e) => { const r = numTyped(e.target.value, decimals, allowNegative, f); setText(r.text); onChange(r.value); }} />;
   if (!step || rest.disabled) return input;
   return (
     <span className="num-step">
       {input}
       <span className="num-step-btns">
-        <button type="button" tabIndex={-1} title={`Tăng ${step} (Ctrl + ↑)`} onClick={(e) => { e.stopPropagation(); bump(step); }}>▲</button>
-        <button type="button" tabIndex={-1} title={`Giảm ${step} (Ctrl + ↓)`} onClick={(e) => { e.stopPropagation(); bump(-step); }}>▼</button>
+        <button type="button" tabIndex={-1} title={t('form.step_up', { step })} onClick={(e) => { e.stopPropagation(); bump(step); }}>▲</button>
+        <button type="button" tabIndex={-1} title={t('form.step_down', { step })} onClick={(e) => { e.stopPropagation(); bump(-step); }}>▼</button>
       </span>
     </span>
   );
@@ -156,105 +158,63 @@ export function laHopTrenCung(el: Element | null, doc: Pick<Document, 'querySele
   return isTopDialog(el, doc && { querySelectorAll: () => doc.querySelectorAll(HOP_DANG_MO) } as Pick<Document, 'querySelectorAll'>);
 }
 
+/** Dòng phím tắt mặc định của hộp CHỨNG TỪ ở app (có F9 thêm nhanh); lõi mặc định chỉ "Ctrl + S - Ghi · Esc - Thoát". */
+const PHIM_CHUNG_TU = 'F9 - Thêm nhanh khách hàng, nhà cung cấp, mặt hàng (khi đang ở ô chọn) · Ctrl + S - Ghi · Esc - Thoát';
+/** Bộ chọn của app: phần tử bấm được khi đang xem / phần tử bị khoá khi đang xem (thêm vào bộ chọn của lõi). */
+const DUOC_KHI_XEM = '.tab, .tabs, .btn-help';
+const KHOA_KHI_XEM = '.picker-drop';
+
 /**
- * Hộp thoại nhập liệu. `wide`: bản rộng cho phiếu có bảng nhiều cột.
+ * Hộp thoại nhập liệu — bản của form-kit lõi (`Modal`), app nối các chỗ cắm (S047-48 đợt 3). `wide`: bản rộng cho phiếu có bảng nhiều cột.
  * `viewFirst` (bản ghi đã có): mở ở chế độ XEM — mọi ô nhập, nút thao tác trong thân bị khoá, chân hộp thoại chỉ có
  * [Sửa] [Thoát] (+ `viewActions`, ví dụ Xoá / In); bấm Sửa mới mở khoá và hiện chân hộp thoại của form (Ghi…).
  * Thẻ (tab), nút Hướng dẫn, liên kết và phần tử gắn data-view-ok vẫn bấm được khi đang xem.
  * Nút ở chân form gắn data-view-ok (Xoá, In, Huỷ phiếu…) tự hiện cả khi đang xem — không phải khai lại ở viewActions.
  * Mở bằng nút Sửa của thanh công cụ (openNextInEdit): vào thẳng chế độ sửa; bấm đúp dòng thì mở ở chế độ xem.
- * Phím tắt khi đang xem: Enter / F2 = Sửa (bấm đúp KHÔNG mở sửa — tránh sửa nhầm khi bấm đúp để chọn chữ).
- * `viewAgain` (từ useViewAgain): Ghi xong bản ghi đã có thì gọi viewAgain[1]() — ở lại hộp thoại, quay về chế độ xem.
+ * Phím tắt khi đang xem: Enter / F2 = Sửa. `viewAgain` (từ useViewAgain): Ghi xong bản ghi đã có thì gọi viewAgain[1]() — ở lại hộp thoại, quay về chế độ xem.
  * Ctrl + S: bấm nút chính (Ghi) ở chân hộp thoại khi đang sửa.
  * Esc / bấm nền: đóng; form đang sửa dở (đã gõ vào ô nhập của hộp) thì không đóng, nhắc ở chân (Q008-7, {@link xinDong}).
- * [2026-11-11 Nguyễn Văn Thủy] `voucher`: hộp thoại CHỨNG TỪ — gần toàn màn, tổng tiền chữ lớn góc trên phải, dòng phím tắt ở chân (đóng góp).
+ * `voucher`: hộp thoại CHỨNG TỪ — gần toàn màn, tổng tiền chữ lớn góc trên phải, dòng phím tắt ở chân.
+ *
+ * Phần của app nối vào lõi: thu nhỏ xuống thanh dưới (WindowDock), ngăn Hướng dẫn, báo lỗi tại ô (useKiemLoi: thân, chân, bấm Ghi đang khoá),
+ * "sửa dở" theo luật của app ({@link laOSuaDo}: ô tìm cột / hàng lọc / phễu của lưới app không tính), lớp cũ `modal-*` để CSS và mã đang dò vẫn khớp.
  */
-export interface VoucherFrame { total?: number | null; totalLabel?: string; keys?: string }
-export function Modal({ title, onClose, children, footer, wide, small, viewFirst, viewActions, onEdit, viewAgain, voucher, helpKey }: { title: ReactNode; onClose: () => void; children: ReactNode; footer: ReactNode; wide?: boolean; /** [2026-12-04 Nguyễn Văn Thủy] HD — hộp nhỏ ~680px, cao theo nội dung (khai báo vài ô) (đóng góp) */ small?: boolean; viewFirst?: boolean; viewActions?: ReactNode; onEdit?: () => void; viewAgain?: ViewAgain; voucher?: VoucherFrame; /** Định danh hướng dẫn riêng; bỏ trống = tự sinh theo màn + tiêu đề. */ helpKey?: string }) {
-  const { t } = useT();
-  const [help, setHelp] = useState(false);
-  const [locked, setLocked] = useState(() => Boolean(viewFirst) && !takeEditIntent());
-  // [2026-11-17 kiennt] bấm vào ô đang khoá (chế độ xem): nhắc "bấm Sửa", nháy nút Sửa — trước đây bấm không thấy gì xảy ra (đóng góp)
-  const [nhacSua, setNhacSua] = useState(0);
-  useEffect(() => { if (!nhacSua) return; const t = window.setTimeout(() => setNhacSua(0), 2500); return () => window.clearTimeout(t); }, [nhacSua]);
+export type { VoucherFrame } from '@bizcity/web-shell/form-kit';
+export function Modal({ title, onClose, children, footer, wide, small, viewFirst, viewActions, onEdit, viewAgain, voucher, helpKey }: { title: ReactNode; onClose: () => void; children: ReactNode; footer: ReactNode; wide?: boolean; /** [2026-12-04 Nguyễn Văn Thủy] HD — hộp nhỏ ~680px, cao theo nội dung (khai báo vài ô) (đóng góp) */ small?: boolean; viewFirst?: boolean; viewActions?: ReactNode; onEdit?: () => void; viewAgain?: ViewAgain; voucher?: { total?: number | null; totalLabel?: string; keys?: string }; /** Định danh hướng dẫn riêng; bỏ trống = tự sinh theo màn + tiêu đề. */ helpKey?: string }) {
+  const [help, setHelp] = useState<{ key: string; label: string } | null>(null);
+  // Nút Sửa của thanh công cụ (openNextInEdit của app) ⇒ báo lõi mở thẳng chế độ sửa; app giữ trạng thái khoá song song cho báo lỗi tại ô.
+  const [locked, setLocked] = useState(() => { const sua = Boolean(viewFirst) && takeEditIntent(); if (sua) coreOpenNextInEdit(); return Boolean(viewFirst) && !sua; });
   // [2026-12-21 05:16 PM Võ Hoàng] PHASE-047 — S047-48 đợt 1 (Q008-7): đã gõ vào ô của hộp ⇒ Esc / bấm nền không đóng; ghi xong (quay về xem) thì hết sửa dở (đóng góp)
-  const suaDo = useRef(false);
-  const [chanDong, setChanDong] = useState(0);
-  useEffect(() => { if (!chanDong) return; const x = window.setTimeout(() => setChanDong(0), 4000); return () => window.clearTimeout(x); }, [chanDong]);
-  const xinDongTu = (via: 'escape' | 'backdrop') => { if (xinDong(suaDo.current, via)) onClose(); else setChanDong(Date.now()); };
-  const danhDauSua = (e: SyntheticEvent) => { if (!locked && laOSuaDo(e.target as Element, (e.currentTarget as HTMLElement).closest('.modal'))) suaDo.current = true; };
+  const [suaDo, setSuaDo] = useState(false);
+  const danhDauSua = (e: SyntheticEvent) => { if (!suaDo && !locked && laOSuaDo(e.target as Element, (e.currentTarget as HTMLElement).closest('[role="dialog"]'))) setSuaDo(true); };
   const viewSignal = viewAgain?.[0] ?? 0;
-  // [2026-11-17 kiennt] "Ghi và thoát": ghi xong đóng hộp thoại thay vì quay về chế độ xem (đóng góp)
-  const thoatSauGhi = useRef(false);
-  useEffect(() => { if (!viewSignal) return; suaDo.current = false; if (thoatSauGhi.current) { thoatSauGhi.current = false; onClose(); } else setLocked(true); }, [viewSignal]); // eslint-disable-line react-hooks/exhaustive-deps
-  const ghiVaThoat = () => {
-    const btn = mask.current?.querySelector<HTMLButtonElement>('.modal-foot .btn-primary:not(:disabled):not(.ghi-thoat)');
-    const khoa = mask.current?.querySelector<HTMLButtonElement>('.modal-foot .btn-primary:disabled:not(.ghi-thoat)');
-    if (btn) { btn.click(); thoatSauGhi.current = true; } else if (khoa) kl.kiem(khoa);
-  };
-  const mask = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (!viewSignal) return; setSuaDo(false); setLocked(true); }, [viewSignal]);
   // [2026-11-11 Nguyễn Văn Thủy] báo lỗi tại ô: bấm Ghi mà ô bắt buộc trống → tô đỏ, báo ở chân hộp thoại (đóng góp)
   const kl = useKiemLoi(locked);
-  const edit = () => { setLocked(false); onEdit?.(); };
   // Thu nhỏ xuống thanh dưới: ẩn bằng CSS, không gỡ — dữ liệu đang nhập còn nguyên.
   const dock = useDockWindow(onClose);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      // Hộp thoại lồng nhau: chỉ hộp trên cùng (đang hiện) nhận phím — ngăn xếp chung với hộp của lõi (S047-48).
-      if (!laHopTrenCung(mask.current)) return;
-      const viec = modalKey({ key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, inButtonOrText: !!(e.target as HTMLElement).closest?.('button, a, textarea') }, locked);
-      if (viec === 'close') xinDongTu('escape');
-      else if (viec === 'save') {
-        const btn = mask.current?.querySelector<HTMLButtonElement>('.modal-foot .btn-primary:not(:disabled)');
-        const khoa = mask.current?.querySelector<HTMLButtonElement>('.modal-foot .btn-primary:disabled');
-        if (btn) { e.preventDefault(); btn.click(); } else if (khoa) { e.preventDefault(); kl.kiem(khoa); }
-      } else if (viec === 'edit') { e.preventDefault(); edit(); }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, locked]); // eslint-disable-line react-hooks/exhaustive-deps
-  const guard = (e: SyntheticEvent) => {
-    if (!locked) return;
-    const t = e.target as HTMLElement;
-    // [2026-11-21 Nguyễn Văn Thủy] sự kiện của hộp thoại con mở chồng (vd Khai giá mua trong form mặt hàng) — không phải ô của hộp này, không chặn (đóng góp)
-    const k = e as unknown as KeyboardEvent;
-    // [2026-12-23 10:25 AM Võ Hoàng] S047-48 — quyết chặn bằng blockInView của lõi; bộ chọn "được phép khi xem" / "ô thao tác" giữ của app (đóng góp)
-    if (!blockInView({ type: e.type, key: k.key, ctrlKey: k.ctrlKey, metaKey: k.metaKey }, {
-      sameModal: (e.currentTarget as HTMLElement).contains(t) && t.closest('.modal') === (e.currentTarget as HTMLElement).closest('.modal'),
-      viewOk: !!t.closest('[data-view-ok], .tab, .tabs, .btn-help, a[href]'),
-      interactive: !!t.closest('input, select, textarea, button, label, [role="button"], [role="option"], [contenteditable="true"], .picker-drop'),
-    })) return;
-    e.preventDefault(); e.stopPropagation();
-    if (e.type === 'mousedown') setNhacSua(Date.now());
-  };
   return (
     <DockScope>
-    <div className={`modal-mask${dock.minimized ? ' is-min' : ''}`} {...{ [DIALOG_ATTR]: dock.minimized ? 'min' : 'app' }} ref={mask} onMouseDown={(e) => e.target === e.currentTarget && xinDongTu('backdrop')}>
-      <div className={`modal ${wide || voucher ? 'wide' : small ? 'small' : ''} ${voucher ? 'chung-tu' : ''} ${locked ? 'is-locked' : ''}`} role="dialog" aria-modal="true">
-        <div className="modal-head" ref={(el) => { dock.headRef.current = el; }}>{title}{locked && <span className="badge badge-info modal-viewing">Chế độ xem</span>}
-          {voucher && voucher.total !== undefined && <span className="ct-total" title={voucher.totalLabel ?? 'Tổng tiền thanh toán'}><small>{voucher.totalLabel ?? 'Tổng tiền thanh toán'}</small><b>{money(voucher.total ?? 0)}</b></span>}
-          <button type="button" className="modal-help" data-view-ok onClick={() => setHelp(true)} title="Hướng dẫn sử dụng của hộp thoại này">{t('ketoan:action.help_icon')}</button>
-          {dock.top && <MinimizeButton onClick={dock.minimize} />}<button type="button" className="modal-x" data-view-ok onClick={onClose} aria-label={t('ui.close')} title="Đóng (Esc)">✕</button></div>
-        <div className="modal-body" ref={kl.body} {...kl.bodyProps} onInputCapture={(e) => { kl.bodyProps.onInputCapture(e); danhDauSua(e); }} onChangeCapture={(e) => { kl.bodyProps.onChangeCapture(e); danhDauSua(e); }} onClickCapture={guard} onMouseDownCapture={guard} onKeyDownCapture={guard} onPasteCapture={guard} onDropCapture={guard} onCutCapture={guard}>
-          {children}
-        </div>
-        {voucher && <div className="ct-keys">{voucher.keys ?? 'F9 - Thêm nhanh khách hàng, nhà cung cấp, mặt hàng (khi đang ở ô chọn) · Ctrl + S - Ghi · Esc - Thoát'}</div>}
-        <div className="modal-foot" {...kl.footProps} onClickCapture={(e) => { if ((e.target as HTMLElement).closest?.('.btn-primary:not(.ghi-thoat)')) thoatSauGhi.current = false; kl.footProps.onClickCapture(e); }}>
-          {kl.banner}
-          {locked ? <>
-            {viewActions}{keepInView(footer)}
-            {nhacSua > 0 && <span className="modal-nhac-sua">Chế độ xem — bấm <b>{t('modal.edit')}</b> (hoặc F2) để chỉnh sửa</span>}
-            <button key={nhacSua} className={`btn btn-primary${nhacSua ? ' nhay' : ''}`} onClick={edit} autoFocus title="Phím tắt: Enter / F2">{t('modal.edit')}</button>
-            <button className="btn" onClick={onClose}>{t('modal.exit')}</button>
-          </> : <>
-            {chanDong > 0 && <span className="modal-nhac-sua modal-nhac-sua-do" role="status">{t('bang:modal.sua_do')}</span>}
-            {viewFirst && viewAgain && <button type="button" className="btn btn-primary ghi-thoat" title="Ghi rồi đóng hộp thoại" onClick={ghiVaThoat}>Ghi và thoát</button>}
-            {footer}
-          </>}
-        </div>
-      </div>
-    </div>
-    {help && <Suspense fallback={null}>{(() => { const h = modalHelpKey(title); return <HelpDrawerLazy guideKey={helpKey ?? h.key} label={h.label} onClose={() => setHelp(false)} />; })()}</Suspense>}
+      <CoreModal title={title} onClose={onClose} footer={footer} wide={wide} small={small} viewFirst={viewFirst} viewActions={viewActions} viewAgain={viewAgain}
+        onEdit={() => { setLocked(false); onEdit?.(); }}
+        voucher={voucher && { ...voucher, keys: voucher.keys ?? PHIM_CHUNG_TU }}
+        helpKey={helpKey} onHelp={setHelp}
+        primarySelector=".btn-primary" buttonClass={{ primary: 'btn btn-primary', secondary: 'btn' }} viewOk={DUOC_KHI_XEM} lockAlso={KHOA_KHI_XEM}
+        className={['modal', wide || voucher ? 'wide' : small ? 'small' : '', voucher ? 'chung-tu' : ''].filter(Boolean).join(' ')}
+        maskClassName={`modal-mask${dock.minimized ? ' is-min' : ''}`}
+        minimized={dock.minimized}
+        headExtra={dock.top ? <MinimizeButton onClick={dock.minimize} /> : null}
+        // Tên ô thu nhỏ lấy chữ của tiêu đề (không lấy "Chế độ xem" / tổng tiền ở đầu hộp).
+        headRef={(el) => { dock.headRef.current = el?.querySelector<HTMLElement>('.bz-modal-title') ?? el; }}
+        dirty={suaDo}
+        bodyRef={kl.body}
+        bodyProps={{ className: 'modal-body', onInputCapture: (e) => { kl.bodyProps.onInputCapture(e); danhDauSua(e); }, onChangeCapture: (e) => { kl.bodyProps.onChangeCapture(e); danhDauSua(e); } }}
+        footProps={{ className: 'modal-foot', onClickCapture: kl.footProps.onClickCapture, onClick: kl.footProps.onClick }}
+        footBanner={kl.banner}
+        onBlockedSave={(btn) => { kl.kiem(btn); }}>
+        {children}
+      </CoreModal>
+      {help && <Suspense fallback={null}><HelpDrawerLazy guideKey={help.key} label={help.label} onClose={() => setHelp(null)} /></Suspense>}
     </DockScope>
   );
 }
@@ -269,40 +229,15 @@ function takeEditIntent() {
   return hit;
 }
 
-type ViewAgain = readonly [number, () => void];
-/** Ghi xong bản ghi đã có: `const viewAgain = useViewAgain()`, truyền `<Modal viewAgain={viewAgain}>`, lưu xong gọi `viewAgain[1]()` thay cho onClose(). */
-export function useViewAgain(): ViewAgain {
-  const [n, setN] = useState(0);
-  const back = useCallback(() => setN((x) => x + 1), []);
-  return [n, back] as const;
-}
+/** Ghi xong bản ghi đã có: `const viewAgain = useViewAgain()`, truyền `<Modal viewAgain={viewAgain}>`, lưu xong gọi `viewAgain[1]()` thay cho onClose(). Bản của lõi. */
+export const useViewAgain = coreUseViewAgain;
 
-/** Các nút ở chân form gắn data-view-ok (bóc các lớp <>…</>) — hiện cả khi hộp thoại đang xem. */
-function keepInView(node: ReactNode): ReactNode[] {
-  const out: ReactNode[] = [];
-  // toArray gắn sẵn key cho từng nút (tránh cảnh báo key khi hiện lại ở chân hộp thoại).
-  Children.toArray(node).forEach((c) => {
-    if (!isValidElement(c)) return;
-    const el = c as ReactElement<{ children?: ReactNode; 'data-view-ok'?: unknown }>;
-    if (el.type === Fragment) out.push(...keepInView(el.props.children));
-    else if (el.props['data-view-ok']) out.push(el);
-  });
-  return out;
-}
-
-/** Ô nhập có nhãn. */
+/** Ô nhập có nhãn — bản của form-kit lõi (`Field`: lớp `bz-field`, dấu sao `bz-req`, dấu ? của lõi, lỗi `bz-invalid` + chữ dưới ô).
+ *  `truong` = tên trường gửi lên máy chủ (vd "name"): lỗi máy chủ của trường đó tô đỏ đúng ô này (lõi ghi ở `data-field`). */
 // [2026-11-09 07:00 PM Nguyễn Văn Thủy] PHASE-026 — Field.tip: giải thích để ở chú thích rê chuột, màn gọn chữ (đóng góp)
-export function Field({ label, children, full, hint, tip, error, truong }: { label: string; children: ReactNode; full?: boolean; hint?: string; tip?: string; /** Lỗi của ô (viền đỏ + chữ đỏ dưới ô). */ error?: string | null; /** Tên trường gửi lên máy chủ (vd "name"): lỗi máy chủ của trường đó tô đỏ đúng ô này. */ truong?: string }) {
-  const { t } = useT();
-  return (
-    <div className={`field ${full ? 'full' : ''}${error ? ' o-loi' : ''}`} title={tip ?? hint} data-truong={truong}>
-      {/* [2026-11-13 Nguyễn Văn Thủy] giải thích (hint / tip) thành dấu ? nhỏ cạnh nhãn, rê chuột mới hiện — màn gọn chữ (đóng góp) */}
-      {/* [2026-12-03 09:00 AM Nguyễn Văn Thủy] HD — nhãn bắt buộc "(*)" hiện thành dấu sao đỏ (đóng góp) */}
-      <label>{/\s*\(\*\)$/.test(label) ? <>{label.replace(/\s*\(\*\)$/, '')}<span className="nhan-buoc" aria-label={t('form.required_mark')}>*</span></> : label}{(tip ?? hint) && label.trim() ? <Hoi text={(tip ?? hint)!} /> : null}</label>
-      {children}
-      {error ? <span className="o-loi-chu">{error}</span> : null}
-    </div>
-  );
+// [2026-12-23 11:00 AM Võ Hoàng] S047-48 — đợt 3: Field là bản của lõi; giữ tên tham số `truong` của app (đóng góp)
+export function Field({ truong, ...p }: { label: string; children: ReactNode; full?: boolean; hint?: string; tip?: string; /** Lỗi của ô (viền đỏ + chữ đỏ dưới ô). */ error?: string | null; truong?: string }) {
+  return <CoreField {...p} name={truong} />;
 }
 
 /** Dấu ! nhỏ màu đỏ: có lỗi / cảnh báo phụ, rê chuột xem chi tiết (không chiếm chỗ trên màn). */
