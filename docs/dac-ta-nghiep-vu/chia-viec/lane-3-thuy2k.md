@@ -18,7 +18,7 @@
 |---|---|---|---|---|
 | BL-06 | Hàng treo đầu kỳ, theo lô; tách hàng nhận và hàng mất | — | UAT46, UAT48 | ✅ |
 | BL-13 | Thấy số lượng mà không thấy giá: báo cáo kho, HT18, tệp xuất | L1-06 | L3-C02 | ✅ |
-| BL-19 | Hành trình phân biệt "sinh ra nhau" và "cùng giao dịch"; nhận tiếp ngay trên phiếu | — | UAT47, UAT49 | 🟡 |
+| BL-19 | Hành trình phân biệt "sinh ra nhau" và "cùng giao dịch"; nhận tiếp ngay trên phiếu | — | UAT47, UAT49 | ✅ <!-- [2026-12-27 08:11 PM Johnny Chu - Chu Hoàng Anh] BL-19 — xong (lane 1 làm thay theo lệnh chủ 27/12): thêm ca nhận đồng thời hai phiên KT03-C01 (apps/api/test/bl-19-nhan-dong-thoi.test.ts, 2 ca đạt 4 lượt liền); UAT47, UAT49 đạt --> |
 | BL-09 | So đặt, nhận, hoá đơn, trả tiền khi mua giao thẳng. Cước chia theo thực nhận là đề xuất, Q-03 chưa chốt | BL-13 | UAT38, UAT39, UAT40 | ✅ |
 
 ## B. Công nợ, vốn, chi phí nội bộ
@@ -35,7 +35,7 @@
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
 | BL-07 | Nối ca bán với phiếu nộp, ghi số thực nhận | L1-13 | UAT41, UAT42 | ✅ |
-| BL-18 | Sao kê, ghép và bỏ ghép bill QR. Chính là S048-23 | L1-13, BL-03 | UAT43, UAT44, UAT45 | theo PHASE-048 · S048-23 |
+| BL-18 | Sao kê, ghép và bỏ ghép bill QR. Chính là S048-23 | L1-13, BL-03 | UAT43, UAT44, UAT45 | theo PHASE-048 · S048-23 <!-- [2026-12-27 08:11 PM Johnny Chu - Chu Hoàng Anh] BL-18 — UAT43 hết lỗ (lane 1 làm thay 27/12): phí trên dòng báo có vào chi phí theo khoá bank_fee (chủ chốt 27/12, luật phí L1-13); bill trùng mã thanh toán nhận ra theo collectionId của BL-03, phiếu thu đến sau giữ chờ --> |
 
 ## D. Không gian làm việc: bàn làm việc và khung chứng từ
 

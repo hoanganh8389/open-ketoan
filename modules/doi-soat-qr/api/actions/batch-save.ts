@@ -64,12 +64,14 @@ export default defineAction({
     return { id, total, fee, from, count: bills.length, moneyDate, toBankCode, note: i.note || (dong ? `Sao kê ${dong.txnRef}` : '') };
    });
     const { id, total, fee, from, count, moneyDate, toBankCode, note } = lan;
-    const received = roundMoney(total - fee); // tiền thật vào tài khoản; phí chờ luật định khoản (lane 1)
+    const received = roundMoney(total - fee); // tiền thật vào tài khoản
     const docKey = `doi-soat-qr:lan:${id}`;
     await ctx.port(LEDGER).submit({
       docKey, docType: 'cash_transfer', version: 1, branchCode: i.branchCode, toBranchCode: i.branchCode, docNo: `DSQR-${id}`, docDate: moneyDate,
       description: note || `Tiền về của ${count} bill QR`, fromMethodCode: from, toBankCode, status: 'received',
       sourceSystem: 'doi-soat-qr', sourceRef: { type: 'doi-soat-qr.batch', id, label: `DSQR-${id}` }, totals: { total: received },
+      // [2026-12-27 08:03 PM Johnny Chu - Chu Hoàng Anh] BL-18 — UAT43: phí ngân hàng trừ trên dòng báo có vào chi phí theo khoá bank_fee (chủ chốt 27/12; luật L1-13 của phiếu chuyển tiền): tiền đang chuyển giảm đủ tổng bill
+      ...(fee ? { fee } : {}),
     });
     await ctx.data.module((tx) => sql`UPDATE mod_doi_soat_qr.batches SET doc_key = ${docKey} WHERE id = ${id}::bigint`.execute(tx));
     return { id, docKey, total, fee, received, billCount: count };
