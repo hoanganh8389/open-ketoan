@@ -5,6 +5,7 @@
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { num } from '@/lib/format';
 import type { Accounts, Check, CreditStatus, DocCalc, Entry, PDoc, Policy, PriceRow, ProductUnit, ShelfLife, SupplierProduct } from '@bizcity/mua-hang-domain';
 
 export interface StoredDoc extends PDoc {
@@ -97,7 +98,19 @@ export function useSupplierBrands(code: string | undefined) {
     queryFn: () => api.get<{ brandCode: string; name: string; skus: number }[]>(`${P}/suppliers/${encodeURIComponent(code!)}/brands`) });
   return q.data ?? [];
 }
-export const vnd = (n: number | undefined | null) => (n ? Math.round(n).toLocaleString('vi-VN') : '0');
+// [2026-12-27 06:28 PM Võ Hoàng] PHASE-047 — VFER-017 lát 3: tiền tròn đồng theo ngôn ngữ đang chọn (`num` của lib/format); `docVnd` đọc lại ô đang hiện bằng `vnd` (đóng góp)
+export const vnd = (n: number | undefined | null) => (n ? num(Math.round(n), 0) : '0');
+/**
+ * Đọc lại ô tiền đang hiện bằng `vnd` (tròn đồng) theo ngôn ngữ đang chọn: bỏ dấu nhóm nghìn (vi `.`, en `,`), dấu thập phân
+ * của ngôn ngữ đó vẫn đọc rồi làm tròn đồng. Ô tự định dạng lại sau mỗi phím nên "1.2345" (gõ thêm chữ số vào "1.234") là 12345.
+ * Trống / không phải số → 0.
+ */
+export const docVnd = (s: string): number => {
+  const chamThapPhan = num(1.5, 1).includes('.');
+  const t = (chamThapPhan ? s.replace(/,/g, '') : s.replace(/\./g, '').replace(',', '.')).replace(/[^\d.-]/g, '');
+  const n = Number(t);
+  return t && Number.isFinite(n) ? Math.round(n) : 0;
+};
 
 export const KIND_LABEL: Record<PDoc['kind'], string> = {
   order: 'Đơn đặt hàng', receipt: 'Mua hàng', return: 'Trả lại hàng mua', exchange: 'Đổi hàng mua', gift_in: 'Nhận hàng khuyến mại ngoài hợp đồng', gift_out: 'Xuất hàng khuyến mại',
