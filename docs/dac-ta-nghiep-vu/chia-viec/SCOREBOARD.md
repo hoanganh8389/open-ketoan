@@ -209,15 +209,14 @@ Làm trước những việc ở đầu bảng.
 | L1-C14 | ĐẠT | apps/api/test/l1-c14-noi-ca-phieu-nop.test.ts @ af76d4f0d | 2026-12-26 06:23 PM |
 | L1-C20 | ĐẠT | apps/api/test/l1-c20-qr-cho-qua-han.test.ts @ 42d8a2e71 | 2026-12-27 01:09 AM |
 | L1-C10 | ĐẠT | apps/api/test/l1-c10-nang-loi-giu-so.test.ts @ 8b64e8e79 | 2026-12-26 10:30 PM |
-| UAT35 | ĐẠT | apps/api/test/bl-05-ho-so-ngoai-le-api.test.ts @ ab3ed9688 | 2026-12-27 10:15 AM |
-| UAT36 | ĐẠT | apps/api/test/bl-05-ho-so-ngoai-le-api.test.ts @ ab3ed9688 | 2026-12-27 10:15 AM |
-| UAT37 | ĐẠT | apps/api/test/bl-05-ho-so-ngoai-le-api.test.ts @ ab3ed9688 | 2026-12-27 10:15 AM |
+| UAT35 | ĐẠT | apps/api/test/bl-05-ho-so-ngoai-le-api.test.ts @ 70d48cf1c | 2026-12-27 10:38 AM |
+| UAT36 | ĐẠT | apps/api/test/bl-05-ho-so-ngoai-le-api.test.ts @ 70d48cf1c | 2026-12-27 10:38 AM |
+| UAT37 | ĐẠT | apps/api/test/bl-05-ho-so-ngoai-le-api.test.ts @ 70d48cf1c | 2026-12-27 10:38 AM |
 
 ## Lịch sử
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-26 03:45 PM | 89,9 | 92 | 80,5 | 50,3 |
 | 2026-12-26 03:56 PM | 89,9 | 92 | 80,5 | 50,3 |
 | 2026-12-26 04:14 PM | 89,9 | 92 | 80,5 | 50,3 |
 | 2026-12-26 05:18 PM | 92 | 92 | 80,5 | 52,7 |
@@ -227,3 +226,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-26 11:27 PM | 98 | 82 | 84,7 | 57,3 |
 | 2026-12-27 01:16 AM | 98 | 82 | 84,7 | 57,3 |
 | 2026-12-27 10:16 AM | 98 | 82 | 84,7 | 67,8 |
+| 2026-12-27 10:39 AM | 98 | 82 | 84,7 | 67,8 |
