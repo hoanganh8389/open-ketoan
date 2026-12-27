@@ -11,10 +11,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { DEFAULT_FORMULA, FORMULA_VARS, formulaText, orderNeed, varLabel, type FormulaConfig, type FormulaTerm } from '@bizcity/mua-hang-domain';
 import { PageHeader } from '@/components/PageHeader';
 import { BangDong, BangO, DongO } from '@/components/khung';
-import { ErrorBox, Loading } from '@/components/ui';
+import { ErrorBox, Loading, NumInput } from '@/components/ui';
 import { ItemPicker } from '@/components/pickers';
 import { errorText } from '@/lib/api';
-import { num, qtyFmt, stockApi, useHierarchy } from './api';
+// [2026-12-27 07:13 PM Võ Hoàng] PHASE-047 — VFER-017 lát 6: ô hệ số và các ô số lẻ đọc / hiện theo ngôn ngữ đang chọn (NumInput); giá trị lưu không đổi; giờ lưu dd/mm/yyyy HH:mm giờ Việt Nam (đóng góp)
+import { dateTime } from '@/lib/format';
+import { qtyFmt, stockApi, useHierarchy } from './api';
 import { ChonChiNhanhCha, ChuaPhanCap } from './chung';
 import { useOrgTree } from '@/lib/orgUnits';
 import { useT } from '@bizcity/web-shell/i18n';
@@ -79,7 +81,7 @@ export function CongThucPage() {
         <div className="tm-bar">
           {/* [2026-11-26 kiennt] NT-MH-017 — chọn lại đúng chi nhánh đang xem: không xoá cấu hình (trước đây treo "Đang tải…" vì không tải lại) (đóng góp) */}
           <ChonChiNhanhCha value={parent} onChange={(v) => { if (v === parent) return; setParent(v); setCfg(null); }} />
-          {f.data && <span className="muted" style={{ fontSize: 12 }}>{f.data.saved ? `Lưu lần cuối bởi ${f.data.updatedBy} lúc ${new Date(f.data.updatedAt!).toLocaleString('vi-VN')}` : 'Chưa lưu riêng — đang dùng công thức chuẩn'}</span>}
+          {f.data && <span className="muted" style={{ fontSize: 12 }}>{f.data.saved ? `Lưu lần cuối bởi ${f.data.updatedBy} lúc ${dateTime(f.data.updatedAt!)}` : 'Chưa lưu riêng — đang dùng công thức chuẩn'}</span>}
           <span className="grow" />
           {/* [2026-11-25 kiennt] NT-MH-013 — nút "Về công thức chuẩn" đổi tên "Về công thức gợi ý" (đóng góp) */}
           <button className="btn btn-sm" onClick={() => setCfg({ ...DEFAULT_FORMULA, stockWarehouses: cfg?.stockWarehouses ?? [], maxWarehouses: cfg?.maxWarehouses ?? [], minWarehouses: cfg?.minWarehouses ?? [], shopWarehouses: cfg?.shopWarehouses ?? {} })}>Về công thức gợi ý</button>
@@ -133,7 +135,7 @@ export function CongThucPage() {
                   { key: 'on', ten: 'Dùng', title: 'Tích = thành phần này có trong công thức; bỏ tích = không tính (vd bỏ Doanh số bán = không cộng dự phòng bán)', o: (t) => <input type="checkbox" checked={t.on} onChange={(e) => upTerm(t.key, { on: e.target.checked })} aria-label="Dùng" /> },
                   { key: 'ten', ten: 'Thành phần', title: 'Cách lấy số của từng thành phần ghi ngay dưới tên', o: (t) => { const v = FORMULA_VARS.find((x) => x.key === t.key)!; return <div style={{ whiteSpace: 'normal' }}><b>{t.key === 'banShop' ? `Bán ${t.days ?? 7} ngày của mọi shop` : v.label}</b><div className="muted" style={{ fontSize: 11 }}>{v.hint}</div></div>; } },
                   { key: 'dau', ten: 'Dấu', title: '+ cộng vào / − trừ đi khỏi SL cần nhập', o: (t) => <span className="tm-sign"><button className={t.sign > 0 ? 'on' : ''} onClick={() => upTerm(t.key, { sign: 1 })}>+</button><button className={t.sign < 0 ? 'on' : ''} onClick={() => upTerm(t.key, { sign: -1 })}>−</button></span> },
-                  { key: 'heSo', ten: 'Hệ số', title: 'Nhân thêm trước khi cộng / trừ, vd doanh số × 1,5 (mặc định 1)', o: (t) => <input className="tm-input" style={{ width: 56 }} value={String(t.factor ?? 1).replace('.', ',')} onChange={(e) => upTerm(t.key, { factor: num(e.target.value) || 0 })} /> },
+                  { key: 'heSo', ten: 'Hệ số', title: 'Nhân thêm trước khi cộng / trừ, vd doanh số × 1,5 (mặc định 1)', o: (t) => <NumInput className="tm-input" style={{ width: 56 }} value={t.factor ?? 1} blankZero={false} onChange={(v) => upTerm(t.key, { factor: v ?? 0 })} /> },
                   { key: 'ngay', ten: 'Số ngày', title: 'Riêng Doanh số bán: số ngày bán gần nhất cộng vào làm dự phòng', o: (t) => (t.key === 'banShop' ? <input className="tm-input" style={{ width: 50 }} value={t.days ?? 7} onChange={(e) => upTerm(t.key, { days: Math.max(1, Number(e.target.value.replace(/\D/g, '')) || 1) })} /> : '') },
                   { key: 'thuTu', ten: '', title: 'Đổi thứ tự hiển thị trong công thức bằng chữ', o: (_, i) => <span style={{ whiteSpace: 'nowrap' }}><button className="btn btn-xs" onClick={() => move(i, -1)} title="Lên">↑</button><button className="btn btn-xs" onClick={() => move(i, 1)} title="Xuống">↓</button></span> },
                 ]} />
@@ -147,10 +149,10 @@ export function CongThucPage() {
                 <BangO>
                   <DongO label="Làm tròn SL gợi ý mua"><select className="select input" value={cfg.roundBuy} onChange={(e) => up({ roundBuy: e.target.value as FormulaConfig['roundBuy'] })}><option value="up">Lên nguyên thùng</option><option value="nearest">Thùng gần nhất</option><option value="none">Không làm tròn</option></select></DongO>
                   <DongO label="Đo tốc độ bán trong"><input className="tm-input" value={cfg.windowDays} onChange={(e) => up({ windowDays: Math.max(1, Number(e.target.value.replace(/\D/g, '')) || 1) })} /> ngày gần nhất</DongO>
-                  <DongO label="Max shop gợi ý đủ bán"><input className="tm-input" value={cfg.coverDays} onChange={(e) => up({ coverDays: num(e.target.value) || 1 })} /> ngày (bán / ngày × số này)</DongO>
-                  <DongO label="Max kho gợi ý">tổng max shop + <input className="tm-input" style={{ width: 56 }} value={cfg.warehouseBufferPct} onChange={(e) => up({ warehouseBufferPct: num(e.target.value) })} /> % dự phòng</DongO>
-                  <DongO label="Chuyển xuống shop (tự động)">thiếu từ <input className="tm-input" style={{ width: 56 }} value={Math.round(cfg.packThreshold * 100)} onChange={(e) => up({ packThreshold: Math.min(100, num(e.target.value)) / 100 })} /> % thùng trở lên thì làm tròn lên nguyên thùng</DongO>
-                  <DongO label="Duyệt tự động phiếu đăng ký max">khi max mới lệch max cũ không quá <input className="tm-input" style={{ width: 56 }} value={cfg.autoApprovePct} onChange={(e) => up({ autoApprovePct: num(e.target.value) })} /> % (0 = luôn duyệt tay)</DongO>
+                  <DongO label="Max shop gợi ý đủ bán"><NumInput className="tm-input" value={cfg.coverDays} blankZero={false} onChange={(v) => up({ coverDays: v || 1 })} /> ngày (bán / ngày × số này)</DongO>
+                  <DongO label="Max kho gợi ý">tổng max shop + <NumInput className="tm-input" style={{ width: 56 }} value={cfg.warehouseBufferPct} blankZero={false} onChange={(v) => up({ warehouseBufferPct: v ?? 0 })} /> % dự phòng</DongO>
+                  <DongO label="Chuyển xuống shop (tự động)">thiếu từ <NumInput className="tm-input" style={{ width: 56 }} value={Math.round(cfg.packThreshold * 100)} blankZero={false} onChange={(v) => up({ packThreshold: Math.min(100, v ?? 0) / 100 })} /> % thùng trở lên thì làm tròn lên nguyên thùng</DongO>
+                  <DongO label="Duyệt tự động phiếu đăng ký max">khi max mới lệch max cũ không quá <NumInput className="tm-input" style={{ width: 56 }} value={cfg.autoApprovePct} blankZero={false} onChange={(v) => up({ autoApprovePct: v ?? 0 })} /> % (0 = luôn duyệt tay)</DongO>
                 </BangO>
               </section>
             </div>

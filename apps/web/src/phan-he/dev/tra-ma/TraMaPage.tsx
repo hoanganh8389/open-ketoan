@@ -13,6 +13,8 @@ import { noiDungChoAI } from '@ketoan/contracts';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Loading } from '@/components/ui';
 import { errorText } from '@/lib/api';
+// [2026-12-27 07:13 PM Võ Hoàng] PHASE-047 — VFER-017 lát 6: thời điểm dd/mm/yyyy HH:mm giờ Việt Nam (`dateTime`, Q-I18N-2); thời gian vết số lẻ theo ngôn ngữ (`num`) (đóng góp)
+import { dateTime, num } from '@/lib/format';
 import { REQUEST_RE, TRACE_RE, useDevStatus, useEvidence, useLogs, useRequest, useTrace, type LogLine, type TraceView } from '../api';
 import { Answer, CopyCode, DevBanner, DevGuard, OutcomeTag, Src, Waterfall, clock, when } from '../ui';
 import { NgayGioInput } from '@/components/NgayInput';
@@ -71,7 +73,7 @@ function RequestResult({ requestId }: { requestId: string }) {
   const [luc, setLuc] = useState(() => (at ? new Date(new Date(at).getTime() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16) : ''));
   const chonMoc = (
     <form className="row" style={{ gap: 6, alignItems: 'center', margin: '6px 0' }} onSubmit={(e) => { e.preventDefault(); const n = new URLSearchParams(params); if (luc) n.set('at', new Date(luc).toISOString()); else n.delete('at'); setParams(n); }}>
-      <span className="muted" style={{ fontSize: 12.5 }}>{at ? `Đang tìm trong 24 giờ quanh ${new Date(at).toLocaleString('vi-VN', { hour12: false })}` : 'Đang tìm trong 24 giờ gần nhất'} — lỗi cũ hơn thì chọn lúc xảy ra lỗi:</span>
+      <span className="muted" style={{ fontSize: 12.5 }}>{at ? `Đang tìm trong 24 giờ quanh ${dateTime(at)}` : 'Đang tìm trong 24 giờ gần nhất'} — lỗi cũ hơn thì chọn lúc xảy ra lỗi:</span>
       <NgayGioInput className="input" style={{ width: 210 }} value={luc} onChange={(e) => setLuc(e.target.value)} />
       <button className="btn btn-sm" type="submit">Tìm quanh mốc này</button>
     </form>
@@ -120,7 +122,7 @@ function TomTatLoi({ requestId, logs }: { requestId: string; logs: LogLine[] }) 
   const ok = status > 0 && status < 400;
   const [nghia, cachSua] = NGHIA_MA[ma] ?? (ma ? [ma, 'Đọc câu báo; chưa rõ thì gửi dev'] : ['', '']);
   const stack = logs.find((l) => l.err?.stack)?.err?.stack;
-  const vanBan = [`Mã tra cứu: ${requestId}`, `Lúc: ${new Date(goc.time).toLocaleString('vi-VN', { hour12: false })}`, goc.route ? `Chức năng: ${goc.method ?? ''} ${goc.route} → ${status || ''}` : '',
+  const vanBan = [`Mã tra cứu: ${requestId}`, `Lúc: ${dateTime(goc.time)}`, goc.route ? `Chức năng: ${goc.method ?? ''} ${goc.route} → ${status || ''}` : '',
     ma ? `Mã lỗi: ${ma} (${nghia})` : '', cau ? `Câu báo: ${cau}` : '', goc.docType ? `Chứng từ: ${goc.docType} ${goc.docKey ?? ''}` : '', stack ? `Stack:\n${stack}` : ''].filter(Boolean).join('\n');
   // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng nhãn / giá trị → BangO (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp)
   const row = (k: string, v: ReactNode) => v ? <DongO label={k}>{v}</DongO> : null;
@@ -134,7 +136,7 @@ function TomTatLoi({ requestId, logs }: { requestId: string; logs: LogLine[] }) 
         {row('Câu báo lỗi', cau && <b style={{ color: ok ? undefined : '#b91c1c' }}>{cau}</b>)}
         {row('Mã lỗi', ma && <><code>{ma}</code> — {nghia}</>)}
         {row('Cách sửa', cachSua)}
-        {row('Lúc', new Date(goc.time).toLocaleString('vi-VN', { hour12: false }))}
+        {row('Lúc', dateTime(goc.time))}
         {row('Chức năng (API)', goc.route && <><code>{goc.method} {goc.route}</code>{status ? <> → {status}</> : null}{goc.ms !== undefined ? <span className="muted"> · {goc.ms} ms</span> : null}</>)}
         {row('Chứng từ', goc.docType && <>{goc.docType} {goc.docKey && <code>{goc.docKey}</code>}</>)}
         {row('Mã tra cứu', <code>{requestId}</code>)}
@@ -170,7 +172,7 @@ function TraceBody({ t, tab: tab0, onTab, logsOverride }: { t: TraceView; tab: T
     <>
       <Answer level={level} title="Chuyện gì đã xảy ra">
         <ul>
-          <li><OutcomeTag outcome={s.outcome} /> {when(t.startedAt)} · {Math.round(t.durationMs * 10) / 10} ms · trace <CopyCode value={t.traceId} short={8} /></li>
+          <li><OutcomeTag outcome={s.outcome} /> {when(t.startedAt)} · {num(t.durationMs, 1)} ms · trace <CopyCode value={t.traceId} short={8} /></li>
           {s.lines.map((l, i) => <li key={i}>{l}</li>)}
         </ul>
         {/* [2026-11-02 10:42 AM Johnny Chu - Chu Hoàng Anh] PHASE-019 — W4: tình huống khớp → màn Kịch bản (U7) */}

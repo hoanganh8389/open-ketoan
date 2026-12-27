@@ -9,6 +9,8 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { tokenStore } from '@/lib/api';
+// [2026-12-27 07:13 PM Võ Hoàng] PHASE-047 — VFER-017 lát 6: giờ nhận kết quả dd/mm/yyyy HH:mm giờ Việt Nam (`dateTime`, Q-I18N-2) (đóng góp)
+import { dateTime } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Loading } from '@/components/ui';
 import { BangDong } from '@/components/khung';
@@ -102,7 +104,7 @@ export function ThuApiPage() {
       const r = await fetch(url(), { method: cur.method, headers: headers(), body: cur.method !== 'GET' && body.trim() ? body : undefined });
       let text = await r.text();
       try { text = JSON.stringify(JSON.parse(text), null, 2); } catch { /* không phải JSON */ }
-      const out = { status: r.status, ms: Math.round(performance.now() - t0), text, at: new Date().toLocaleTimeString('vi-VN'), method: cur.method, url: url() };
+      const out = { status: r.status, ms: Math.round(performance.now() - t0), text, at: dateTime(new Date()), method: cur.method, url: url() };
       setRes(out);
       const h = [out, ...history].slice(0, 20).map((x) => ({ ...x, text: x.text.slice(0, 2000) }));
       setHistory(h);
