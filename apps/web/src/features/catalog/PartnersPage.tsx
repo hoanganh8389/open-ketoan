@@ -12,7 +12,7 @@ import { useMaTrung } from '@/lib/maTrung';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText, ALL_ROWS } from '@/lib/api';
-import { money } from '@/lib/format';
+import { money, date, dateTime, today } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
 import { useMaLoi } from '@/components/QuyTacDanhMuc';
 import { PageHeader } from '@/components/PageHeader';
@@ -230,7 +230,7 @@ function PartnerEditorBody({ value, ...rest }: { value: Partial<Partner> & { isN
 /** Hôm nay theo giờ máy (YYYY-MM-DD) — giới hạn ô Hiệu lực từ ngày. */
 const homNay = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
-const todayText = () => new Date().toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const todayText = () => date(today());
 
 /**
  * Form đối tượng theo màn "Khách hàng / Nhà cung cấp" của HTsoft (frmKhachhang2):
@@ -398,7 +398,7 @@ function PartnerForm({ value, groups, employees, onClose, onSaved, onSwitch, onB
       footer={<>
         {onBack && <button type="button" className="btn" data-view-ok title="Lùi về hồ sơ vừa xem" onClick={onBack}><ArrowLeft size={14} /> Quay lại</button>}
         <label className="checkbox chk-explain"><input type="checkbox" checked={v.isActive ?? true} onChange={(e) => set({ isActive: e.target.checked })} /> <span><b>{kind === 'supplier' ? 'Đang giao dịch' : 'Theo dõi'}</b><small>{(v.isActive ?? true) ? 'Đang dùng — hiện trong ô chọn khi lập phiếu' : 'Ngừng — không hiện khi lập phiếu mới, số liệu cũ giữ nguyên'}</small></span></label>
-        <span className="muted" data-view-ok style={{ marginRight: 'auto', fontSize: 12 }}>{isNew ? 'Tạo mới' : `Tạo bởi ${v.createdBy || '—'}${v.createdTime ? ` lúc ${new Date(v.createdTime).toLocaleString('vi-VN', { hour12: false })}` : v.createdAt ? ` ngày ${new Date(v.createdAt).toLocaleDateString('vi-VN')}` : ''}`}</span>
+        <span className="muted" data-view-ok style={{ marginRight: 'auto', fontSize: 12 }}>{isNew ? 'Tạo mới' : `Tạo bởi ${v.createdBy || '—'}${v.createdTime ? ` lúc ${dateTime(v.createdTime)}` : v.createdAt ? ` ngày ${date(v.createdAt)}` : ''}`}</span>
         <button className="btn btn-primary" disabled={save.isPending || why.blocked} title={save.isPending ? t("bang:busy") : why.blocked ? t("bang:khoa.catalog_blocked") : undefined} onClick={submit}>{ack.label}</button><button className="btn" onClick={onClose}>Thoát</button>
       </>}>
       <div className="full row" style={{ gap: 10, alignItems: 'center', flexWrap: 'wrap', background: 'var(--surface-2, #eef1f5)', padding: '6px 10px', borderRadius: 6 }}>
@@ -461,7 +461,7 @@ function PartnerForm({ value, groups, employees, onClose, onSaved, onSwitch, onB
       {kind !== 'supplier' && tab === 'general' && (
         <>
           <div style={{ ...half, display: 'grid', gap: 8 }}>
-            <Field label="Ngày tạo KH"><input className="input" value={v.createdAt ? new Date(v.createdAt).toLocaleDateString('vi-VN') : todayText()} disabled title={t("bang:khoa.display")} /></Field>
+            <Field label="Ngày tạo KH"><input className="input" value={v.createdAt ? date(v.createdAt) : todayText()} disabled title={t("bang:khoa.display")} /></Field>
             <Field label="Thuộc nhóm (*)"><ChonNhomDoiTuong kind={kind} choices={choices} value={v.groupCode ?? ''} onChange={changeGroup} noun={noun} /></Field>
             {oCha}
             <Field label={`Mã ${noun} (*)`} hint={isNew ? codeHint : undefined}>

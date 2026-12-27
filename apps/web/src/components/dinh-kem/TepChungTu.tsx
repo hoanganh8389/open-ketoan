@@ -16,6 +16,7 @@ import { useAuth } from '@/lib/auth';
 import { Modal } from '@/components/ui';
 import './dinh-kem.css';
 import { useT } from '@bizcity/web-shell/i18n';
+import { dateTime, num } from '@/lib/format';
 
 export const MAX_TEP_BYTES = 15 * 1024 * 1024;
 
@@ -36,7 +37,7 @@ export interface TepDinhKem { id: string; docRef: string; kind: string; fileName
 export const docRefOf = (docKey: string | null | undefined): string | null =>
   docKey && !/\s/.test(docKey) && docKey.length <= 200 ? `ledger.event:${docKey}` : null;
 
-export const dungLuong = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+export const dungLuong = (n: number) => (n >= 1024 * 1024 ? `${num(n / 1024 / 1024, 1, 1)} MB` : `${num(Math.max(1, Math.round(n / 1024)))} KB`);
 const toBase64 = (f: File) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] ?? ''); r.onerror = rej; r.readAsDataURL(f); });
 const xemDuoc = (f: TepDinhKem) => f.contentType.includes('pdf') || f.contentType.startsWith('image/') || /\.(pdf|png|jpe?g|gif|webp|bmp)$/i.test(f.fileName);
 const fileUrl = (id: string) => `/api/v1/document-attachments/${encodeURIComponent(id)}/file`;
@@ -95,7 +96,7 @@ export function TepChungTu({ docRef, defaultKind = 'chung_tu_goc', title = 'Đí
   };
 
   const files = q.data?.files ?? [];
-  const when = (f: TepDinhKem) => new Date(f.createdAt).toLocaleString('vi-VN', { hour12: false });
+  const when = (f: TepDinhKem) => dateTime(f.createdAt);
   // Giao diện kiểu MISA, gọn: tiêu đề "Đính kèm · Dung lượng tối đa"; ô "Chọn tệp hoặc kéo và thả" thấp, bên trái; các tệp là thẻ nhỏ
   // xếp lưới bên phải (tên dài cắt bớt, rê chuột xem đủ tên / loại / người gửi / giờ). Loại tệp lấy theo màn (defaultKind).
   return (

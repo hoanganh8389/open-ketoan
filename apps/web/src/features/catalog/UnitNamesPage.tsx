@@ -18,10 +18,11 @@ import { NhapExcelWizard } from '@/components/NhapExcelWizard';
 import { OXemThungRac, useThungRacDanhSach } from './thungRacDanhSach';
 import { nhapLoai } from '@/lib/nhapExcel';
 import { useT } from '@bizcity/web-shell/i18n';
+import { dateTime } from '@/lib/format';
 
 export interface UnitName { id: string; name: string; note: string; source: 'seed' | 'auto' | 'manual'; isActive: boolean; allowDecimal: boolean; products: number; createdBy: string; updatedBy: string; createdAt: string; updatedAt: string }
 const SOURCE: Record<UnitName['source'], string> = { seed: 'Khởi tạo', auto: 'Tự thêm khi khai mặt hàng', manual: 'Thêm tay' };
-const dt = (s: string) => new Date(s).toLocaleString('vi-VN', { hour12: false });
+const dt = (s: string) => dateTime(s);
 
 /** Tên ĐVT đang dùng — gợi ý khi khai ĐVT ở mặt hàng. */
 export function useUnitNames() {
