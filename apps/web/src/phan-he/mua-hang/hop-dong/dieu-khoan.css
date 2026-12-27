@@ -10,7 +10,7 @@
 .dk-o > label { font-size: 12px; color: #667085; display: flex; justify-content: space-between; gap: 8px; }
 .dk-o .input { width: 100%; }
 .dk-nd { resize: vertical; min-height: 36px; line-height: 1.45; font-family: inherit; white-space: pre-wrap; }
-.dk-o.o-loi .input { border-color: #d92d20; background: #fef3f2; }
+.dk-o.o-loi .input, .dk-o:is(.o-loi, .bz-invalid):is(.o-loi, .bz-invalid) .input { border-color: #d92d20; background: #fef3f2; }
 .dk-loi { color: #d92d20; font-size: 12px; }
 .dk-goi-y { color: #b54708; font-size: 12px; }
 .dk-bo { margin-top: 20px; color: #b42318; border-color: #fecdca; background: #fff; display: inline-flex; align-items: center; gap: 3px; }

@@ -93,7 +93,7 @@ export function VoucherModal({ title, titleExtra, existing, readOnly, saving, on
   // [2026-12-15 01:00 AM Nguyễn Văn Thủy] CHUNG-TU — có chân chứng từ chung: dựng khung toàn trang như phiếu mua (vùng .uxc), tổng tiền chữ lớn bên phải tiêu đề (đóng góp)
   if (chan) return (
     <DockScope>
-    <div ref={mask} className={`kct-sheet mh-sheet${dock.minimized ? ' is-min' : ''}`}>
+    <div ref={mask} className={`kct-sheet mh-sheet${dock.minimized ? ' is-min' : ''}`} data-bz-dialog={dock.minimized ? 'min' : 'app'}>
       <div className="mh-sheet-box uxc" role="dialog" aria-modal="true">
         <div className="mh-sheet-head" ref={(el) => { dock.headRef.current = el; }}>
           <h2>{title} {existing ? existing.docNo : '(mới)'}{chip}</h2>
@@ -116,7 +116,7 @@ export function VoucherModal({ title, titleExtra, existing, readOnly, saving, on
   );
   return (
     <DockScope>
-    <div ref={mask} className={`modal-mask${dock.minimized ? ' is-min' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div ref={mask} className={`modal-mask${dock.minimized ? ' is-min' : ''}`} data-bz-dialog={dock.minimized ? 'min' : 'app'} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal wide vf chung-tu" role="dialog" aria-modal="true">
         <div className="modal-head vf-head" ref={(el) => { dock.headRef.current = el; }}>
           <span>{title}{existing ? ` ${existing.docNo}` : ''}{cancelled ? ' (đã huỷ)' : ''}{chip}</span>
