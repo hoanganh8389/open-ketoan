@@ -22,7 +22,7 @@ With AI, building a sales, inventory or customer-care app is now fast. The hard 
 <!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — aside next to the goal sentence removed; the "target" label sits once in "Time to a working app" -->
 We want you to start with 90% done.
 
-Open-Kế Toán is the accounting part of [OpenSilk](https://github.com/hoanganh8389/open-silk). OpenSilk handles the technical side: sign-in, permissions, safe data, upgrades. Open-Kế Toán handles the business side: documents, books, stock, cost of goods, debts, period close and the basis for tax reports under Vietnamese accounting rules. Whether you write the code yourself or let AI write it, the business figures are still recorded by accounting rules.
+Open-Kế Toán is the accounting part of [Open Backend](https://github.com/hoanganh8389/open-silk). Open Backend handles the technical side: sign-in, permissions, safe data, upgrades. Open-Kế Toán handles the business side: documents, books, stock, cost of goods, debts, period close and the basis for tax reports under Vietnamese accounting rules. Whether you write the code yourself or let AI write it, the business figures are still recorded by accounting rules.
 
 <!-- [2026-12-10 12:45 AM Johnny Chu - Chu Hoàng Anh] RETAIL-KEYWORDS — opensilk-growth registry/keywords.json: retail clusters for this repo (owner retail leadership positioning 2026-12-09) -->
 **For retail chains:** open-ketoan is the ledger end of **order-to-ledger**. It is built for **retail accounting automation**: sales, returns, stock moves and payments from POS, marketplaces and other apps post to one set of correct books. It is **open source retail accounting** you host and own, made in Vietnam; the ecosystem aims for 100,000 orders per day, a target that is not measured yet.
@@ -46,7 +46,7 @@ Samples (Vietnamese): [fixed selling price from cost and markup](docs/dac-ta-ngh
 
 AI can build a sales app very fast. But an app that runs is not necessarily correct about stock, debt, cost of goods and profit.
 
-| Technical Trust · OpenSilk Core | Business Trust · Business Specs + Open-Kế Toán |
+| Technical Trust · Open Backend Core | Business Trust · Business Specs + Open-Kế Toán |
 | --- | --- |
 | Security | Business standards |
 | Data integrity | Correct stock figures |
@@ -59,9 +59,9 @@ AI can build a sales app very fast. But an app that runs is not necessarily corr
 <!-- [2026-12-08 12:25 AM Johnny Chu - Chu Hoàng Anh] README-STANDARD — bỏ ghi chú nội bộ khỏi README (chủ 2026-12-08) -->
 <sub>Every check runs in the open: see each one on the [Trust Scoreboard](https://github.com/hoanganh8389/open-silk/blob/main/docs/trust/TRUST-SCOREBOARD.md).</sub>
 
-**Running is not the same as being correct. A technically correct app is not necessarily a business-correct app.** open-ketoan puts both axes under one foundation for business apps: the technical axis comes from the OpenSilk core (`@bizcity/platform`, `@bizcity/module-sdk`), the business and accounting axis is owned here.
+**Running is not the same as being correct. A technically correct app is not necessarily a business-correct app.** open-ketoan puts both axes under one foundation for business apps: the technical axis comes from the Open Backend core (`@bizcity/platform`, `@bizcity/module-sdk`), the business and accounting axis is owned here.
 
-| | OpenSilk Core | open-ketoan (this repo) | Your app |
+| | Open Backend Core | open-ketoan (this repo) | Your app |
 | --- | --- | --- | --- |
 | **Owns** | runtime, identity, permissions, contracts and schemas, migrations, observability, self-checks, upgrades | the Accounting Kernel, the four accounting invariants, approved posting policy, ledger, period close, evidence and traceability, Vietnamese financial rules within the supported scope | workflows, UI, industry data and rules |
 | **What you get** | no need to build sign-in, permissions or upgrades yourself | no need to write the accounting books yourself | focus only on your own business logic |
@@ -75,7 +75,7 @@ Hard gates (financial invariants, no posting around the door, document → ledge
 
 - **Time to first working version** (targets):
 
-| Software | From scratch (estimate) | OpenSilk, no skill (target) | OpenSilk + skill (target) |
+| Software | From scratch (estimate) | Open Backend, no skill (target) | Open Backend + skill (target) |
 | --- | --- | --- | --- |
 | Business accounting | 4–8 weeks | 1–2 weeks | 1–3 days |
 | Inventory management | 2–4 weeks | 3–5 days | 4–8 hours |
@@ -153,14 +153,14 @@ npx bizcity skills install --to ../my-app     # before npm install: node package
 
 All ten skills and the six-standard table: [skills/README.md](skills/README.md) (Vietnamese).
 
-OpenSilk ecosystem skills, to use with open-ketoan when you start a new app:
+Open Backend ecosystem skills, to use with open-ketoan when you start a new app:
 
 | Skill | Use it when… | Install and sample prompt |
 | --- | --- | --- |
 | [Clone Everything](https://github.com/hoanganh8389/clone-everything) | you have a business document and want a working app | `npx skills add hoanganh8389/clone-everything`, then *"Build the app from this business document."* |
 | [Excel to Anything](https://github.com/hoanganh8389/excel-to-anything) | you run the business on one Excel file and want an app | `npx skills add hoanganh8389/excel-to-anything`, then *"Turn sales.xlsx into a sales app."* |
 | [Screenshot to Anything](https://github.com/hoanganh8389/screenshot-to-anything) | you rent software and want your own version, rebuilt from screenshots | `npx skills add hoanganh8389/screenshot-to-anything`, then *"Rebuild this software from the screenshots in shots/."* |
-| [OpenSilk Skills](https://github.com/hoanganh8389/opensilk-skills) | you start a new business app on OpenSilk and do not know which skill to pick | `npx skills add hoanganh8389/opensilk-skills --skill opensilk-start` |
+| [Open Backend Skills](https://github.com/hoanganh8389/opensilk-skills) | you start a new business app on Open Backend and do not know which skill to pick | `npx skills add hoanganh8389/opensilk-skills --skill opensilk-start` |
 
 ## Related repositories
 <!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — section 7: hand-written table (the open-ketoan profile has no generated ecosystem block), public repositories only -->
@@ -207,7 +207,7 @@ flowchart TB
   E -.-> M
 ```
 
-The **Accounting Kernel** holds the invariants: documents, versions, postings, period close, append-only ledger, balanced debit / credit, sub-ledgers and receipts. **Modules** own their data and workflows and reach the ledger only through contracts (`ctx.ledger.submit` or a public action). The runtime reuses the OpenSilk core (`@bizcity/platform`, `@bizcity/module-sdk`).
+The **Accounting Kernel** holds the invariants: documents, versions, postings, period close, append-only ledger, balanced debit / credit, sub-ledgers and receipts. **Modules** own their data and workflows and reach the ledger only through contracts (`ctx.ledger.submit` or a public action). The runtime reuses the Open Backend core (`@bizcity/platform`, `@bizcity/module-sdk`).
 
 Stack: TypeScript, Node.js 22, Fastify 5, Zod, React + Vite, PostgreSQL 16 with Kysely and SQL migrations (no Prisma), Vitest on a real PostgreSQL, Docker Compose. Prometheus / Grafana / Loki / Tempo monitoring is optional and only observes; it never changes the books.
 
@@ -245,13 +245,13 @@ The ledger kernel, documents, postings and PostgreSQL invariants are built and t
 <!-- opensilk:faq:start -->
 ## Frequently asked questions
 
-### What is OpenSilk?
+### What is Open Backend?
 
-OpenSilk is an open-source TypeScript framework for AI-built, accounting-connected business software. You reuse the foundation, existing capabilities and business knowledge, which agents find through Open Neuralese (a draft standard), and verify the result within a stated scope.
+Open Backend (formerly OpenSilk) is an open-source, self-hostable TypeScript backend for developers and AI agents, with a business framework for accounting-connected business software. You reuse the foundation, existing capabilities and Silks (business and engineering experience), which agents find through Open Neuralese (a draft standard), and verify the result within a stated scope.
 
 ### Is it an ERP or accounting software?
 
-No. OpenSilk is a foundation you build your own applications on. Posting to the books belongs to Open-Kế Toán, a separate engine. An app can run on its own or connect to it through a contract.
+No. Open Backend is a foundation you build your own applications on. Posting to the books belongs to Open-Kế Toán, a separate engine. An app can run on its own or connect to it through a contract.
 
 ### Does every app have to post to a ledger?
 
@@ -263,11 +263,11 @@ Stores and POS, sales, purchasing, stock and cost, receivables, CRM, approvals, 
 
 ### Does it replace Supabase?
 
-Not necessarily. Supabase is a general backend platform; OpenSilk concentrates on the business foundation and accounting-connected workflows. Choose by fit. OpenSilk publishes no comparative result yet and ships no Supabase adapter.
+Not necessarily. Supabase is a general-purpose backend platform with its own managed services. Open Backend is a self-hostable backend that adds a business framework, accounting-connected workflows and Silks. Choose by fit. Open Backend publishes no comparative result yet and ships no Supabase adapter.
 
 ### How is it different from Odoo or ERPNext?
 
-Odoo and ERPNext are complete ERP products written in Python that you install, configure and extend inside their platform. OpenSilk is a TypeScript foundation you build your own app on with an AI agent; you own the code of the app you ship.
+Odoo and ERPNext are complete ERP products written in Python that you install, configure and extend inside their platform. Open Backend is a TypeScript foundation you build your own app on with an AI agent; you own the code of the app you ship.
 
 ### How many tokens does it save?
 
@@ -287,7 +287,7 @@ Through Open-Kế Toán, an open-source Vietnamese accounting engine (TT99) with
 
 ### Which AI coding agents work with it?
 
-Claude Code, Cursor, Codex and Gemini CLI, through the OpenSilk Agent Skills. AgentLess Skill works without OpenSilk too and picks the shortest safe route.
+Claude Code, Cursor, Codex and Gemini CLI, through the Open Backend Agent Skills. AgentLess Skill works without Open Backend too and picks the shortest safe route.
 
 ### What does it cost, and what is the license?
 
@@ -315,7 +315,7 @@ The open-source components are GPL-2.0-or-later with no license fee. Hosting, AI
 | AP01 · Repeat adoption | ≥ 35 % | ≥ 60 % |
 | AP03 · Verified cross-app agent task rate | ≥ 90 % | ≥ 98 % |
 
-<sub>D90 and D365 targets. Live status, evidence and all 59 metrics: [OpenSilk Agent Adoption Scoreboard](https://github.com/hoanganh8389/opensilk-growth/blob/main/reports/scoreboard.md) · strategy: [Bizcity Agent-Centric](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/strategy/BIZCITY-AGENT-CENTRIC-STRATEGY.md).</sub>
+<sub>D90 and D365 targets. Live status, evidence and all 59 metrics: [Open Backend Agent Adoption Scoreboard](https://github.com/hoanganh8389/opensilk-growth/blob/main/reports/scoreboard.md) · strategy: [Bizcity Agent-Centric](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/strategy/BIZCITY-AGENT-CENTRIC-STRATEGY.md).</sub>
 <!-- opensilk:scoreboard:end -->
 
 ## License
@@ -324,7 +324,7 @@ GNU GPL version 2 or later (GPL-2.0-or-later), © 2026 Johnny Chu (Chu Hoàng An
 
 > *The community is free to build modules, but not free to change accounting truth.*
 
-Part of the OpenSilk ecosystem: [OpenSilk](https://github.com/hoanganh8389/open-silk) · [Clone Everything](https://github.com/hoanganh8389/clone-everything) · [OpenSilk Agent Skills](https://github.com/hoanganh8389/opensilk-skills) · [OpenSilk GEO standard](https://github.com/hoanganh8389/opensilk-growth/blob/main/docs/GEO.md).
+Part of the Open Backend ecosystem: [Open Backend](https://github.com/hoanganh8389/open-silk) · [Clone Everything](https://github.com/hoanganh8389/clone-everything) · [Open Backend Agent Skills](https://github.com/hoanganh8389/opensilk-skills) · [Open Backend GEO standard](https://github.com/hoanganh8389/opensilk-growth/blob/main/docs/GEO.md).
 
 <!-- [2026-12-08 07:59 PM Johnny Chu - Chu Hoàng Anh] GEO-2 — the hand-written Contact section is replaced by the generated contact block at the end (readme-blocks now writes README.en.md) -->
 
@@ -340,15 +340,15 @@ Kill one SaaS. Own your business.
 - **Own your customers** — [Open Cake](https://github.com/hoanganh8389/open-cake).
 - **Own your sales** — [Open-Kiot](https://github.com/hoanganh8389/open-kiot) & [Open POS](https://github.com/hoanganh8389/open-pos).
 - **Own your numbers** — [Open-Kế toán](https://github.com/hoanganh8389/open-ketoan).
-- **Own your technology** — [OpenSilk](https://github.com/hoanganh8389/open-silk).
+- **Own your technology** — [Open Backend](https://github.com/hoanganh8389/open-silk).
 
 Start with 90% done. Aim for up to 90% fewer AI tokens.
 
 Tools of the campaign: [Clone Everything](https://github.com/hoanganh8389/clone-everything) · [Excel to Anything](https://github.com/hoanganh8389/excel-to-anything) · [Screenshot to Anything](https://github.com/hoanganh8389/screenshot-to-anything) · [HTML to Anything](https://github.com/hoanganh8389/html-to-anything) · [AgentLess](https://github.com/hoanganh8389/agentless-skill).
 
-**[Powered by OpenSilk](https://github.com/hoanganh8389/open-silk).**
+**[Powered by Open Backend](https://github.com/hoanganh8389/open-silk).**
 
-⭐ [Star OpenSilk on GitHub](https://github.com/hoanganh8389/open-silk) · [Report an issue](https://github.com/hoanganh8389/open-ketoan/issues) — Built in the open by the OpenSilk maintainers.
+⭐ [Star Open Backend on GitHub](https://github.com/hoanganh8389/open-silk) · [Report an issue](https://github.com/hoanganh8389/open-ketoan/issues) — Built in the open by the Open Backend maintainers.
 <!-- opensilk:footer:end -->
 
 <!-- opensilk:contact:start -->
