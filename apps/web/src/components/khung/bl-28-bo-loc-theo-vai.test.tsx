@@ -51,8 +51,10 @@ describe('BL-28 — ô chọn vai khi chia sẻ bộ lọc (UAT80)', () => {
   it('UAT80 nhãn vai theo ngôn ngữ đang dùng, không lộ mã khoá', () => {
     const vi = vaiChiaSe(makeT('vi', boChu('vi').catalogs));
     const en = vaiChiaSe(makeT('en', boChu('en').catalogs));
-    expect(vi.find((v) => v.key === 'accountant')?.label).toBe('Kế toán');
-    expect(en.find((v) => v.key === 'accountant')?.label).toBe('Accountant');
+    // [2026-12-27 07:58 AM Nguyễn Văn Thủy] HT12-CHUAN — vai hệ thống chỉ còn owner + staff (vai cũ đã bỏ ở 0276); vị trí nền chờ lõi nhận ở bộ lọc dùng chung (đóng góp)
+    expect(vi.find((v) => v.key === 'staff')?.label).toBe('Thành viên');
+    expect(en.find((v) => v.key === 'staff')?.label).toBe('Member');
+    expect(vi.find((v) => v.key === 'owner')?.label).toBe('Chủ đơn vị');
     for (const v of [...vi, ...en]) expect(v.label).not.toMatch(/erp\.role|ketoan:/);
   });
 });
