@@ -58,6 +58,8 @@ import { documentLots } from '../../modules/lots/lots.service.js';
 import { perm } from '../../modules/access/permissions.js';
 import { writeAudit } from '../../core/audit.js';
 import { getSetting } from '@bizcity/platform/core/settings';
+import { workspaceWhere } from '@bizcity/module-sdk';
+import { kiemThamQuyenXuat, thamQuyenPhieu } from './tham-quyen-xuat.js'; // [2026-12-27 12:45 PM Johnny Chu - Chu Hoàng Anh] BL-16 — thẩm quyền duyệt xuất trên chính phiếu
 
 const tags = ['Kho — phiếu chuyển kho'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
@@ -531,7 +533,8 @@ async function soChuyenKho(trx: Db, tenantId: string, docDate: string, z: boolea
 }
 
 /** Lập phiếu = xuất ngay; cùng chi nhánh (hoặc receiveNow) thì nhận luôn. */
-export async function createTransfer(trx: Db, auth: AuthContext, input: TransferInput): Promise<TransferDetail> {
+/** `kiem`: kiểm thẩm quyền duyệt xuất trên phiếu vừa lập, trước khi ghi sổ đầu xuất (lập và xuất luôn — BL-16). */
+export async function createTransfer(trx: Db, auth: AuthContext, input: TransferInput, kiem?: KiemXuat): Promise<TransferDetail> {
   const d = transferInputSchema.parse(input);
   d.reasonCode = await lyDoTuSuy(trx, auth.tenantId, d.fromBranchCode, [...new Set(d.lines.map((l) => l.sku))], d.reasonCode);
   d.lines = dongTheoLyDo(d.reasonCode, d.lines);
@@ -545,7 +548,7 @@ export async function createTransfer(trx: Db, auth: AuthContext, input: Transfer
   if (!draft && d.tachKhongXuatVat && soDongChuaTach(d.reasonCode, d.lines)) {
     const nhap = await createTransfer(trx, auth, { ...d, docNo, mode: 'draft', tachKhongXuatVat: undefined });
     const { main, z } = await tachZTransfer(trx, auth, nhap.id);
-    for (const x of [main, z]) if (x) await xuatPhieu(trx, auth, await load(trx, auth.tenantId, x.id, true), d.receiveNow);
+    for (const x of [main, z]) if (x) { const r = await load(trx, auth.tenantId, x.id, true); await kiem?.(r); await xuatPhieu(trx, auth, r, d.receiveNow); }
     return getTransfer(trx, auth.tenantId, (main ?? z).id, auth.actor);
   }
   if (!draft) chuaTachZ(d.reasonCode, d.lines);
@@ -561,6 +564,7 @@ export async function createTransfer(trx: Db, auth: AuthContext, input: Transfer
   await sql`UPDATE stock_transfer_docs SET out_doc_key = ${`erp:ck:${id}:out`}, in_doc_key = ${`erp:ck:${id}:in`} WHERE id = ${id}::bigint`.execute(trx);
   const r = await load(trx, auth.tenantId, id);
   if (!draft) {
+    await kiem?.(r); // [2026-12-27 12:45 PM Johnny Chu - Chu Hoàng Anh] BL-16 — hạn mức / phạm vi kho áp cả khi lập và xuất luôn
     await postOut(trx, auth, r);
     if (receive) await postIn(trx, auth, r);
   }
@@ -597,14 +601,18 @@ function chuaTachZ(reasonCode: string | null | undefined, lines: TransferLine[])
   if (n) throw Errors.validation(`${n} dòng bỏ tích Xuất VAT (không hoá đơn) chưa tách — bấm "Tách hàng không xuất VAT" (hoặc Lưu nháp rồi tách) trước khi duyệt xuất`);
 }
 
+/** Kiểm thẩm quyền duyệt xuất trên chính phiếu (BL-16, tham-quyen-xuat.ts); ném FORBIDDEN khi bị từ chối. */
+export type KiemXuat = (r: Row) => Promise<unknown>;
+
 /** Duyệt xuất phiếu nháp: ghi đầu xuất (trừ tồn bên chuyển); cùng chi nhánh / receiveNow thì nhận luôn. */
-export async function shipTransfer(trx: Db, auth: AuthContext, id: string, receiveNow?: boolean) {
+export async function shipTransfer(trx: Db, auth: AuthContext, id: string, receiveNow?: boolean, kiem?: KiemXuat) {
   const cur = await load(trx, auth.tenantId, id, true);
   if (cur.status !== 'draft') throw Errors.conflict('Chỉ duyệt xuất phiếu nháp');
   // [2026-12-24 04:56 PM kiennt] BL-04 — chặn tự duyệt; đọc mã người dưới khoá dòng nên hai lệnh cùng lúc không lọt (đóng góp)
   const chan = lyDoKhongDuyetXuat(cur, auth.actor);
   if (chan) throw Errors.forbidden(chan);
   chuaTachZ(cur.reason_code, cur.lines);
+  await kiem?.(cur); // [2026-12-27 12:45 PM Johnny Chu - Chu Hoàng Anh] BL-16 — sau BL-04: phạm vi tới kho, hạn mức theo phân công, uỷ quyền theo giờ; lõi ghi bằng chứng lúc ký
   return xuatPhieu(trx, auth, cur, receiveNow);
 }
 
@@ -1259,6 +1267,16 @@ export async function transferDocRoutes(app: FastifyInstance): Promise<void> {
     schema: { tags, summary: 'Việc làm được trên phiếu chuyển kho; việc không làm được kèm lý do', params: idParamSchema },
     handler: async (req) => ok(await viecTransfer(db, authOf(req), String(req.params.id))),
   });
+  // [2026-12-27 12:45 PM Johnny Chu - Chu Hoàng Anh] BL-16 — giải thích quyền duyệt xuất trên phiếu, giá trị ước tính, người duyệt được, thẩm quyền chữ ký xuất
+  r.get('/api/v1/kho/transfers/:id/tham-quyen', {
+    preHandler: read,
+    schema: { tags, summary: 'Thẩm quyền duyệt xuất phiếu chuyển kho: giải thích từng bước cho người hỏi (userId: hỏi thay người khác, cần users:write), giá trị ước tính theo giá vốn gần nhất, người duyệt được, chữ ký xuất đúng thẩm quyền lúc ký và hôm nay', params: idParamSchema, querystring: z.object({ userId: z.string().regex(/^[1-9][0-9]{0,17}$/).optional() }) },
+    handler: async (req) => {
+      const a = authOf(req), cur = await load(db, a.tenantId, String(req.params.id));
+      const shipped = (await sql<{ s: string | null }>`SELECT shipped_actor AS s FROM stock_transfer_docs WHERE tenant_id = ${a.tenantId} AND id = ${cur.id}::bigint`.execute(db)).rows[0]?.s ?? null;
+      return ok(await thamQuyenPhieu(db, a, { ...cur, shipped_actor: shipped }, req.query.userId));
+    },
+  });
   r.get('/api/v1/kho/transfers/:id', {
     preHandler: read,
     schema: { tags, summary: 'Một phiếu chuyển kho (kèm lô đã xuất từng dòng, trạng thái hai đầu trong sổ)', params: idParamSchema },
@@ -1289,7 +1307,7 @@ export const transferActions: AnyActionDef[] = [
     input: transferInputSchema, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/kho/transfers' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'stock_transfer', objectId: (i) => i.docNo || 'new' },
-    handler: (ctx, i) => { if (i.mode !== 'draft') canDuyetXuat(ctx.legacyAuth); return createTransfer(ctx.data.tx, ctx.legacyAuth, i); },
+    handler: (ctx, i) => { if (i.mode !== 'draft') canDuyetXuat(ctx.legacyAuth); return createTransfer(ctx.data.tx, ctx.legacyAuth, i, (r) => kiemThamQuyenXuat(ctx, r)); },
   }),
   defineAction({
     id: 'kho.transfer.update', title: 'Sửa phiếu chuyển kho (ghi lại hai đầu)', tags,
@@ -1354,10 +1372,15 @@ export const transferActions: AnyActionDef[] = [
   defineAction({
     id: 'kho.transfer.ship', title: 'Duyệt xuất phiếu chuyển kho nháp (trừ tồn bên chuyển)', tags,
     get permission() { return perm('kho:transfer-approve-issue'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    // [2026-12-27 12:45 PM Johnny Chu - Chu Hoàng Anh] BL-16 — người có ghế theo chi nhánh / kho gọi được; quyền thật quyết trên chính phiếu (kiemThamQuyenXuat → ctx.authz.require)
+    seat: 'optional',
     input: z.object({ receiveNow: z.boolean().optional() }).merge(idParamSchema), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/kho/transfers/:id/ship' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'stock_transfer', objectId: (i) => String(i.id) },
-    handler: (ctx, i) => shipTransfer(ctx.data.tx, ctx.legacyAuth, String(i.id), i.receiveNow),
+    handler: async (ctx, i) => {
+      await workspaceWhere(ctx, perm('kho:transfer-approve-issue'), { branch: 'branch_id' });
+      return shipTransfer(ctx.data.tx, ctx.legacyAuth, String(i.id), i.receiveNow, (r) => kiemThamQuyenXuat(ctx, r));
+    },
   }),
   // [2026-12-12 03:00 PM Nguyễn Văn Thủy] TACHZ — tách dòng không hoá đơn sang phiếu chuyển kho Z (đóng góp)
   // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: dòng cần tách = dòng bỏ tích Xuất VAT (đóng góp)
