@@ -15,6 +15,15 @@
 
 **Tiếng Việt** · [English](README.en.md) <!-- [2026-12-06 10:58 PM Johnny Chu - Chu Hoàng Anh] GEO-1 — bản tiếng Anh cho dev quốc tế và công cụ AI; README.md tiếng Việt vẫn là bản chính -->
 
+<!-- [2026-12-27 07:48 PM Johnny Chu - Chu Hoàng Anh] OWNER-LETTER — lời của chủ dự án đặt đầu README (chủ 2026-12-27): tự chủ mã nguồn, dữ liệu, công nghệ; cam kết hỗ trợ miễn phí 100% -->
+> Mình phát triển bộ mã nguồn open-ketoan, open-cake, open-kiot và hàng chục ứng dụng khác với mong muốn doanh nghiệp có thể **hoàn toàn tự chủ mã nguồn, dữ liệu, công nghệ và sử dụng AI để tùy chỉnh phần mềm theo nhu cầu của mình.**
+>
+> Từ bán hàng, CRM, kho, hóa đơn điện tử đến kế toán, tất cả hướng tới vận hành tự động, liền mạch và xuyên suốt trên một lõi kế toán thống nhất.
+>
+> Nếu cửa hàng hoặc chuỗi bán lẻ nào muốn áp dụng, mình **CAM KẾT hỗ trợ miễn phí 100%** — từ tư vấn, cài đặt đến cập nhật, chỉnh sửa — cho tới khi hệ thống chạy ổn định và sử dụng được trong thực tế thì thôi.
+>
+> — **Johnny Chu (Chu Hoàng Anh)** · 📞 0931576886 · ✉️ [hoanganh.itm@gmail.com](mailto:hoanganh.itm@gmail.com)
+
 <!-- [2026-12-15 10:30 AM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — bảng chỉ đường đầu trang: trợ lý AI chỉ nhận link gốc vẫn thấy trang dẫn -->
 **Cấu trúc repo, mở gì trước theo việc cần làm:**
 
