@@ -3,7 +3,7 @@
  *   const { user, login, logout, can } = useAuth();
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { api, theoPhienLoi, tokenStore, veTu, dungPhienLoi } from './api';
+import { api, theoPhienLoi, tokenStore, veTu } from './api';
 import { useWorkBranch } from './workBranch';
 import { screenByPath } from '../screens';
 
@@ -191,7 +191,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await chayTruocKetPhien(); // BL-24: đẩy phiếu dở lên máy chủ khi vé còn dùng được, rồi mới dọn khỏi máy
       // [2026-12-10 01:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): thu hồi phiên lõi ở máy chủ (xoá cookie làm mới); lỗi mạng không giữ người dùng lại
       // nuot-loi: thu hồi phiên ở máy chủ là phần thêm; mạng lỗi vẫn đăng xuất ở máy (vé truy cập tự hết hạn sau 30 phút)
-      if (dungPhienLoi() && tokenStore.get()) void api.post('/api/v1/auth/logout').catch(() => undefined);
+      // [2026-12-27 06:24 PM Johnny Chu - Chu Hoàng Anh] BL-29 — luôn gọi đăng xuất lõi (cả khuôn vé cũ) để kết phiên có một dòng nhật ký: người, máy, giờ (UAT83; chủ chốt 27/12). Không chờ trả lời: mạng chậm không giữ người dùng lại
+      if (tokenStore.get()) void api.post('/api/v1/auth/logout').catch(() => undefined); // vé đọc ngay lúc gọi, nên xoá vé ở dưới không làm mất người đăng xuất
       tokenStore.clear();
       ketPhienMay(); // BL-20: người sau dùng chung máy không thấy thẻ, phiếu dở của người này
       setUser(null);
