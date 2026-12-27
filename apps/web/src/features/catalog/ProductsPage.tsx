@@ -31,7 +31,7 @@ import { PrintButton, resolveScreen, useEffectivePrintSettings } from '@/compone
 import { PRODUCT_LABEL_TEMPLATES, loadLabelItems, type LabelItem } from './productPrint';
 // [2026-11-03 11:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — D024-3: dải báo cáo mặt hàng tự thêm, kích hoạt hàng loạt mặt hàng nháp
 import { AutoCreatedBanner } from './autoCreate';
-import { num } from '@/lib/format';
+import { num, dateTime } from '@/lib/format';
 import { useT } from '@bizcity/web-shell/i18n';
 // [2026-11-03 09:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-025 — W1: nút Hành trình (truy vết vòng đời) cho mặt hàng đang chọn
 
@@ -182,9 +182,9 @@ export function ProductsPage() {
     // [2026-11-12 Nguyễn Văn Thủy] truy vết: người tạo, lúc tạo (0114) (đóng góp)
     { key: 'isActive', header: 'Trạng thái', width: 130, title: 'Đang hoạt động · Chờ duyệt (mặt hàng nháp, chưa dùng được trên chứng từ) · Ngừng hoạt động', value: (p) => trangThai(p), render: (p) => <span className={`badge ${!p.isActive ? 'badge-gray' : p.isDraft ? 'badge-warn' : 'badge-ok'}`}>{trangThai(p)}</span> },
     { key: 'createdBy', header: 'Người tạo', width: 140, hidden: true, title: 'Người thêm mặt hàng; "Hệ thống (…)" = thêm tự động', value: (p) => p.createdBy ?? '' },
-    { key: 'createdAt', header: 'Ngày tạo', width: 140, hidden: true, title: 'Thời điểm thêm mặt hàng', value: (p) => (p.createdAt ? new Date(p.createdAt).toLocaleString('vi-VN', { hour12: false, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '') },
+    { key: 'createdAt', header: 'Ngày tạo', width: 140, hidden: true, title: 'Thời điểm thêm mặt hàng', value: (p) => (p.createdAt ? dateTime(p.createdAt) : '') },
     { key: 'updatedBy', header: 'Người sửa', width: 140, title: 'Người sửa lần cuối', value: (p) => p.updatedBy ?? '' },
-    { key: 'updatedAt', header: 'Ngày sửa', width: 140, title: 'Thời điểm sửa lần cuối', value: (p) => (p.updatedAt ? new Date(p.updatedAt).toLocaleString('vi-VN', { hour12: false, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '') },
+    { key: 'updatedAt', header: 'Ngày sửa', width: 140, title: 'Thời điểm sửa lần cuối', value: (p) => (p.updatedAt ? dateTime(p.updatedAt) : '') },
     { key: 'sourceSystem', header: 'Nguồn', width: 130, hidden: true, value: (p) => SOURCE[p.sourceSystem] ?? p.sourceSystem },
   ];
 

@@ -10,6 +10,7 @@ import { type HopThoai, type CC, type DonVi, OIc, TrangThai, iconDonVi, ngung, t
 import { BangNho } from '@/components/khung';
 // [2026-12-27 12:15 PM Johnny Chu - Chu Hoàng Anh] BL-15 lát 2 — tab Hồ sơ theo ngày (bốn quan hệ tại ngày, lịch đổi chờ áp có nút huỷ)
 import { HoSoDonVi } from './HoSoDonVi';
+import { dateTime } from '@/lib/format';
 
 /* ------------------------------------------------------------------ chi tiết */
 
@@ -160,7 +161,7 @@ export interface SuaDong { at: string; by: string; action: string; changes: stri
 export function LichSu({ u }: { u: DonVi }) {
   const dc = useQuery({ queryKey: ['co-cau-doi-cha', u.code], queryFn: () => api.get<DoiCha[]>('/api/v1/co-cau/doi-cha', { code: u.code }) });
   const sua = useQuery({ queryKey: ['co-cau-history', 'branch', u.code], queryFn: () => api.get<SuaDong[]>('/api/v1/co-cau/history', { type: 'branch', code: u.code }) });
-  const t = (iso: string) => new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour12: false });
+  const t = (iso: string) => dateTime(iso);
   return (
     <div style={{ display: 'grid', gap: 14 }}>
       <div>

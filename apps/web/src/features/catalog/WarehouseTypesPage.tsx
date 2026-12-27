@@ -19,6 +19,7 @@ import { BangNho, LineGrid, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } f
 import { nhapLoai } from '@/lib/nhapExcel';
 import { NhapExcelWizard } from '@/components/NhapExcelWizard';
 import { AccountPicker, useAccountList } from '@/components/pickers';
+import { dateTime } from '@/lib/format';
 
 export interface WarehouseType { code: string; name: string; purpose: string; canSell: boolean; owned: boolean; trackExpiry: boolean; accountPrefix: string; accountName?: string | null; accountPosting?: boolean; isSystem: boolean; isActive: boolean; sortOrder: number; warehouses: number; activeWarehouses: number }
 export interface WarehouseOp { op: string; label: string; area: string; typeCodes: string[] }
@@ -60,7 +61,7 @@ export function WarehouseTypesPage() {
     { key: 'code', header: 'Mã', type: 'code', width: 90 },
     { key: 'name', header: 'Tên loại kho', width: 240 },
     { key: 'purpose', header: 'Công dụng', width: 300 },
-    { key: 'deletedAt', header: 'Xoá lúc', width: 150, value: (r) => (r.deletedAt ? new Date(r.deletedAt).toLocaleString('vi-VN', { hour12: false }) : '') },
+    { key: 'deletedAt', header: 'Xoá lúc', width: 150, value: (r) => (r.deletedAt ? dateTime(r.deletedAt) : '') },
     { key: 'deletedBy', header: 'Người xoá', width: 140 },
   ];
   return (
