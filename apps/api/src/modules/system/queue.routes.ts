@@ -507,7 +507,8 @@ const unassigned = defineAction({
   permission: 'users:write', effect: 'read', idempotency: 'none',
   input: z.object({}),
   output: z.object({ items: z.array(taskSchema.extend({ permission: z.string(), reason: z.string() })) }),
-  expose: { http: { method: 'GET', path: '/api/v1/queue/unassigned' }, mcp: true, ai: 'read' },
+  // [2026-12-27 07:40 AM Nguyễn Văn Thủy] HT12-CHUAN — G0-NEN-DO §4.1: quyền users:write không mở cho trợ lý (CONF-MCP-5) (đóng góp)
+  expose: { http: { method: 'GET', path: '/api/v1/queue/unassigned' }, mcp: false, ai: 'deny' },
   handler: async (ctx) => ({ items: await unassignedTasks(ctx.tenant.id) }),
 });
 
