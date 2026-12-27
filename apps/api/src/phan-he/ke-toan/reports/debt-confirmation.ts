@@ -63,7 +63,7 @@ export async function debtConfirmation(auth: AuthContext, q: { from: string; to:
 
 export async function debtConfirmationRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
-  // [2026-12-27 09:40 AM Nguyễn Văn Thủy] HT12-CHUAN — màn CN07 gác ở máy chủ: quyền báo cáo hoặc quyền xem đối chiếu công nợ (đóng góp)
+  // [2026-12-27 07:45 AM Nguyễn Văn Thủy] HT12-CHUAN — màn CN07 gác ở máy chủ: quyền báo cáo hoặc quyền xem đối chiếu công nợ (đóng góp)
   r.get('/api/v1/reports/debt-confirmation', {
     preHandler: [requireAuthenticated(), coMotTrong('reports:read', perm('ke-toan:debt-confirmation-read'))],
     schema: {

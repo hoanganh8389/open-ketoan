@@ -128,7 +128,7 @@ export async function permissionRoutes(app: FastifyInstance): Promise<void> {
 
   app.get('/api/v1/permissions', {
     preHandler: requirePermission('catalog:read'),
-    // [2026-12-27 08:10 AM Nguyễn Văn Thủy] HT12-CHUAN — tệp quyền không còn vai trò mặc định: mỗi quyền kèm vị trí nền đang giữ (vai-tro-nen.json) cho Sơ đồ ERP (đóng góp)
+    // [2026-12-27 07:22 AM Nguyễn Văn Thủy] HT12-CHUAN — tệp quyền không còn vai trò mặc định: mỗi quyền kèm vị trí nền đang giữ (vai-tro-nen.json) cho Sơ đồ ERP (đóng góp)
     schema: { tags: ['Phân quyền'], summary: 'Danh mục quyền: module → nhóm → quyền (mã, nhãn, rủi ro, quyền lõi kéo theo, vị trí nền đang giữ) + vòng đời của nhóm' },
     handler: async () => ok(permissionFiles().map((f) => ({ ...f, groups: f.groups.map((g) => ({ ...g, permissions: g.permissions.map((p) => ({ ...p, viTri: viTriGiu(p.key, p.impliedBy) })) })) }))),
   });

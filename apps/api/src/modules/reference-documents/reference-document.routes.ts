@@ -55,7 +55,7 @@ export async function ensureReferenceDocument(trx: Db, tenantId: string, v: Omit
 export async function referenceDocumentRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
 
-  // [2026-12-27 09:58 AM Nguyễn Văn Thủy] HT12-CHUAN — màn CN06 gác ở máy chủ: người đọc chứng từ hoặc quyền xem chứng từ nguồn (đóng góp)
+  // [2026-12-27 07:45 AM Nguyễn Văn Thủy] HT12-CHUAN — màn CN06 gác ở máy chủ: người đọc chứng từ hoặc quyền xem chứng từ nguồn (đóng góp)
   r.get('/api/v1/reference-documents', {
     preHandler: requirePermission(perm('ke-toan:debt-source-document-read')),
     schema: {

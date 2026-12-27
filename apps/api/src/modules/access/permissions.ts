@@ -43,7 +43,7 @@ export interface PermissionDef {
   reservedFor?: string;
   /**
    * Quyền xem CHỈ gác màn (lý do bắt buộc): dữ liệu màn đọc là dữ liệu tham chiếu / kho dữ liệu dùng chung mà route của nó đã gác bằng quyền riêng,
-   * hoặc màn tĩnh. Cổng P11 không cảnh báo; chỉ nhận cho action read. [2026-12-27 09:10 AM Nguyễn Văn Thủy] HT12-CHUAN (đóng góp)
+   * hoặc màn tĩnh. Cổng P11 không cảnh báo; chỉ nhận cho action read. [2026-12-27 07:45 AM Nguyễn Văn Thủy] HT12-CHUAN (đóng góp)
    */
   screenOnly?: string;
 }

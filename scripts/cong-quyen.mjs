@@ -112,7 +112,7 @@ for (const f of files) {
       if (p.requires !== undefined && !core.has(p.requires)) red('P1', `requires "${p.requires}" không phải quyền lõi`, at);
       if (p.apiOnly !== undefined && p.apiOnly !== true) red('P1', 'apiOnly chỉ nhận true (quyền chỉ cấp cho khoá API)', at);
       if (p.reservedFor !== undefined && !/^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+$/.test(String(p.reservedFor))) red('P1', 'reservedFor phải là mã việc (vd BA-G3-1)', at);
-      // [2026-12-27 09:10 AM Nguyễn Văn Thủy] HT12-CHUAN — screenOnly: chỉ cho quyền xem, phải nêu lý do (đóng góp)
+      // [2026-12-27 07:45 AM Nguyễn Văn Thủy] HT12-CHUAN — screenOnly: chỉ cho quyền xem, phải nêu lý do (đóng góp)
       if (p.screenOnly !== undefined && (p.action !== 'read' || String(p.screenOnly).trim().length < 20)) red('P1', 'screenOnly chỉ cho quyền xem (action read) và phải nêu lý do (≥ 20 ký tự)', at);
       if (decl.has(p.key)) red('P2', `mã "${p.key}" khai hai nơi`, `${decl.get(p.key).where}, ${at}`);
       else decl.set(p.key, { where: at, module: j.module, group: g.key, p });

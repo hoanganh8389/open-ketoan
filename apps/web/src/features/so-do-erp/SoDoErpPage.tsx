@@ -27,7 +27,7 @@ import { FLOWS, LANES, PEOPLE, STAGES, STEPS, type ErpStep } from './luong-erp';
 import { FLOW_INFO, LANE_OF, STEP_BY_ID, demTheoBuoc, duongDi, luongVaoRa, type Flow, type Line } from './ve-so-do';
 import './so-do-erp.css';
 
-// [2026-12-27 08:10 AM Nguyễn Văn Thủy] HT12-CHUAN — ai làm = vị trí nền đang giữ quyền (máy chủ trả viTri), thay vai trò mặc định đã bỏ (đóng góp)
+// [2026-12-27 07:22 AM Nguyễn Văn Thủy] HT12-CHUAN — ai làm = vị trí nền đang giữ quyền (máy chủ trả viTri), thay vai trò mặc định đã bỏ (đóng góp)
 interface Perm { key: string; label: string; viTri?: string[] }
 interface PermFile { module: string; groups: { permissions: Perm[] }[] }
 type Status = 'draft' | 'pending' | 'approved' | 'in_progress' | 'done' | 'cancelled';

@@ -70,7 +70,7 @@ export async function planningRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   /* ------------------------------------------------------------------ kế hoạch thu chi */
-  // [2026-12-27 09:40 AM Nguyễn Văn Thủy] HT12-CHUAN — màn KH01 gác ở máy chủ: quyền báo cáo hoặc quyền xem kế hoạch thu chi (đóng góp)
+  // [2026-12-27 07:45 AM Nguyễn Văn Thủy] HT12-CHUAN — màn KH01 gác ở máy chủ: quyền báo cáo hoặc quyền xem kế hoạch thu chi (đóng góp)
   r.get('/api/v1/cash-plans', {
     preHandler: [requireAuthenticated(), coMotTrong('reports:read', perm('ke-toan:cash-plan-read'))],
     schema: { tags, summary: 'Dòng kế hoạch thu / chi', querystring: z.object({ from: month, to: month }) },

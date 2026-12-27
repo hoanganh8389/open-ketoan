@@ -1,4 +1,4 @@
-// [2026-12-27 10:10 AM Nguyễn Văn Thủy] HT12-CHUAN — quyền xem màn gác ở MÁY CHỦ (cổng P11): người chưa giao vị trí bị 403; vai trò chỉ Cho đúng quyền xem màn
+// [2026-12-27 07:45 AM Nguyễn Văn Thủy] HT12-CHUAN — quyền xem màn gác ở MÁY CHỦ (cổng P11): người chưa giao vị trí bị 403; vai trò chỉ Cho đúng quyền xem màn
 //   thì gọi được API của màn đó; lệnh dùng chung của kernel (ROUTE_GUARDS) thì bị Cấm quyền màn ⇒ 403 dù có quyền đọc chứng từ (đóng góp)
 import { beforeAll, describe, expect, it } from 'vitest';
 import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';

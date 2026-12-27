@@ -133,7 +133,7 @@ export const ROUTE_GUARDS: readonly RouteGuard[] = [
   { method: 'POST', path: '/api/v1/debt-allocations', permission: 'ke-toan:debt-matching-create', kind: 'write' },
   { method: 'DELETE', path: '/api/v1/debt-allocations/:id', permission: 'ke-toan:debt-matching-undo', kind: 'cancel' },
   { method: 'POST', path: '/api/v1/debt-allocations/auto', permission: 'ke-toan:debt-matching-create', kind: 'write' },
-  // [2026-12-27 09:48 AM Nguyễn Văn Thủy] HT12-CHUAN — quyền xem màn gác ở máy chủ (P11): danh sách công nợ của kernel dùng chung cho CN01–CN04, BT03 (đóng góp)
+  // [2026-12-27 07:45 AM Nguyễn Văn Thủy] HT12-CHUAN — quyền xem màn gác ở máy chủ (P11): danh sách công nợ của kernel dùng chung cho CN01–CN04, BT03 (đóng góp)
   { method: 'GET', path: '/api/v1/debt-items', permission: 'ke-toan:debt-matching-read', kind: 'read' },
   { method: 'GET', path: '/api/v1/debt-items', permission: 'ke-toan:receivable-adjustment-read', kind: 'read' },
   { method: 'GET', path: '/api/v1/debt-items', permission: 'ke-toan:payable-adjustment-read', kind: 'read' },

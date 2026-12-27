@@ -164,7 +164,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
   registerActions(reportActions);
   const r = app.withTypeProvider<ZodTypeProvider>();
   const pre = requirePermission('reports:read');
-  // [2026-12-27 09:58 AM Nguyễn Văn Thủy] HT12-CHUAN — màn ACC99 gác ở máy chủ: quyền báo cáo hoặc quyền xem lập BCTC (đóng góp)
+  // [2026-12-27 07:45 AM Nguyễn Văn Thủy] HT12-CHUAN — màn ACC99 gác ở máy chủ: quyền báo cáo hoặc quyền xem lập BCTC (đóng góp)
 
   // [2026-11-11 Nguyễn Văn Thủy] Lập báo cáo tài chính (ACC99): lập số theo kỳ, lưu bộ đã lập (đóng góp)
   const idParam = z.object({ id: z.coerce.number().int().positive() });

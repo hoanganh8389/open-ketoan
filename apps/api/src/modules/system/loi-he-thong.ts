@@ -252,7 +252,7 @@ async function donViTheoKhoa(req: FastifyRequest): Promise<string> {
 export async function loiHeThongRoutes(app: FastifyInstance): Promise<void> {
   batMayQuet();
   /* --- màn HT20 (đăng nhập) --- */
-  // [2026-12-27 08:52 AM Nguyễn Văn Thủy] HT12-CHUAN — HT20 xem lỗi theo quyền của màn (trước: ai đăng nhập cũng xem được); đổi trạng thái cùng mức settings:write như quét / tự sửa (đóng góp)
+  // [2026-12-27 07:45 AM Nguyễn Văn Thủy] HT12-CHUAN — HT20 xem lỗi theo quyền của màn (trước: ai đăng nhập cũng xem được); đổi trạng thái cùng mức settings:write như quét / tự sửa (đóng góp)
   app.get('/api/v1/system/loi', { preHandler: requirePermission(perm('he-thong:system-error-read')), schema: { tags, summary: 'Mục lỗi (gom theo phân hệ, loại, trạng thái) + tình trạng dựng lại', querystring: locQuery } },
     async (req) => ok(await danhSach(authOf(req).tenantId, req.query as z.infer<typeof locQuery>)));
   // @bizcity-route: công cụ HT20 — sổ lỗi hệ thống (JSONL dưới DATA_DIR, không phải dữ liệu nghiệp vụ / sổ cái), đã gác quyền; không cần bằng chứng nghiệp vụ / Idempotency-Key

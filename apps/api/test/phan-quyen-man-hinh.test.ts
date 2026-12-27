@@ -92,7 +92,7 @@ describe('Máy chủ gác từng thao tác', () => {
     expect(me).toContain('kho:stock-count-record');
   });
 
-  // [2026-12-27 08:14 AM Nguyễn Văn Thủy] HT12-CHUAN — Sơ đồ ERP 'ai làm': mỗi quyền kèm vị trí nền đang giữ, lấy từ vai-tro-nen.json (đóng góp)
+  // [2026-12-27 07:23 AM Nguyễn Văn Thủy] HT12-CHUAN — Sơ đồ ERP 'ai làm': mỗi quyền kèm vị trí nền đang giữ, lấy từ vai-tro-nen.json (đóng góp)
   it('danh mục quyền kèm vị trí nền đang giữ từng quyền (thay vai trò mặc định đã bỏ)', async () => {
     const r = await call<{ data: { groups: { permissions: { key: string; viTri: string[]; roles?: unknown; apiOnly?: true; reservedFor?: string }[] }[] }[] }>(ctx, 'GET', '/api/v1/permissions');
     expect(r.status).toBe(200);
