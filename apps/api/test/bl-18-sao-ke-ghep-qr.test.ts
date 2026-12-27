@@ -101,9 +101,10 @@ describe('BL-18 — sao kê, ghép và bỏ ghép bill QR', () => {
     expect((await saoKe()).map((x) => [x.txnRef, x.status, x.batchId])).toEqual([['FT-B18-1', 'da-ghep', lan]]);
   });
 
-  // Phí ngân hàng chưa có luật định khoản (Nợ chi phí / Có tiền đang chuyển): lõi định khoản thuộc lane 1, không tự đổi.
-  it.fails('UAT43 phí 5.000 vào chi phí, tiền đang chuyển của hai bill về 0 (cần lane 1: luật định khoản phí QR)', async () => {
+  // [2026-12-27 08:04 PM Johnny Chu - Chu Hoàng Anh] BL-18 — UAT43: phí vào chi phí theo khoá bank_fee (chủ chốt 27/12, luật L1-13 của phiếu chuyển tiền)
+  it('UAT43 phí 5.000 vào chi phí, tiền đang chuyển của hai bill về 0', async () => {
     expect(await so(acc.cash_in_transit!, { branch: 'HO' })).toBe(0);
+    expect(await so(acc.bank_fee!, { branch: 'HO' })).toBe(5_000);
   });
 
   it('UAT45 bỏ ghép không lý do bị từ chối; dòng cũ vẫn còn; kỳ khoá thì không bỏ ghép được', async () => {
@@ -143,13 +144,15 @@ describe('BL-18 — sao kê, ghép và bỏ ghép bill QR', () => {
     expect(await hoNoS1()).toBe(800_000);
   });
 
-  // Bill trùng mã thanh toán đến từ hai cửa gửi (phiếu bán + phiếu thu cùng TT-7712) — chặn ở cửa nạp là BL-03 (lane 1, collectionId), chưa xong.
-  it.fails('UAT43 bill trùng TT-7712 không chọn được (chờ BL-03 lane 1)', async () => {
+  // [2026-12-27 08:04 PM Johnny Chu - Chu Hoàng Anh] BL-18 — UAT43: bill trùng mã thanh toán đến từ hai cửa gửi (phiếu bán + phiếu thu cùng TT-7712). BL-03 nhận ra bằng collectionId do bên nhận tiền cấp
+  //   (mã giao dịch QR): phiếu thu đến sau bị giữ chờ, không ghi tiền lần hai, nên danh sách chờ ghép chỉ có một bill.
+  it('UAT43 bill trùng TT-7712 không chọn được', async () => {
     posted(await doc(saleDoc({ docKey: 'B18-TT', docNo: 'B18-TT', docDate: '2027-02-07', branchCode: 'S2', invoice: undefined, partner: KH,
       lines: [{ lineKey: 'l1', sku: 'B18', name: 'Hàng thử', unit: 'Cái', qty: 1, amountBeforeTax: 300_000, taxCode: 'R00', taxAmount: 0 }],
-      payments: [{ methodCode: 'QR', amount: 300_000, reference: 'TT-7712' }], totals: { beforeTax: 300_000, tax: 0, total: 300_000 } })));
-    posted(await doc({ docType: 'customer_payment', docKey: 'B18-TT-THU', docNo: 'TT-7712', branchCode: 'S2', docDate: '2027-02-07', partner: KH, methodCode: 'QR',
-      lines: [{ lineKey: 'l1', amount: 300_000, invoiceDocKey: 'B18-TT' }], totals: { total: 300_000 } }));
+      payments: [{ methodCode: 'QR', amount: 300_000, reference: 'TT-7712', collectionId: 'TT-7712' }], totals: { beforeTax: 300_000, tax: 0, total: 300_000 } })));
+    const thu = await doc({ docType: 'customer_payment', docKey: 'B18-TT-THU', docNo: 'TT-7712', branchCode: 'S2', docDate: '2027-02-07', partner: KH, methodCode: 'QR', collectionId: 'TT-7712',
+      lines: [{ lineKey: 'l1', amount: 300_000, invoiceDocKey: 'B18-TT' }], totals: { total: 300_000 } });
+    expect(thu.body.data?.status, JSON.stringify(thu.body)).not.toBe('posted');
     const tt = (await choGhep()).filter((b) => b.docKey.startsWith('B18-TT'));
     expect(tt).toHaveLength(1);
   });
