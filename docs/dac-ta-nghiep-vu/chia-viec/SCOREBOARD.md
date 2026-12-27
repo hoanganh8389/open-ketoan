@@ -11,7 +11,7 @@
 | [1 · hoanganh8389](lane-1-hoanganh8389.md) | **98** | 18 / 19 | 1 | 25 / 0 / 0 / 1 | — | Đang chạy |
 | [2 · H-Joyy](lane-2-h-joyy.md) | **82** | 10 / 15 | 4 | 10 / 2 / 0 / 0 | L2-02 | Ghi xong nhưng ca chưa đạt: BL-28 |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **84,7** | 10 / 12 | 1 | 24 / 1 / 0 / 4 | — | Ghi xong nhưng ca chưa đạt: BL-18 |
-| [4 · TrongKien125](lane-4-trongkien125.md) | **76,6** | 9 / 11 | 0 | 19 / 0 / 2 / 5 | BL-16, BL-29 | Ghi xong nhưng ca chưa đạt: BL-14, BL-01 |
+| [4 · TrongKien125](lane-4-trongkien125.md) | **87,6** | 9 / 11 | 1 | 23 / 0 / 2 / 1 | BL-29 | Ghi xong nhưng ca chưa đạt: BL-14, BL-01 |
 
 ## Việc đang chặn lane khác
 
@@ -110,7 +110,7 @@ Làm trước những việc ở đầu bảng.
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
 | A. Kiểm soát và xử lý ngoại lệ | chưa giao | 90 | 2 / 2 | 5 / 6 |
-| B. Tổ chức, phân quyền, công việc | chưa giao | 66 | 3 / 4 | 6 / 10 |
+| B. Tổ chức, phân quyền, công việc | chưa giao | 95 | 3 / 4 | 10 / 10 |
 | C. Khoá kỳ và BCTC tổng hợp | chưa giao | 100 | 2 / 2 | 7 / 7 |
 | D. Trạng thái dữ liệu và nhật ký | chưa giao | 46,7 | 2 / 3 | 1 / 3 |
 
@@ -121,7 +121,7 @@ Làm trước những việc ở đầu bảng.
 | BL-17 | ✅ | — | UAT30 đạt, UAT33 đạt |
 | BL-15 | ✅ | — | UAT25 đạt, UAT26 đạt, UAT27 đạt |
 | BL-04 | ✅ | — | L4-C01 đạt |
-| BL-16 | ☐ | — | UAT28 chưa chạy, UAT29 chưa chạy, UAT31 chưa chạy, UAT32 chưa chạy |
+| BL-16 | 🟡 | — | UAT28 đạt, UAT29 đạt, UAT31 đạt, UAT32 đạt |
 | BL-11 | ✅ | — | UAT56 đạt |
 | BL-12 | ✅ | — | UAT57 đạt, UAT58 đạt, UAT59 đạt, UAT60 đạt, UAT61 đạt, UAT62 đạt |
 | BL-08 | ✅ | — | UAT21 đạt |
@@ -215,12 +215,15 @@ Làm trước những việc ở đầu bảng.
 | UAT25 | ĐẠT | apps/api/test/bl-15-ho-so-don-vi.test.ts @ 12f4c1ed9 | 2026-12-27 12:23 PM |
 | UAT26 | ĐẠT | apps/api/test/bl-15-ho-so-don-vi.test.ts @ 12f4c1ed9 | 2026-12-27 12:23 PM |
 | UAT27 | ĐẠT | apps/api/test/bl-15-ho-so-don-vi.test.ts @ 12f4c1ed9 | 2026-12-27 12:23 PM |
+| UAT28 | ĐẠT | apps/api/test/bl-16-tham-quyen-xuat.test.ts @ eee9d2afb | 2026-12-27 01:14 PM |
+| UAT29 | ĐẠT | apps/api/test/bl-16-tham-quyen-xuat.test.ts @ eee9d2afb | 2026-12-27 01:14 PM |
+| UAT31 | ĐẠT | apps/api/test/bl-16-tham-quyen-xuat.test.ts @ eee9d2afb | 2026-12-27 01:14 PM |
+| UAT32 | ĐẠT | apps/api/test/bl-16-tham-quyen-xuat.test.ts @ eee9d2afb | 2026-12-27 01:14 PM |
 
 ## Lịch sử
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-26 05:40 PM | 93 | 92 | 80,5 | 52,7 |
 | 2026-12-26 06:23 PM | 96 | 92 | 80,5 | 52,7 |
 | 2026-12-26 10:31 PM | 98 | 37 | 51,6 | 34,2 |
 | 2026-12-26 11:27 PM | 98 | 82 | 84,7 | 57,3 |
@@ -230,3 +233,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-27 11:29 AM | 98 | 82 | 84,7 | 74,8 |
 | 2026-12-27 11:43 AM | 98 | 82 | 84,7 | 74,8 |
 | 2026-12-27 12:24 PM | 98 | 82 | 84,7 | 76,6 |
+| 2026-12-27 01:16 PM | 98 | 82 | 84,7 | 87,6 |
