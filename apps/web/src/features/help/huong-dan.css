@@ -18,8 +18,8 @@
 .hd-table th, .hd-table td { border: 1px solid #cfd6e0; padding: 4px 8px; min-width: 60px; }
 .help-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line, #e3e7ee); }
 .help-bar .select { flex: 1; min-width: 160px; height: 30px; }
-.modal-help { border: 0; background: transparent; color: var(--ink-500, #6b7280); cursor: pointer; font-size: 13px; padding: 2px 8px; border-radius: 6px; margin-left: auto; }
-.modal-help:hover { background: var(--brand-50, #eef4fb); color: var(--brand-700, #1d4f8f); }
+.modal-help, .bz-modal-help.bz-modal-help { border: 0; background: transparent; color: var(--ink-500, #6b7280); cursor: pointer; font-size: 13px; padding: 2px 8px; border-radius: 6px; margin-left: auto; }
+.modal-help:hover, .bz-modal-help.bz-modal-help:hover { background: var(--brand-50, #eef4fb); color: var(--brand-700, #1d4f8f); }
 @media (max-width: 900px) { .hd-wrap { grid-template-columns: 1fr; } .hd-list { position: static; } }
 /* Ngăn hướng dẫn mở từ hộp thoại: nằm trên hộp thoại. */
 .drawer-mask:has(+ .drawer .help-bar) { z-index: 95; }
@@ -59,6 +59,6 @@
 .cay-nhom-msg { position: sticky; top: 0; z-index: 2; margin: 0 90px 6px 0; }
 
 /* [2026-11-15 Nguyễn Văn Thủy] hộp thoại thêm / sửa mặt hàng cao cố định — các bước ít nội dung không bị chụm (đóng góp) */
-.modal:has(.sp-form-mark) { height: min(88vh, 920px); }
-.modal:has(.sp-form-mark) .modal-body { flex: 1; min-height: 0; align-content: start; }
+.modal:has(.sp-form-mark), .bz-modal.bz-modal:has(.sp-form-mark) { height: min(88vh, 920px); }
+.modal:has(.sp-form-mark) .modal-body, .bz-modal.bz-modal:has(.sp-form-mark) .bz-modal-body.bz-modal-body { flex: 1; min-height: 0; align-content: start; }
 .anh-mh { width: 100%; }

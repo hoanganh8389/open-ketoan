@@ -38,8 +38,8 @@
 
 /* Chi tiết hoá đơn hai cột */
 .hd-ct-mask { z-index: 110; }
-.modal.hd-ct { width: min(1560px, 97vw); height: min(92vh, 980px); max-height: none; display: flex; flex-direction: column; }
-.hd-ct .modal-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.modal.hd-ct, .bz-modal.bz-modal.hd-ct { width: min(1560px, 97vw); height: min(92vh, 980px); max-height: none; display: flex; flex-direction: column; }
+.hd-ct .modal-head, .hd-ct .bz-modal-head.bz-modal-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .hd-ct-lq { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink-500); flex-wrap: wrap; }
 .hd-ct .alert .hd-so-link, .kq-muc .hd-so-link { font-weight: 600; }
 .hd-ct-so { font-family: ui-monospace, Consolas, monospace; color: var(--ink-700); }
@@ -139,7 +139,7 @@ table.mmd-tong tr.mmd-cong td { background: #f7f8fa; }
 .hdg-keo { position: absolute; top: 0; right: -4px; width: 8px; height: 100%; cursor: col-resize; }
 .hdg-keo:hover { background: var(--brand-100, #dbeafe); }
 .hdg-dai { position: fixed; left: 0; top: 40%; z-index: 95; writing-mode: vertical-rl; transform: rotate(180deg); display: flex; gap: 6px; align-items: center; padding: 10px 5px; border: 1px solid var(--line); border-left: 0; border-radius: 0 8px 8px 0; background: var(--surface, #fff); color: var(--brand-700, #1d4ed8); cursor: pointer; box-shadow: var(--shadow); font-size: 12.5px; }
-body.co-hdg .mh-sheet, body.co-hdg .modal-mask { left: var(--hdg-w, 0); }
+body.co-hdg .mh-sheet, body.co-hdg .modal-mask, body.co-hdg .bz-modal-mask.bz-modal-mask { left: var(--hdg-w, 0); }
 
 /* Cảnh báo tên hoá đơn khác tên mặt hàng (bảng khai báo mã) */
 .bd-canh-bao { margin-top: 5px; padding: 6px 8px; border: 1px solid var(--warn); background: var(--warn-bg, #fff7e6); border-radius: 6px; font-size: 12px; line-height: 1.45; max-width: 460px; }
@@ -229,9 +229,9 @@ body.dang-keo-doc { cursor: row-resize; user-select: none; }
 .tc-lap table th { text-align: left; } .tc-lap table th.num { text-align: right; }
 .tc-nhom { display: flex; gap: 16px; align-items: center; padding: 3px 0; } .tc-nhom > span { width: 90px; font-size: 13px; color: var(--ink-500); }
 /* [2026-12-04 09:05 PM Nguyễn Văn Thủy] MH22 — hộp Tuỳ chọn lập chứng từ cao theo nội dung (đóng góp) */
-.modal:has(.tc-lap) .modal-body { min-height: 0; }
+.modal:has(.tc-lap) .modal-body, .bz-modal.bz-modal:has(.tc-lap) .bz-modal-body.bz-modal-body { min-height: 0; }
 /* [2026-12-04 08:48 PM Nguyễn Văn Thủy] MH22 — hộp Tuỳ chọn lập chứng từ rộng ~1040px, co theo màn (đóng góp) */
-.modal:has(.tc-lap) { width: min(1040px, calc(100vw - 32px)); }
+.modal:has(.tc-lap), .bz-modal.bz-modal:has(.tc-lap) { width: min(1040px, calc(100vw - 32px)); }
 .tc-lap table { width: 100%; }
 /* [2026-12-17 01:10 AM Nguyễn Văn Thủy] MH22 — ba mẫu xem hoá đơn (người bán / cơ quan thuế / mẫu chuẩn) dùng ở cả khung hoá đơn gốc (đóng góp) */
 .hdg-ba-mau { flex: 1; min-height: 0; display: flex; flex-direction: column; }

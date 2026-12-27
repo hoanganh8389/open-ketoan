@@ -44,7 +44,7 @@ export function useKiemLoi(locked = false, opt: { lyDo?: () => string | null | u
       ghiLoiForm(`man:${window.location.pathname}`, [cau], { code: 'FORM-KHOA' });
       setBao(cau);
       // [2026-12-16 Nguyễn Văn Thủy] KIEM — chặn ghi: cuộn tới ô đang tô đỏ đầu tiên (chi nhánh, phân kho… ở đầu phiếu) để người dùng thấy ngay chỗ thiếu (đóng góp)
-      setTimeout(() => { const o = body.current?.querySelector<HTMLElement>('.o-loi'); if (!o) return; o.scrollIntoView({ block: 'center', behavior: 'smooth' }); o.querySelector<HTMLElement>('input:not([type=checkbox]), select, button')?.focus({ preventScroll: true }); }, 80);
+      setTimeout(() => { const o = body.current?.querySelector<HTMLElement>('.o-loi, .bz-invalid'); if (!o) return; o.scrollIntoView({ block: 'center', behavior: 'smooth' }); o.querySelector<HTMLElement>('input:not([type=checkbox]), select, button')?.focus({ preventScroll: true }); }, 80);
       return false;
     }
     setBao(null);

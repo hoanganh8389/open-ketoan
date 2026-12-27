@@ -12,7 +12,7 @@ import { RECONCILE_LABEL, invoiceLabel, invoiceReplaced, invoiceReplacedText, ty
 import { Field, Modal, useViewAgain } from '@/components/ui';
 import { PartnerPicker } from '@/components/pickers';
 import { errorText } from '@/lib/api';
-import { STATUS_LABEL, today, useNames, vnd } from '../du-lieu';
+import { STATUS_LABEL, docVnd, today, useNames, vnd } from '../du-lieu';
 import { dmy } from '../chung';
 import { TepDinhKem } from '../dinh-kem/TepDinhKem';
 import { BangDongHoaDon, blankLine } from './BangDongHoaDon';
@@ -123,9 +123,9 @@ export function HoaDonModal({ id, partnerCode = '', lockPartner, onClose, onSave
         <Field label="MST người bán"><input className="input" value={v.sellerTaxCode} onChange={(e) => set({ sellerTaxCode: e.target.value })} /></Field>
         <Field label="Tên người bán"><input className="input" value={v.sellerName} onChange={(e) => set({ sellerName: e.target.value })} /></Field>
         <Field label="MST người mua"><input className="input" value={v.buyerTaxCode} onChange={(e) => set({ buyerTaxCode: e.target.value })} /></Field>
-        <Field label="Tổng tiền hàng (trên HĐ)" hint={Math.abs(sums.before - v.totalBeforeTax) > 10 ? `Cộng dòng: ${vnd(sums.before)}` : undefined}><input className="input num" value={v.totalBeforeTax ? vnd(v.totalBeforeTax) : ''} onChange={(e) => set({ totalBeforeTax: Number(e.target.value.replace(/\./g, '')) || 0 })} placeholder={vnd(sums.before)} /></Field>
-        <Field label="Tiền thuế (trên HĐ)" hint={Math.abs(sums.tax - v.totalTax) > 10 ? `Cộng dòng: ${vnd(sums.tax)}` : undefined}><input className="input num" value={v.totalTax ? vnd(v.totalTax) : ''} onChange={(e) => set({ totalTax: Number(e.target.value.replace(/\./g, '')) || 0 })} placeholder={vnd(sums.tax)} /></Field>
-        <Field label="Tổng thanh toán (trên HĐ)"><input className="input num" value={v.total ? vnd(v.total) : ''} onChange={(e) => set({ total: Number(e.target.value.replace(/\./g, '')) || 0 })} placeholder={vnd(sums.before + sums.tax)} /></Field>
+        <Field label="Tổng tiền hàng (trên HĐ)" hint={Math.abs(sums.before - v.totalBeforeTax) > 10 ? `Cộng dòng: ${vnd(sums.before)}` : undefined}><input className="input num" value={v.totalBeforeTax ? vnd(v.totalBeforeTax) : ''} onChange={(e) => set({ totalBeforeTax: docVnd(e.target.value) })} placeholder={vnd(sums.before)} /></Field>
+        <Field label="Tiền thuế (trên HĐ)" hint={Math.abs(sums.tax - v.totalTax) > 10 ? `Cộng dòng: ${vnd(sums.tax)}` : undefined}><input className="input num" value={v.totalTax ? vnd(v.totalTax) : ''} onChange={(e) => set({ totalTax: docVnd(e.target.value) })} placeholder={vnd(sums.tax)} /></Field>
+        <Field label="Tổng thanh toán (trên HĐ)"><input className="input num" value={v.total ? vnd(v.total) : ''} onChange={(e) => set({ total: docVnd(e.target.value) })} placeholder={vnd(sums.before + sums.tax)} /></Field>
         <Field label="Ghi chú"><input className="input" value={v.note} onChange={(e) => set({ note: e.target.value })} /></Field>
       </div>
       {id && inv && <div className="muted" style={{ fontSize: 12, margin: '4px 0' }}>Nguồn: {SOURCE_LABEL[inv.source]}{inv.data.fileName ? ` (${String(inv.data.fileName)})` : ''} · Tạo: {inv.createdBy} {inv.createdAt ? new Date(inv.createdAt).toLocaleString('vi-VN', { hour12: false }) : ''} · Sửa: {inv.updatedBy} {inv.updatedAt ? new Date(inv.updatedAt).toLocaleString('vi-VN', { hour12: false }) : ''}</div>}
