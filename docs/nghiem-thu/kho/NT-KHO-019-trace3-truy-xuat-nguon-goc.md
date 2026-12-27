@@ -2,6 +2,7 @@
 <!-- [2026-12-27 05:57 PM khanhtd] NGHIEM-THU — tạo phiếu Nháp kèm đặc tả module; chưa có mã nguồn (đóng góp) -->
 <!-- [2026-12-27 06:05 PM khanhtd] NGHIEM-THU — chốt Q1: doanh nghiệp là nhà phân phối; đổi luồng chính từ "cấp UID" sang "nhận UID có sẵn trên hàng" (đóng góp) -->
 <!-- [2026-12-27 06:25 PM khanhtd] NGHIEM-THU — ghi câu trả lời: hàng nhập không có tem UID; người dùng chủ động tạo UID theo lô, đợt nhập hoặc mặt hàng, chọn đơn vị tính; quét tùy chọn; GS1 / Trace3 tùy chọn (đóng góp) -->
+<!-- [2026-12-27 06:31 PM khanhtd] NGHIEM-THU — chốt C1, C2, C4 (trụ cột: không); phiếu Đã chốt (đóng góp) -->
 
 | | |
 |---|---|
@@ -9,8 +10,8 @@
 | Màn hình | 3 màn, xem mục 3 (mã màn cấp khi dựng module) |
 | Bộ phận yêu cầu | Kho (nghiệm thu); Kho và Mua hàng cùng sử dụng |
 | Ngày tạo | 27/12/2026 |
-| Trạng thái | Nháp |
-| Trụ cột / tiêu chí | Chưa chọn (câu hỏi C4) |
+| Trạng thái | Đã chốt (27/12/2026) |
+| Trụ cột / tiêu chí | không |
 
 **Thuật ngữ.** UID: mã riêng của từng đơn vị hàng. **UID nội bộ**: do phần mềm này tạo, chỉ tra được trong phần mềm. **UID VNUID**: do nền tảng VNUID cấp qua cổng Trace3 của VnChain. GTIN: mã sản phẩm GS1. GCP: tiền tố GS1 cấp cho một doanh nghiệp. Đợt nhập: một lần nhập hàng, ứng với một phiếu nhập.
 
@@ -118,7 +119,7 @@ Sau khi tạo 8 UID, phần mềm cho tạo thêm tối đa 48 ÷ 24 = 2 thùng.
 | Ngày chạy | Chưa chạy |
 | Bản code (commit) | Chưa có |
 | Test tự động | Chưa có |
-| Tiêu chí lên mức | Chưa chọn |
+| Tiêu chí lên mức | không đổi mức — chức năng mới, chưa gắn tiêu chí nào |
 
 | Mục | Mong đợi | Phần mềm | Chênh | Giải thích |
 |---|---|---|---|---|
@@ -134,10 +135,11 @@ Sau khi tạo 8 UID, phần mềm cho tạo thêm tối đa 48 ÷ 24 = 2 thùng.
 | 27/12/2026 | Chốt Q1 (nhà phân phối). Luồng chính đổi thành quét UID có sẵn; phần cấp UID và gửi VC chuyển sang đợt 3, có điều kiện |
 | 27/12/2026 | Ghi 7 câu trả lời (mục 10). Luồng chính đổi từ quét tem có sẵn sang tạo UID nội bộ và in tem; UID VNUID thành phần tùy chọn |
 | 27/12/2026 | Chốt C1 (UID là mã nội bộ) và C2 (mỗi thùng hoặc gói một mã) |
+| 27/12/2026 | Chốt C4 (trụ cột: không). Phiếu chuyển sang Đã chốt; C3, C5 để tới đợt 2, 3 |
 
 ---
 
-# Đặc tả để duyệt
+# Đặc tả
 
 ## 10. Quyết định và câu hỏi
 
@@ -155,13 +157,13 @@ Sau khi tạo 8 UID, phần mềm cho tạo thêm tối đa 48 ÷ 24 = 2 thùng.
 | Gửi sự kiện cho UID của hãng khác | Không |
 | UID tra được ở đâu (C1) | Mã nội bộ, chỉ tra trên phần mềm này |
 | Mỗi đơn vị một mã hay cả lô một mã (C2) | Mỗi thùng hoặc gói một mã |
+| Tiêu chí trụ cột (C4) | không |
 
-**Còn phải xác nhận**
+**Còn phải xác nhận (không chặn đợt 1)**
 
 | # | Câu hỏi | Đang ghi trong phiếu | Cần trước |
 |---|---|---|---|
 | C3 | Khi mở thùng bán lẻ, UID thùng kết thúc và hàng lẻ không có UID? | Đúng; chưa hỗ trợ thùng chứa các gói cũng có UID | Đợt 2 |
-| C4 | Phiếu nâng tiêu chí trụ cột nào? | Chọn ở màn HT10, hoặc ghi "không" | Chốt phiếu |
 | C5 | Một sổ ứng với một doanh nghiệp trên Trace3? | Có; pháp nhân thuộc sổ, không suy từ `tenant_id` | Đợt 3 |
 
 ## 11. Luật nghiệp vụ và quyền
@@ -227,7 +229,7 @@ Lõi đang ghim: OpenSilk 0.9.16. Tra thư viện trả `INDEX_STALE` (chỉ m�
 
 | Đợt | Kết quả dùng được | Điều kiện bắt đầu |
 |---|---|---|
-| 1 | Tạo UID theo ba phạm vi, in tem, tra cứu, hủy | Chốt phiếu (C4); có cách in tem từ module |
+| 1 | Tạo UID theo ba phạm vi, in tem, tra cứu, hủy | Phiếu đã chốt; dòng giữ chỗ đã vào `main`. Riêng phần in chờ cách in tem từ module |
 | 2 | Quét khi xuất và trả, mở thùng, thu hồi theo lô | Đợt 1 xong; C3 |
 | 3 | UID VNUID cho hàng có GS1 | Doanh nghiệp có GS1; C5; VnChain bật luồng gửi |
 
