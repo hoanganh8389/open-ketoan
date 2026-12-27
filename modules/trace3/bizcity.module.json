@@ -1,0 +1,86 @@
+{
+  "contract": "bizcity_module@1",
+  "id": "bizcity.trace3",
+  "key": "trace3",
+  "kind": "module",
+  "version": "0.1.0",
+  "label": "Trace 3",
+  "description": "Truy xuất nguồn gốc hàng trong kho (NT-KHO-019): tạo VnUid nội bộ cho từng thùng / lốc / gói theo lô, đợt nhập hoặc mặt hàng, in tem Code 128; quét VnUid theo phiếu xuất, trả, chuyển kho (tuỳ chọn); tra VnUid, lô, phiếu và danh sách cần đối chiếu. Không ghi sổ, không đổi tồn.",
+  "owners": [
+    "@hoanganh8389"
+  ],
+  "standard": "^1.0",
+  "requires": {
+    "capabilities": [
+      "ui.web-module",
+      "ui.kit",
+      "data.tenant-tx",
+      "data.read-views",
+      "data.migrations.module",
+      "actions.runtime",
+      "actions.idempotency",
+      "evidence.receipt"
+    ]
+  },
+  "permissions": [
+    {
+      "key": "trace3:uid-read",
+      "label": "VnUid — tra cứu nguồn gốc, xem lần tạo, đối chiếu",
+      "risk": "low"
+    },
+    {
+      "key": "trace3:uid-create",
+      "label": "VnUid — tạo, in tem",
+      "risk": "low"
+    },
+    {
+      "key": "trace3:uid-scan",
+      "label": "VnUid — quét theo phiếu, quét số lượng lẻ, bỏ quét nhầm",
+      "risk": "low"
+    },
+    {
+      "key": "trace3:uid-cancel",
+      "label": "VnUid — huỷ",
+      "risk": "high"
+    }
+  ],
+  "data": {
+    "schema": "mod_trace3",
+    "tables": [
+      "uid_batches",
+      "uids",
+      "uid_events"
+    ],
+    "reads": [
+      "bizcity_read.warehouses",
+      "bizcity_read.products",
+      "bizcity_read.branch_prices",
+      "bizcity_read.stock_on_hand",
+      "bizcity_read.lot_on_hand",
+      "bizcity_read.stock_moves",
+      "bizcity_read.document_lots"
+    ]
+  },
+  "actions": [
+    "trace3.warehouse.list",
+    "trace3.scope.get",
+    "trace3.doc.list",
+    "trace3.doc.get",
+    "trace3.batch.list",
+    "trace3.uid.list",
+    "trace3.uid.get",
+    "trace3.lot.get",
+    "trace3.reconcile.list",
+    "trace3.batch.create",
+    "trace3.uid.print",
+    "trace3.uid.cancel",
+    "trace3.scan.add",
+    "trace3.scan.remove"
+  ],
+  "extensions": {},
+  "ui": {
+    "icon": "QrCode",
+    "color": "#0f766e",
+    "order": 34
+  }
+}

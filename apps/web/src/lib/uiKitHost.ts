@@ -15,6 +15,8 @@ import { CatalogToolbar } from '@/components/CatalogToolbar';
 // [2026-12-22 11:40 AM Võ Hoàng] S047-46 — ba hook của thanh danh sách là của khung (ui-kit không giữ bản chép) (đóng góp)
 import { BangDong, TheDanhSach, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
 import { ItemPicker } from '@/components/pickers';
+// [2026-12-27 08:10 PM khanhtd] NGHIEM-THU — NT-KHO-019: 1.12.0-draft §3j: mã vạch của khung in cho tem của module (đóng góp)
+import { Barcode } from '@/components/print/barcode';
 import { Empty, ErrorBox, Field, Loading, Modal, Money, StatusBadge } from '@/components/ui';
 // [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — BIZCITY-EXTENSION 1.6.0-draft §3d: ô ngày / giờ / ngày giờ dd/mm/yyyy (đóng góp)
 import { GioInput, NgayGioInput, NgayInput } from '@/components/NgayInput';
@@ -60,6 +62,7 @@ export function installUiKit(): void {
       createElement(NhapExcelWizard, { loai: { ...loai, nhom: 'Module', listPath: loai.listPath ?? '' }, onClose })),
     // [2026-12-20 10:23 AM Võ Hoàng] PHASE-047 — BIZCITY-EXTENSION 1.11.0-draft §3i: bảng nhập dòng của khung cho màn module, props trùng tên (đóng góp)
     BangDong: BangDong as never,
+    Barcode: (p) => createElement(Barcode, p),
     api: {
       get: (path, query) => api.get(path, query),
       getPage: (path, query) => api.getPage(path, query),
