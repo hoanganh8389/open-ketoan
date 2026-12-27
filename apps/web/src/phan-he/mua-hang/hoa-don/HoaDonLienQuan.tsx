@@ -10,6 +10,7 @@ import { api, errorText } from '@/lib/api';
 import { Loading, Modal } from '@/components/ui';
 import { dmy } from '../chung';
 import { BangNho } from '@/components/khung';
+import { num } from '@/lib/format';
 
 export interface Nut { id: string | null; label: string; date: string; total: number | null; tthai: number | null; status: string; choNut: string | null; quanHe: 'thay_the' | 'dieu_chinh' | null; thieu: boolean;
   /** Phiếu nhập mua mang hoá đơn này (DIEUCHINH 17/12). */
@@ -58,7 +59,7 @@ export function HoaDonLienQuan({ id, onOpen, onClose }: { id: string; onOpen: (i
               value: (n) => (n.phieu ?? []).map((x) => x.docNo).join(', '),
               render: (n) => (n.phieu?.length ? <>{n.phieu.map((x) => <div key={x.id}><button type="button" className="hd-so-link mono" data-view-ok title="Mở phiếu nhập mua" onClick={() => nav(`/mua-hang/tong-hop?loai=receipt&mo=${x.id}`)}>{x.docNo || '(nháp)'}</button>{' '}<span className={`badge ${TT_PHIEU[x.trangThai]?.cls ?? 'badge-gray'}`}>{TT_PHIEU[x.trangThai]?.ten ?? x.trangThai}</span></div>)}</>
                 : n.thieu ? '' : <span className="muted">Chưa có phiếu</span>) },
-            { key: 'total', header: 'Tổng thanh toán', className: 'num', value: (n) => n.total ?? 0, render: (n) => (n.total != null ? n.total.toLocaleString('vi-VN') : '') },
+            { key: 'total', header: 'Tổng thanh toán', className: 'num', value: (n) => n.total ?? 0, render: (n) => (n.total != null ? num(n.total) : '') },
             { key: 'nut', header: '', noFilter: true, noSort: true, noExport: true, render: (n) => n.id && n.id !== id && <button type="button" className="btn btn-xs" data-view-ok onClick={() => onOpen(n.id!)}>Mở</button> },
           ]} />
           </>

@@ -18,6 +18,7 @@ import { invoiceApi } from './api';
 import { BaMauHoaDon } from './BaMauHoaDon';
 import './xu-ly-hoa-don.css';
 import { BangNho } from '@/components/khung';
+import { num } from '@/lib/format';
 
 /** Bản thể hiện của hoá đơn (PDF trước, không có thì bản xem HTML của cổng thuế). */
 export function BanTheHienTheoId({ id, khiTrong, loai = 'pdf' }: { id: string; /** Hiện thay khi hoá đơn không có bản PDF / bản xem (vd mẫu dựng từ dữ liệu). */ khiTrong?: ReactNode; /** Bản muốn xem trước: PDF người bán hay bản xem cổng thuế; thiếu thì lấy bản còn lại. */ loai?: 'pdf' | 'html' }) {
@@ -69,7 +70,7 @@ export function KhungHoaDonGoc({ id, onClose }: { id: string; onClose: () => voi
   }, [rong, gon]);
   useEffect(() => () => { document.body.classList.remove('co-hdg'); document.body.style.removeProperty('--hdg-w'); }, []);
   const inv = q.data?.invoice;
-  const so = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 4 });
+  const so = (n: number) => num(n, 4);
   if (gon) return createPortal(
     <button type="button" className="hdg-dai" title="Mở lại khung hoá đơn gốc" onClick={() => setGon(false)}><PanelLeftOpen size={16} /><span>Hoá đơn gốc</span></button>, document.body);
   return createPortal(
