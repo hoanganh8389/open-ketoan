@@ -1,7 +1,7 @@
 <!-- [2026-12-24 04:03 PM kiennt] BL-05 — thiết kế hồ sơ ngoại lệ (lane 4) và yêu cầu cho lane 1 (đóng góp) -->
 # BL-05 — Hồ sơ ngoại lệ: giao, nhận, giải trình, kiểm lại, đóng, mở lại
 
-Việc: [BACKLOG BL-05](BACKLOG.md). Đặc tả: [M05](van-hanh-chuoi.md) (FR35 tới FR37, R01 tới R05), [KT-04 một hồ sơ nhiều phát hiện](BO-SUNG-KIEM-SOAT.md). Người làm: lane 4. **Trạng thái: đã có trả lời của lane 1** (25/12, mục 5 và 6); bước 2 làm được, trừ thực thể `tra-cuu.*` chờ lõi 0035.
+Việc: [BACKLOG BL-05](BACKLOG.md). Đặc tả: [M05](van-hanh-chuoi.md) (FR35 tới FR37, R01 tới R05), [KT-04 một hồ sơ nhiều phát hiện](BO-SUNG-KIEM-SOAT.md). Người làm: lane 4. **Trạng thái: bước 2 xong** (27/12, lane 1 làm thay theo lệnh chủ): bảng + API, UAT35–UAT37 đạt qua API thật. Bước 3 (màn) và bước 4 còn lại. <!-- [2026-12-27 01:00 PM Johnny Chu - Chu Hoàng Anh] BL-05-B2 — bước 2 xong -->
 
 ## 1. Hiện trạng đã đọc trong mã
 
@@ -77,3 +77,21 @@ BL-05 chỉ lên ✅ khi UAT35, UAT36, UAT37 đạt trên API thật. Test luậ
 - **Bước 1 xong:** luật thuần ở module tra-cuu (tệp ho-so-ngoai-le.ts, ở dev), PR #2641 vào dev ngày 24/12/2026, **chưa lên main**. Test của module 33/33 đạt, trong đó 18 ca của BL-05.
 - **Bước 2 tới 4 chưa làm:** chờ lane 1 trả lời mục 6. UAT35, UAT36, UAT37 và KT03-C04, KT03-C05 chưa chạy.
 - **Câu hỏi ở mục 5 chưa chốt:** mã đang chặn người kiểm lại tự đóng hồ sơ, theo đề xuất.
+
+<!-- [2026-12-27 01:00 PM Johnny Chu - Chu Hoàng Anh] BL-05-B2 — bước 2 xong, lane 1 làm thay theo lệnh chủ 27/12 -->
+- **Bước 2 xong (27/12, lane 1 làm thay):**
+  - Bảng `mod_tra_cuu.ho_so`, `phat_hien`, `lich_su` nằm ở migration của module `modules/tra-cuu/migrations/0001_mod_tra_cuu.sql`. Lịch sử chỉ thêm: trigger chặn sửa, xoá, kể cả với quyền CSDL cao nhất.
+  - Khung nhìn chỉ đọc `bizcity_read.transfer_pending_lines` ở `db/migrations/0278_doc_con_cho_chuyen_kho.sql`, cùng công thức pendingQty của màn chuyển kho. Test so hai số với nhau trên cùng một phiếu.
+  - Bốn action dưới `/api/v1/m/tra-cuu/ho-so`: mở, danh sách, chi tiết, làm một bước.
+  - Ghế và hạn nằm ở `entity_tasks` của lõi. Việc mở khi giao. Người giữ ghế đóng việc khi giải trình. Kiểm lại không đạt hoặc mở lại hồ sơ thì ghế nhận việc mới.
+  - Test: `apps/api/test/bl-05-ho-so-ngoai-le-api.test.ts`, 5/5 đạt dưới vai trò API `ketoan_app` và dưới siêu người dùng.
+  - Người có quyền theo chi nhánh gửi `branchCode` của chi nhánh đang làm việc. Mã này phải trùng chi nhánh của hồ sơ.
+- **Còn lại:** bước 3 (màn danh sách, chi tiết trong TC02; tệp web thuộc dòng BL-25) và bước 4 (thay chữ "chưa có nguồn" ở BL-11 và bàn làm việc). Đợt 2 (KT04) chưa làm.
+
+## 9. Lỗ lõi, đang vá tạm
+<!-- [2026-12-27 01:00 PM Johnny Chu - Chu Hoàng Anh] BL-05-B2 — hai lỗ lõi gặp khi gắn việc lên thực thể module -->
+
+| Lỗ | Hệ quả | Vá tạm ở app | Bỏ khi |
+|---|---|---|---|
+| `core.task.*` tìm thực thể theo `storage.table` bằng vai trò API, bỏ qua `storage.module` (lõi đã có `tableOf` / `onTable` nhưng `target()` trong collab không dùng) | Lõi không thấy bảng `mod_tra_cuu.ho_so`, nên không giao được việc lên hồ sơ | Migration của module cấp cho `ketoan_app` quyền đọc đúng hai cột `id`, `tenant_id` (RLS đơn vị vẫn áp); `quaLoi()` trong `api/ho-so.ts` thêm `mod_tra_cuu` vào `search_path` trong lúc gọi lõi rồi trả lại | Ghim bản lõi có bản sửa ở open-silk |
+| `module-sdk` chưa có `defineEntity` và cổng việc (`core.task.*`, ghế đang giữ) | Module viết bằng TypeScript phải import `@bizcity/platform/entity/*`, trái luật "chỉ `@bizcity/module-sdk`" của AGENTS.md module | `api/ho-so.ts` import `@bizcity/platform/entity/{entity,collab,task-seat}` và gọi handler của lõi trong cùng giao dịch | SDK có cổng việc |

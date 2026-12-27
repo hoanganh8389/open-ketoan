@@ -147,6 +147,9 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   // [2026-12-25 12:30 PM Johnny Chu - Chu Hoàng Anh] BL-05-L1 — khai TRƯỚC cho lõi 0.9.15 (open-silk #978, L-250): 0035 nới ràng buộc khoá thực thể cho module có gạch ngang
   //   (`tra-cuu.*`). PHẢI chạy SAU 0009: 0009 ở nhóm áp sau ⇒ 0035 cũng "chạy" (nhóm áp sau theo số tệp); để theo số thì 0035 gặp bảng chưa có, bỏ qua, rồi 0009 tạo lại ràng buộc cũ.
   '0035_platform_khoa_thuc_the_gach_ngang.sql': 'chạy — nới ràng buộc khoá thực thể cho module có gạch ngang (tra-cuu.*, L-250); áp sau 0009 trong nhóm áp sau',
+  // [2026-12-27 01:58 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.16 — lõi 0.9.16 thêm 0036 (SSO-HAN: user_sessions.family_expires_at, chỉ thêm cột). user_sessions do 0021 tạo ở
+  //   nhóm áp sau ⇒ 0036 phải 'chạy' như 0026; để theo số thì 0036 gặp bảng chưa có (cổng migration app trên ứng viên 0.9.16: relation "user_sessions" does not exist).
+  '0036_platform_han_ho_phien.sql': 'chạy — hạn họ phiên do app đặt (user_sessions.family_expires_at, chỉ thêm cột); áp sau 0021 vì user_sessions do 0021 tạo ở nhóm áp sau (SSO-HAN)',
 };
 
 /** [2026-12-10 03:58 PM Johnny Chu - Chu Hoàng Anh] ADR-0017 — K2: migration app cần bảng của tệp lõi "chạy" (áp sau dãy app) ⇒ áp sau cùng, sau tệp lõi đó. */

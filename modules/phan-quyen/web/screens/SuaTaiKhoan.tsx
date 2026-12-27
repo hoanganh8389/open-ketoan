@@ -14,6 +14,7 @@ import { laRieng, maRieng } from '../lib/luu-quyen';
 import { MOI, RoleEditor, XemQuyen } from './RoleEditor';
 import { bam, chonTuGan, dungCay, keHoach, tomTat, trangThaiNut, type BoChon, type DonVi } from '../lib/cay-phan-cong';
 import { boDau } from '../lib/bang-quyen';
+import { HanMucUyQuyen } from '../uy-quyen/HanMucUyQuyen'; // [2026-12-27 01:28 PM Johnny Chu - Chu Hoàng Anh] BL-16 lát 2
 
 export interface TaiKhoan { id: string; email: string; fullName: string; role: string; isActive: boolean; createdAt?: string | null; invitedBy?: string | null; lastLoginAt?: string | null }
 export interface PhanCong { id: string; ma: string | null; ten: string; tenantRoleId: string | null; scopeType: string; scopeId: string | null; noi: string | null; den: string | null }
@@ -308,6 +309,8 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
           <button type="button" className="btn btn-xs" style={{ marginLeft: 'auto' }} onClick={() => setHop('xem')}>Xem chi tiết</button>
         </div>
       ) : null}
+      {/* [2026-12-27 01:28 PM Johnny Chu - Chu Hoàng Anh] BL-16 — lát 2: hạn mức duyệt, uỷ quyền theo giờ (FR29, FR31) */}
+      {!moi ? <HanMucUyQuyen userId={String(u.id)} /> : null}
       {ghi.o}
     </Modal>
   );

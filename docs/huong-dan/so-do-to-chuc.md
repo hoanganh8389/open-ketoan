@@ -63,6 +63,30 @@ Bấm **Giao diện đầy đủ** ở góc trên để dùng kiểu cũ (Cây, 
 - **Xoá**: xoá vĩnh viễn, kèm toàn bộ đơn vị con, phân kho, bộ phận bên trong. Hộp xoá liệt kê hết những gì sẽ mất trước khi bạn đồng ý.
   Xoá bộ phận cha thì xoá cả bộ phận con. Đơn vị / phân kho / bộ phận **đã có chứng từ** thì không xoá được. Hãy chuyển sang *Ngừng hoạt động*.
 
+## Đổi cấp, đổi MST theo ngày hiệu lực
+<!-- [2026-12-27 12:15 PM Johnny Chu - Chu Hoàng Anh] BL-15 lát 2 — hướng dẫn lên lịch đổi cơ cấu, xem trước ảnh hưởng, hồ sơ theo ngày -->
+
+Khi sửa đơn vị mà đổi **Thuộc** hoặc **MST**, hộp sửa hiện ô **Áp dụng từ ngày**:
+
+- **Hôm nay**: đổi ngay.
+- **Một ngày sau hôm nay**: thay đổi được **lên lịch**. Cây hiện tại, phân quyền, nhóm giá vốn giữ nguyên tới ngày đó; tới ngày hệ thống tự áp.
+- **Ngày đã qua**: không lưu được. Chứng từ đã ghi giữ nguyên đơn vị lúc ghi.
+
+Ngay dưới ô ngày, khung **Ảnh hưởng nếu lưu** cho biết trước khi bấm Lưu:
+
+- cấp quản lý, nhóm giá vốn, đơn vị công nợ, MST: trước và sau;
+- ai mất / thêm phạm vi theo vùng;
+- việc đang mở có ghế ở đơn vị;
+- hàng đang đi tới hoặc từ đơn vị (số phiếu, số còn chờ nhận). Phiếu đã xuất giữ đơn vị lúc xuất, công nợ nội bộ theo ngày xuất.
+
+Đổi giữa tháng mà nhóm giá vốn, đơn vị công nợ hoặc MST khác đi thì khung hiện **cảnh báo KT06-C07 / C08** (nên đặt từ mùng 1 kỳ sau). Đây chỉ là nhắc, vẫn lưu được.
+
+Tab **Hồ sơ theo ngày** trong chi tiết đơn vị:
+
+- chọn một ngày để xem bốn quan hệ tại ngày đó, kèm căn cứ (khai tại đơn vị hay kế thừa từ đâu) và có hiệu lực từ ngày nào;
+- đơn vị công nợ **Chưa khai** có liên kết mở thẳng TI16, lọc sẵn các đơn vị chưa khai;
+- **Thay đổi đã lên lịch**: các lần đổi chờ tới ngày. Muốn đổi khác thì **Huỷ lịch** trước (bấm hai lần để xác nhận); lần huỷ được ghi ở tab **Lịch sử**.
+
 ## Xuất / nhập Excel
 
 Nút **⋯** → **Xuất Excel** tạo một tệp ba sheet: **Đơn vị**, **Phân kho**, **Bộ phận**.
