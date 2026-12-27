@@ -209,12 +209,12 @@ Làm trước những việc ở đầu bảng.
 | L1-C14 | ĐẠT | lõi open-silk v0.9.17 fbfc5921 @ 9010c1391 (cây bẩn) | 2026-12-27 07:11 PM |
 | L1-C20 | ĐẠT | apps/api/test/l1-c20-qr-cho-qua-han.test.ts @ 42d8a2e71 | 2026-12-27 01:09 AM |
 | L1-C10 | ĐẠT | apps/api/test/l1-c10-nang-loi-giu-so.test.ts @ 8b64e8e79 | 2026-12-26 10:30 PM |
-| UAT35 | ĐẠT | apps/api/test/bl-05-ho-so-ngoai-le-api.test.ts @ 70d48cf1c | 2026-12-27 10:38 AM |
-| UAT36 | ĐẠT | apps/api/test/bl-05-ho-so-ngoai-le-api.test.ts @ 70d48cf1c | 2026-12-27 10:38 AM |
-| UAT37 | ĐẠT | apps/api/test/bl-05-ho-so-ngoai-le-api.test.ts @ 70d48cf1c | 2026-12-27 10:38 AM |
-| UAT25 | ĐẠT | apps/api/test/bl-15-ho-so-don-vi.test.ts @ 12f4c1ed9 | 2026-12-27 12:23 PM |
-| UAT26 | ĐẠT | apps/api/test/bl-15-ho-so-don-vi.test.ts @ 12f4c1ed9 | 2026-12-27 12:23 PM |
-| UAT27 | ĐẠT | apps/api/test/bl-15-ho-so-don-vi.test.ts @ 12f4c1ed9 | 2026-12-27 12:23 PM |
+| UAT35 | ĐẠT | apps/api/test/bl-05-ho-so-ngoai-le-api.test.ts @ 534fc5717 | 2026-12-27 07:51 PM |
+| UAT36 | ĐẠT | apps/api/test/bl-05-ho-so-ngoai-le-api.test.ts @ 534fc5717 | 2026-12-27 07:51 PM |
+| UAT37 | ĐẠT | apps/api/test/bl-05-ho-so-ngoai-le-api.test.ts @ 534fc5717 | 2026-12-27 07:51 PM |
+| UAT25 | ĐẠT | apps/api/test/bl-15-ho-so-don-vi.test.ts @ 534fc5717 | 2026-12-27 07:51 PM |
+| UAT26 | ĐẠT | apps/api/test/bl-15-ho-so-don-vi.test.ts @ 534fc5717 | 2026-12-27 07:51 PM |
+| UAT27 | ĐẠT | apps/api/test/bl-15-ho-so-don-vi.test.ts @ 534fc5717 | 2026-12-27 07:51 PM |
 | UAT28 | ĐẠT | apps/api/test/bl-16-tham-quyen-xuat.test.ts, apps/web/src/phan-he/kho/chuyen-kho/bl-16-tham-quyen-xuat.test.tsx @ 2885a123c | 2026-12-27 04:23 PM |
 | UAT29 | ĐẠT | apps/api/test/bl-16-tham-quyen-xuat.test.ts, apps/web/src/phan-he/kho/chuyen-kho/bl-16-tham-quyen-xuat.test.tsx @ 2885a123c | 2026-12-27 04:23 PM |
 | UAT31 | ĐẠT | apps/api/test/bl-16-tham-quyen-xuat.test.ts, apps/web/src/phan-he/kho/chuyen-kho/bl-16-tham-quyen-xuat.test.tsx @ 2885a123c | 2026-12-27 04:23 PM |
@@ -226,7 +226,6 @@ Làm trước những việc ở đầu bảng.
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-27 11:43 AM | 98 | 82 | 84,7 | 74,8 |
 | 2026-12-27 12:24 PM | 98 | 82 | 84,7 | 76,6 |
 | 2026-12-27 01:16 PM | 98 | 82 | 84,7 | 87,6 |
 | 2026-12-27 04:25 PM | 98 | 82 | 84,7 | 94,1 |
@@ -236,3 +235,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-27 07:10 PM | 53,2 | 77 | 84,7 | 100 |
 | 2026-12-27 07:12 PM | 100 | 77 | 84,7 | 100 |
 | 2026-12-27 07:14 PM | 100 | 82 | 84,7 | 100 |
+| 2026-12-27 07:55 PM | 100 | 82 | 84,7 | 100 |

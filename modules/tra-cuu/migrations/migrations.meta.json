@@ -6,6 +6,12 @@
       "since": "0.1.0",
       "reversible": false,
       "sha256": "ad45f6078b41480935657745a53b38bca2a9c0048a2fb9b4bd445e6dafd4dd42"
+    },
+    {
+      "file": "0002_bo_quyen_tam_ho_so.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "3808e5c7f0ec7752fc45058f959c6c09be7126a20edacc682838622867cfab79"
     }
   ]
 }
