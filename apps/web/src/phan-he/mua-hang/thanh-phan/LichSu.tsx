@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { POLICY_LABEL, type Policy } from '@bizcity/mua-hang-domain';
 import { ruleText } from '../chinh-sach/quyTac';
 import { purchaseApi, vnd, type LogRow } from '../du-lieu';
-import { num } from '@/lib/format';
+import { num, dateTime } from '@/lib/format';
 
 export const EVENT_LABEL: Record<string, string> = {
   // [2026-12-20 07:45 PM Johnny Chu - Chu Hoàng Anh] UIU-10 — tên sự kiện điều chỉnh / thay hoá đơn / xoá và lý do huỷ, theo quy tắc lịch sử điều chỉnh của Silk accounting.document-adjustment
@@ -88,7 +88,7 @@ export function LichSu({ docNo, partnerCode, contractCode, rows: given, title = 
             const lines = l.event === 'policy_changed' ? policyDiff(d) : l.event === 'doc_saved' || (l.event === 'contract_saved' && !(d as { isNew?: boolean }).isNew) ? (d.changes?.length ? d.changes : ['Ghi lại, không đổi nội dung']) : [logSummary(l)].filter(Boolean);
             return (
               <li key={i}>
-                <div className="mh-timeline-head"><b>{EVENT_LABEL[l.event] ?? l.event}</b> · {l.user || '—'} · <span className="muted">{new Date(l.ts).toLocaleString('vi-VN', { hour12: false })}</span>{partnerCode && l.docNo ? <span className="mono muted"> · {l.docNo}</span> : null}{d.kind && POLICY_LABEL[d.kind as Policy['kind']] && l.event.startsWith('policy') ? <span className="muted"> · {POLICY_LABEL[d.kind as Policy['kind']]}</span> : null}</div>
+                <div className="mh-timeline-head"><b>{EVENT_LABEL[l.event] ?? l.event}</b> · {l.user || '—'} · <span className="muted">{dateTime(l.ts)}</span>{partnerCode && l.docNo ? <span className="mono muted"> · {l.docNo}</span> : null}{d.kind && POLICY_LABEL[d.kind as Policy['kind']] && l.event.startsWith('policy') ? <span className="muted"> · {POLICY_LABEL[d.kind as Policy['kind']]}</span> : null}</div>
                 {lines.length > 0 && <ul>{lines.map((x, j) => <li key={j}>{x}</li>)}</ul>}
               </li>
             );

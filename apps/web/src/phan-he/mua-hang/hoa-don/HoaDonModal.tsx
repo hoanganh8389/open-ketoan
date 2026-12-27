@@ -21,7 +21,7 @@ import { useHoaDonLienQuan } from './HoaDonLienQuan';
 import { SOURCE_LABEL, STATE_LABEL, invoiceApi, type InvoiceInput } from './api';
 import { NgayInput } from '@/components/NgayInput';
 import { BangNho } from '@/components/khung';
-import { num } from '@/lib/format';
+import { num, dateTime } from '@/lib/format';
 
 type Tab = 'hang' | 'doi-soat' | 'tep';
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -104,7 +104,7 @@ export function HoaDonModal({ id, partnerCode = '', lockPartner, onClose, onSave
       <div className="full">
       {banNhap && !form && !cancelled && (
         <div className="alert alert-warn" style={{ marginBottom: 8, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <span>Có phần khai báo đang làm dở lúc {new Date(banNhap.at).toLocaleString('vi-VN', { hour12: false })} chưa ghi (trang bị tải lại / đóng giữa chừng).</span>
+          <span>Có phần khai báo đang làm dở lúc {dateTime(banNhap.at)} chưa ghi (trang bị tải lại / đóng giữa chừng).</span>
           <button type="button" className="btn btn-sm btn-primary" data-view-ok onClick={() => setFormRaw(banNhap.form)}>Khôi phục</button>
           <button type="button" className="btn btn-sm" data-view-ok onClick={boNhap}>Bỏ bản làm dở</button>
         </div>
@@ -112,7 +112,7 @@ export function HoaDonModal({ id, partnerCode = '', lockPartner, onClose, onSave
       {banNhap && form === banNhap.form && <div className="alert alert-ok" style={{ marginBottom: 8 }}>Đã khôi phục phần làm dở — bấm <b>Sửa</b> để chỉnh tiếp rồi <b>Ghi</b>.</div>}
       {note && <div className="alert alert-warn" style={{ marginBottom: 8 }}>{note}</div>}
       {replaced && <div className="alert alert-warn" style={{ marginBottom: 8 }}>{invoiceReplacedText(invoiceLabel(v))} Dùng hoá đơn thay thế để lập chứng từ{thayBang.length && onMoHoaDon ? <>: {thayBang.map((n) => <button key={n.id} type="button" className="btn btn-xs btn-primary" data-view-ok style={{ marginLeft: 6 }} onClick={() => onMoHoaDon(n.id!)}>Mở hoá đơn thay thế {n.label}</button>)}</> : '.'}</div>}
-      {cancelled && <div className="alert alert-bad">Đã huỷ bởi {inv?.cancelledBy} lúc {inv?.cancelledAt ? new Date(inv.cancelledAt).toLocaleString('vi-VN', { hour12: false }) : ''} — lý do: {inv?.cancelReason}</div>}
+      {cancelled && <div className="alert alert-bad">Đã huỷ bởi {inv?.cancelledBy} lúc {inv?.cancelledAt ? dateTime(inv.cancelledAt) : ''} — lý do: {inv?.cancelReason}</div>}
       {err && <div className="alert alert-bad">{err}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '10px 14px' }}>
         <Field label="Nhà cung cấp"><PartnerPicker kind="supplier" addKind="supplier" value={v.partnerCode} onChange={(c) => set({ partnerCode: c, lines: v.lines.map((l) => (l.sku ? l : { ...l, candidates: undefined })), sellerTaxCode: v.sellerTaxCode || (names.partner(c)?.taxCode ?? ''), sellerName: v.sellerName || names.partnerName(c) })} disabled={lockPartner || Boolean(id)} /></Field>
@@ -128,7 +128,7 @@ export function HoaDonModal({ id, partnerCode = '', lockPartner, onClose, onSave
         <Field label="Tổng thanh toán (trên HĐ)"><input className="input num" value={v.total ? vnd(v.total) : ''} onChange={(e) => set({ total: docVnd(e.target.value) })} placeholder={vnd(sums.before + sums.tax)} /></Field>
         <Field label="Ghi chú"><input className="input" value={v.note} onChange={(e) => set({ note: e.target.value })} /></Field>
       </div>
-      {id && inv && <div className="muted" style={{ fontSize: 12, margin: '4px 0' }}>Nguồn: {SOURCE_LABEL[inv.source]}{inv.data.fileName ? ` (${String(inv.data.fileName)})` : ''} · Tạo: {inv.createdBy} {inv.createdAt ? new Date(inv.createdAt).toLocaleString('vi-VN', { hour12: false }) : ''} · Sửa: {inv.updatedBy} {inv.updatedAt ? new Date(inv.updatedAt).toLocaleString('vi-VN', { hour12: false }) : ''}</div>}
+      {id && inv && <div className="muted" style={{ fontSize: 12, margin: '4px 0' }}>Nguồn: {SOURCE_LABEL[inv.source]}{inv.data.fileName ? ` (${String(inv.data.fileName)})` : ''} · Tạo: {inv.createdBy} {inv.createdAt ? dateTime(inv.createdAt) : ''} · Sửa: {inv.updatedBy} {inv.updatedAt ? dateTime(inv.updatedAt) : ''}</div>}
       <div className="tabs" style={{ marginTop: 8 }}>
         <button type="button" className={`tab ${tab === 'hang' ? 'active' : ''}`} onClick={() => setTab('hang')}>Hàng hoá ({v.lines.length}{unmatched ? `, ${unmatched} chưa nhận diện` : ''})</button>
         {id && <button type="button" className={`tab ${tab === 'doi-soat' ? 'active' : ''}`} onClick={() => setTab('doi-soat')}>Đối soát phiếu nhập ({detail.data?.receipts.length ?? 0})</button>}

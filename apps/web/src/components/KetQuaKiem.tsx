@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Copy, ChevronDown, ChevronRight } from 'lucide-react';
 import { api, ApiError, errorText } from '@/lib/api';
+import { dateTime } from '@/lib/format';
 
 export interface QuyTac { code: string; level: string; okText: string | null; field: string | null; defaults: { title: string } }
 type Finding = { code: string; level: string; title: string; howTo?: string; field?: string };
@@ -31,7 +32,7 @@ export function chepLoi(e: unknown, extra?: string) {
   const a = e instanceof ApiError ? e : undefined;
   const text = [
     `Màn: ${document.title} (${window.location.pathname})`,
-    `Lúc: ${new Date().toLocaleString('vi-VN', { hour12: false })}`,
+    `Lúc: ${dateTime(new Date())}`,
     fs.length ? fs.map((f) => `- ${f.code}: ${f.title}`).join('\n') : `Lỗi: ${a?.code ?? ''} — ${errorText(e)}`,
     a?.requestId ? `Mã tra cứu: ${a.requestId}` : '',
     extra ?? '',

@@ -2,6 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { BangNho } from '@/components/khung';
 import { purchaseApi, vnd, type DongLichSuDc, type StoredDoc } from '../du-lieu';
+import { dateTime } from '@/lib/format';
 
 const TEN: Record<DongLichSuDc['trangThai'], [string, string]> = {
   draft: ['Nháp', 'badge-gray'], pending_approval: ['Chờ duyệt', 'badge-warn'], approved: ['Đã ghi sổ', 'badge-ok'],
@@ -36,8 +37,8 @@ export function LichSuDieuChinh({ id, onOpen }: { id: string; onOpen?: (d: Store
           { key: 'tt', header: 'Trạng thái', value: (r) => TEN[r.trangThai][0], render: (r) => <span className={`badge ${TEN[r.trangThai][1]}`} title={r.huy ? `${r.huy.reason} — ${r.huy.by}` : undefined}>{TEN[r.trangThai][0]}</span> },
           { key: 'total', header: 'Tổng tiền', type: 'money', value: (r) => r.total, render: (r) => vnd(r.total) },
           { key: 'reason', header: 'Lý do điều chỉnh', value: (r) => r.reason ?? '', render: (r) => r.reason ?? <span className="muted">—</span> },
-          { key: 'by', header: 'Người lập', value: (r) => r.createdByName, render: (r) => <>{r.createdByName}<br /><small className="muted">{new Date(r.createdAt).toLocaleString('vi-VN')}</small></> },
-          { key: 'post', header: 'Ghi sổ', value: (r) => r.approvedAt ?? '', render: (r) => (r.approvedAt ? <>{r.approvedBy}<br /><small className="muted">{new Date(r.approvedAt).toLocaleString('vi-VN')}</small></> : <span className="muted">—</span>) },
+          { key: 'by', header: 'Người lập', value: (r) => r.createdByName, render: (r) => <>{r.createdByName}<br /><small className="muted">{dateTime(r.createdAt)}</small></> },
+          { key: 'post', header: 'Ghi sổ', value: (r) => r.approvedAt ?? '', render: (r) => (r.approvedAt ? <>{r.approvedBy}<br /><small className="muted">{dateTime(r.approvedAt)}</small></> : <span className="muted">—</span>) },
         ]}
       />
     </div>
