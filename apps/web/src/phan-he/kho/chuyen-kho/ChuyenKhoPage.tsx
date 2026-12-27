@@ -30,7 +30,7 @@ import { useChonDong } from '@/components/khung/ChonDong';
 import { useNutBang } from '@/components/khung/HopThoaiChung';
 import { ChucNangDong } from '@/components/khung/NutMenu';
 import { hoiNhap, hoiXacNhan } from '@/components/khung/HopXacNhan';
-import { ErrorBox, Loading, openNextInEdit } from '@/components/ui';
+import { ErrorBox, Loading } from '@/components/ui';
 import { PrintButton } from '@/components/print';
 import { TRADE_TEMPLATES } from '@/components/phieu-hang/printTemplates';
 import { ckApi, statusClass, statusText, toPrintDoc, viDate, type CkBuoc, type CkDoc, type CkInput, type CkViec, type NhanHangDo } from './api';
@@ -249,7 +249,8 @@ export function ChuyenKhoPage() {
     void qc.invalidateQueries({ queryKey: ['kho-transfers'] });
     setBao(`Đã nhận đủ ${ok} phiếu.${loi.length ? ` ${loi.length} phiếu chưa nhận được — ${loi.slice(0, 5).join('; ')}` : ''}`);
   };
-  const open = async (row: CkDoc, edit = false) => { if (edit) openNextInEdit(); setEditing(await ckApi.get(row.id)); setFormKey((k) => k + 1); };
+  // [2026-12-27 10:38 PM Johnny Chu - Chu Hoàng Anh] BL-27 — lát 2: phiếu ở khung chứng từ chung tự giữ chế độ xem ⇒ nút Sửa báo bằng cờ batDauSua (thay openNextInEdit của hộp thoại cũ)
+  const open = async (row: CkDoc, edit = false) => { const d = await ckApi.get(row.id); setMoSua(edit && d.status === 'draft'); setEditing(d); setFormKey((k) => k + 1); };
   /** Mở hộp nhận; có phiếu dở của phiếu này (trên máy / kéo từ máy chủ) thì mở từ phiếu dở — luôn đọc phiếu mới nhất để so gốc (UAT71). */
   const openReceive = async (row: Pick<CkDoc, 'id'>, pd?: NhanHangDo) => {
     receive.reset();
