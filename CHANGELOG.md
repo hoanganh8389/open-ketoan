@@ -11,6 +11,8 @@ Mỗi bản ghi đủ sáu mục:
 - **Bảo mật**
 
 ## [Chưa phát hành]
+
+- 2026-12-27 — <!-- [2026-12-27 11:10 PM Johnny Chu - Chu Hoàng Anh] OBM-1 --> Tài liệu: tên hiển thị OpenSilk → **Open Backend** (trước đây là OpenSilk) trong README và AGENTS; khối README sinh lại từ opensilk-growth. Định danh, URL ghim lõi và lịch sử không đổi.
 <!-- [2026-12-24 02:50 PM Võ Hoàng] NGHIEM-THU — NT-DM-033: bán số lẻ theo đơn vị tính (đóng góp) -->
 
 ### Thêm
