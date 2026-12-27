@@ -18,6 +18,7 @@ export * from './quy-tac/to-chuc-ngan-hang.js';
 export * from './quy-tac/chi-tiet-tai-khoan.js';
 export * from './goi-y-danh-muc.js';
 export * from './can-cu-vn.js';
+export * from './ban-dieu-tra.js'; // [2026-12-27 10:46 AM Johnny Chu - Chu Hoàng Anh] L1 nâng lõi 0.9.16 — Bàn điều tra (PHASE-019) rời @bizcity/contracts (lõi LANES 953), giữ ở đây; không dòng import nào của app đổi
 
 // [2026-11-29 10:37 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 phần 2a — dời NGUYÊN từ @bizcity/contracts/enums.ts (B-12): danh sách vai tĩnh + nhãn của open-ketoan. Lõi không giữ vai cứng (R-VAI).
 //   Đặt ở index (không thêm tệp vào khu chuyển tiếp — sổ nợ không tăng); 0.8 giao open-ketoan cùng gói.
