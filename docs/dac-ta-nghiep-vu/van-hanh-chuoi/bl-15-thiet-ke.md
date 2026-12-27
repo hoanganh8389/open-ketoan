@@ -80,9 +80,20 @@ Không migration, không đổi `packages/`. Không sửa `queue.routes.ts`, `ki
 
 Ngày trong test tính theo hôm nay (D = mùng 1 tháng sau), nên chạy được vào bất kỳ ngày nào.
 
-## 8. Còn lại
+## 8. Lát 2 — màn (xong 27/12/2026)
+<!-- [2026-12-27 12:20 PM Johnny Chu - Chu Hoàng Anh] BL-15 lát 2 — màn DM16 / TI16 xong -->
 
-- Lát 2 — màn: DM16 tab hồ sơ có ô chọn ngày, form đổi cha hiện xem trước, danh sách "Thay đổi đã lên lịch" có nút huỷ; TI16 mở thẳng danh sách thiếu ánh xạ (`HoSoDonVi.tsx`, `AnhHuongDoiCap.tsx` đã giữ chỗ).
+| Phần | Nơi |
+|---|---|
+| DM16 tab **Hồ sơ theo ngày**: ô chọn ngày, bốn quan hệ kèm căn cứ và từ ngày; công nợ "Chưa khai" mở thẳng TI16 | `apps/web/src/features/catalog/co-cau/HoSoDonVi.tsx`, `ChiTiet.tsx` |
+| DM16 **Thay đổi đã lên lịch**, huỷ hai bước | `HoSoDonVi.tsx` (`LichCho`) |
+| Hộp sửa đơn vị: đổi Thuộc / MST thì hiện **Ảnh hưởng nếu lưu** trước khi bấm Lưu; lưu ngày tương lai báo "đã lên lịch" | `AnhHuongDoiCap.tsx`, `HopThoai.tsx` |
+| TI16 nhận `?loc=chua-khai&date=` từ đường dẫn | `modules/thiet-lap/web/screens/DonViCongNoPage.tsx` |
+| Hướng dẫn | `docs/huong-dan/so-do-to-chuc.md` › Đổi cấp, đổi MST theo ngày hiệu lực |
+| Test màn | `apps/web/src/features/catalog/co-cau/bl-15-ho-so-don-vi.test.tsx` (render tĩnh; bằng chứng UAT vẫn là test API) |
+
+## 9. Còn lại (ngoài UAT25–UAT27)
+
 - Tuỳ chọn chặn cứng luật 6 cho kế toán trưởng (cài đặt), khi chủ dự án muốn.
 - Ca KT06-C06 (xuất trước ngày đổi, nhận sau ngày đổi: công nợ theo ngày xuất, R03) chưa có test API; lõi không đổi.
 
