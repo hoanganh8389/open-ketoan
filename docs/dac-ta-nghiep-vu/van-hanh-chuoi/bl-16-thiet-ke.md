@@ -13,13 +13,13 @@ Lõi open-silk (bản 0.9.15 đang ghim) đã có đủ phần chung. Phần nà
 |---|---|
 | Δ1 uỷ quyền theo giờ | `core.roles.assign` nhận `validFromAt`, `validUntil` (giờ phút); bộ tính coi 17:00 là đã hết |
 | Hạn mức theo phân công | `core.roles.assign` nhận `amountMax`. Bộ tính lấy số nhỏ hơn giữa luật và lần gán. **Chỉ áp cho quyền khai `operation: "approve"`** |
-| Δ3 bằng chứng lúc ký | `ctx.authz.require(quyền, tài nguyên)` trong action ghi quyết định cùng các bước vào bằng chứng (`audit_logs.after_data.authz`), kể cả khi bị từ chối |
+| Δ3 bằng chứng lúc ký | `ctx.authz.require(quyền, tài nguyên)` trong action ghi quyết định cùng các bước vào bằng chứng (bảng `audit_logs`, mục `authz` trong `after_data`), kể cả khi bị từ chối |
 | Giải thích | `explain()` trả từng bước: sổ quyền, lần gán chứa tài nguyên, luật Cấm, luật Cho, điều kiện (hạn mức), tách nhiệm |
 
 open-ketoan chưa nối phiếu chuyển kho vào phần nào trong số đó:
 
 - Lệnh duyệt xuất `kho.transfer.ship` chỉ kiểm quyền toàn đơn vị (`kho:transfer-approve-issue`). Người chỉ có ghế ở một kho không gọi được lệnh này. Người có quyền toàn đơn vị thì duyệt được mọi kho.
-- Quyền `kho:transfer-approve-issue` chưa khai `operation`, nên `amountMax` của lần gán không có tác dụng. Khuôn manifest (`BIZCITY-MODULE-v1.schema.json`) còn cấm trường này.
+- Quyền `kho:transfer-approve-issue` chưa khai `operation`, nên `amountMax` của lần gán không có tác dụng. Khuôn manifest (`docs/contracts/BIZCITY-MODULE-v1.schema.json`) còn cấm trường này.
 - Phiếu chuyển kho không có cột tiền. Giá vốn tính theo tháng, sau khi ghi sổ.
 - Không có câu trả lời "ai làm được", và không có chỗ đọc lại thẩm quyền lúc ký.
 
@@ -49,10 +49,10 @@ Q-09 (cộng dồn phiếu bị chia nhỏ để lách hạn mức) chưa chốt
 **Lát 1 — API (không migration, không đổi packages):**
 
 - Khuôn manifest thêm trường tuỳ chọn `operation` cho quyền (thêm, không bỏ gì; module cũ không đổi). Bộ sinh `sinh:quyen` chép trường này từ tệp quyền sang manifest.
-- `kho.json`: `kho:transfer-approve-issue` có `operation: "approve"`.
-- Tệp mới `apps/api/src/phan-he/kho/tham-quyen-xuat.ts`: giá trị ước tính, tài nguyên của phiếu, kiểm thẩm quyền (gọi `ctx.authz.require`, bị từ chối thì dựng câu báo từ `explain` và danh sách người làm được), đọc thẩm quyền lúc ký từ bằng chứng.
+- `modules/phan-quyen/permissions/kho.json`: `kho:transfer-approve-issue` có `operation: "approve"`.
+- Tệp mới (đề xuất) tham-quyen-xuat.ts ở phân hệ kho: giá trị ước tính, tài nguyên của phiếu, kiểm thẩm quyền (gọi `ctx.authz.require`, bị từ chối thì dựng câu báo từ `explain` và danh sách người làm được), đọc thẩm quyền lúc ký từ bằng chứng.
 - `kho.transfer.ship` khai `seat: 'optional'` để người có ghế theo kho gọi được; quyền thật quyết ở luật 1. `kho.transfer.create` không nháp kiểm cùng luật trước khi ghi sổ đầu xuất.
-- API đọc: `GET /api/v1/kho/transfers/:id/tham-quyen` trả giải thích cho người hỏi (luật 7), giá trị ước tính, người duyệt được (luật 3) và thẩm quyền của chữ ký xuất (luật 6).
-- Test qua API thật `apps/api/test/bl-16-tham-quyen-xuat.test.ts`: UAT28, UAT29, UAT31, UAT32 và dòng chưa có giá.
+- API đọc mới (đề xuất), đường dẫn `tham-quyen` dưới một phiếu chuyển kho, trả giải thích cho người hỏi (luật 7), giá trị ước tính, người duyệt được (luật 3) và thẩm quyền của chữ ký xuất (luật 6).
+- Test qua API thật (đề xuất) bl-16-tham-quyen-xuat.test.ts: UAT28, UAT29, UAT31, UAT32 và dòng chưa có giá.
 
 **Lát 2 — màn (giữ chỗ thêm khi bắt đầu):** câu từ chối và "ai làm được" ở phiếu chuyển kho; khối "Thẩm quyền chữ ký" trên phiếu; ô giờ hết và hạn mức trong hộp gán vai của HT12; mục "Xem như" thêm thử quyền trên một phiếu.
