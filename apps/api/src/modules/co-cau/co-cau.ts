@@ -11,6 +11,9 @@
  *   PUT  /api/v1/co-cau/departments/:code       thêm / sửa bộ phận (thuộc đơn vị)
  *   POST /api/v1/co-cau/delete                  xoá vĩnh viễn đơn vị + mọi thứ bên trong (dryRun = xem ảnh hưởng)
  *   GET  /api/v1/co-cau/doi-cha?code=           lịch sử đổi cha (JSONL co-cau-doi-cha)
+ *   GET  /api/v1/co-cau/units/:code/ho-so?ngay=  hồ sơ đơn vị tại một ngày (BL-15, ho-so-don-vi.ts)
+ *   GET  /api/v1/co-cau/units/:code/anh-huong   xem trước ảnh hưởng khi đổi cấp / MST (BL-15, anh-huong-doi-cap.ts)
+ *   GET  /api/v1/co-cau/lich?code=              thay đổi đã lên lịch; POST /api/v1/co-cau/lich/huy huỷ một lịch (BL-15, lich-co-cau.ts)
  *   GET  /api/v1/org-units/tree                 cây dạng "nút + chi nhánh" cho bộ lọc báo cáo, tồn max, giá bán (cay-tuong-thich.ts)
  *   GET  /api/v1/org-units/purchase-units       đơn vị mua hàng (kho tổng)
  * Phân kho thêm / sửa qua /api/v1/warehouses (branchCode = mã đơn vị).
@@ -32,6 +35,11 @@ import { branchService } from '../branches/branch.service.js';
 import { khoaCoCau, phatSinhCoCau, phatSinhOut } from './phat-sinh.js';
 import { checkConfigPassword } from '@bizcity/platform/core/security/tool-password';
 import { orgTree, purchaseUnits, syncBranchLevels } from './cay-tuong-thich.js';
+// [2026-12-27 11:25 AM Johnny Chu - Chu Hoàng Anh] BL-15 — ngày hiệu lực có tác dụng (luật 1–5), hồ sơ tại ngày, xem trước ảnh hưởng, lịch đổi
+import { registerJobs } from '@bizcity/platform/core/jobs';
+import { cachDoi, doiCha, doiMst, dsLich, huyLich, lichApCoCau, ngayHieuLuc, type CachDoi } from './lich-co-cau.js';
+import { hoSoDonVi } from './ho-so-don-vi.js';
+import { anhHuongDoiCap } from './anh-huong-doi-cap.js';
 
 const tags = ['Danh mục: Cơ cấu tổ chức'];
 const MST = /^$|^[0-9]{10}(-[0-9]{3})?$/;
@@ -109,6 +117,9 @@ export async function dongBoCoCau(trx: Db, tenantId: string): Promise<void> {
   await syncBranchLevels(trx, tenantId);
 }
 
+/** BL-15 luật 4: lịch hằng ngày áp thay đổi cơ cấu đã tới ngày (một đối tượng cho cả tiến trình). */
+export const LICH_AP_CO_CAU = lichApCoCau(dongBoCoCau);
+
 /* ------------------------------------------------------------------ ghi */
 
 const unitBase = z.object({
@@ -149,8 +160,9 @@ async function unitId(trx: Db, tenantId: string, code: string): Promise<{ id: st
   return r;
 }
 
-async function datCha(trx: Db, tenantId: string, id: string, parentCode: string | null | undefined): Promise<string | null> {
-  if (!parentCode) { await sql`UPDATE branches SET unit_parent_id = NULL WHERE id = ${id}`.execute(trx); return null; }
+/** Kiểm cha mới (có, không phải chính nó, không phải cấp dưới); trả id cha (null = lên gốc). Không ghi gì. */
+async function kiemCha(trx: Db, tenantId: string, id: string, parentCode: string | null | undefined): Promise<string | null> {
+  if (!parentCode) return null;
   const p = await unitId(trx, tenantId, parentCode);
   if (p.id === id) throw Errors.validation('Đơn vị không thuộc chính nó');
   // Không cho chọn đơn vị con cháu làm cha (vòng lặp).
@@ -159,8 +171,13 @@ async function datCha(trx: Db, tenantId: string, id: string, parentCode: string 
       UNION ALL SELECT b.id, b.unit_parent_id, up.d + 1 FROM branches b JOIN up ON b.id = up.unit_parent_id WHERE up.d < 40)
     SELECT count(*)::int AS c FROM up WHERE id = ${id}`.execute(trx)).rows[0]!.c;
   if (vong) throw Errors.validation(`${parentCode} đang là cấp dưới của đơn vị này — không chọn làm cha được`);
-  await sql`UPDATE branches SET unit_parent_id = ${p.id} WHERE id = ${id}`.execute(trx);
   return p.id;
+}
+
+async function datCha(trx: Db, tenantId: string, id: string, parentCode: string | null | undefined): Promise<string | null> {
+  const pid = await kiemCha(trx, tenantId, id, parentCode);
+  await sql`UPDATE branches SET unit_parent_id = ${pid} WHERE id = ${id}`.execute(trx);
+  return pid;
 }
 
 /** Người thao tác cho trigger người tạo / người sửa (0173). */
@@ -201,21 +218,28 @@ export const coCauService = {
         else if (input.taxCode && !MST.test(input.taxCode)) throw Errors.validation('MST gồm 10 số hoặc 10 số-3 số');
       }
       if (input.newCode && input.newCode !== code) await maTrung(trx, auth.tenantId, input.newCode, { loai: 'unit', code });
+      // BL-15: ngày hiệu lực áp cho đổi cha / MST — quá khứ từ chối, tương lai chỉ ghi phiên bản (lich-co-cau.ts, dùng chung với cửa Chi nhánh).
+      const cach: CachDoi | null = input.parentCode !== undefined || input.taxCode !== undefined ? await cachDoi(trx, auth, input.validFrom) : null;
+      const lich: { cha?: string; mst?: string } = {};
+      if (cach && input.taxCode !== undefined && await doiMst(trx, auth, { id: before.id, code, taxCode: input.taxCode, cach }) === 'lich') { lich.mst = cach.ngay; delete input.taxCode; }
       const { parentCode, levelLabel, sortOrder, ...rest } = input;
       await branchService.updateIn(trx, auth, code, { ...rest, validFrom: input.validFrom ?? null });
       const ma = input.newCode || code;
-      if (parentCode !== undefined) {
+      if (parentCode !== undefined && cach) {
         const cu = before.unit_parent_id;
-        const moi = await datCha(trx, auth.tenantId, before.id, parentCode);
+        const moi = await kiemCha(trx, auth.tenantId, before.id, parentCode);
         if (String(cu ?? '') !== String(moi ?? '')) {
+          const cachLam = await doiCha(trx, auth, { id: before.id, code: ma, parentId: moi, cach });
+          if (cachLam === 'ngay') await datCha(trx, auth.tenantId, before.id, parentCode);
+          else lich.cha = cach.ngay;
           const tu = cu ? (await sql<{ code: string }>`SELECT code FROM branches WHERE id = ${cu}`.execute(trx)).rows[0]?.code ?? null : null;
-          await appendRunLog('co-cau-doi-cha', auth.tenantId, { code: ma, tu, den: parentCode || null, duongDanCu: before.unit_path, apDung: input.validFrom ?? null, nguoi: auth.actorName || auth.actor });
+          await appendRunLog('co-cau-doi-cha', auth.tenantId, { code: ma, tu, den: parentCode || null, duongDanCu: before.unit_path, apDung: cach.ngay, lich: cachLam === 'lich', nguoi: auth.actorName || auth.actor });
         }
       }
       await ghiThem(trx, before.id, { levelLabel, sortOrder });
       await dongBoCoCau(trx, auth.tenantId);
-      await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'co_cau.unit_update', objectType: 'branch', objectId: code, after: input });
-      return { code: ma };
+      await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'co_cau.unit_update', objectType: 'branch', objectId: code, after: { ...input, lich } });
+      return { code: ma, lich };
     });
   },
 
@@ -339,7 +363,31 @@ async function xoaIn(trx: ActionTx, auth: AuthContext, key: string, dryRun: bool
 
 const anyOut = z.custom<object>((v) => typeof v === 'object' && v !== null);
 const codeP = z.object({ code: z.string() });
+const hoSoQ = z.object({ code: z.string(), ngay: ngayHieuLuc.optional() });
+const anhHuongQ = z.object({ code: z.string(), parentCode: z.string().trim().max(32).optional(), taxCode: z.string().trim().max(500).optional(), validFrom: ngayHieuLuc.optional() });
+const huyLichI = z.object({ code: z.string().trim().min(1).max(32), loai: z.enum(['cha', 'mst']), validFrom: ngayHieuLuc });
 export const coCauActions: AnyActionDef[] = [
+  defineAction({
+    id: 'core.co-cau.ho-so', title: 'Hồ sơ đơn vị tại một ngày (quản lý, giá vốn, công nợ, thuế)', tags, permission: 'catalog:read', effect: 'read', idempotency: 'none',
+    input: hoSoQ, output: anyOut, expose: { http: { method: 'GET', path: '/api/v1/co-cau/units/:code/ho-so' }, mcp: false, ai: 'deny' },
+    handler: (ctx, input) => hoSoDonVi(ctx.data.tx as unknown as Db, ctx.legacyAuth, input.code, input.ngay),
+  }),
+  defineAction({
+    id: 'core.co-cau.anh-huong', title: 'Xem trước ảnh hưởng khi đổi cấp / đổi MST của đơn vị', tags, permission: 'catalog:write', effect: 'read', idempotency: 'none',
+    input: anhHuongQ, output: anyOut, expose: { http: { method: 'GET', path: '/api/v1/co-cau/units/:code/anh-huong' }, mcp: false, ai: 'deny' },
+    handler: (ctx, input) => { const { code, parentCode, ...rest } = input; return anhHuongDoiCap(ctx.data.tx as unknown as Db, ctx.legacyAuth, code, { ...rest, ...(parentCode !== undefined ? { parentCode: parentCode || null } : {}) }); },
+  }),
+  defineAction({
+    id: 'core.co-cau.lich', title: 'Thay đổi cơ cấu đã lên lịch (chưa tới ngày)', tags, permission: 'catalog:read', effect: 'read', idempotency: 'none',
+    input: z.object({ code: z.string().optional() }), output: anyOut, expose: { http: { method: 'GET', path: '/api/v1/co-cau/lich' }, mcp: false, ai: 'deny' },
+    handler: async (ctx, input) => ({ rows: await dsLich(ctx.data.tx as unknown as Db, ctx.tenant.id, input.code) }),
+  }),
+  defineAction({
+    id: 'core.co-cau.lich-huy', title: 'Huỷ một thay đổi cơ cấu đã lên lịch', tags, permission: 'catalog:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    input: huyLichI, output: anyOut, expose: { http: { method: 'POST', path: '/api/v1/co-cau/lich/huy' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'branch', objectId: (i) => String(i.code) },
+    handler: (ctx, input) => sameTx(ctx.data.tx, (trx) => huyLich(trx, ctx.legacyAuth, input)),
+  }),
   defineAction({
     id: 'core.co-cau.unit-create', title: 'Thêm đơn vị cơ cấu', tags, permission: 'catalog:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
     input: unitCreateSchema, output: anyOut, expose: { http: { method: 'POST', path: '/api/v1/co-cau/units', status: 201 }, mcp: false, ai: 'deny' },
@@ -383,4 +431,5 @@ export async function coCauRoutes(app: FastifyInstance): Promise<void> {
   r.get('/api/v1/org-units/tree', { preHandler: requirePermission('catalog:read'), schema: { tags, summary: 'Cây đơn vị dạng nút + chi nhánh + kho (bộ lọc báo cáo, tồn max)' }, handler: async (req) => ok(await orgTree(db, authOf(req).tenantId)) });
   r.get('/api/v1/org-units/purchase-units', { preHandler: requirePermission('catalog:read'), schema: { tags, summary: 'Đơn vị mua hàng (đơn vị nhóm + kho tổng)' }, handler: async (req) => ok(await purchaseUnits(db, authOf(req).tenantId)) });
   mountActions(app, coCauActions);
+  registerJobs([LICH_AP_CO_CAU]);
 }

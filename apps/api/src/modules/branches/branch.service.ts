@@ -11,6 +11,8 @@ import { sameTx, type ActionTx } from '@bizcity/platform/core/actions';
 import { sql } from 'kysely';
 // [2026-11-03 10:39 AM Nguyễn Văn Thủy] SDTC — đổi nút sơ đồ tổ chức ở DM02 thì tính lại phân cấp chi nhánh (đóng góp)
 import { syncBranchLevels } from '../co-cau/cay-tuong-thich.js';
+// [2026-12-27 11:25 AM Johnny Chu - Chu Hoàng Anh] BL-15 — cửa Chi nhánh dùng chung luật ngày hiệu lực với DM16 (luật 7): quá khứ từ chối, tương lai chỉ ghi phiên bản
+import { cachDoi, doiCha, doiMst, type CachDoi } from '../co-cau/lich-co-cau.js';
 import { quyTac } from '@bizcity/platform/core/quy-tac';
 
 /** Mã bộ phận gắn cho chi nhánh phải có trong danh mục Bộ phận. */
@@ -91,7 +93,14 @@ export const branchService = {
       if (input.isActive !== undefined) patch.is_active = input.isActive;
       if (input.note !== undefined) patch.note = input.note;
       if (input.companyName !== undefined) patch.company_name = input.companyName;
-      if (input.taxCode !== undefined) patch.tax_code = input.taxCode;
+      let cach: CachDoi | null = null;
+      const theoNgay = async () => (cach ??= await cachDoi(trx, auth, input.validFrom));
+      if (input.taxCode !== undefined) {
+        const cu = (await sql<{ tax_code: string | null }>`SELECT tax_code FROM branches WHERE id = ${before.id}`.execute(trx)).rows[0]?.tax_code ?? '';
+        if (input.taxCode.trim() !== cu.trim()) {
+          if (await doiMst(trx, auth, { id: String(before.id), code, taxCode: input.taxCode, cach: await theoNgay() }) === 'ngay') patch.tax_code = input.taxCode;
+        }
+      }
       if (input.phone !== undefined) patch.phone = input.phone;
       if (input.fax !== undefined) patch.fax = input.fax;
 
@@ -106,7 +115,7 @@ export const branchService = {
         finalCode = input.newCode;
       }
       if (input.orgUnitCode !== undefined) {
-        await sql`SELECT set_config('ketoan.actor_name', ${auth.actorName || auth.actor}, true), set_config('ketoan.valid_from', ${input.validFrom ?? ''}, true)`.execute(trx); // phiên bản cơ cấu theo ngày (0121)
+        const ngay = await theoNgay(); // phiên bản cơ cấu theo ngày (0121); đặt ketoan.valid_from
         // orgUnitCode = mã ĐƠN VỊ CHA trên cây đơn vị (0174).
         let chaId: string | null = null;
         if (input.orgUnitCode) {
@@ -119,7 +128,10 @@ export const branchService = {
           }
           chaId = o.id;
         }
-        await sql`UPDATE branches SET unit_parent_id = ${chaId} WHERE tenant_id = ${auth.tenantId} AND code = ${code}`.execute(trx);
+        const chaCu = (await sql<{ p: string | null }>`SELECT unit_parent_id::text AS p FROM branches WHERE id = ${before.id}`.execute(trx)).rows[0]?.p ?? null;
+        if (String(chaCu ?? '') !== String(chaId ?? '') && await doiCha(trx, auth, { id: String(before.id), code, parentId: chaId, cach: ngay }) === 'ngay') {
+          await sql`UPDATE branches SET unit_parent_id = ${chaId} WHERE tenant_id = ${auth.tenantId} AND code = ${code}`.execute(trx);
+        }
       }
       if (Object.keys(patch).length) await branchRepository.update(trx, auth.tenantId, code, patch);
       if (input.orgUnitCode !== undefined) { await sql`SELECT bizcity_unit_paths(${auth.tenantId})`.execute(trx); await syncBranchLevels(trx, auth.tenantId); }

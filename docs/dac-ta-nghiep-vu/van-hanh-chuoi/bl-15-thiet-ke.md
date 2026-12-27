@@ -1,5 +1,8 @@
 # BL-15 — Hồ sơ đơn vị theo ngày, xem trước ảnh hưởng khi đổi cấp
 <!-- [2026-12-24 05:42 PM kiennt] BL-15 — thiết kế trước khi viết mã (đóng góp) -->
+<!-- [2026-12-27 11:28 AM Johnny Chu - Chu Hoàng Anh] BL-15 — lát 1 (API) xong, lane 1 làm thay theo lệnh chủ 27/12; luật 6 chủ chốt: nhắc, không chặn -->
+
+> **Trạng thái 27/12/2026:** lát 1 (API) xong, xem §7. Còn lát 2 (màn DM16, TI16), xem §8.
 
 Yêu cầu FR25, FR26, FR27; ca UAT25, UAT26, UAT27 và ca đổi đơn vị giữa ngày xuất và ngày nhận. Màn DM16, TI16.
 
@@ -27,7 +30,7 @@ Nguyên nhân: `updateUnitIn` nhận `validFrom` nhưng không đặt biến phi
 | 3 | Ngày tương lai: chỉ ghi phiên bản. Cây hiện tại, phân quyền, nhóm giá vốn giữ nguyên tới ngày đó |
 | 4 | Đến ngày, hệ thống tự áp vào cây hiện tại. Chạy lại nhiều lần kết quả không đổi; máy chủ tắt qua ngày thì áp khi chạy lại |
 | 5 | Lịch chưa tới ngày thì huỷ được, có nhật ký người huỷ. Đang có lịch thì phải huỷ trước khi đổi tiếp cùng quan hệ đó |
-| 6 | Đổi làm khác nhóm giá vốn, đơn vị công nợ hoặc mã số thuế có hiệu lực thì ngày hiệu lực phải là mùng 1 (KT06-C07, C08). Đơn vị chưa có chứng từ được miễn |
+| 6 | Đổi làm khác nhóm giá vốn, đơn vị công nợ hoặc mã số thuế có hiệu lực mà ngày hiệu lực không phải mùng 1 (KT06-C07, C08): **nhắc, không chặn** (chủ dự án chốt 27/12/2026, R-GATE-9). Đơn vị chưa có chứng từ thì không nhắc. Chặn cứng là tuỳ chọn kế toán trưởng bật, làm ở đợt sau |
 | 7 | Hai cửa DM16 và Chi nhánh dùng chung một hàm, cùng luật |
 | 8 | Không sửa chứng từ, bút toán đã ghi |
 
@@ -63,3 +66,23 @@ Không migration, không đổi `packages/`. Không sửa `queue.routes.ts`, `ki
 - KT06-C02 đến C05, C09: chuyển nhiều cửa hàng một lần, tách và gộp chi nhánh, đóng cửa hàng, nhân viên chuyển đơn vị. Làm đợt sau.
 - Tính lại giá vốn tháng cũ sau ngày đổi sẽ dùng nhóm mới, vì lõi đọc nhóm hiện tại. Cần yêu cầu riêng cho lane 1.
 - Các lần đổi cha trước đây có thể đã ghi sai ngày. Nhật ký `co-cau-doi-cha` còn giữ ngày người dùng nhập (`apDung`) để rà; BL-15 không tự sửa dữ liệu cũ.
+
+## 7. Lát 1 — API (xong 27/12/2026)
+
+| Phần | Nơi | Ghi chú |
+|---|---|---|
+| Luật 1–5, 7 | `apps/api/src/modules/co-cau/lich-co-cau.ts` | Hai cửa (`co-cau.ts` `updateUnitIn`, `branch.service.ts` `updateIn`) gọi chung `cachDoi`, `doiCha`, `doiMst`. Ngày tương lai ghi phiên bản bằng `bizcity_put_link_version` / `bizcity_put_tax_version` có sẵn (0121), không đổi `branches` |
+| Lịch | như trên | Không migration: lịch = phiên bản có `valid_from` muộn hơn ngày ghi (`changed_at`, giờ VN). `GET /api/v1/co-cau/lich`, `POST /api/v1/co-cau/lich/huy` (nhật ký `co-cau-doi-cha` ghi người huỷ) |
+| Tự áp khi tới ngày | `apLich` + lịch lõi `bizcity.platform.co-cau-ap-lich` (hằng ngày) | Chỉ áp phiên bản là lịch, không đụng lệch cũ của dữ liệu trước BL-15. Áp lại như một; tắt máy qua ngày thì lần chạy sau áp bù |
+| Hồ sơ tại ngày (FR25) | `ho-so-don-vi.ts`, `GET /api/v1/co-cau/units/:code/ho-so?ngay=` | Bốn quan hệ, căn cứ (khai tại đơn vị / kế thừa từ …), từ ngày. Giá vốn ghi rõ là giá trị hiện tại. Người giới hạn chi nhánh chỉ xem đơn vị trong phạm vi |
+| Xem trước (FR26) | `anh-huong-doi-cap.ts`, `GET /api/v1/co-cau/units/:code/anh-huong` | Người mất / thêm phạm vi theo vùng (`org_unit`), việc mở có ghế ở đơn vị, hàng đang đi hai chiều (khung nhìn 0278), giá vốn, công nợ, MST, cảnh báo KT06-C07 / C08. Không ghi gì |
+| Nghiệm thu | `apps/api/test/bl-15-ho-so-don-vi.test.ts` | API thật, PostgreSQL, `DB_SET_ROLE=ketoan_app`: UAT25, UAT26, UAT27, luật 2–7 (7 ca) |
+
+Ngày trong test tính theo hôm nay (D = mùng 1 tháng sau), nên chạy được vào bất kỳ ngày nào.
+
+## 8. Còn lại
+
+- Lát 2 — màn: DM16 tab hồ sơ có ô chọn ngày, form đổi cha hiện xem trước, danh sách "Thay đổi đã lên lịch" có nút huỷ; TI16 mở thẳng danh sách thiếu ánh xạ (`HoSoDonVi.tsx`, `AnhHuongDoiCap.tsx` đã giữ chỗ).
+- Tuỳ chọn chặn cứng luật 6 cho kế toán trưởng (cài đặt), khi chủ dự án muốn.
+- Ca KT06-C06 (xuất trước ngày đổi, nhận sau ngày đổi: công nợ theo ngày xuất, R03) chưa có test API; lõi không đổi.
+
