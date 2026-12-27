@@ -27,6 +27,7 @@ Mỗi tài khoản ở **HT12 › Danh sách tài khoản › Sửa** có bốn 
 **Phạm vi chi nhánh** (máy chủ, `quyenTheoChiNhanh` ở `apps/api/src/modules/access/quyen-chi-nhanh.ts`):
 
 - Chủ đơn vị, hoặc có **một vị trí gán Toàn đơn vị** ⇒ làm việc ở mọi chi nhánh (kể cả khi gán thêm vị trí tại một chi nhánh).
+- Chuyển người về làm riêng một chi nhánh = gán vị trí tại chi nhánh mới **và thu hồi** lần gán Toàn đơn vị (lịch sử giữ nguyên). Chỉ gán thêm tại chi nhánh thì người đó vẫn làm mọi nơi.
 - Chỉ có vị trí gán tại chi nhánh / vùng ⇒ chỉ thấy và ghi ở đúng các chi nhánh đó; chi nhánh khác trả 403.
 - "Toàn đơn vị" ở HT12 không phải danh sách cài đặt riêng: tích Toàn đơn vị = gán vai trò với phạm vi cả đơn vị.
 
@@ -79,6 +80,7 @@ Một người giữ nhiều vị trí thì quyền **cộng lại**. Một ngư
 | `impliedBy` | Quyền lõi kéo theo (`documents:read` / `documents:write` / `reports:read`). **Cấm** với quyền `high` |
 | `requires` | Quyền lõi rủi ro cao lệnh vẫn đòi kèm (HT12 nhắc "cần kèm") |
 | `reservedFor` | Khai TRƯỚC cho việc đang làm (mã việc, vd `VONG-DOI-MUA`): cổng chỉ cảnh báo khi chưa route nào dùng. Dùng rồi thì bỏ |
+| `screenOnly` | Chỉ cho quyền **xem** (`action: read`): màn đọc dữ liệu dùng chung (danh mục tra cứu, màn tĩnh, kho dữ liệu chung của phân hệ) nên máy chủ không gác riêng được. Ghi lý do ≥ 20 ký tự. Cổng P11 bỏ qua; nếu sau này route đã dùng mã thì cổng nhắc bỏ trường |
 
 **Không khai `roles`** (cổng P1 báo đỏ). Chủ đơn vị tự có mọi quyền; vị trí nào có quyền thì khai ở tệp vai trò nền (mục 3).
 `permissions[]` trong `bizcity.module.json` là **bản sinh** — không sửa tay (`npm run sinh:quyen`).
@@ -154,7 +156,7 @@ const read = requirePermission(perm('kho:transfer-read'));
 defineAction({ id: 'kho.transfer.approve', get permission() { return perm('kho:transfer-approve'); }, seat: 'optional', ... });
 ```
 Việc gắn với một chi nhánh: kiểm cả nơi bằng `workspaceWhere(ctx, perm, { branch: 'branch_id' })` / `ctx.seat.require` — lấy nơi từ bản ghi đã lưu, không lấy từ yêu cầu.
-Lệnh dùng chung của lõi (`POST /api/v1/documents`…) không sửa được tại chỗ → thêm dòng vào `apps/api/src/modules/access/route-guards.ts`.
+Lệnh dùng chung của lõi (`POST /api/v1/documents`…) không sửa được tại chỗ → thêm dòng vào `apps/api/src/modules/access/route-guards.ts`. **Chỉ** lệnh của lõi / kernel mới thêm ở đây; route của chính phân hệ thì gác ngay tại route (`requirePermission` / `coMotTrong`).
 
 API của module mà **nhiều màn cùng gọi** (route-guards chỉ cho mượn quyền gốc, không thay được quyền riêng) → gác bằng `coMotTrong(perm('mua-hang:document-read'), perm('kho:report-pending-stock-move-read'))` (`quyen-chi-nhanh.ts`): có một trong các khoá xem của các màn đó là được. Một route phục vụ hai màn theo tham số (phiếu nhập / phiếu xuất) thì chọn quyền theo tham số, vd `kho/phieu?huong=nhap` → `kho:receipt-read`.
 
@@ -207,7 +209,7 @@ await ganViTri(ctx, userId, VI_TRI.keToanTruong);                            // 
 | P8 | Nhóm thêm / sửa thiếu `owner.technical` |
 | P9 | `vai-tro-nen.json`: mã không dạng `vitri_…` / trùng; thiếu tên, nhóm; mã quyền chưa khai |
 | P10 | Quyền khai mà **không vị trí nền nào nắm** (trực tiếp hoặc qua `impliedBy`), trừ `apiOnly` / `reservedFor` |
-| P11 | Quyền chỉ gác ở giao diện, máy chủ chưa chặn. **Quyền mới khai (chưa có trên main) → CHẶN**; quyền cũ còn sót → cảnh báo, trả dần. Sửa: gắn `perm('<mã>')` vào route của màn (`requirePermission`, `coMotTrong` khi nhiều màn dùng chung một API) hoặc thêm dòng ở `route-guards.ts`. `node scripts/cong-quyen.mjs --chi-web` liệt kê. In / Xuất khai ở màn không tính |
+| P11 | Quyền chỉ gác ở giao diện, máy chủ chưa chặn. **Quyền mới khai (chưa có trên main) → CHẶN**; quyền cũ còn sót → cảnh báo, trả dần. Sửa: gắn `perm('<mã>')` vào route của màn (`requirePermission`, `coMotTrong` khi nhiều màn dùng chung một API) hoặc thêm dòng ở `route-guards.ts`. `node scripts/cong-quyen.mjs --chi-web` liệt kê. In / Xuất khai ở màn không tính; quyền khai `screenOnly` (mục 2) không tính |
 
 **Phân quyền là gác cổng, không tuỳ ý.** Mọi tính năng đẩy lên đều phải qua cổng quyền ở **hai chỗ**:
 
@@ -224,7 +226,7 @@ Route không gác quyền: kiểm chuẩn SC-API-3 chặn (bộ kiểm nhận `r
 
 | API | Ai gọi | Trả |
 |---|---|---|
-| `GET /api/v1/permissions` | mọi người dùng | Module → nhóm → quyền: mã, nhãn, rủi ro, quyền lõi kéo theo, vòng đời |
+| `GET /api/v1/permissions` | mọi người dùng | Module → nhóm → quyền: mã, nhãn, rủi ro, quyền lõi kéo theo, vòng đời; `viTri` = tên các vị trí nền nắm quyền (trực tiếp hoặc qua `impliedBy`) |
 | `GET /api/v1/permissions/workflows` | mọi người dùng | Vòng đời mọi loại chứng từ: trạng thái, bước, mã quyền gác từng bước |
 | `GET /api/v1/roles/vai-tro-nen` | mọi người dùng | Vai trò nền: mã, tên, nhóm, phạm vi, ai cấp, thời hạn sửa (không kèm quyền) |
 | `GET /api/v1/roles` · `/roles/matrix` | quản trị | Vai trò của đơn vị; ma trận quyền × vai trò (nguồn từng ô) |
