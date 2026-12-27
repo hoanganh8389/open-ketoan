@@ -15,6 +15,7 @@ import { dmy, statusBadge } from '../chung';
 import { dongDichVuMoi } from './DongDichVu';
 import { chiPhiMuaTheoPhieu, pbCua, tienChiPhi } from '../du-lieu/chi-phi-mua';
 import { KhongDuLieu } from '@/components/KhongDuLieu';
+import { num } from '@/lib/format';
 
 export const chiPhiCuaPhieu = (docs: StoredDoc[], id: string) => docs.filter((d) => d.status !== 'cancelled' && pbCua(d).includes(id));
 
@@ -123,8 +124,8 @@ export function ChiPhiMuaHang({ phieu, docs, onOpen, luuTruoc, mdChiPhi = [] }: 
           <table className="mh-mini cp-bang">
             <thead><tr><th>Mã hàng</th><th>Tên hàng</th><th className="num">Số lượng</th><th className="num">Thành tiền</th><th className="num">Tỷ lệ phân bổ (%)</th><th className="num">Chi phí mua hàng</th><th className="num">Giá trị nhập kho</th></tr></thead>
             <tbody>{dongPb.map((l) => <tr key={l.lineKey}>
-              <td className="mono">{l.sku}</td><td>{l.name}</td><td className="num">{l.qty.toLocaleString('vi-VN')}</td><td className="num">{vnd(l.beforeTax)}</td>
-              <td className="num">{tongNay ? ((100 * (cpDong.get(l.lineKey) ?? 0)) / tongNay).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) : ''}</td>
+              <td className="mono">{l.sku}</td><td>{l.name}</td><td className="num">{num(l.qty)}</td><td className="num">{vnd(l.beforeTax)}</td>
+              <td className="num">{tongNay ? num((100 * (cpDong.get(l.lineKey) ?? 0)) / tongNay, 2) : ''}</td>
               <td className="num">{vnd(cpDong.get(l.lineKey) ?? 0)}</td><td className="num">{vnd(l.beforeTax + (cpDong.get(l.lineKey) ?? 0))}</td>
             </tr>)}</tbody>
             <tfoot><tr><td colSpan={3}>Tổng</td><td className="num">{vnd(dongPb.reduce((t, l) => t + l.beforeTax, 0))}</td><td /><td className="num"><b>{vnd(tongNay)}</b></td><td className="num"><b>{vnd(dongPb.reduce((t, l) => t + l.beforeTax, 0) + tongNay)}</b></td></tr></tfoot>

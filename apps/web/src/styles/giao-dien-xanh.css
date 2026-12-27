@@ -123,7 +123,7 @@ html.gd-xanh .btn-help { color: var(--brand-700); border-color: var(--brand-100)
 html.gd-xanh .btn-danger { color: var(--bad); }
 html.gd-xanh .input, html.gd-xanh .select, html.gd-xanh textarea.input { border-color: var(--line-strong); border-radius: 4px; }
 html.gd-xanh .input:focus, html.gd-xanh .select:focus, html.gd-xanh textarea.input:focus { outline: 0; border-color: var(--brand-600); box-shadow: 0 0 0 2px var(--brand-100); }
-html.gd-xanh .field label { color: var(--ink-700); font-weight: 500; }
+html.gd-xanh .field label, html.gd-xanh .bz-field.bz-field label { color: var(--ink-700); font-weight: 500; }
 html.gd-xanh .tabs .tab.active, html.gd-xanh .tab.active { color: var(--brand-700); border-bottom-color: var(--brand-600); }
 html.gd-xanh .badge-info { color: var(--brand-800); }
 
@@ -141,10 +141,10 @@ html.gd-xanh tr.ct-cho td, html.gd-xanh tr.ct-cho td a { color: var(--gd-wait); 
 html.gd-xanh tr.ct-loi td { color: var(--bad); }
 
 /* ---------------- Hộp thoại ---------------- */
-html.gd-xanh .modal { border-radius: 10px; }
-html.gd-xanh .modal-mask { background: color-mix(in srgb, var(--nav) 40%, transparent); }
-html.gd-xanh .modal-head { border-bottom: 0; font-size: 17px; padding: 14px 18px 8px; }
-html.gd-xanh .modal-foot { background: var(--n-50); border-top: 1px solid var(--line-soft); border-radius: 0 0 10px 10px; }
+html.gd-xanh .modal, html.gd-xanh .bz-modal.bz-modal { border-radius: 10px; }
+html.gd-xanh .modal-mask, html.gd-xanh .bz-modal-mask.bz-modal-mask { background: color-mix(in srgb, var(--nav) 40%, transparent); }
+html.gd-xanh .modal-head, html.gd-xanh .bz-modal-head.bz-modal-head { border-bottom: 0; font-size: 17px; padding: 14px 18px 8px; }
+html.gd-xanh .modal-foot, html.gd-xanh .bz-modal-foot.bz-modal-foot { background: var(--n-50); border-top: 1px solid var(--line-soft); border-radius: 0 0 10px 10px; }
 html.gd-xanh .drawer-head { font-size: 16px; }
 
 /* ---------------- Ô chọn: nút + thêm mới, chân danh sách ---------------- */
@@ -249,17 +249,17 @@ html.gd-xanh .catalog-toolbar .btn-primary svg { color: #fff; }
 .cnlv-btn { white-space: nowrap; flex: none; }
 
 /* Hộp thoại chứng từ (Modal voucher): gần toàn màn, tổng tiền lớn góc phải, dòng phím tắt ở chân. */
-.modal-mask:has(> .modal.chung-tu) { padding: 8px; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-.modal.chung-tu { width: 100%; max-width: calc(100vw - 16px); min-width: 0; height: 100%; max-height: none; }
-.modal.chung-tu .modal-body, .modal.chung-tu .vf-body { flex: 1; min-height: 0; align-content: start; }
-.modal.chung-tu .modal-head { display: flex; align-items: center; gap: 10px; padding-right: 56px; }
-.ct-total { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; padding-right: 8px; }
-.ct-total small { font-size: 12px; font-weight: 500; color: var(--ink-500); }
-.ct-total b { font-size: 24px; font-weight: 700; color: var(--ink-900); font-variant-numeric: tabular-nums; }
+.modal-mask:has(> .modal.chung-tu), .bz-modal-mask.bz-modal-mask:has(> .bz-modal.bz-modal.chung-tu) { padding: 8px; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.modal.chung-tu, .bz-modal.bz-modal.chung-tu { width: 100%; max-width: calc(100vw - 16px); min-width: 0; height: 100%; max-height: none; }
+.modal.chung-tu .modal-body, .modal.chung-tu .vf-body, .bz-modal.bz-modal.chung-tu .bz-modal-body.bz-modal-body, .bz-modal.bz-modal.chung-tu .vf-body { flex: 1; min-height: 0; align-content: start; }
+.modal.chung-tu .modal-head, .bz-modal.bz-modal.chung-tu .bz-modal-head.bz-modal-head { display: flex; align-items: center; gap: 10px; padding-right: 56px; }
+.ct-total, .bz-modal-total.bz-modal-total { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; padding-right: 8px; }
+.ct-total small, .bz-modal-total.bz-modal-total small { font-size: 12px; font-weight: 500; color: var(--ink-500); }
+.ct-total b, .bz-modal-total.bz-modal-total b { font-size: 24px; font-weight: 700; color: var(--ink-900); font-variant-numeric: tabular-nums; }
 /* [2026-11-27 kiennt] NT-KHO-006 — hộp thoại chứng từ có ô tổng (vd Phiếu chuyển kho "Tổng số lượng"): nút "? Hướng dẫn" cũng margin-left: auto nên
    hai bên chia đôi chỗ trống → ô tổng nằm giữa. Nút đứng ngay sau ô tổng thì bỏ auto → ô tổng sát phải như phiếu mua hàng (đóng góp) */
-.ct-total + .modal-help { margin-left: 0; }
-.ct-keys { padding: 4px 18px; border-top: 1px solid var(--line-soft); font-size: 11.5px; color: var(--ink-500); background: var(--surface); }
+.ct-total + .modal-help, .bz-modal-total.bz-modal-total + .bz-modal-help.bz-modal-help { margin-left: 0; }
+.ct-keys, .bz-modal-keys.bz-modal-keys { padding: 4px 18px; border-top: 1px solid var(--line-soft); font-size: 11.5px; color: var(--ink-500); background: var(--surface); }
 
 /* Form phiếu (VoucherModal, lớp .vf): đầu phiếu nền trắng, ô cao hơn, lưới dòng tiêu đề xanh xám, dòng cộng xám nhạt. */
 html.gd-xanh .vf-head { font-size: 17px; font-weight: 700; padding: 12px 18px 8px; }
@@ -273,18 +273,18 @@ html.gd-xanh .vf-grid td { border-color: var(--line-soft); height: 30px; }
 html.gd-xanh .vf-grid td .input, html.gd-xanh .vf-grid td .select { height: 29px; }
 html.gd-xanh .vf-grid tr.active td { background: var(--gd-sel); }
 html.gd-xanh .vf-grid tfoot td { background: var(--n-100); }
-html.gd-xanh .modal.vf .vf-toolbar { border-bottom: 1px solid var(--line-soft); padding: 4px 18px; }
+html.gd-xanh .modal.vf .vf-toolbar, html.gd-xanh .bz-modal.bz-modal.vf .vf-toolbar { border-bottom: 1px solid var(--line-soft); padding: 4px 18px; }
 /* Bảng dòng hàng của hộp thoại chung (.grid-table). */
 html.gd-xanh table.grid-table th { background: var(--gd-head); color: var(--ink-900); border-color: var(--gd-head-line); }
-.modal.chung-tu .vf-head { justify-content: flex-start; gap: 10px; }
+.modal.chung-tu .vf-head, .bz-modal.bz-modal.chung-tu .vf-head { justify-content: flex-start; gap: 10px; }
 
 /* Nhóm ô trong form (fieldset .fgroup): phẳng, nền trắng, tiêu đề chữ đậm như mục của form chuẩn; 4 cột trên form chứng từ. */
-html.gd-xanh .modal-body { background: #fff; }
+html.gd-xanh .modal-body, html.gd-xanh .bz-modal-body.bz-modal-body { background: #fff; }
 html.gd-xanh .fgroup { border: 0; border-top: 1px solid var(--line-soft); border-radius: 0; padding: 6px 0 8px; background: transparent; }
 html.gd-xanh .fgroup > legend { background: none; border: 0; padding: 0 8px 0 0; color: var(--ink-900); font-weight: 700; font-size: 13.5px; }
-html.gd-xanh .modal.chung-tu .fgroup { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-html.gd-xanh .modal.chung-tu .fgroup > .field.full { grid-column: 1 / -1; }
-.modal.chung-tu .modal-head .win-min, .modal.chung-tu .vf-head .win-min { margin-left: 0 !important; }
+html.gd-xanh .modal.chung-tu .fgroup, html.gd-xanh .bz-modal.bz-modal.chung-tu .fgroup { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+html.gd-xanh .modal.chung-tu .fgroup > .field.full, html.gd-xanh .bz-modal.bz-modal.chung-tu .fgroup > .bz-field.bz-field.bz-field-full.bz-field-full { grid-column: 1 / -1; }
+.modal.chung-tu .modal-head .win-min, .modal.chung-tu .vf-head .win-min, .bz-modal.bz-modal.chung-tu .bz-modal-head.bz-modal-head .win-min, .bz-modal.bz-modal.chung-tu .vf-head .win-min { margin-left: 0 !important; }
 .picker.has-add > .input:not([class*="w-"]) { width: 100%; }
 
 /* Thẻ chỉ số đầu danh sách (components/KpiCards.tsx). */
@@ -364,8 +364,8 @@ tr.nx-loi td { background: #fff5f5; }
 .rp-panel.rp-keo-panel.mo { transform: none; visibility: visible; }
 .rp-keo-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 6px; margin: 0 -14px 6px; padding: 12px 14px 10px; background: var(--surface); border-bottom: 1px solid var(--line-soft); }
 .rp-keo-head b { flex: 1; font-size: 16px; }
-.rp-keo-panel .rp-filters .field .input, .rp-keo-panel .rp-filters .field .select, .rp-keo-panel .rp-field .input, .rp-keo-panel .rp-field select, .rp-keo-panel .rp-field .picker > .input { height: 28px; font-size: 12.5px; }
-.rp-keo-panel .rp-filters .field, .rp-keo-panel .rp-field { grid-template-columns: 96px minmax(0, 1fr); gap: 6px; }
+.rp-keo-panel .rp-filters .field .input, .rp-keo-panel .rp-filters .field .select, .rp-keo-panel .rp-field .input, .rp-keo-panel .rp-field select, .rp-keo-panel .rp-field .picker > .input, .rp-keo-panel .rp-filters .bz-field.bz-field .input, .rp-keo-panel .rp-filters .bz-field.bz-field .select { height: 28px; font-size: 12.5px; }
+.rp-keo-panel .rp-filters .field, .rp-keo-panel .rp-field, .rp-keo-panel .rp-filters .bz-field.bz-field { grid-template-columns: 96px minmax(0, 1fr); gap: 6px; }
 .rp-keo-panel > .rp-branches, .rp-keo-panel .rp-filters > .rp-branches { flex: 0 0 auto; min-height: 220px; max-height: 46vh; }
 .rp-keo-panel .rp-actions { position: sticky; bottom: -12px; padding: 8px 0 4px; background: var(--surface); }
 .rp-boghim { align-self: flex-end; display: inline-flex; align-items: center; gap: 4px; padding: 0 4px; border: 0; background: none; color: var(--ink-500); font-size: 11px; cursor: pointer; }

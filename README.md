@@ -15,6 +15,15 @@
 
 **Tiếng Việt** · [English](README.en.md) <!-- [2026-12-06 10:58 PM Johnny Chu - Chu Hoàng Anh] GEO-1 — bản tiếng Anh cho dev quốc tế và công cụ AI; README.md tiếng Việt vẫn là bản chính -->
 
+<!-- [2026-12-27 07:48 PM Johnny Chu - Chu Hoàng Anh] OWNER-LETTER — lời của chủ dự án đặt đầu README (chủ 2026-12-27): tự chủ mã nguồn, dữ liệu, công nghệ; cam kết hỗ trợ miễn phí 100% -->
+> Mình phát triển bộ mã nguồn open-ketoan, open-cake, open-kiot và hàng chục ứng dụng khác với mong muốn doanh nghiệp có thể **hoàn toàn tự chủ mã nguồn, dữ liệu, công nghệ và sử dụng AI để tùy chỉnh phần mềm theo nhu cầu của mình.**
+>
+> Từ bán hàng, CRM, kho, hóa đơn điện tử đến kế toán, tất cả hướng tới vận hành tự động, liền mạch và xuyên suốt trên một lõi kế toán thống nhất.
+>
+> Nếu cửa hàng hoặc chuỗi bán lẻ nào muốn áp dụng, mình **CAM KẾT hỗ trợ miễn phí 100%** — từ tư vấn, cài đặt đến cập nhật, chỉnh sửa — cho tới khi hệ thống chạy ổn định và sử dụng được trong thực tế thì thôi.
+>
+> — **Johnny Chu (Chu Hoàng Anh)** · 📞 0931576886 · ✉️ [hoanganh.itm@gmail.com](mailto:hoanganh.itm@gmail.com)
+
 <!-- [2026-12-15 10:30 AM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — bảng chỉ đường đầu trang: trợ lý AI chỉ nhận link gốc vẫn thấy trang dẫn -->
 **Cấu trúc repo, mở gì trước theo việc cần làm:**
 
@@ -39,7 +48,7 @@ Mục tiêu là anh em bắt đầu với 90% đã xong.
 >
 > **Định hướng kiến trúc:** *Accounting Core ổn định — Module mở rộng — Hợp đồng rõ ràng — Dữ liệu do người dùng kiểm soát.*
 >
-> Lõi Open Silk đang dùng: <!-- bizcity:core-version -->0.9.16<!-- /bizcity:core-version --> <!-- [2026-12-27 10:46 AM Johnny Chu - Chu Hoàng Anh] L1 nâng lõi 0.9.16 — FND-03: `bizcity doctor` (check core-readme) đối chiếu số này với lõi đã cài; nâng lõi thì đổi cùng số ghim trong package.json -->
+> Lõi Open Silk đang dùng: <!-- bizcity:core-version -->0.9.17<!-- /bizcity:core-version --> <!-- [2026-12-27 10:46 AM Johnny Chu - Chu Hoàng Anh] L1 nâng lõi 0.9.16 — FND-03: `bizcity doctor` (check core-readme) đối chiếu số này với lõi đã cài; nâng lõi thì đổi cùng số ghim trong package.json -->
 
 <!-- [2026-12-10 12:45 AM Johnny Chu - Chu Hoàng Anh] RETAIL-KEYWORDS — opensilk-growth registry/keywords.json: retail clusters for this repo (owner retail leadership positioning 2026-12-09) -->
 **Cho chuỗi bán lẻ:** open-ketoan là đầu sổ cái của luồng **từ đơn hàng đến sổ cái** (order-to-ledger), xây cho **tự động hóa kế toán bán lẻ** (retail accounting automation): đơn bán, trả hàng, xuất nhập kho và thanh toán từ POS, sàn TMĐT và ứng dụng khác ghi vào một bộ sổ đúng. Đây là **kế toán bán lẻ mã nguồn mở** (open source retail accounting) của Việt Nam, anh em tự cài, tự làm chủ; hệ sinh thái hướng tới 100.000 đơn/ngày, là mục tiêu, chưa đo.

@@ -18,7 +18,7 @@
 .uxc .input:hover:not(:disabled):not([readonly]) { border-color: var(--base); }
 .uxc .input:focus, .uxc .select:focus { border-color: var(--base); box-shadow: none; outline: none; }
 .uxc .input:disabled, .uxc .input[readonly], .uxc fieldset:disabled .input { background: var(--c-ro); color: var(--c-ink); }
-.uxc .field label, .uxc label.nhan { font-size: 13px; color: var(--c-ink); font-weight: 400; margin-bottom: 4px; }
+.uxc .field label, .uxc label.nhan, .uxc .bz-field.bz-field label { font-size: 13px; color: var(--c-ink); font-weight: 400; margin-bottom: 4px; }
 
 /* nút */
 .uxc .btn { height: 28px; min-height: 28px; border-radius: 6px; font-size: 13px; padding: 0 12px; border: 1px solid var(--c-line); background: #fff; color: var(--c-ink); font-weight: 400; }
@@ -82,11 +82,11 @@
 .uxc .mh-head.co-nhom .nhom-noi { grid-column: 2; }
 .uxc .mh-head.co-nhom .uxc-tong { grid-column: 3; grid-row: 1; text-align: right; padding-top: 2px; }
 .uxc .mh-head.co-nhom .uxc-dk { grid-column: 1 / -1; }
-.uxc .mh-head .field label { font-size: 13px; color: var(--c-ink); margin-bottom: 4px; }
-.uxc .mh-head .field { gap: 0; }
+.uxc .mh-head .field label, .uxc .mh-head .bz-field.bz-field label { font-size: 13px; color: var(--c-ink); margin-bottom: 4px; }
+.uxc .mh-head .field, .uxc .mh-head .bz-field.bz-field { gap: 0; }
 .uxc-tong small { display: block; font-size: 13px; color: var(--c-ink); }
 .uxc-tong b { display: block; font-size: 24px; font-weight: 700; line-height: 1.3; color: var(--c-ink); }
-.uxc .mh-sheet-head .ct-total { display: none; }
+.uxc .mh-sheet-head .ct-total, .uxc .mh-sheet-head .bz-modal-total.bz-modal-total { display: none; }
 .uxc details.uxc-khoi, .uxc details.uxc-dk { margin-top: 2px; }
 .uxc details.uxc-khoi > summary, .uxc details.uxc-dk > summary { cursor: pointer; font-size: 13px; color: var(--c-ink); list-style: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; user-select: none; }
 .uxc details.uxc-khoi > summary::-webkit-details-marker, .uxc details.uxc-dk > summary::-webkit-details-marker { display: none; }
@@ -101,7 +101,7 @@
 
 /* ngăn phân bổ: hàng Số tiền · Phương pháp · Phân bổ */
 .pb-dau { display: flex; align-items: flex-end; gap: 16px; margin: 4px 0 14px; flex-wrap: wrap; }
-.pb-dau .field { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.pb-dau .field, .pb-dau .bz-field.bz-field { display: flex; flex-direction: column; gap: 4px; margin: 0; }
 .pb-dau .nhan { font-size: 13px; color: #10141b; }
 
 /* công tắc gạt (Hiển thị tài khoản) */
@@ -135,8 +135,8 @@
 .uxc .mh-head.cx-dau { display: grid; grid-template-columns: minmax(0, 330px) minmax(0, 750px) minmax(0, 260px) minmax(200px, 1fr); gap: 0 20px; padding: 14px 0 4px; margin: 0; border: 0; background: transparent; align-items: start; }
 .uxc .cx-cot { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .uxc .cx-c3 { padding-left: 20px; border-left: 1px solid #d8dadf; }
-.uxc .cx-dau .field { margin: 0; display: flex; flex-direction: column; }
-.uxc .cx-dau .field > label { font-size: 13px; font-weight: 420; color: var(--c-ink); margin: 0 0 4px; line-height: 20px; }
+.uxc .cx-dau .field, .uxc .cx-dau .bz-field.bz-field { margin: 0; display: flex; flex-direction: column; }
+.uxc .cx-dau .field > label, .uxc .cx-dau .bz-field.bz-field > label { font-size: 13px; font-weight: 420; color: var(--c-ink); margin: 0 0 4px; line-height: 20px; }
 .uxc .cx-dau .input, .uxc .cx-dau .select { height: 28px; }
 .uxc .cx-dau .uxc-tong { grid-column: 4; grid-row: 1; text-align: right; padding-top: 0; }
 .uxc .cx-kem-o { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
@@ -264,8 +264,8 @@
 .uxc .hd-ghi { margin-left: 16px; font-size: 12px; color: var(--c-ink-2, #6b707a); }
 .uxc .hd-luoi { display: grid; grid-template-columns: minmax(0, 700px) minmax(0, 300px); gap: 0 24px; }
 .uxc .hd-luoi .cx-cot { display: flex; flex-direction: column; gap: 10px; }
-.uxc .hd-luoi .field { margin: 0; display: flex; flex-direction: column; }
-.uxc .hd-luoi .field > label { font-size: 13px; margin: 0 0 4px; }
+.uxc .hd-luoi .field, .uxc .hd-luoi .bz-field.bz-field { margin: 0; display: flex; flex-direction: column; }
+.uxc .hd-luoi .field > label, .uxc .hd-luoi .bz-field.bz-field > label { font-size: 13px; margin: 0 0 4px; }
 .uxc details.hd-chi-tiet { margin-top: 4px; }
 .uxc details.hd-chi-tiet > summary { cursor: pointer; font-weight: 600; padding: 6px 0; color: var(--base); }
 /* [2026-12-13 Nguyễn Văn Thủy] UXMH — thẻ Hóa đơn: lưới hoá đơn thay 3 cột phiếu nhập, cùng vị trí (điều khoản, tổng, bảng hàng giữ nguyên) (đóng góp) */
@@ -290,8 +290,8 @@
 .uxc.tt-hd { display: flex; flex-direction: column; gap: 12px; }
 .uxc .tt-dau { display: flex; gap: 24px; align-items: flex-start; }
 .uxc .tt-o { display: flex; flex-direction: column; gap: 10px; width: 520px; }
-.uxc .tt-o .field { margin: 0; display: flex; flex-direction: column; }
-.uxc .tt-o .field > label { font-size: 13px; margin-bottom: 4px; }
+.uxc .tt-o .field, .uxc .tt-o .bz-field.bz-field { margin: 0; display: flex; flex-direction: column; }
+.uxc .tt-o .field > label, .uxc .tt-o .bz-field.bz-field > label { font-size: 13px; margin-bottom: 4px; }
 .uxc .tt-pt { flex-direction: row !important; align-items: center; gap: 12px; }
 .uxc .tt-pt .select { width: 220px; }
 .uxc .tt-hang { display: grid; grid-template-columns: 1fr 200px; gap: 12px; }
@@ -333,4 +333,4 @@ body.has-dock:has(.mh-sheet-foot) .rail-panel { bottom: calc(var(--dock-h) + 58p
 .uxc .cx-the-duoi { overflow: visible; }
 /* [2026-12-13 Nguyễn Văn Thủy] UXMH — danh sách gợi ý của ô chọn và hộp thêm nhanh mở từ trong ngăn trượt (lớp 2600+) phải nằm trên ngăn (đóng góp) */
 .picker-drop { z-index: 4000; }
-body:has(.nt) .modal-mask { z-index: 3500; }
+body:has(.nt) .modal-mask, body:has(.nt) .bz-modal-mask.bz-modal-mask { z-index: 3500; }

@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './styles/theme.css';
+import './styles/form-kit-bz.css'; // [2026-12-27 06:18 PM Võ Hoàng] PHASE-047 — S047-48 đợt 3: luật hộp thoại / ô nhập của theme.css trên lớp bz-* (đóng góp)
 import './styles/giao-dien-xanh.css';
 import './styles/chuan.css'; // [2026-12-13 Nguyễn Văn Thủy] UXMH — giao diện chuẩn (vùng .uxc) (đóng góp)
 // [2026-11-29 Nguyễn Văn Thủy] UI — chuẩn chữ một font Inter (nạp sau cùng) (đóng góp)

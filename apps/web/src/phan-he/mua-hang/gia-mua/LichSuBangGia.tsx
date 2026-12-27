@@ -6,7 +6,7 @@ import { History } from 'lucide-react';
 import { ErrorBox, Loading, Modal } from '@/components/ui';
 import { GoiY } from '@/components/GoiY';
 import { api, errorText } from '@/lib/api';
-import { price as donGia } from '@/lib/format';
+import { price as donGia, dateTime } from '@/lib/format';
 import { P, purchaseApi } from '../du-lieu';
 import { dmy } from '../chung';
 import { BangNho } from '@/components/khung';
@@ -20,7 +20,7 @@ interface ChiTiet { version: number; luc: string; nguoi: string; dong: DongBan[]
 const NHAN_TRUONG: Record<string, string> = { price: 'giá', priceIncludesVat: 'cách ghi giá', taxCode: 'thuế suất', validTo: 'hiệu lực đến', isActive: 'áp dụng', isDefaultUnit: 'ĐVT đặt hàng', nccSku: 'mã bên NCC', nccName: 'tên bên NCC', warnPct: 'ngưỡng cảnh báo', note: 'ghi chú', unit: 'ĐVT' };
 const KIEU: Record<DongDoi['kieu'], [string, string]> = { them: ['Thêm', 'badge-ok'], bo: ['Bỏ', 'badge-bad'], doi: ['Đổi', 'badge-info'] };
 const gia = (d: DongBan | null) => (d?.price === null || d?.price === undefined || d.price === '' ? '—' : `${donGia(Number(d.price))}${d.priceIncludesVat ? ' (gồm thuế)' : ''}`);
-const luc = (s: string) => new Date(s).toLocaleString('vi-VN', { hour12: false });
+const luc = (s: string) => dateTime(s);
 
 /** Nút mở lịch sử bảng giá của NCC × hợp đồng ('' = giá ngoài hợp đồng). */
 export function NutLichSuBangGia({ partnerCode, contractCode = '' }: { partnerCode: string; contractCode?: string }) {

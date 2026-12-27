@@ -334,7 +334,7 @@ function ChiTietHopDong() {
       ghiLoiForm('purchase/contracts', loiBuoc.map(([, x]) => x), { key: v.code.trim(), code: 'FORM-THIEU' });
       // bấm Ghi mà thiếu: cuộn tới ô lỗi đầu tiên và đặt con trỏ vào đó
       setThe(THE_TU_BUOC[loiBuoc[0]![0]]);
-      window.setTimeout(() => { const o = document.querySelector<HTMLElement>('.dsl .o-loi input, .dsl .o-loi select, .dsl .o-loi textarea'); if (o) { o.scrollIntoView({ block: 'center', behavior: 'smooth' }); o.focus({ preventScroll: true }); } }, 80);
+      window.setTimeout(() => { const o = document.querySelector<HTMLElement>('.dsl :is(.o-loi, .bz-invalid) :is(input, select, textarea)'); if (o) { o.scrollIntoView({ block: 'center', behavior: 'smooth' }); o.focus({ preventScroll: true }); } }, 80);
       return;
     }
     setDaKiem(false);

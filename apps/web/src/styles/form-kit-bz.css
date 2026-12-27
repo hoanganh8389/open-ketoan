@@ -1,0 +1,132 @@
+/* [2026-12-27 06:18 PM Võ Hoàng] PHASE-047 — S047-48 đợt 3: luật của theme.css cho hộp thoại / ô nhập áp lên lớp bz-* của form-kit lõi (đóng góp)
+   Modal / Field / Money của app nay là bản form-kit lõi (@bizcity/web-shell): DOM mang lớp bz-modal-*, bz-field, bz-req…
+   thay cho .modal-head / .field / .full… Mỗi luật dưới đây là bản chép của một luật trong styles/theme.css (cùng thứ tự,
+   cùng khai báo), chỉ đổi bộ chọn sang lớp lõi. Lớp viết đôi (.bz-x.bz-x) để thắng CSS lõi chèn sau trong #root.
+   theme.css thuộc dòng giữ chỗ khác nên không sửa tại chỗ: sửa một luật hộp thoại / ô nhập ở theme.css thì sửa bản chép ở đây.
+   Nạp ngay sau theme.css (main.tsx) để thứ tự tầng giống như khi luật nằm trong theme.css.
+   Khối cuối: đặt lại các thuộc tính chỉ CSS lõi đặt (viền hộp, đầu hộp flex, tiêu đề một dòng, nhãn "Chế độ xem",
+   nút Hướng dẫn / ✕, chân hộp, grid-column của con không phải ô, bề rộng và nền ô chỉ đọc trong bz-field). */
+.bz-field.bz-field { display: flex; flex-direction: column; gap: 4px; }
+.bz-field.bz-field label { font-size: 12px; color: var(--ink-500); font-weight: 500; }
+.bz-neg.bz-neg { color: var(--bad); }
+.bz-modal-mask.bz-modal-mask { position: fixed; inset: 0; background: rgba(14, 42, 69, 0.35); z-index: 90; display: grid; place-items: center; padding: 16px; }
+.bz-modal.bz-modal { background: var(--surface); border-radius: 10px; box-shadow: var(--shadow-pop); width: min(1240px, 100%); max-height: 92vh; display: flex; flex-direction: column; }
+@media print {
+  .bz-modal-mask.bz-modal-mask { display: none !important; }
+}
+@media print {
+  .filters .bz-field.bz-field { flex-direction: row; gap: 4px; align-items: baseline; }
+}
+@media print {
+  .bz-neg.bz-neg { color: #000 !important; }
+}
+.bz-modal.bz-modal.wide { width: min(1560px, 100%); }
+.bz-modal.bz-modal.small { width: min(680px, 100%); }
+.bz-modal.bz-modal.small .bz-modal-body.bz-modal-body { min-height: 0; }
+.bz-modal.bz-modal.wide .bz-modal-body.bz-modal-body { grid-template-columns: repeat(4, 1fr); }
+.bz-modal-head.bz-modal-head { padding: 14px 18px; border-bottom: 1px solid var(--line); font-weight: 700; font-size: 16px; position: relative; padding-right: 48px; }
+.bz-modal-x.bz-modal-x { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-500, #64748b); font-size: 16px; cursor: pointer; }
+.bz-modal-x.bz-modal-x:hover { background: var(--surface-2, #eef1f5); color: var(--ink-900, #0f172a); }
+.bz-modal-body.bz-modal-body { padding: 16px 18px; overflow: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+.bz-modal-body.bz-modal-body { min-height: min(460px, 62vh); align-content: start; }
+.bz-modal-body.bz-modal-body .bz-field-full.bz-field-full { grid-column: 1 / -1; }
+.bz-modal-body.bz-modal-body > .tabs { min-height: 40px; flex: none; align-items: center; }
+.bz-modal-foot.bz-modal-foot { padding: 12px 18px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 8px; }
+.bz-modal-body.bz-modal-body .picker, .bz-field.bz-field.bz-field-full.bz-field-full .picker { display: block; }
+.bz-modal-body.bz-modal-body .picker > .input { width: 100%; }
+.form-grid .bz-field-full.bz-field-full { grid-column: 1 / -1; }
+.fgroup .bz-field-full.bz-field-full { grid-column: 1 / -1; }
+.fgroup > .bz-field.bz-field { min-width: 0; }
+.bz-modal.bz-modal.vf { width: min(1400px, 98vw); max-height: 94vh; }
+.rp-filters .bz-field.bz-field { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: 4px; margin: 0; }
+.rp-filters .bz-field.bz-field > label { font-size: 12px; color: var(--ink-700); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp-filters .bz-field.bz-field .input, .rp-filters .bz-field.bz-field .select, .rp-filters .bz-field.bz-field select, .rp-filters .bz-field.bz-field .picker > .input { height: 26px; font-size: 12px; padding: 0 6px; width: 100% !important; min-width: 0; }
+.rp-filters .bz-field.bz-field .picker { display: block; }
+.rp-filters .bz-field.bz-field.multi .multi-drop { left: 0; right: auto; min-width: 260px; }
+.rp-filters .bz-field.bz-field .checkbox { font-size: 12px; }
+.rp-filters .bz-field.bz-field:has(> .checkbox) { grid-template-columns: minmax(0, 1fr); }
+.rp-filters .bz-field.bz-field:has(> .checkbox) > label:not(.checkbox), .rp-filters .bz-field.bz-field > label:empty { display: none; }
+.rp-filters .bz-field.bz-field:has(.checkbox) { display: flex; flex-direction: column; align-items: stretch; gap: 2px; }
+.rp-filters .bz-field.bz-field:has(.checkbox) > div { display: flex; flex-direction: column; gap: 2px !important; }
+.rp-filters .bz-field.bz-field input.o-tg { min-width: 0; }
+.rp-filters .bz-field.bz-field { grid-template-columns: 84px minmax(0, 1fr); }
+.rp-filters .bz-field.bz-field > label { white-space: normal; line-height: 1.2; overflow: visible; }
+.rp-filters .bz-field.bz-field { grid-template-columns: 72px minmax(0, 1fr); }
+@media (max-width: 760px) {
+  .bz-modal-mask.bz-modal-mask { padding: 0; }
+}
+@media (max-width: 760px) {
+  .bz-modal.bz-modal, .bz-modal.bz-modal.wide, .bz-modal.bz-modal.vf { width: 100vw; max-height: 100vh; height: 100vh; border-radius: 0; }
+}
+@media (max-width: 760px) {
+  .bz-modal-body.bz-modal-body, .bz-modal.bz-modal.wide .bz-modal-body.bz-modal-body { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .bz-modal.bz-modal [style*="grid-template-columns"]:not(.fb-grid) { grid-template-columns: 1fr !important; }
+}
+.troly-flow .bz-field.bz-field { min-width: 0; }
+.bz-modal-viewing.bz-modal-viewing { margin-left: 10px; vertical-align: middle; font-weight: 600; }
+.bz-modal.bz-modal.bz-modal-locked.bz-modal-locked .bz-modal-body.bz-modal-body :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-view-ok]):not([data-view-ok] *) {
+  background: transparent !important; border-color: transparent !important; box-shadow: none !important; appearance: none; -webkit-appearance: none;
+  color: var(--ink-900, #1b2733); -webkit-text-fill-color: var(--ink-900, #1b2733); opacity: 1; cursor: default; padding-left: 2px; }
+:is(.bz-modal.bz-modal.bz-modal-locked.bz-modal-locked .bz-modal-body.bz-modal-body, .view-plain) select:not([data-view-ok]):not([data-view-ok] *) { background-image: none !important; }
+:is(.bz-modal.bz-modal.bz-modal-locked.bz-modal-locked .bz-modal-body.bz-modal-body :is(input, textarea):not([data-view-ok] *), .view-plain :is(input, textarea):not([data-view-ok] *))::placeholder { color: transparent; -webkit-text-fill-color: transparent; }
+:is(.bz-modal.bz-modal.bz-modal-locked.bz-modal-locked .bz-modal-body.bz-modal-body input:not([data-view-ok] *), .view-plain input:not([data-view-ok] *))::-webkit-calendar-picker-indicator { display: none; }
+:is(.bz-modal.bz-modal.bz-modal-locked.bz-modal-locked .bz-modal-body.bz-modal-body input[type="date"]:not([data-view-ok] *), .view-plain input[type="date"]:not([data-view-ok] *)):is([value=""], :not([value]))::-webkit-datetime-edit { color: transparent; -webkit-text-fill-color: transparent; }
+:is(.bz-modal.bz-modal.bz-modal-locked.bz-modal-locked .bz-modal-body.bz-modal-body, .view-plain) :is(input[type="checkbox"], input[type="radio"]) { pointer-events: none; opacity: 1; }
+.bz-modal.bz-modal.bz-modal-locked.bz-modal-locked .bz-modal-body.bz-modal-body button:not(.tab):not(.btn-help):not([data-view-ok]):not([data-view-ok] *) { opacity: .45; cursor: not-allowed; }
+.bz-modal.bz-modal.bz-modal-locked.bz-modal-locked .bz-modal-body.bz-modal-body td { vertical-align: middle; }
+.bz-modal-body.bz-modal-body { background: var(--form-bg); }
+.bz-modal-body.bz-modal-body > .tabs, .bz-modal-body.bz-modal-body > .bz-field-full.bz-field-full > .tabs { background: transparent; }
+.bz-field.bz-field > label { color: #3d5470; font-weight: 600; }
+.bz-modal.bz-modal.bz-modal-locked.bz-modal-locked .bz-modal-body.bz-modal-body :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-view-ok]):not([data-view-ok] *) {
+  background: #f5f8fc !important; border: 1px solid #e1e8f1 !important; border-radius: 4px; padding-left: 8px; }
+@media print {
+  body.printing-doc .bz-modal-mask.bz-modal-mask { display: none !important; }
+}
+.bz-modal-head.bz-modal-head .win-min + .bz-modal-x.bz-modal-x { margin-left: 2px; }
+.bz-modal-mask.bz-modal-mask.is-min { display: none !important; }
+body.has-dock .bz-modal-mask.bz-modal-mask { bottom: var(--dock-h); }
+.bz-field.bz-field { gap: 2px; }
+.bz-field.bz-field label { font-size: 11.5px; }
+.rp-filters .bz-field.bz-field { grid-template-columns: 62px minmax(0, 1fr); gap: 3px; }
+.rp-filters .bz-field.bz-field > label { font-size: 11.5px; }
+.rp-filters .bz-field.bz-field .input, .rp-filters .bz-field.bz-field .select, .rp-filters .bz-field.bz-field select, .rp-filters .bz-field.bz-field .picker > .input { height: 22px; font-size: 11.5px; padding: 0 4px; }
+.bz-modal-head.bz-modal-head { padding: 8px 14px; font-size: 14px; }
+:is(.o-loi, .bz-invalid):is(.o-loi, .bz-invalid) input:not([type=checkbox]):not([type=radio]), :is(.o-loi, .bz-invalid):is(.o-loi, .bz-invalid) select, :is(.o-loi, .bz-invalid):is(.o-loi, .bz-invalid) textarea, input:is(.o-loi, .bz-invalid):is(.o-loi, .bz-invalid), select:is(.o-loi, .bz-invalid):is(.o-loi, .bz-invalid) { border-color: var(--bad) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--bad) 18%, transparent) !important; }
+:is(.o-loi, .bz-invalid):is(.o-loi, .bz-invalid) > label, label.req:has(+ :is(.o-loi, .bz-invalid):is(.o-loi, .bz-invalid)) { color: var(--bad); }
+.bz-field-error.bz-field-error { display: block; color: var(--bad); font-size: 12px; line-height: 1.3; margin-top: 2px; }
+.vf-cell .bz-field-error.bz-field-error, .vf-pair .bz-field-error.bz-field-error { display: none; position: absolute; top: 100%; left: 0; z-index: 5; background: var(--bad); color: #fff; padding: 1px 6px; border-radius: 3px; margin-top: 2px; white-space: nowrap; }
+.vf-cell:is(.o-loi, .bz-invalid):is(.o-loi, .bz-invalid):hover .bz-field-error.bz-field-error, .vf-cell:is(.o-loi, .bz-invalid):is(.o-loi, .bz-invalid):focus-within .bz-field-error.bz-field-error, .vf-pair:is(.o-loi, .bz-invalid):is(.o-loi, .bz-invalid):hover .bz-field-error.bz-field-error, .vf-pair:is(.o-loi, .bz-invalid):is(.o-loi, .bz-invalid):focus-within .bz-field-error.bz-field-error { display: block; }
+.vf-cell:is(.o-loi, .bz-invalid):is(.o-loi, .bz-invalid), .vf-pair:is(.o-loi, .bz-invalid):is(.o-loi, .bz-invalid) { position: relative; }
+.bz-modal-foot.bz-modal-foot .btn:disabled { pointer-events: none; }
+td:is(.o-loi, .bz-invalid):is(.o-loi, .bz-invalid) { background: color-mix(in srgb, var(--bad) 8%, transparent); }
+.tk-form .bz-field.bz-field.bz-field-full.bz-field-full { grid-column: 1 / -1; }
+.bz-mark-help.bz-mark-help { display: inline-flex; align-items: center; justify-content: center; width: 13px; height: 13px; margin-left: 4px; border-radius: 50%;
+  border: 1px solid currentColor; font-size: 9px; font-weight: 700; line-height: 1; opacity: .45; cursor: help; vertical-align: 1px; }
+.bz-mark-help.bz-mark-help:hover { opacity: .9; }
+.bz-modal-nudge.bz-modal-nudge { margin-right: auto; padding: 4px 10px; border-radius: 6px; background: #fff6d9; color: #7a5a00; font-size: 13px; }
+.bz-modal-foot.bz-modal-foot .btn.bz-blink.bz-blink { animation: nhay-sua .5s ease 2; }
+@media (prefers-reduced-motion: reduce) {
+  .bz-modal-foot.bz-modal-foot .btn.bz-blink.bz-blink { animation: none; }
+}
+.bz-modal-foot.bz-modal-foot > .bz-save-close.bz-save-close { order: 1; }
+.bz-modal-foot.bz-modal-foot > .btn-primary:not(.bz-save-close.bz-save-close), .bz-modal-foot.bz-modal-foot > .btn-primary:not(.bz-save-close.bz-save-close) ~ * { order: 2; }
+.dsl-phan-than .bz-field.bz-field > label { font-size: 12.5px; font-weight: 600; color: #3a4655; }
+.bz-req.bz-req { color: #d33; margin-left: 2px; font-weight: 700; }
+/* ── khối đặt lại thuộc tính chỉ lõi đặt ── */
+.modal-mask.bz-modal-mask { justify-content: normal; }
+.modal.bz-modal { border: 0; }
+.bz-modal.modal > .bz-modal-head { display: block; gap: normal; align-items: normal; }
+.bz-modal.modal .bz-modal-title { flex: none; min-width: auto; overflow: visible; white-space: normal; }
+.bz-modal.modal .bz-modal-viewing { display: inline-block; gap: normal; align-items: normal; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; line-height: 18px; background: var(--info-bg); color: var(--brand-700); }
+.bz-modal.modal .bz-modal-help { display: inline-block; height: auto; }
+.bz-modal.modal .bz-modal-x { padding: 1px 6px; }
+.bz-modal.modal > .bz-modal-foot { align-items: normal; }
+:where(.modal) > div.bz-modal-body > :not(.bz-field, .full, .bz-field-full) { grid-column: auto; }
+.bz-strong { font-weight: 700; }
+body div.bz-field :where(input, select) { width: auto; }
+body div.bz-field :where(input.o-tg[data-o-tg="date"]) { width: 9em; }
+body div.bz-field :where(input.o-tg[data-o-tg="time"]) { width: 5.6em; }
+body div.bz-field :where(input.o-tg[data-o-tg="datetime-local"]) { width: 12.6em; }
+body div.bz-field.bz-field :where(.input[readonly], .select:disabled, select.input:disabled) { background-color: #fff; color: var(--ink-900); }

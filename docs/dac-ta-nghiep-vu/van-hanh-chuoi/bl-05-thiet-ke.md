@@ -88,10 +88,11 @@ BL-05 chỉ lên ✅ khi UAT35, UAT36, UAT37 đạt trên API thật. Test luậ
   - Người có quyền theo chi nhánh gửi `branchCode` của chi nhánh đang làm việc. Mã này phải trùng chi nhánh của hồ sơ.
 - **Còn lại:** bước 3 (màn danh sách, chi tiết trong TC02; tệp web thuộc dòng BL-25) và bước 4 (thay chữ "chưa có nguồn" ở BL-11 và bàn làm việc). Đợt 2 (KT04) chưa làm.
 
-## 9. Lỗ lõi, đang vá tạm
+## 9. Lỗ lõi và vá tạm
+<!-- [2026-12-27 07:51 PM Johnny Chu - Chu Hoàng Anh] BL-05 — lõi 0.9.17 sửa lỗ 1 (L-252, open-silk #1022): đã gỡ vá; lỗ 2 còn một phần -->
 <!-- [2026-12-27 01:00 PM Johnny Chu - Chu Hoàng Anh] BL-05-B2 — hai lỗ lõi gặp khi gắn việc lên thực thể module -->
 
 | Lỗ | Hệ quả | Vá tạm ở app | Bỏ khi |
 |---|---|---|---|
-| `core.task.*` tìm thực thể theo `storage.table` bằng vai trò API, bỏ qua `storage.module` (lõi đã có `tableOf` / `onTable` nhưng `target()` trong collab không dùng) | Lõi không thấy bảng `mod_tra_cuu.ho_so`, nên không giao được việc lên hồ sơ | Migration của module cấp cho `ketoan_app` quyền đọc đúng hai cột `id`, `tenant_id` (RLS đơn vị vẫn áp); `quaLoi()` trong `api/ho-so.ts` thêm `mod_tra_cuu` vào `search_path` trong lúc gọi lõi rồi trả lại | Ghim bản lõi có bản sửa ở open-silk |
-| `module-sdk` chưa có `defineEntity` và cổng việc (`core.task.*`, ghế đang giữ) | Module viết bằng TypeScript phải import `@bizcity/platform/entity/*`, trái luật "chỉ `@bizcity/module-sdk`" của AGENTS.md module | `api/ho-so.ts` import `@bizcity/platform/entity/{entity,collab,task-seat}` và gọi handler của lõi trong cùng giao dịch | SDK có cổng việc |
+| `core.task.*` tìm thực thể theo `storage.table` bằng vai trò API, bỏ qua `storage.module` (lõi đã có `tableOf` / `onTable` nhưng `target()` trong collab không dùng) | Lõi không thấy bảng `mod_tra_cuu.ho_so`, nên không giao được việc lên hồ sơ | Migration của module cấp cho `ketoan_app` quyền đọc đúng hai cột `id`, `tenant_id` (RLS đơn vị vẫn áp); `quaLoi()` trong `api/ho-so.ts` thêm `mod_tra_cuu` vào `search_path` trong lúc gọi lõi rồi trả lại | **Đã gỡ** (27/12): lõi 0.9.17 tìm thực thể qua `storage.module`. Bỏ `quaLoi()`; migration module `0002_bo_quyen_tam_ho_so.sql` thu lại hai quyền của `ketoan_app` |
+| `module-sdk` chưa có `defineEntity` và cổng việc (`core.task.*`, ghế đang giữ) | Module viết bằng TypeScript phải import `@bizcity/platform/entity/*`, trái luật "chỉ `@bizcity/module-sdk`" của AGENTS.md module | `api/ho-so.ts` import `@bizcity/platform/entity/{entity,collab,task-seat}` và gọi handler của lõi trong cùng giao dịch | **Còn một phần**: SDK 0.9.17 đã có `defineEntity`, `field` (đã chuyển sang SDK); `getEntity`, `taskCreateAction` / `taskCompleteAction`, `seatsHeld` vẫn import từ `@bizcity/platform/entity/*` tới khi SDK có cổng việc |

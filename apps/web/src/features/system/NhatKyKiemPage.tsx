@@ -8,7 +8,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Loading } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { ChiTietLoi, type DongLoi } from '@/components/ChiTietLoi';
-import { firstDayOfMonth, today } from '@/lib/format';
+import { firstDayOfMonth, today, dateTime } from '@/lib/format';
 // [2026-12-15 11:02 AM Võ Hoàng] PHASE-047 — S047-40: khuôn MH11 (§3g) cho HT19 — ThanhDanhSach: ô kỳ (mặc định tháng này, trước: 7 ngày) · Làm mới · Xuất · In · Bộ lọc
 //   (Đối tượng, Mã lỗi, Tìm, Chỉ lượt có lỗi) · Cột · Hướng dẫn; máy chủ lọc từ ngày, ngày cuối kỳ lọc ở trình duyệt (đóng góp)
 import { BangNho, ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
@@ -41,7 +41,7 @@ export function NhatKyKiemPage() {
   for (const r of rows) for (const f of r.data.failed) { const k = `${f.code}|${f.title}`; const x = dem.get(k) ?? { code: f.code, title: f.title, n: 0 }; x.n++; dem.set(k, x); }
   const hay = [...dem.values()].sort((a, b) => b.n - a.n).slice(0, 8);
   const columns: Column<Row>[] = [
-    { key: 'at', header: 'Thời gian', width: 150, value: (r) => new Date(r.at).toLocaleString('vi-VN', { hour12: false }) },
+    { key: 'at', header: 'Thời gian', width: 150, value: (r) => dateTime(r.at) },
     { key: 'entity', header: 'Đối tượng', width: 150, value: (r) => nhan(r.data.entity) },
     { key: 'source', header: 'Nguồn', width: 80, title: 'Form = form tự chặn trên trình duyệt (chưa gửi); Máy chủ = máy chủ từ chối / ghi nhận khi lưu', value: (r) => (r.data.source === 'form' ? 'Form' : 'Máy chủ') },
     { key: 'key', header: 'Mã bản ghi', type: 'code', width: 130, value: (r) => r.data.key },

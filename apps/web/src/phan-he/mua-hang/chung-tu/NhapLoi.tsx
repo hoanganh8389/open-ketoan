@@ -5,6 +5,8 @@ import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Modal } from '@/components/ui';
 import { api } from '@/lib/api';
+// [2026-12-27 07:13 PM Võ Hoàng] PHASE-047 — VFER-017 lát 6: thời điểm dd/mm/yyyy HH:mm giờ Việt Nam (`dateTime`, Q-I18N-2) (đóng góp)
+import { dateTime } from '@/lib/format';
 import type { PDoc } from '@bizcity/mua-hang-domain';
 import { KIND_LABEL, P } from '../du-lieu';
 import { BangNho } from '@/components/khung';
@@ -36,7 +38,7 @@ export function NhapLoi({ onOpen }: { onOpen: (d: PDoc) => void }) {
           <div className="full scroll-box" style={{ maxHeight: 520 }}>
             {/* // [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
             <BangNho rows={ds} rowKey={(r) => r.key} columns={[
-              { key: 'ts', header: 'Lúc', render: (r) => <span style={{ whiteSpace: 'nowrap' }}>{new Date(r.ts).toLocaleString('vi-VN', { hour12: false })}</span> },
+              { key: 'ts', header: 'Lúc', render: (r) => <span style={{ whiteSpace: 'nowrap' }}>{dateTime(r.ts)}</span> },
               { key: 'user', header: 'Người làm' },
               { key: 'kind', header: 'Loại', value: (r) => KIND_LABEL[r.kind as PDoc['kind']] ?? r.kind },
               { key: 'docNo', header: 'Số chứng từ', className: 'mono', render: (r) => r.docNo || <span className="muted">chưa có số</span> },

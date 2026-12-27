@@ -58,7 +58,7 @@ describe('BL-15 lát 2 — xem trước ảnh hưởng trong hộp sửa đơn v
     canhBao: [{ ma: 'KT06-C08', noiDung: 'Đơn vị công nợ và MST kê khai đổi giữa kỳ (02/01/2027).' }],
   };
   it('trước → sau từng quan hệ, người mất / thêm phạm vi, số hộp đang đi, cảnh báo giữa kỳ chỉ là nhắc', () => {
-    const h = ve(<AnhHuongDoiCap code="SD" parentCode="VP" validFrom="2027-01-02" />, (qc) => qc.setQueryData(['co-cau-anh-huong', 'SD', 'VP', null, '2027-01-02'], a));
+    const h = ve(<AnhHuongDoiCap code="SD" parentCode="VP" validFrom="2027-01-02" />, (qc) => { qc.setQueryData<AnhHuong>(['co-cau-anh-huong', 'SD', 'VP', null, '2027-01-02'], a); }); // [2026-12-27 07:39 PM Johnny Chu - Chu Hoàng Anh] BL-15 — sửa TS2345 làm npm run build hỏng trên main
     for (const s of ['Ảnh hưởng nếu lưu, tính từ ngày 02/01/2027', 'KT06-C08', 'alert alert-warn', 'Cấp quản lý', 'không đổi', 'Quản lý vùng Phú Thọ (QL vùng @ PT)', 'Quản lý vùng Vĩnh Phúc (QL vùng @ VP)', 'CK-001 K1 → SD: 7 Hộp SUA', 'theo ngày xuất']) expect(h, s).toContain(s);
     expect(h).not.toContain('alert-bad');
   });

@@ -14,6 +14,7 @@ import { Loading } from '@/components/ui';
 import { api } from '@/lib/api';
 import { ScoreBar, SourceError } from './readiness';
 import { BangNho } from '@/components/khung';
+import { dateTime } from '@/lib/format';
 
 interface GateCode {
   code: string; step: string; level: string; title: string; hasFix: boolean; hasRemedy: boolean; hasTest: boolean; tests: string[]; pillars: string[]; score: number; closeRef?: string;
@@ -90,8 +91,8 @@ export function GatesBoard() {
         {pick && <button type="button" className="btn btn-sm" onClick={() => setPick('')}>Xem mọi cổng</button>}
         <span className="spacer" />
         <span className="muted" style={{ fontSize: 12 }}>
-          {b.contract} · lượt chẩn đoán gần nhất: {b.lastRun ? `${b.lastRun.layer} · ${b.lastRun.trigger} · ${new Date(b.lastRun.at).toLocaleString('vi-VN')}` : 'chưa có'}
-          {' '}· bộ kiểm của bản dựng: {b.ciRun ? `${b.ciRun.counts.pass ?? 0} đạt · ${b.ciRun.counts.fail ?? 0} không đạt · ${b.ciRun.counts.debt ?? 0} nợ cũ${b.ciRun.at ? ` · ${new Date(b.ciRun.at).toLocaleString('vi-VN')}` : ''}` : 'bản dựng này chưa có kết quả (chạy từ mã nguồn)'}
+          {b.contract} · lượt chẩn đoán gần nhất: {b.lastRun ? `${b.lastRun.layer} · ${b.lastRun.trigger} · ${dateTime(b.lastRun.at)}` : 'chưa có'}
+          {' '}· bộ kiểm của bản dựng: {b.ciRun ? `${b.ciRun.counts.pass ?? 0} đạt · ${b.ciRun.counts.fail ?? 0} không đạt · ${b.ciRun.counts.debt ?? 0} nợ cũ${b.ciRun.at ? ` · ${dateTime(b.ciRun.at)}` : ''}` : 'bản dựng này chưa có kết quả (chạy từ mã nguồn)'}
         </span>
       </div>
 

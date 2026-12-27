@@ -21,7 +21,7 @@ import { NutThemCs, duongChiTietCs } from '../chinh-sach/NutThemCs';
 import { KIND_HINT } from '../chinh-sach/quyTac';
 import { TEN_TRANG_THAI, badgeTrangThai, trangThaiCs } from '../chinh-sach/trang-thai';
 import { nhanLoai, useLoaiThue } from '@/lib/thueGtgt';
-import { price as donGia, num } from '@/lib/format';
+import { price as donGia, num, dateTime } from '@/lib/format';
 import { ruleText } from '../chinh-sach/quyTac';
 import { dmy } from '../chung';
 import { Loading } from '@/components/ui';
@@ -223,8 +223,8 @@ function BangGiaGon({ partnerCode, contractCode, readOnly, onSua, donVi = '', te
           { key: 'nccsku', ten: 'Mã bên NCC', oClass: () => 'mono', o: (r) => r.nccSku || '' },
           { key: 'nccten', ten: 'Tên hàng bên NCC', o: (r) => r.nccName || '' },
           { key: 'gc', ten: 'Ghi chú', o: (r) => r.note || '' },
-          { key: 'tao', ten: 'Người tạo', o: (r) => <span style={{ fontSize: 11.5 }}>{r.createdBy ? `${r.createdBy} · ${new Date(r.createdAt!).toLocaleString('vi-VN', { hour12: false })}` : ''}</span> },
-          { key: 'sua', ten: 'Sửa lần cuối', o: (r) => <span style={{ fontSize: 11.5 }}>{r.updatedBy ? `${r.updatedBy} · ${new Date(r.updatedAt!).toLocaleString('vi-VN', { hour12: false })}` : ''}</span> },
+          { key: 'tao', ten: 'Người tạo', o: (r) => <span style={{ fontSize: 11.5 }}>{r.createdBy ? `${r.createdBy} · ${dateTime(r.createdAt!)}` : ''}</span> },
+          { key: 'sua', ten: 'Sửa lần cuối', o: (r) => <span style={{ fontSize: 11.5 }}>{r.updatedBy ? `${r.updatedBy} · ${dateTime(r.updatedAt!)}` : ''}</span> },
         ]}
       /></div>
       </>}

@@ -8,7 +8,9 @@
  *  - Việc của ghế: mở khi giao; người giữ ghế đóng việc khi giải trình; kiểm lại không đạt hoặc mở lại hồ sơ thì ghế nhận việc mới.
  */
 import { Errors, sql, type ActionContext } from '@bizcity/module-sdk';
-import { defineEntity, field, getEntity } from '@bizcity/platform/entity/entity';
+// [2026-12-27 07:39 PM Johnny Chu - Chu Hoàng Anh] BL-05 — gỡ vá tạm: defineEntity / field lấy từ SDK (lõi 0.9.17); getEntity, core.task.*, seatsHeld SDK chưa xuất nên còn import từ lõi
+import { defineEntity, field } from '@bizcity/module-sdk';
+import { getEntity } from '@bizcity/platform/entity/entity';
 import { taskCompleteAction, taskCreateAction } from '@bizcity/platform/entity/collab';
 import { seatsHeld } from '@bizcity/platform/entity/task-seat';
 import { baVai, dieuConThieu, lamBuoc, TEN_TRANG_THAI, tinhTrang, type Ghe, type Lenh, type NguonSo, type SuKien } from './domain/ho-so-ngoai-le.js';
@@ -99,26 +101,15 @@ export async function listHoSo(ctx: ActionContext, dangMo: boolean | undefined, 
 }
 
 // ------------------------------------------------------------------ việc của lõi
-/**
- * TẠM (lỗ lõi, bl-05-thiet-ke.md §9): core.task.* tìm thực thể theo storage.table bằng vai trò API, chưa theo storage.module. Trong lúc
- * gọi lõi, thêm schema của module vào search_path (migration 0001 cho vai trò API thấy hai cột id, tenant_id của ho_so) rồi trả lại như cũ.
- * Bỏ hàm này khi ghim bản lõi đã sửa.
- */
-async function quaLoi<T>(ctx: ActionContext, fn: () => Promise<T>): Promise<T> {
-  const tx = ctx.data.tx;
-  const cu = (await sql<{ p: string }>`SELECT current_setting('search_path') AS p`.execute(tx)).rows[0]!.p;
-  await sql`SELECT set_config('search_path', ${`${cu}, mod_tra_cuu`}, true)`.execute(tx);
-  try { return await fn(); } finally { await sql`SELECT set_config('search_path', ${cu}, true)`.execute(tx); }
-}
-
+// [2026-12-27 07:39 PM Johnny Chu - Chu Hoàng Anh] BL-05 — bỏ hàm quaLoi (nối search_path): lõi 0.9.17 tìm thực thể của module qua storage.module (L-252, open-silk #1022)
 const ganViec = (ctx: ActionContext, hoSoId: string, code: string, ghe: Ghe, han: string | null) => {
   const [type, id] = ghe.phamVi.split(':') as ['tenant' | 'branch' | 'warehouse' | 'org_unit', string | undefined];
   const dueAt = han && Date.parse(han) > Date.now() ? new Date(han).toISOString() : undefined;
-  return quaLoi(ctx, () => taskCreateAction.handler(ctx as never, {
+  return taskCreateAction.handler(ctx as never, {
     ref: ref(hoSoId), title: `Giải trình hồ sơ ngoại lệ ${code}`, seat: { role: ghe.vaiTro, scope: id ? { type, id } : { type } }, ...(dueAt ? { dueAt } : {}),
-  } as never)) as Promise<{ id: string }>;
+  } as never) as Promise<{ id: string }>;
 };
-const dongViec = (ctx: ActionContext, taskId: string, huy: boolean) => quaLoi(ctx, () => taskCompleteAction.handler(ctx as never, { id: taskId, cancel: huy } as never));
+const dongViec = (ctx: ActionContext, taskId: string, huy: boolean) => taskCompleteAction.handler(ctx as never, { id: taskId, cancel: huy } as never);
 
 async function viecMo(ctx: ActionContext, taskId: string | null) {
   if (!taskId) return null;

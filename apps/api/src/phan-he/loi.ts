@@ -81,6 +81,8 @@ import { mountPrintRoutes, printProfileActions, type PrintOptions } from '@bizci
 import { mergePrintProfile, printProfileSchema, type PrintProfileInput } from '@ketoan/contracts'; import type { Db as AppDb } from '../db/client.js'; // S046-14 lượt C: khuôn hồ sơ in kế toán truyền vào lõi
 import { referenceDocumentRoutes } from '../modules/reference-documents/reference-document.routes.js';
 import { docRefRoutes } from '../modules/doc-refs/doc-ref.routes.js';
+// [2026-12-27 09:00 PM Johnny Chu - Chu Hoàng Anh] BL-27 — CORE_ROUTES thêm khungChungTuRoutes (vùng việc + trao đổi của khung chứng từ chung)
+import { khungChungTuRoutes } from '../modules/khung-chung-tu/khung-chung-tu.routes.js';
 // [2026-12-20 12:57 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-32: đăng ký chi nhánh của tệp đính kèm
 import '../modules/access/chi-nhanh-tep.js';
 import { reportRoutes } from './ke-toan/reports/report.routes.js';
@@ -151,7 +153,7 @@ export const CORE_ROUTES: Routes[] = [
   authRoutes, systemRoutes, evidenceRoutes, eventRoutes, findingsRoutes, gatesRoutes, enginesRoutes, devToolsBoardRoutes, librariesRoutes, catalogRulesRoutes, devtoolsRoutes, congCuRoutes, loiHeThongRoutes, mcpRoutes, metricsRoutes, presenceRoutes, clientErrorsRoutes, accessRoutes, appsRoutes, provisioningRoutes,
   accountRoutes, branchRoutes, coCauRoutes, internalUnitRoutes, warehouseRoutes, warehouseTypeRoutes, catalogTrashRoutes, coCauHistoryRoutes, unitNameRoutes, helpRoutes, partnerRoutes, taxCodeRoutes, postingConfigRoutes, periodRoutes,
   documentRoutes, connectionRoutes, dimensionRoutes, contractScheduleRoutes, defaultDataRoutes, bankAccountRoutes,
-  productRoutes, catalogRoutes, trienKhaiRoutes, itemRoutes, saleProgramRoutes, lotRoutes, voucherTemplateRoutes, signatureRoutes, printRoutes, taxInfoRoutes, referenceDocumentRoutes, docRefRoutes,
+  productRoutes, catalogRoutes, trienKhaiRoutes, itemRoutes, saleProgramRoutes, lotRoutes, voucherTemplateRoutes, signatureRoutes, printRoutes, taxInfoRoutes, referenceDocumentRoutes, docRefRoutes, khungChungTuRoutes,
   conformanceRoutes,
   intakeRoutes,
   // [2026-11-03 09:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-025 — W1: CORE_ROUTES thêm lineageRoutes (truy vết vòng đời mặt hàng, ADR-0021)

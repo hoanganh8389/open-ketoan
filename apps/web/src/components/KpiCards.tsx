@@ -7,7 +7,7 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, ChevronUp, Clock } from 'lucide-react';
 // [2026-12-19 11:30 PM Võ Hoàng] PHASE-047 — I18N đợt 1: số trên thẻ theo ngôn ngữ đang chọn (lib/format), giờ giữ HH:mm (đóng góp)
-import { money } from '@/lib/format';
+import { money, dateTime } from '@/lib/format';
 
 export interface KpiItem { key: string; label: string; value: number | null | undefined; tone?: 'bad' | 'warn' | 'ok' | 'info'; icon?: ReactNode; to?: string; onClick?: () => void; hint?: string; money?: boolean; sub?: string }
 
@@ -16,7 +16,7 @@ const KEY = 'ketoan.kpi.gon';
 export function KpiCards({ items, at }: { items: KpiItem[]; at?: string | number | Date | null }) {
   const [gon, setGon] = useState(() => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } });
   const flip = () => setGon((v) => { try { localStorage.setItem(KEY, v ? '0' : '1'); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } return !v; });
-  const time = at ? new Date(at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : null;
+  const time = at ? dateTime(new Date(at)).slice(11) : null;
   return (
     <div className={`kpi-cards${gon ? ' gon' : ''}`}>
       {!gon && items.map((k) => {
