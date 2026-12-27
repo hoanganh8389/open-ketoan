@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { dateTime, num } from '@/lib/format';
 
 export interface BuocQuyen { ok: boolean; step: string; detail?: string }
 export interface ThamQuyen {
@@ -20,8 +21,11 @@ export interface ThamQuyen {
 }
 interface NguoiDung { id: string; fullName: string; email: string; isActive: boolean }
 
-const vnd = (n: unknown) => `${Math.round(Number(n) || 0).toLocaleString('vi-VN')} đ`;
-const gio = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }) : '');
+// [2026-12-27 07:13 PM Võ Hoàng] PHASE-047 — VFER-017 lát 6: tiền tròn đồng theo ngôn ngữ đang chọn (`num`), giờ một kiểu dd/mm/yyyy HH:mm giờ Việt Nam (`dateTime`, Q-I18N-2) (đóng góp)
+/** Tiền tròn đồng kèm "đ", dấu nhóm nghìn theo ngôn ngữ đang chọn. */
+export const vnd = (n: unknown) => `${num(Math.round(Number(n) || 0), 0)} đ`;
+/** Thời điểm → dd/mm/yyyy HH:mm giờ Việt Nam ở mọi ngôn ngữ; trống → "". */
+export const gio = (iso: string | null | undefined) => (iso ? dateTime(iso) : '');
 
 /** Tên bước của bộ tính quyền, theo cách nói của người dùng (không hiện mã kỹ thuật). */
 const TEN_BUOC: Record<string, string> = {
