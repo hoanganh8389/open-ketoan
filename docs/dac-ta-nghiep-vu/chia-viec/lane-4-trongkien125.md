@@ -17,7 +17,7 @@
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
 | BL-05 | Hồ sơ ngoại lệ: giao, nhận, giải trình, kiểm lại, đóng, mở lại | L1-07, L1-09 | UAT35, UAT36, UAT37 | ✅ <!-- [2026-12-27 01:00 PM Johnny Chu - Chu Hoàng Anh] BL-05-B2 — lane 1 làm thay theo lệnh chủ 27/12: bước 2 bảng + API, UAT35–UAT37 đạt qua API thật (apps/api/test/bl-05-ho-so-ngoai-le-api.test.ts); còn bước 3 màn, bước 4; vá tạm hai lỗ lõi (bl-05-thiet-ke.md §9) --> <!-- [2026-12-24 04:34 PM kiennt] BL-05 — chặn, chờ lane 1 (YC-L1-BL05-1..5, bl-05-thiet-ke.md). Đã xong bước 1: #2641 vào dev (589310d06), luật thuần vòng đời và điều kiện đóng, 18/18 ca luật đạt. UAT35, UAT36, UAT37 chưa chạy (cần bảng, API). Mã chưa lên main; trả chỗ (đóng góp) --> <!-- [2026-12-24 04:03 PM kiennt] BL-05 — đang làm, giữ chỗ ở CLAIMS; phần API chờ lane 1 (YC-L1-BL05-1..5, bl-05-thiet-ke.md) (đóng góp) --> |
-| BL-14 | Trung tâm kiểm soát: số theo cây đơn vị, bấm tới chứng từ | BL-02, BL-06, BL-08 | UAT22, UAT23, UAT24 | ✅ <!-- [2026-12-21 07:19 PM kiennt] BL-14 — xong: #2366 (UAT22, UAT23, UAT24 đạt) (đóng góp) --> |
+| BL-14 | Trung tâm kiểm soát: số theo cây đơn vị, bấm tới chứng từ | BL-02, BL-06, BL-08 | UAT22, UAT23, UAT24 | ✅ <!-- [2026-12-21 07:19 PM kiennt] BL-14 — xong: #2366 (UAT22, UAT23, UAT24 đạt) (đóng góp) --> <!-- [2026-12-27 03:05 PM Johnny Chu - Chu Hoàng Anh] UAT23-34 — UAT23 thêm test qua API thật (apps/api/test/bl-14-uat23-so-that.test.ts), bảng điểm hết "mô hình" (lane 1 làm thay theo lệnh chủ 27/12) --> |
 
 ## B. Tổ chức, phân quyền, công việc
 
@@ -40,7 +40,7 @@
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
 | BL-08 | Độ đủ dữ liệu của từng cửa hàng | — | UAT21 | ✅ <!-- [2026-12-21 06:30 PM kiennt] BL-08 — xong: feat/bl-08-do-du-du-lieu đã vào dev (UAT21 đạt) (đóng góp) --> <!-- [2026-12-26 08:30 PM Johnny Chu - Chu Hoàng Anh] BL-08-NOI — lane 1 làm thay theo lệnh chủ 26/12: thêm chi tiết ca × hình thức thanh toán; UAT21 có test API thật (apps/api/test/bl-08-nguon-that.test.ts); mức quầy chờ Q-BL08-1 --> |
-| BL-01 | Phân biệt hết việc, thiếu quyền, thiếu dữ liệu. Dùng `State` có sẵn của lõi | BL-08 | UAT34 | ✅ <!-- [2026-12-21 09:00 PM kiennt] BL-01 — xong: #2304 (UAT34 đạt) (đóng góp) --> |
+| BL-01 | Phân biệt hết việc, thiếu quyền, thiếu dữ liệu. Dùng `State` có sẵn của lõi | BL-08 | UAT34 | ✅ <!-- [2026-12-21 09:00 PM kiennt] BL-01 — xong: #2304 (UAT34 đạt) (đóng góp) --> <!-- [2026-12-27 03:05 PM Johnny Chu - Chu Hoàng Anh] UAT23-34 — UAT34 thêm test qua API thật (apps/api/test/bl-01-uat34-nguon-that.test.ts): máy chủ không cấp quyền đọc của thanh việc khi chưa có phân công hiệu lực, nguồn chung trả 403; nguồn ca bán nêu cửa hàng chưa gửi --> |
 | BL-29 | Nhật ký ghế, máy, phiếu dở gốc | L1-05, BL-24 | UAT83 | ☐ |
 
 ## Bàn giao BL-08 với lane 1 (26/12)
