@@ -37,6 +37,7 @@ import { checkConfigPassword } from '@bizcity/platform/core/security/tool-passwo
 import { orgTree, purchaseUnits, syncBranchLevels } from './cay-tuong-thich.js';
 // [2026-12-27 11:25 AM Johnny Chu - Chu Hoàng Anh] BL-15 — ngày hiệu lực có tác dụng (luật 1–5), hồ sơ tại ngày, xem trước ảnh hưởng, lịch đổi
 import { registerJobs } from '@bizcity/platform/core/jobs';
+import { workspaceWhere } from '@bizcity/module-sdk';
 import { cachDoi, doiCha, doiMst, dsLich, huyLich, lichApCoCau, ngayHieuLuc, type CachDoi } from './lich-co-cau.js';
 import { hoSoDonVi } from './ho-so-don-vi.js';
 import { anhHuongDoiCap } from './anh-huong-doi-cap.js';
@@ -383,10 +384,15 @@ export const coCauActions: AnyActionDef[] = [
     handler: async (ctx, input) => ({ rows: await dsLich(ctx.data.tx as unknown as Db, ctx.tenant.id, input.code) }),
   }),
   defineAction({
-    id: 'core.co-cau.lich-huy', title: 'Huỷ một thay đổi cơ cấu đã lên lịch', tags, permission: 'catalog:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    id: 'core.co-cau.lich-huy', title: 'Huỷ một thay đổi cơ cấu đã lên lịch', tags, permission: 'catalog:write', effect: 'write', seat: 'optional', sideEffects: ['masterdata'], idempotency: 'natural',
     input: huyLichI, output: anyOut, expose: { http: { method: 'POST', path: '/api/v1/co-cau/lich/huy' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'branch', objectId: (i) => String(i.code) },
-    handler: (ctx, input) => sameTx(ctx.data.tx, (trx) => huyLich(trx, ctx.legacyAuth, input)),
+    // Khai ghế (SC-ACT-3) thì lọc nơi: cơ cấu là danh mục cả đơn vị nên cần quyền danh mục toàn đơn vị (như core.role.base-sync).
+    handler: async (ctx, input) => {
+      await workspaceWhere(ctx, 'catalog:write', { branch: 'branch_id' });
+      if (!ctx.legacyAuth.permissions.has('catalog:write')) throw Errors.forbidden('Huỷ lịch đổi cơ cấu là việc của cả đơn vị — cần quyền sửa danh mục toàn đơn vị');
+      return sameTx(ctx.data.tx, (trx) => huyLich(trx, ctx.legacyAuth, input));
+    },
   }),
   defineAction({
     id: 'core.co-cau.unit-create', title: 'Thêm đơn vị cơ cấu', tags, permission: 'catalog:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
