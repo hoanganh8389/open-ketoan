@@ -165,22 +165,21 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const pre = requirePermission('reports:read');
   // [2026-12-27 09:58 AM Nguyễn Văn Thủy] HT12-CHUAN — màn ACC99 gác ở máy chủ: quyền báo cáo hoặc quyền xem lập BCTC (đóng góp)
-  const xemBctc = [requireAuthenticated(), coMotTrong('reports:read', perm('ke-toan:financial-statement-read'))];
 
   // [2026-11-11 Nguyễn Văn Thủy] Lập báo cáo tài chính (ACC99): lập số theo kỳ, lưu bộ đã lập (đóng góp)
   const idParam = z.object({ id: z.coerce.number().int().positive() });
   r.get('/api/v1/financial-statements', {
-    preHandler: xemBctc,
+    preHandler: [requireAuthenticated(), coMotTrong('reports:read', perm('ke-toan:financial-statement-read'))],
     schema: { tags, summary: 'Báo cáo tài chính đã lập (danh sách)' },
     handler: async (req) => ok(await lapBctcService.list(authOf(req))),
   });
   r.get('/api/v1/financial-statements/build', {
-    preHandler: xemBctc,
+    preHandler: [requireAuthenticated(), coMotTrong('reports:read', perm('ke-toan:financial-statement-read'))],
     schema: { tags, summary: 'Lập số báo cáo tài chính cho một kỳ (B01, B02, B03 từ sổ)', querystring: z.object({ from: date, to: date, reports: z.string().default(BCTC_REPORTS.join(',')).transform((s) => s.split(',').filter((x): x is (typeof BCTC_REPORTS)[number] => (BCTC_REPORTS as readonly string[]).includes(x))) }) },
     handler: async (req) => ok(await lapBctcService.build(authOf(req), req.query)),
   });
   r.get('/api/v1/financial-statements/:id', {
-    preHandler: xemBctc,
+    preHandler: [requireAuthenticated(), coMotTrong('reports:read', perm('ke-toan:financial-statement-read'))],
     schema: { tags, summary: 'Một bộ báo cáo tài chính đã lập', params: idParam },
     handler: async (req) => ok(await lapBctcService.get(authOf(req), req.params.id)),
   });
