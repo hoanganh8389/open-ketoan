@@ -47,7 +47,7 @@ Thư mục mới `apps/api/src/modules/khung-chung-tu/`, gắn ở `CORE_ROUTES`
 | Đường | Làm gì |
 |---|---|
 | `GET /api/v1/chung-tu/vung-viec?docRef=` | Đầu phiếu (số, trạng thái), bước đang chờ (`waiting.label`), quyền cần, người làm được (tên), tôi có làm được không, lời trao đổi (hoạt động loại `note` của lõi) |
-| `POST /api/v1/chung-tu/trao-doi` `{ docRef, body }` | Ghi chú vào Hoạt động của chứng từ qua lõi (`documentSpine.note`) + thông báo người được @nhắc (`notifyMentions`). Không đổi trạng thái, không đụng sổ |
+| `POST /api/v1/chung-tu/trao-doi` (action `ke-toan.document.discuss`, cần Idempotency-Key) `{ docRef, body, branchCode? }` | Ghi chú vào Hoạt động của chứng từ qua lõi (`documentSpine.note`) + thông báo người được @nhắc (`notifyMentions`). Không đổi trạng thái, không đụng sổ |
 
 Kiểm "xem được phiếu" ở máy chủ, cho cả hai đường:
 

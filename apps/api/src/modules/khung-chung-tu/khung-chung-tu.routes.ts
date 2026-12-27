@@ -3,7 +3,7 @@
 /**
  * Khung chứng từ chung — phần dùng chung cho mọi loại phiếu đã có trong sổ chứng từ chung (`business_documents`):
  *   GET  /api/v1/chung-tu/vung-viec?docRef=   bước đang chờ, người làm được, tôi có làm được không, chứng từ liên quan, lời trao đổi
- *   POST /api/v1/chung-tu/trao-doi            { docRef, body, branchCode? } — ghi chú vào Hoạt động của chứng từ (lõi), báo người được @nhắc
+ *   POST /api/v1/chung-tu/trao-doi            ke-toan.document.discuss { docRef, body, branchCode? } — ghi chú vào Hoạt động của chứng từ (lõi), báo người được @nhắc
  *
  * Không có bảng riêng: lời trao đổi là hoạt động `note` của lõi (`documentSpine.note`); bước đang chờ và người làm được lấy từ bảng việc
  * (`documentPeople` + `accessFor`). Trao đổi không đổi trạng thái, phiên bản, sổ kế toán hay tồn kho.
@@ -22,7 +22,8 @@ import { actorNames } from '@bizcity/platform/entity/entity';
 import { authOf, requirePermission, type AuthContext, type Permission } from '../../core/auth.js';
 import { ok } from '../../core/http.js';
 import { Errors } from '../../core/errors.js';
-import { db } from '../../db/client.js';
+import { db, type Db } from '../../db/client.js';
+import { defineAction, mountActions } from '../../core/actions.js';
 import { documents } from '../../core/documents.js';
 import { perm } from '../access/permissions.js';
 import { dangKyChiNhanhBanGhi, motMa } from '../access/quyen-chi-nhanh.js';
@@ -139,30 +140,35 @@ export async function vungViec(auth: AuthContext, ref: string): Promise<VungViec
   };
 }
 
-export async function guiTraoDoi(auth: AuthContext, ref: string, body: string, chiNhanh?: string): Promise<{ ok: true; nhac: number }> {
-  const d = await phieuXemDuoc(auth, ref, chiNhanh);
-  const nhac = await db.transaction().execute(async (tx) => {
-    await documentSpine.note(tx, auth.tenantId, ref, body, auth.actor);
-    return notifyMentions(tx, auth.tenantId, ref, body, auth.actor, d.doc_no || ref);
-  });
-  return { ok: true, nhac };
-}
+/**
+ * `ke-toan.document.discuss` — gửi trao đổi: ghi chú vào Hoạt động của chứng từ (lõi) + báo người được @nhắc, trong giao dịch của action
+ * (bằng chứng, Idempotency-Key của lõi). Gác ở `catalog:read` (mọi vai có) rồi kiểm "xem được phiếu" — như cách app hạ gác core.draft.* (BL-24):
+ * quyền ghi chú của lõi (`documents:write`) kéo theo quyền lập hoá đơn bán nên không cấp cho kho / cửa hàng (chủ chốt 27/12).
+ */
+const traoDoiAction = defineAction({
+  id: 'ke-toan.document.discuss', title: 'Gửi trao đổi trên chứng từ', tags,
+  description: 'Ghi lời trao đổi vào Hoạt động của chứng từ (docRef) và báo người được @nhắc. Ai xem được phiếu (quyền xem của loại phiếu, đúng chi nhánh) thì gửi được; không đổi trạng thái, sổ kế toán, tồn kho.',
+  permission: 'catalog:read', effect: 'write', idempotency: 'required', sideEffects: ['documents'],
+  input: z.object({ docRef, body: z.string().trim().min(1, 'Lời trao đổi trống').max(2000), branchCode: z.string().min(1).max(32).optional() }),
+  output: z.object({ ok: z.boolean(), nhac: z.number() }),
+  expose: { http: { method: 'POST', path: '/api/v1/chung-tu/trao-doi' }, mcp: false, ai: 'deny' },
+  evidence: { objectType: 'document', objectId: (input) => input.docRef },
+  async handler(ctx, i) {
+    const auth = ctx.legacyAuth;
+    const d = await phieuXemDuoc(auth, i.docRef, i.branchCode);
+    const tx = ctx.data.tx as unknown as Db;
+    await documentSpine.note(tx, ctx.tenant.id, i.docRef, i.body, ctx.actor.id);
+    return { ok: true, nhac: await notifyMentions(tx, ctx.tenant.id, i.docRef, i.body, ctx.actor.id, d.doc_no || i.docRef) };
+  },
+});
 
 export async function khungChungTuRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
   // Gác route ở mức thấp nhất (mọi vai có catalog:read); quyền xem đúng loại phiếu + chi nhánh kiểm trong phieuXemDuoc.
-  const vao = requirePermission('catalog:read');
   r.get('/api/v1/chung-tu/vung-viec', {
-    preHandler: vao,
+    preHandler: requirePermission('catalog:read'),
     schema: { tags, summary: 'Vùng việc của một chứng từ: bước đang chờ, người làm được, tôi có làm được không, chứng từ liên quan, lời trao đổi (ai xem được phiếu thì đọc được)', querystring: z.object({ docRef }) },
     handler: async (req) => ok(await vungViec(authOf(req), req.query.docRef)),
   });
-  r.post('/api/v1/chung-tu/trao-doi', {
-    preHandler: vao,
-    schema: {
-      tags, summary: 'Gửi trao đổi trên chứng từ: ghi chú vào Hoạt động của chứng từ (lõi) và báo người được @nhắc; không đổi trạng thái, sổ, tồn',
-      body: z.object({ docRef, body: z.string().trim().min(1, 'Lời trao đổi trống').max(2000), branchCode: z.string().min(1).max(32).optional() }),
-    },
-    handler: async (req) => ok(await guiTraoDoi(authOf(req), req.body.docRef, req.body.body, req.body.branchCode)),
-  });
+  mountActions(app, [traoDoiAction]);
 }
