@@ -12962,11 +12962,11 @@
       "status": "partial",
       "column": "doing",
       "claim": {
-        "who": "H-Joyy (Võ Hoàng, phiên Claude, s047-49)",
-        "branch": "feat/s047-49-mh11",
+        "who": "H-Joyy (Võ Hoàng, phiên Claude, s047-48)",
+        "branch": "feat/s047-48-dot3-form-kit",
         "state": "đang làm",
-        "since": "2026-12-26",
-        "dot": "PHASE-047 · S047-48 đợt 3 + S047-49 lát 3 (MH11) — MH11 (phiếu mua) vào khung chứng từ chung; hộp t…"
+        "since": "2026-12-27",
+        "dot": "PHASE-047 · S047-48 đợt 3 (form-kit lõi) — thay hẳn Modal / Field / Money của app bằng bản form-kit…"
       },
       "modules": [],
       "facet": "F1",
