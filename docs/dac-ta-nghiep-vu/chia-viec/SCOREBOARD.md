@@ -11,7 +11,7 @@
 | [1 · hoanganh8389](lane-1-hoanganh8389.md) | **98** | 18 / 19 | 1 | 25 / 0 / 0 / 1 | — | Đang chạy |
 | [2 · H-Joyy](lane-2-h-joyy.md) | **82** | 10 / 15 | 4 | 10 / 2 / 0 / 0 | L2-02 | Ghi xong nhưng ca chưa đạt: BL-28 |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **84,7** | 10 / 12 | 1 | 24 / 1 / 0 / 4 | — | Ghi xong nhưng ca chưa đạt: BL-18 |
-| [4 · TrongKien125](lane-4-trongkien125.md) | **57,3** | 7 / 11 | 1 | 13 / 0 / 2 / 11 | BL-16, BL-29 | Ghi xong nhưng ca chưa đạt: BL-14, BL-01 |
+| [4 · TrongKien125](lane-4-trongkien125.md) | **94,1** | 10 / 11 | 0 | 25 / 0 / 0 / 1 | BL-29 | Chưa bắt đầu |
 
 ## Việc đang chặn lane khác
 
@@ -109,23 +109,23 @@ Làm trước những việc ở đầu bảng.
 
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
-| A. Kiểm soát và xử lý ngoại lệ | chưa giao | 40 | 1 / 2 | 2 / 6 |
-| B. Tổ chức, phân quyền, công việc | chưa giao | 43 | 2 / 4 | 3 / 10 |
+| A. Kiểm soát và xử lý ngoại lệ | chưa giao | 100 | 2 / 2 | 6 / 6 |
+| B. Tổ chức, phân quyền, công việc | chưa giao | 100 | 4 / 4 | 10 / 10 |
 | C. Khoá kỳ và BCTC tổng hợp | chưa giao | 100 | 2 / 2 | 7 / 7 |
-| D. Trạng thái dữ liệu và nhật ký | chưa giao | 46,7 | 2 / 3 | 1 / 3 |
+| D. Trạng thái dữ liệu và nhật ký | chưa giao | 66,7 | 2 / 3 | 2 / 3 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
-| BL-05 | ⛔ | — | UAT35 chưa chạy, UAT36 chưa chạy, UAT37 chưa chạy |
-| BL-14 | ✅ | — | UAT22 đạt, UAT23 mô hình, UAT24 đạt |
+| BL-05 | ✅ | — | UAT35 đạt, UAT36 đạt, UAT37 đạt |
+| BL-14 | ✅ | — | UAT22 đạt, UAT23 đạt, UAT24 đạt |
 | BL-17 | ✅ | — | UAT30 đạt, UAT33 đạt |
-| BL-15 | 🟡 | — | UAT25 chưa chạy, UAT26 chưa chạy, UAT27 chưa chạy |
+| BL-15 | ✅ | — | UAT25 đạt, UAT26 đạt, UAT27 đạt |
 | BL-04 | ✅ | — | L4-C01 đạt |
-| BL-16 | ☐ | — | UAT28 chưa chạy, UAT29 chưa chạy, UAT31 chưa chạy, UAT32 chưa chạy |
+| BL-16 | ✅ | — | UAT28 đạt, UAT29 đạt, UAT31 đạt, UAT32 đạt |
 | BL-11 | ✅ | — | UAT56 đạt |
 | BL-12 | ✅ | — | UAT57 đạt, UAT58 đạt, UAT59 đạt, UAT60 đạt, UAT61 đạt, UAT62 đạt |
 | BL-08 | ✅ | — | UAT21 đạt |
-| BL-01 | ✅ | — | UAT34 mô hình |
+| BL-01 | ✅ | — | UAT34 đạt |
 | BL-29 | ☐ | — | UAT83 chưa chạy |
 
 ## Ca đã có kết quả
@@ -141,15 +141,15 @@ Làm trước những việc ở đầu bảng.
 | UAT49 | ĐẠT | apps/api/test/bl-19-hanh-trinh-chuyen-kho.test.ts, apps/api/test/uat49-trung-ma-khac-noi-dung.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
 | UAT30 | ĐẠT | apps/api/test/bl-17-viec-dung-ghe.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
 | UAT33 | ĐẠT | apps/api/test/bl-17-viec-dung-ghe.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
-| UAT21 | ĐẠT | apps/api/test/bl-08-nguon-that.test.ts @ 1c223eea5 | 2026-12-26 05:39 PM |
-| UAT34 | **MÔ HÌNH** (chỉ test thuần) | bl-01-nguon-viec.test.ts | 2026-12-21 11:43 AM |
+| UAT21 | ĐẠT | apps/api/test/bl-08-nguon-that.test.ts @ 42d8a2e71 | 2026-12-27 01:09 AM |
+| UAT34 | ĐẠT | apps/api/test/bl-01-uat34-nguon-that.test.ts @ 2885a123c | 2026-12-27 04:23 PM |
 | UAT81 | ĐẠT | apps/api/test/bl-20-uat81-phieu-do-may-chu.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
 | UAT72 | ĐẠT | apps/api/test/bl-21-uat72-gioi-han-the-may-chu.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
 | UAT66 | ĐẠT | apps/api/test/bl-23-ghe-cua-toi.test.ts, apps/api/test/yc-l1-bl23-1-d7-ghe-trong-khoa.test.ts, apps/api/test/yc-l1-bl23-1-mot-ghe.test.ts, apps/web/src/lib/bl-23-ghe.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
 | UAT67 | ĐẠT | apps/api/test/uat67-bl-23-doi-ghe-may-chu.test.ts, apps/web/src/lib/bl-23-ghe.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
 | UAT69 | ĐẠT | apps/api/test/uat69-bl-26-ghe-kho-may-chu.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
 | UAT22 | ĐẠT | bl-14-trung-tam-kiem-soat.test.ts | 2026-12-21 07:19 PM |
-| UAT23 | **MÔ HÌNH** (chỉ test thuần) | bl-14-trung-tam-kiem-soat.test.ts | 2026-12-21 07:19 PM |
+| UAT23 | ĐẠT | apps/api/test/bl-14-uat23-so-that.test.ts @ 2885a123c | 2026-12-27 04:23 PM |
 | UAT24 | ĐẠT | bl-14-trung-tam-kiem-soat.test.ts | 2026-12-21 07:19 PM |
 | L2-C02 | ĐẠT | apps/api/test/bl-22-tuy-chon-may-chu.test.ts @ c94f10fff | 2026-12-26 12:34 AM |
 | UAT56 | ĐẠT | apps/api/test/bl-11-san-sang-khoa-ky.test.ts, apps/web/src/phan-he/ke-toan/periods/bl-11-san-sang-khoa-ky.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
@@ -197,30 +197,40 @@ Làm trước những việc ở đầu bảng.
 | UAT55 | ĐẠT | apps/api/test/bl-10-muc-dich-chuyen-tien.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
 | L3-C01 | ĐẠT | apps/api/test/s048-20-tra-no-noi-bo.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
 | L1-C12 | ĐẠT | bl-03-mot-lan-thu-mot-but-toan.test.ts | 2026-12-24 11:20 AM |
-| L1-C23 | ĐẠT | apps/api/test/bl-30-cong-ghi-so.test.ts @ 8b64e8e79 | 2026-12-26 10:30 PM |
-| L1-C24 | ĐẠT | apps/api/test/bl-30-cong-ghi-so.test.ts @ 8b64e8e79 | 2026-12-26 10:30 PM |
-| L1-C25 | ĐẠT | apps/api/test/bl-30-cong-ghi-so.test.ts @ 8b64e8e79 | 2026-12-26 10:30 PM |
+| L1-C23 | ĐẠT | apps/api/test/bl-30-cong-ghi-so.test.ts @ 42d8a2e71 | 2026-12-27 01:09 AM |
+| L1-C24 | ĐẠT | apps/api/test/bl-30-cong-ghi-so.test.ts @ 42d8a2e71 | 2026-12-27 01:09 AM |
+| L1-C25 | ĐẠT | apps/api/test/bl-30-cong-ghi-so-lon.test.ts, apps/api/test/bl-30-cong-ghi-so.test.ts @ 42d8a2e71 | 2026-12-27 01:09 AM |
 | L1-C16 | ĐẠT | apps/api/test/l1-c16-ban-loi-ghim.test.ts @ 4a45320d7 | 2026-12-26 12:26 PM |
 | L1-C17 | ĐẠT | apps/api/test/l1-c17-nang-loi-ban-sao.test.ts @ 4a45320d7 | 2026-12-26 12:26 PM |
-| L1-C18 | ĐẠT | apps/api/test/l1-c18-ngay-kinh-doanh.test.ts @ a6291e4a4 | 2026-12-26 03:55 PM |
-| L1-C26 | ĐẠT | apps/api/test/l1-c26-ba-viec-rieng.test.ts @ 6081fc428 | 2026-12-26 05:17 PM |
-| L1-C21 | ĐẠT | apps/api/test/bl-08-nguon-that.test.ts @ 1c223eea5 | 2026-12-26 05:39 PM |
-| L1-C19 | ĐẠT | apps/api/test/bl-08-nguon-that.test.ts @ 1c223eea5 | 2026-12-26 05:39 PM |
+| L1-C18 | ĐẠT | apps/api/test/l1-c18-ngay-kinh-doanh.test.ts @ 42d8a2e71 | 2026-12-27 01:09 AM |
+| L1-C26 | ĐẠT | apps/api/test/l1-c26-ba-viec-rieng.test.ts @ 42d8a2e71 | 2026-12-27 01:09 AM |
+| L1-C21 | ĐẠT | apps/api/test/bl-08-nguon-that.test.ts @ 42d8a2e71 | 2026-12-27 01:09 AM |
+| L1-C19 | ĐẠT | apps/api/test/bl-08-nguon-that.test.ts @ 42d8a2e71 | 2026-12-27 01:09 AM |
 | L1-C14 | ĐẠT | apps/api/test/l1-c14-noi-ca-phieu-nop.test.ts @ af76d4f0d | 2026-12-26 06:23 PM |
-| L1-C20 | ĐẠT | apps/api/test/l1-c20-qr-cho-qua-han.test.ts @ af76d4f0d | 2026-12-26 06:23 PM |
+| L1-C20 | ĐẠT | apps/api/test/l1-c20-qr-cho-qua-han.test.ts @ 42d8a2e71 | 2026-12-27 01:09 AM |
 | L1-C10 | ĐẠT | apps/api/test/l1-c10-nang-loi-giu-so.test.ts @ 8b64e8e79 | 2026-12-26 10:30 PM |
+| UAT35 | ĐẠT | apps/api/test/bl-05-ho-so-ngoai-le-api.test.ts @ 70d48cf1c | 2026-12-27 10:38 AM |
+| UAT36 | ĐẠT | apps/api/test/bl-05-ho-so-ngoai-le-api.test.ts @ 70d48cf1c | 2026-12-27 10:38 AM |
+| UAT37 | ĐẠT | apps/api/test/bl-05-ho-so-ngoai-le-api.test.ts @ 70d48cf1c | 2026-12-27 10:38 AM |
+| UAT25 | ĐẠT | apps/api/test/bl-15-ho-so-don-vi.test.ts @ 12f4c1ed9 | 2026-12-27 12:23 PM |
+| UAT26 | ĐẠT | apps/api/test/bl-15-ho-so-don-vi.test.ts @ 12f4c1ed9 | 2026-12-27 12:23 PM |
+| UAT27 | ĐẠT | apps/api/test/bl-15-ho-so-don-vi.test.ts @ 12f4c1ed9 | 2026-12-27 12:23 PM |
+| UAT28 | ĐẠT | apps/api/test/bl-16-tham-quyen-xuat.test.ts, apps/web/src/phan-he/kho/chuyen-kho/bl-16-tham-quyen-xuat.test.tsx @ 2885a123c | 2026-12-27 04:23 PM |
+| UAT29 | ĐẠT | apps/api/test/bl-16-tham-quyen-xuat.test.ts, apps/web/src/phan-he/kho/chuyen-kho/bl-16-tham-quyen-xuat.test.tsx @ 2885a123c | 2026-12-27 04:23 PM |
+| UAT31 | ĐẠT | apps/api/test/bl-16-tham-quyen-xuat.test.ts, apps/web/src/phan-he/kho/chuyen-kho/bl-16-tham-quyen-xuat.test.tsx @ 2885a123c | 2026-12-27 04:23 PM |
+| UAT32 | ĐẠT | apps/api/test/bl-16-tham-quyen-xuat.test.ts, apps/web/src/phan-he/kho/chuyen-kho/bl-16-tham-quyen-xuat.test.tsx @ 2885a123c | 2026-12-27 04:23 PM |
 
 ## Lịch sử
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-26 02:01 PM | 88,9 | 92 | 80,5 | 50,3 |
-| 2026-12-26 02:24 PM | 88,9 | 92 | 80,5 | 50,3 |
-| 2026-12-26 03:45 PM | 89,9 | 92 | 80,5 | 50,3 |
-| 2026-12-26 03:56 PM | 89,9 | 92 | 80,5 | 50,3 |
-| 2026-12-26 04:14 PM | 89,9 | 92 | 80,5 | 50,3 |
-| 2026-12-26 05:18 PM | 92 | 92 | 80,5 | 52,7 |
-| 2026-12-26 05:40 PM | 93 | 92 | 80,5 | 52,7 |
-| 2026-12-26 06:23 PM | 96 | 92 | 80,5 | 52,7 |
 | 2026-12-26 10:31 PM | 98 | 37 | 51,6 | 34,2 |
 | 2026-12-26 11:27 PM | 98 | 82 | 84,7 | 57,3 |
+| 2026-12-27 01:16 AM | 98 | 82 | 84,7 | 57,3 |
+| 2026-12-27 10:16 AM | 98 | 82 | 84,7 | 67,8 |
+| 2026-12-27 10:39 AM | 98 | 82 | 84,7 | 67,8 |
+| 2026-12-27 11:29 AM | 98 | 82 | 84,7 | 74,8 |
+| 2026-12-27 11:43 AM | 98 | 82 | 84,7 | 74,8 |
+| 2026-12-27 12:24 PM | 98 | 82 | 84,7 | 76,6 |
+| 2026-12-27 01:16 PM | 98 | 82 | 84,7 | 87,6 |
+| 2026-12-27 04:25 PM | 98 | 82 | 84,7 | 94,1 |

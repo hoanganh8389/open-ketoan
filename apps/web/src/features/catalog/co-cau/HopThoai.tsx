@@ -12,6 +12,8 @@ import { useAuth } from '@/lib/auth';
 // [2026-12-11 08:00 AM kiennt] NT-DM-023 — chọn hạng shop khi khai đơn vị loại Cửa hàng (chỉ kế toán trưởng sửa) (đóng góp)
 import { Q_SUA, Q_XEM, soTs, useHangShop } from '../hang-shop/HangShopPage';
 import { NgayInput } from '@/components/NgayInput';
+// [2026-12-27 12:15 PM Johnny Chu - Chu Hoàng Anh] BL-15 lát 2 — đổi cấp / MST: xem trước ảnh hưởng trước khi lưu; ngày tương lai = lên lịch
+import { AnhHuongDoiCap } from './AnhHuongDoiCap';
 
 /* ------------------------------------------------------------------ hộp thoại đơn vị */
 
@@ -50,22 +52,23 @@ export function DonViModal({ cc, code, cha, gon, onClose, onSaved }: { cc: CC; /
     mutationFn: async () => {
       const body = { name: f.name.trim(), levelLabel: f.levelLabel.trim(), taxCode: f.taxCode.trim(), companyName: f.companyName, address: f.address, phone: f.phone, note: f.note };
       const ganHang = async () => { if (doiHang) await api.post('/api/v1/hang-shop/gan', { codes: [maMoi], tierCode: hangF.tier || null, noCostAllocation: hangF.khongPhanBo }); };
-      if (!u) { await api.post('/api/v1/co-cau/units', { ...body, code: maMoi, parentCode: f.parentCode || null, ...(f.departmentName.trim() ? { departmentName: f.departmentName.trim() } : {}) }); await ganHang(); return maMoi; }
-      await api.patch(`/api/v1/co-cau/units/${encodeURIComponent(u.code)}`, {
+      if (!u) { await api.post('/api/v1/co-cau/units', { ...body, code: maMoi, parentCode: f.parentCode || null, ...(f.departmentName.trim() ? { departmentName: f.departmentName.trim() } : {}) }); await ganHang(); return { ma: maMoi, lich: {} as { cha?: string; mst?: string } }; }
+      const kq = await api.patch<{ code: string; lich?: { cha?: string; mst?: string } }>(`/api/v1/co-cau/units/${encodeURIComponent(u.code)}`, {
         ...body, isActive: f.isActive, departmentCode: f.departmentCode || null, ...(maMoi !== u.code ? { newCode: maMoi } : {}),
         ...(doiCha ? { parentCode: f.parentCode || null } : {}), ...(doiCha || doiMst ? { validFrom: f.validFrom || null } : {}),
       });
       await ganHang();
-      return maMoi;
+      return { ma: maMoi, lich: kq?.lich ?? {} };
     },
   });
   const ghi = (tiep: boolean) => {
     setDaBam(true);
     if (!maMoi || !f.name.trim() || trungMa || mstSai) return;
     luu.mutate(undefined, {
-      onSuccess: (ma) => {
+      onSuccess: ({ ma, lich: lichMoi }) => {
         lamMoi();
-        onSaved(ma, `Đã lưu đơn vị ${ma} · ${f.name.trim()}`, tiep);
+        const hen = [lichMoi.cha && `đổi cấp quản lý từ ${lichMoi.cha.split('-').reverse().join('/')}`, lichMoi.mst && `đổi MST từ ${lichMoi.mst.split('-').reverse().join('/')}`].filter(Boolean).join(', ');
+        onSaved(ma, `Đã lưu đơn vị ${ma} · ${f.name.trim()}${hen ? ` — đã lên lịch ${hen}; tới ngày hệ thống tự áp (xem tab Hồ sơ theo ngày)` : ''}`, tiep);
         if (tiep) { setF({ ...moi(), parentCode: f.parentCode, levelLabel: f.levelLabel }); setHangF({ tier: '', khongPhanBo: false }); setDaBam(false); }
       },
     });
@@ -113,7 +116,11 @@ export function DonViModal({ cc, code, cha, gon, onClose, onSaved }: { cc: CC; /
         ? <Field label="Tên bộ phận mặc định" tip="Tạo đơn vị là tự có một bộ phận (vd Kế toán). Trống = theo tên đơn vị"><input className="input" value={f.departmentName} placeholder={f.name || 'Theo tên đơn vị'} onChange={(e) => set({ departmentName: e.target.value })} /></Field>
         : <Field label="Bộ phận mặc định" tip="Chứng từ của đơn vị chưa chọn bộ phận thì tính vào bộ phận này"><ListPicker items={bpList} value={f.departmentCode} onChange={(c) => set({ departmentCode: c })} /></Field>)}
       {(doiCha || doiMst) && (
-        <Field label="Áp dụng từ ngày" tip="Chứng từ từ ngày này theo nơi thuộc / MST mới; trước đó giữ như cũ"><NgayInput className="input" value={f.validFrom} onChange={(e) => set({ validFrom: e.target.value })} /></Field>
+        <Field label="Áp dụng từ ngày" tip="Hôm nay: đổi ngay. Ngày sau: lên lịch, tới ngày hệ thống tự áp; trước đó giữ như cũ. Không chọn được ngày đã qua."><NgayInput className="input" value={f.validFrom} onChange={(e) => set({ validFrom: e.target.value })} /></Field>
+      )}
+      {u && (doiCha || doiMst) && (
+        <AnhHuongDoiCap code={u.code} validFrom={f.validFrom || homNay()}
+          {...(doiCha ? { parentCode: f.parentCode || null } : {})} {...(doiMst ? { taxCode: f.taxCode.trim() } : {})} />
       )}
       {them && <Field label="Ghi chú" full><input className="input" value={f.note} onChange={(e) => set({ note: e.target.value })} /></Field>}
       {luu.error && <div className="alert alert-bad full">{errorText(luu.error)}</div>}

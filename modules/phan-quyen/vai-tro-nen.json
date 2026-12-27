@@ -145,6 +145,8 @@
     "quy:report-cash-book-export",
     "quy:report-cash-book-print",
     "quy:report-cash-book-read",
+    "tra-cuu:exception-read",
+    "tra-cuu:exception-work",
     "voucher:read",
     "voucher:use",
     "voucher:write"
@@ -266,6 +268,8 @@
     "phieu-ban:delivery-create",
     "phieu-ban:delivery-update",
     "phieu-ban:read",
+    "tra-cuu:exception-read",
+    "tra-cuu:exception-work",
     "xuat-dieu-chinh:voucher-create",
     "xuat-dieu-chinh:voucher-read"
    ]
@@ -1597,7 +1601,10 @@
     "thue:vat-return-delete",
     "thue:vat-return-read",
     "thue:vat-return-save",
-    "thue:vat-return-supplement"
+    "thue:vat-return-supplement",
+    "tra-cuu:exception-manage",
+    "tra-cuu:exception-read",
+    "tra-cuu:exception-work"
    ]
   },
   {
@@ -2115,7 +2122,10 @@
     "thue:risky-invoice-read",
     "thue:tax-info-read",
     "thue:taxpayer-read",
-    "thue:vat-return-read"
+    "thue:vat-return-read",
+    "tra-cuu:exception-manage",
+    "tra-cuu:exception-read",
+    "tra-cuu:exception-work"
    ]
   },
   {

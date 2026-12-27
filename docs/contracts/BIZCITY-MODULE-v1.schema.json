@@ -33,7 +33,8 @@
           "key": { "type": "string", "pattern": "^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$" },
           "label": { "type": "string", "minLength": 1 },
           "roles": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z_]*$" } },
-          "risk": { "enum": ["low", "high"] }
+          "risk": { "enum": ["low", "high"] },
+          "operation": { "enum": ["read", "create", "update", "cancel", "void", "reverse", "approve", "print", "export", "import", "run", "configure", "manage"], "description": "1.6.0-draft (BL-16): thao tác chuẩn của lõi (AUTHZ_OPERATIONS); approve ⇒ hạn mức duyệt của lần gán (amountMax) có tác dụng" }
         },
         "additionalProperties": false
       }

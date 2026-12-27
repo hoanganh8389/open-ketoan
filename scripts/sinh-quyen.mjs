@@ -31,11 +31,11 @@ export function manifestsByModule() {
   return out;
 }
 
-/** Mọi quyền khai trong tệp quyền: { key, label, risk, roles?, noi }. */
+/** Mọi quyền khai trong tệp quyền: { key, label, risk, roles?, operation?, noi }. */
 export function declaredPermissions() {
   const ds = [];
   for (const f of readdirSync(SO).filter((x) => x.endsWith('.json') && !x.startsWith('_')).sort()) {
-    for (const g of doc(path.join(SO, f)).groups ?? []) for (const p of g.permissions ?? []) ds.push({ key: p.key, label: p.label, risk: p.risk, roles: p.roles, noi: `${f} · ${g.key}` });
+    for (const g of doc(path.join(SO, f)).groups ?? []) for (const p of g.permissions ?? []) ds.push({ key: p.key, label: p.label, risk: p.risk, roles: p.roles, operation: p.operation, noi: `${f} · ${g.key}` });
   }
   return ds;
 }
@@ -46,7 +46,7 @@ export function sinh() {
   const theoModule = new Map([...mf.keys()].map((k) => [k, []]));
   for (const k of declaredPermissions()) {
     const ds = theoModule.get(k.key.split(':')[0]);
-    if (ds) ds.push({ key: k.key, label: k.label, ...(k.roles ? { roles: k.roles } : {}), risk: k.risk });
+    if (ds) ds.push({ key: k.key, label: k.label, ...(k.roles ? { roles: k.roles } : {}), risk: k.risk, ...(k.operation ? { operation: k.operation } : {}) }); // [2026-12-27 12:45 PM Johnny Chu - Chu Hoàng Anh] BL-16 — operation (approve ⇒ hạn mức theo lần gán)
   }
   const out = new Map();
   for (const [m, ds] of theoModule) {
