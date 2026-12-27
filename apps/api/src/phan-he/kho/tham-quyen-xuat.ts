@@ -15,10 +15,12 @@ import { explain } from '@bizcity/platform/core/authz/engine';
 import { explainDocument, permissionCatalog } from '@bizcity/platform/core/authz/scope';
 import { loadAuthzSnapshot, loadAuthzSnapshots } from '@bizcity/platform/core/authz/store';
 import { AUTHZ_REASONS, type AuthzAssignment, type AuthzRecord, type AuthzResourceContext } from '@bizcity/platform/core/authz/types';
-import { toNumber, type Db } from '../../db/client.js';
+import { db, toNumber, type Db } from '../../db/client.js';
 import type { AuthContext } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
 import { perm } from '../../modules/access/permissions.js';
+import { dangKyBuocRieng } from '../../modules/khung-chung-tu/khung-chung-tu.routes.js';
+import { TASKS } from '../../modules/access/desks.js';
 
 /** Quyền duyệt xuất — khai `operation: "approve"` ở modules/phan-quyen/permissions/kho.json nên hạn mức của lần gán có tác dụng. */
 export const QUYEN_DUYET_XUAT = () => perm('kho:transfer-approve-issue');
@@ -191,3 +193,22 @@ export async function thamQuyenPhieu(trx: Db, auth: AuthContext, p: PhieuXuat & 
     chuKyXuat: await chuKyXuat(trx, auth.tenantId, p),
   };
 }
+
+// [2026-12-27 09:00 PM Johnny Chu - Chu Hoàng Anh] BL-27 — vùng việc của khung chứng từ (UAT74): phiếu chuyển kho NHÁP thì bước tiếp là duyệt xuất (như nút Duyệt xuất của
+//   BL-04 và người duyệt được của BL-16); người làm được theo đúng luật duyệt xuất (người lập / người sửa cuối không tự duyệt, phạm vi tới kho, hạn mức),
+//   không theo danh sách quyền chung. Phiếu đã xuất trở đi dùng bảng việc chung.
+const VIEC_DUYET_XUAT = TASKS.find((t) => t.key === 'kho.transfer-pending');
+dangKyBuocRieng('kho.transfer', async (auth, docRef) => {
+  const id = /^kho\.transfer:(\d{1,18})$/.exec(docRef)?.[1];
+  if (!id) return null;
+  const p = (await sql<PhieuXuat & { shipped_actor: string | null }>`
+    SELECT id::text, doc_no, doc_date::text, status, from_branch_code, from_warehouse, created_actor, edited_actor, lines, shipped_actor
+      FROM stock_transfer_docs WHERE tenant_id = ${auth.tenantId} AND id = ${id}::bigint`.execute(db)).rows[0];
+  if (!p || p.status !== 'draft') return null;
+  const tq = await thamQuyenPhieu(db, auth, p);
+  const tuLap = [p.created_actor, p.edited_actor].includes(auth.actor);
+  return {
+    viec: 'kho.transfer-pending', ten: VIEC_DUYET_XUAT?.label ?? 'Phiếu chuyển kho chờ duyệt xuất', quyen: tq.quyen, chiNhanh: p.from_branch_code,
+    nguoiLamDuoc: tq.nguoiDuyetDuoc.map((u) => ({ userId: u.id, ten: u.ten })), toiLamDuoc: tq.giaiThich.duoc && !tuLap,
+  };
+});

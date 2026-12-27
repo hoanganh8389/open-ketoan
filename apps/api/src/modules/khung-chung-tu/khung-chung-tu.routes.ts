@@ -1,0 +1,168 @@
+// @bizcity-layer P documents
+// [2026-12-27 09:00 PM Johnny Chu - Chu Hoàng Anh] BL-27 — vùng việc + trao đổi của khung chứng từ chung (UAT74, UAT76, FR74, FR76); chủ chốt 27/12: ai xem được phiếu thì thấy và gửi được
+/**
+ * Khung chứng từ chung — phần dùng chung cho mọi loại phiếu đã có trong sổ chứng từ chung (`business_documents`):
+ *   GET  /api/v1/chung-tu/vung-viec?docRef=   bước đang chờ, người làm được, tôi có làm được không, chứng từ liên quan, lời trao đổi
+ *   POST /api/v1/chung-tu/trao-doi            { docRef, body, branchCode? } — ghi chú vào Hoạt động của chứng từ (lõi), báo người được @nhắc
+ *
+ * Không có bảng riêng: lời trao đổi là hoạt động `note` của lõi (`documentSpine.note`); bước đang chờ và người làm được lấy từ bảng việc
+ * (`documentPeople` + `accessFor`). Trao đổi không đổi trạng thái, phiên bản, sổ kế toán hay tồn kho.
+ *
+ * Quyền (chủ chốt 27/12): AI XEM ĐƯỢC PHIẾU — quyền xem của loại phiếu (`kho:transfer-read`, `quy:receipt-voucher-read`…; loại chưa có quyền
+ * riêng thì `documents:read`) tính theo chi nhánh làm việc, và chi nhánh đó là một phía của phiếu. Không dùng `documents:write` của lõi:
+ * quyền đó kéo theo quyền lập hoá đơn bán, thủ kho / cửa hàng không có.
+ */
+import type { FastifyInstance } from 'fastify';
+import type { ZodTypeProvider } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import { sql } from 'kysely';
+import { documentSpine } from '@bizcity/platform/core/document-spine';
+import { notifyMentions } from '@bizcity/platform/entity/collab';
+import { actorNames } from '@bizcity/platform/entity/entity';
+import { authOf, requirePermission, type AuthContext, type Permission } from '../../core/auth.js';
+import { ok } from '../../core/http.js';
+import { Errors } from '../../core/errors.js';
+import { db } from '../../db/client.js';
+import { documents } from '../../core/documents.js';
+import { perm } from '../access/permissions.js';
+import { dangKyChiNhanhBanGhi, motMa } from '../access/quyen-chi-nhanh.js';
+import { documentPeople } from '../access/document-people.js';
+import { accessFor } from '../access/permission-routes.js';
+
+const tags = ['Chứng từ dùng chung'];
+const DOC_REF = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9_-]*:[^\s]{1,120}$/;
+const docRef = z.string().regex(DOC_REF, 'docRef dạng <phân hệ>.<loại>:<mã>');
+
+/** Quyền xem theo loại chứng từ của sổ chung (doc_type). Loại không có ở đây ⇒ quyền xem chung của lõi. */
+const QUYEN_XEM: Record<string, string> = {
+  'inventory.transfer': 'kho:transfer-read',
+  'purchase.return': 'mua-hang:supplier-return-read',
+  'finance.receipt': 'quy:receipt-voucher-read',
+  'finance.cash_payment': 'quy:payment-voucher-read',
+  'finance.bank_receipt': 'quy:bank-credit-read',
+  'finance.bank_payment': 'quy:bank-debit-read',
+  'finance.customer_receipt': 'quy:customer-receipt-read',
+  'finance.transfer': 'quy:fund-transfer-read',
+};
+/** Quyền cần để xem một chứng từ: theo loại; phiếu mua (`purchase.*`) dùng quyền xem phiếu mua. */
+export function quyenXem(docType: string): Permission {
+  const k = QUYEN_XEM[docType] ?? (docType.startsWith('purchase.') ? 'mua-hang:purchase-voucher-read' : null);
+  return k ? perm(k) : ('documents:read' as Permission);
+}
+
+interface DauPhieu { doc_ref: string; doc_no: string; doc_type: string; status: string; branch_code: string; work_branch_code: string | null; title: string }
+
+async function dauPhieu(tenantId: string, ref: string): Promise<DauPhieu | undefined> {
+  return (await sql<DauPhieu>`
+    SELECT doc_ref, doc_no, doc_type, status, branch_code, work_branch_code, title
+      FROM business_documents WHERE tenant_id = ${tenantId} AND doc_ref = ${ref}`.execute(db)).rows[0];
+}
+
+/** Các phía của phiếu: chi nhánh của phiếu (+ chi nhánh làm việc); phiếu chuyển kho thêm kho xuất và kho nhận. */
+async function cacPhia(tenantId: string, ref: string): Promise<string[]> {
+  const d = await dauPhieu(tenantId, ref);
+  if (!d) return [];
+  const out = new Set([d.branch_code, d.work_branch_code].filter((x): x is string => !!x));
+  const ck = /^kho\.transfer:(\d{1,18})$/.exec(ref);
+  if (ck) {
+    for (const c of motMa((await sql<{ c: string }>`
+      SELECT unnest(ARRAY[from_branch_code, to_branch_code]) AS c FROM stock_transfer_docs WHERE tenant_id = ${tenantId} AND id = ${ck[1]}::bigint`.execute(db)).rows)) out.add(c);
+  }
+  return [...out];
+}
+
+// Gác chi nhánh của bản ghi: GET đọc được khi làm việc ở MỘT phía; trao đổi nêu chi nhánh làm việc ở `branchCode` (một phía của phiếu, kiểm ở dưới).
+const traDocRef = async (t: string, _p: Readonly<Record<string, string>>, q?: unknown) => {
+  const ref = (q as { docRef?: unknown } | undefined)?.docRef;
+  return typeof ref === 'string' && DOC_REF.test(ref) ? cacPhia(t, ref) : [];
+};
+dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/chung-tu\/vung-viec$/, tra: traDocRef, docMotPhia: traDocRef });
+
+const coQuyen = (auth: AuthContext, p: Permission): boolean => auth.permissions.has(p);
+
+/** Đọc đầu phiếu và chặn người không xem được (404 phiếu lạ, 403 thiếu quyền xem hoặc phiếu ngoài các chi nhánh làm việc). */
+async function phieuXemDuoc(auth: AuthContext, ref: string, chiNhanh?: string): Promise<DauPhieu> {
+  const d = await dauPhieu(auth.tenantId, ref);
+  if (!d) throw Errors.notFound(`chứng từ ${ref}`);
+  const can = quyenXem(d.doc_type);
+  if (!coQuyen(auth, can)) throw Errors.forbidden(`Không xem được ${d.doc_no || ref}: cần quyền ${can}`);
+  const phamVi = (auth as { branchScope?: readonly string[] | null }).branchScope ?? null;
+  if (phamVi) {
+    const phia = await cacPhia(auth.tenantId, ref);
+    const trong = phia.filter((c) => phamVi.includes(c) && (!chiNhanh || c === chiNhanh));
+    if (!trong.length) throw Errors.forbidden(`${d.doc_no || ref} thuộc ${phia.join(', ')} — ngoài chi nhánh bạn làm việc (${phamVi.join(', ')})`);
+  }
+  return d;
+}
+
+const userIdOf = (auth: AuthContext) => (auth.actor.startsWith('user:') ? auth.actor.slice(5) : null);
+
+export interface BuocTiep { viec: string; ten: string; quyen: string; chiNhanh: string; nguoiLamDuoc: { userId: string; ten: string }[]; toiLamDuoc: boolean }
+/**
+ * Bước riêng của một loại phiếu (khoá = loại trong docRef, vd `kho.transfer`): phân hệ có luật bước / "ai làm được" chặt hơn bảng việc chung
+ * (tách nhiệm, hạn mức, phạm vi tới kho) đăng ký ở đây — mã luật ở phân hệ, khung chỉ gọi (phân hệ → khung, không ngược chiều lớp).
+ * Trả null ⇒ dùng bảng việc chung (`documentPeople`).
+ */
+export type BuocRieng = (auth: AuthContext, docRef: string) => Promise<BuocTiep | null>;
+const BUOC_RIENG = new Map<string, BuocRieng>();
+export function dangKyBuocRieng(loai: string, fn: BuocRieng): void { BUOC_RIENG.set(loai, fn); }
+
+export interface VungViec {
+  docRef: string; docNo: string; docType: string; status: string; branchCode: string;
+  buocTiep: BuocTiep | null;
+  lienQuan: { from: string; to: string; role: string }[];
+  traoDoi: { luc: string; nguoi: string; ten: string; noiDung: string }[];
+}
+
+export async function vungViec(auth: AuthContext, ref: string): Promise<VungViec> {
+  const d = await phieuXemDuoc(auth, ref);
+  const [nguoi, lienKet, hoatDong] = await Promise.all([
+    documentPeople(auth, ref, accessFor),
+    documents.links(db, auth.tenantId, ref),
+    documentSpine.activities(db, auth.tenantId, ref),
+  ]);
+  const ghiChu = hoatDong.filter((a) => a.kind === 'note');
+  const ten = await actorNames(db, auth.tenantId, ghiChu.map((a) => a.actor));
+  const w = nguoi?.waiting ?? null;
+  const toi = userIdOf(auth);
+  const rieng = (await BUOC_RIENG.get(ref.slice(0, ref.indexOf(':')))?.(auth, ref)) ?? null;
+  return {
+    docRef: ref, docNo: d.doc_no, docType: d.doc_type, status: d.status, branchCode: d.branch_code,
+    buocTiep: rieng ?? (w ? {
+      viec: w.task, ten: w.label, quyen: w.permission, chiNhanh: w.branch,
+      nguoiLamDuoc: w.users.map((u) => ({ userId: u.userId, ten: u.name })),
+      // Có tên trong danh sách người làm được VÀ có quyền đó ở chi nhánh của yêu cầu này (ghế, không gian đã thu hẹp thì theo đó).
+      toiLamDuoc: !!toi && w.users.some((u) => u.userId === toi) && coQuyen(auth, w.permission as Permission),
+    } : null),
+    lienQuan: lienKet.map((l) => ({ from: l.from, to: l.to, role: l.role })),
+    traoDoi: ghiChu.map((a) => ({ luc: a.at, nguoi: a.actor, ten: ten.get(a.actor) ?? a.actor, noiDung: a.body })),
+  };
+}
+
+export async function guiTraoDoi(auth: AuthContext, ref: string, body: string, chiNhanh?: string): Promise<{ ok: true; nhac: number }> {
+  const d = await phieuXemDuoc(auth, ref, chiNhanh);
+  const nhac = await db.transaction().execute(async (tx) => {
+    await documentSpine.note(tx, auth.tenantId, ref, body, auth.actor);
+    return notifyMentions(tx, auth.tenantId, ref, body, auth.actor, d.doc_no || ref);
+  });
+  return { ok: true, nhac };
+}
+
+export async function khungChungTuRoutes(app: FastifyInstance): Promise<void> {
+  const r = app.withTypeProvider<ZodTypeProvider>();
+  // Gác route ở mức thấp nhất (mọi vai có catalog:read); quyền xem đúng loại phiếu + chi nhánh kiểm trong phieuXemDuoc.
+  const vao = requirePermission('catalog:read');
+  r.get('/api/v1/chung-tu/vung-viec', {
+    preHandler: vao,
+    schema: { tags, summary: 'Vùng việc của một chứng từ: bước đang chờ, người làm được, tôi có làm được không, chứng từ liên quan, lời trao đổi (ai xem được phiếu thì đọc được)', querystring: z.object({ docRef }) },
+    handler: async (req) => ok(await vungViec(authOf(req), req.query.docRef)),
+  });
+  r.post('/api/v1/chung-tu/trao-doi', {
+    preHandler: vao,
+    schema: {
+      tags, summary: 'Gửi trao đổi trên chứng từ: ghi chú vào Hoạt động của chứng từ (lõi) và báo người được @nhắc; không đổi trạng thái, sổ, tồn',
+      body: z.object({ docRef, body: z.string().trim().min(1, 'Lời trao đổi trống').max(2000), branchCode: z.string().min(1).max(32).optional() }),
+    },
+    handler: async (req) => ok(await guiTraoDoi(authOf(req), req.body.docRef, req.body.body, req.body.branchCode)),
+  });
+}
