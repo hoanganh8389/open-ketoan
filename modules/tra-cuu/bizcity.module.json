@@ -25,17 +25,17 @@
   "permissions": [
     {
       "key": "tra-cuu:exception-read",
-      "label": "Hồ sơ ngoại lệ — xem",
+      "label": "Hồ sơ ngoại lệ — xem danh sách, chi tiết, lịch sử",
       "risk": "low"
     },
     {
       "key": "tra-cuu:exception-work",
-      "label": "Hồ sơ ngoại lệ — nhận, giải trình, kiểm lại, bình luận",
+      "label": "Hồ sơ ngoại lệ — nhận việc, ghi chú, giải trình kèm bằng chứng, kiểm tra lại",
       "risk": "low"
     },
     {
       "key": "tra-cuu:exception-manage",
-      "label": "Hồ sơ ngoại lệ — mở, giao cho ghế, đóng, mở lại",
+      "label": "Hồ sơ ngoại lệ — mở hồ sơ, giao người và hạn, đóng, mở lại",
       "risk": "low"
     }
   ],
