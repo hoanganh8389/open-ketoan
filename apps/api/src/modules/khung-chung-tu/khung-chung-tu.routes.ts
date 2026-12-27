@@ -24,6 +24,7 @@ import { ok } from '../../core/http.js';
 import { Errors } from '../../core/errors.js';
 import { db, type Db } from '../../db/client.js';
 import { defineAction, mountActions } from '../../core/actions.js';
+import { workspaceWhere } from '@bizcity/module-sdk';
 import { documents } from '../../core/documents.js';
 import { perm } from '../access/permissions.js';
 import { dangKyChiNhanhBanGhi, motMa } from '../access/quyen-chi-nhanh.js';
@@ -148,12 +149,14 @@ export async function vungViec(auth: AuthContext, ref: string): Promise<VungViec
 const traoDoiAction = defineAction({
   id: 'ke-toan.document.discuss', title: 'Gửi trao đổi trên chứng từ', tags,
   description: 'Ghi lời trao đổi vào Hoạt động của chứng từ (docRef) và báo người được @nhắc. Ai xem được phiếu (quyền xem của loại phiếu, đúng chi nhánh) thì gửi được; không đổi trạng thái, sổ kế toán, tồn kho.',
-  permission: 'catalog:read', effect: 'write', idempotency: 'required', sideEffects: ['documents'],
+  permission: 'catalog:read', effect: 'write', seat: 'optional', idempotency: 'required', sideEffects: ['documents'],
   input: z.object({ docRef, body: z.string().trim().min(1, 'Lời trao đổi trống').max(2000), branchCode: z.string().min(1).max(32).optional() }),
   output: z.object({ ok: z.boolean(), nhac: z.number() }),
   expose: { http: { method: 'POST', path: '/api/v1/chung-tu/trao-doi' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'document', objectId: (input) => input.docRef },
   async handler(ctx, i) {
+    // [2026-12-27 09:27 PM Johnny Chu - Chu Hoàng Anh] BL-27 — khai ghế (SC-ACT-3) thì lọc nơi như kho.transfer.ship; quyền thật quyết trên chính phiếu (phieuXemDuoc)
+    await workspaceWhere(ctx, 'catalog:read', { branch: 'branch_id' });
     const auth = ctx.legacyAuth;
     const d = await phieuXemDuoc(auth, i.docRef, i.branchCode);
     const tx = ctx.data.tx as unknown as Db;
