@@ -11,7 +11,7 @@
 | [1 · hoanganh8389](lane-1-hoanganh8389.md) | **98** | 18 / 19 | 1 | 25 / 0 / 0 / 1 | — | Đang chạy |
 | [2 · H-Joyy](lane-2-h-joyy.md) | **82** | 10 / 15 | 4 | 10 / 2 / 0 / 0 | L2-02 | Ghi xong nhưng ca chưa đạt: BL-28 |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **84,7** | 10 / 12 | 1 | 24 / 1 / 0 / 4 | — | Ghi xong nhưng ca chưa đạt: BL-18 |
-| [4 · TrongKien125](lane-4-trongkien125.md) | **57,3** | 7 / 11 | 1 | 13 / 0 / 2 / 11 | BL-16, BL-29 | Ghi xong nhưng ca chưa đạt: BL-14, BL-01 |
+| [4 · TrongKien125](lane-4-trongkien125.md) | **67,8** | 8 / 11 | 1 | 16 / 0 / 2 / 8 | BL-16, BL-29 | Ghi xong nhưng ca chưa đạt: BL-14, BL-01 |
 
 ## Việc đang chặn lane khác
 
@@ -109,14 +109,14 @@ Làm trước những việc ở đầu bảng.
 
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
-| A. Kiểm soát và xử lý ngoại lệ | chưa giao | 40 | 1 / 2 | 2 / 6 |
+| A. Kiểm soát và xử lý ngoại lệ | chưa giao | 90 | 2 / 2 | 5 / 6 |
 | B. Tổ chức, phân quyền, công việc | chưa giao | 43 | 2 / 4 | 3 / 10 |
 | C. Khoá kỳ và BCTC tổng hợp | chưa giao | 100 | 2 / 2 | 7 / 7 |
 | D. Trạng thái dữ liệu và nhật ký | chưa giao | 46,7 | 2 / 3 | 1 / 3 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
-| BL-05 | ⛔ | — | UAT35 chưa chạy, UAT36 chưa chạy, UAT37 chưa chạy |
+| BL-05 | ✅ | — | UAT35 đạt, UAT36 đạt, UAT37 đạt |
 | BL-14 | ✅ | — | UAT22 đạt, UAT23 mô hình, UAT24 đạt |
 | BL-17 | ✅ | — | UAT30 đạt, UAT33 đạt |
 | BL-15 | 🟡 | — | UAT25 chưa chạy, UAT26 chưa chạy, UAT27 chưa chạy |
@@ -209,13 +209,14 @@ Làm trước những việc ở đầu bảng.
 | L1-C14 | ĐẠT | apps/api/test/l1-c14-noi-ca-phieu-nop.test.ts @ af76d4f0d | 2026-12-26 06:23 PM |
 | L1-C20 | ĐẠT | apps/api/test/l1-c20-qr-cho-qua-han.test.ts @ 42d8a2e71 | 2026-12-27 01:09 AM |
 | L1-C10 | ĐẠT | apps/api/test/l1-c10-nang-loi-giu-so.test.ts @ 8b64e8e79 | 2026-12-26 10:30 PM |
+| UAT35 | ĐẠT | apps/api/test/bl-05-ho-so-ngoai-le-api.test.ts @ 70d48cf1c | 2026-12-27 10:38 AM |
+| UAT36 | ĐẠT | apps/api/test/bl-05-ho-so-ngoai-le-api.test.ts @ 70d48cf1c | 2026-12-27 10:38 AM |
+| UAT37 | ĐẠT | apps/api/test/bl-05-ho-so-ngoai-le-api.test.ts @ 70d48cf1c | 2026-12-27 10:38 AM |
 
 ## Lịch sử
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-26 02:24 PM | 88,9 | 92 | 80,5 | 50,3 |
-| 2026-12-26 03:45 PM | 89,9 | 92 | 80,5 | 50,3 |
 | 2026-12-26 03:56 PM | 89,9 | 92 | 80,5 | 50,3 |
 | 2026-12-26 04:14 PM | 89,9 | 92 | 80,5 | 50,3 |
 | 2026-12-26 05:18 PM | 92 | 92 | 80,5 | 52,7 |
@@ -224,3 +225,5 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-26 10:31 PM | 98 | 37 | 51,6 | 34,2 |
 | 2026-12-26 11:27 PM | 98 | 82 | 84,7 | 57,3 |
 | 2026-12-27 01:16 AM | 98 | 82 | 84,7 | 57,3 |
+| 2026-12-27 10:16 AM | 98 | 82 | 84,7 | 67,8 |
+| 2026-12-27 10:39 AM | 98 | 82 | 84,7 | 67,8 |

@@ -34,7 +34,7 @@ Bạn đang làm trong **một module** của Bizcity Core. Phạm vi sửa: **c
 - Không ghi bảng sổ / số tài khoản: tiền vào sổ là `ctx.ledger.submit({ docType, docKey: 'tra-cuu:…', … })` với docType có sẵn.
 - Không tự đếm số chứng từ (`ctx.documents.nextNumber`), không bảng đính kèm riêng (`ctx.documents.attach`), không ghi log ra tệp, không `writeAudit`.
 - Không viết số tài khoản, không tự điền giá vốn, không chạm bảng `ledger_*` / `inventory_*`: `npx bizcity module accounting-check tra-cuu` báo FAIL (trụ cột I, V trong `docs/standard/tru-cot.json` của open-ketoan).
-- Không import `apps/*`, `packages/*/src`, module khác. Chỉ `@bizcity/module-sdk`, `@bizcity/module-sdk/web`, `@ketoan/ui-kit`, `react`.
+- Không import `apps/*`, `packages/*/src`, module khác. Chỉ `@bizcity/module-sdk`, `@bizcity/module-sdk/web`, `@ketoan/ui-kit`, `react`. **Ngoại lệ tạm** <!-- [2026-12-27 01:00 PM Johnny Chu - Chu Hoàng Anh] BL-05-B2 --> : `api/ho-so.ts` import `@bizcity/platform/entity/*` để gắn việc của lõi lên hồ sơ ngoại lệ, vì SDK chưa có cổng việc ([bl-05-thiet-ke.md §9](../../docs/dac-ta-nghiep-vu/van-hanh-chuoi/bl-05-thiet-ke.md)). Không thêm import kiểu này ở chỗ khác.
 
 ## Lệnh
 
