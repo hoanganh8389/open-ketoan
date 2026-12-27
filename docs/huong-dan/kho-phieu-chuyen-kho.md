@@ -106,3 +106,25 @@ Mỗi dòng phiếu chuyển kho có ô **Xuất VAT** (thay cột *Z* cũ), cù
 - **Tích** (mặc định) = chuyển hàng có hoá đơn — trừ tồn có hoá đơn ở kho xuất.
 - **Bỏ tích** = chuyển hàng **không hoá đơn** (tồn Z). Ghi phiếu xong phần mềm hỏi **Tách hàng không xuất VAT** — các dòng bỏ tích sang phiếu chuyển kho số + "Z" (lý do *Chuyển kho không hoá đơn*, cùng ngày, kho). Chưa tách thì chưa duyệt xuất được.
 - Phiếu **Chuyển kho không hoá đơn** (số đuôi Z): mọi dòng bỏ tích, khoá ô. Đổi phiếu sang lý do khác thì các dòng về có tích.
+
+<!-- [2026-12-27 01:44 PM Johnny Chu - Chu Hoàng Anh] BL-16 — lát 2: thẩm quyền duyệt xuất trên phiếu; hạn mức và uỷ quyền theo giờ ở hộp Tài khoản -->
+## Thẩm quyền duyệt xuất
+Phiếu nháp có khối **Thẩm quyền duyệt xuất**, cho biết trước khi bấm duyệt:
+- **Giá trị ước tính** của phiếu = số lượng × giá vốn bình quân tháng gần nhất đã tính giá vốn. Dòng chưa có giá vốn không cộng vào giá trị; phần mềm vẫn cho duyệt nhưng nhắc rằng hạn mức chưa xét đủ.
+- **Kết luận**: bạn duyệt được hay không. Không được thì nói lý do bằng lời: vượt hạn mức duyệt của bạn, phân công của bạn không chứa kho của phiếu, phân công đã hết hiệu lực lúc mấy giờ, hoặc bạn chưa được giao quyền.
+- **Vì sao?**: bấm để xem từng bước phần mềm đã xét.
+- **Người duyệt được phiếu này**: những người khác có thể duyệt (không tính người lập, người sửa gần nhất).
+
+Quản trị chọn **Xem như** để xem kết luận của một người khác trên cùng phiếu.
+
+Máy chủ cũng kiểm như vậy khi bấm duyệt xuất (cả khi lập và duyệt xuất luôn). Bị từ chối thì phiếu giữ nguyên nháp, câu báo nêu đúng lý do và người duyệt được.
+
+Phiếu đã duyệt xuất có khối **Thẩm quyền chữ ký xuất**: ai ký, lúc nào, và lúc ký **Đúng thẩm quyền** / **Không đúng thẩm quyền** / **Không kết luận được** (phiếu cũ trước khi có bằng chứng). Dòng **hôm nay** cho biết người ký còn quyền hay không; chữ ký vẫn đúng theo lúc ký dù sau đó bị thu hồi quyền.
+
+### Giao hạn mức duyệt và uỷ quyền theo giờ
+Vào **Hệ thống › Tài khoản**, mở một tài khoản, mục **Hạn mức duyệt và uỷ quyền có hạn**:
+1. Chọn **Vai trò** và **Nơi** (toàn đơn vị, một chi nhánh hoặc một kho).
+2. Nhập **Hạn mức duyệt (đ)** và / hoặc **Hiệu lực đến** (giờ hết uỷ quyền), bấm **Giao**. Việc rủi ro cao: phần mềm hỏi mật khẩu của bạn.
+3. Bảng phía trên liệt kê các phân công còn hiệu lực có hạn mức hoặc giờ hết; bấm **Thu hồi** để bỏ.
+
+Hạn mức chỉ áp cho quyền duyệt (như duyệt xuất phiếu chuyển kho). Hết giờ thì máy chủ tự từ chối, không cần ai thu hồi. Vai trò và nơi trùng một dòng đang có thì phần mềm giữ dòng cũ: thu hồi dòng cũ trước rồi giao lại.

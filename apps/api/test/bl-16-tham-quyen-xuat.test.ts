@@ -103,6 +103,9 @@ describe('BL-16 — thẩm quyền duyệt xuất phiếu chuyển kho trên ch�
     const cn01 = String((await sql<{ id: string }>`SELECT id::text FROM branches WHERE tenant_id = ${tenantId} AND code = 'CN01'`.execute(db)).rows[0]!.id);
     const het = new Date(Date.now() + 6000);
     await nguoi('ha', 'Hà Uỷ Quyền', VI_TRI.gdcn, { type: 'branch', id: cn01 }, { amountMax: 20_000_000, validUntil: het.toISOString() });
+    // [2026-12-27 01:28 PM Johnny Chu - Chu Hoàng Anh] BL-16 — lát 2 phần B: hộp Tài khoản đọc hạn mức và giờ hết từ danh sách phân công
+    const lanGan = async () => (await call<{ data: { assignments: { id: string; active: boolean; amountMax: number | null; validUntil: string | null }[] } }>(ctx, 'GET', `/api/v1/users/${uid.ha}/roles`)).body.data.assignments.find((x) => x.id === gan.ha)!;
+    expect(await lanGan()).toMatchObject({ active: true, amountMax: 20_000_000, validUntil: het.toISOString() });
     const [a, b, c] = [await nhap(10), await nhap(30), await nhap(10)];
     expect(ok(await duyet('ha', a.id)).status).toBe('shipped');
     const vuot = await duyet('ha', b.id);
@@ -110,6 +113,7 @@ describe('BL-16 — thẩm quyền duyệt xuất phiếu chuyển kho trên ch�
     expect(vuot.body.error!.message).toMatch(/hạn mức duyệt 20\.000\.000 đ/);
     await new Promise((r) => setTimeout(r, Math.max(0, het.getTime() - Date.now()) + 300));
     const muon = await duyet('ha', c.id);
+    expect((await lanGan()).active).toBe(false);
     expect(muon.status).toBe(403);
     expect(await trangThai(c.id)).toBe('draft');
     expect(await soSo(c.id)).toBe(0);

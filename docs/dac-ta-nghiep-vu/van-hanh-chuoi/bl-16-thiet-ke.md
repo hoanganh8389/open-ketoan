@@ -73,6 +73,17 @@ Ghi chú:
 - Người duyệt được tính bằng bộ tính trên từng người dùng đang hoạt động của đơn vị, mỗi lần bị từ chối. Đơn vị rất đông người có thể cần giới hạn theo nơi; chưa đo.
 - Q-09 (cộng dồn phiếu chia nhỏ) chưa làm, chờ chủ chốt.
 
-## 6. Lát 2 — màn (giữ chỗ thêm khi bắt đầu)
+## 6. Lát 2 — màn (đã làm)
 
-Câu từ chối và "ai làm được" ở phiếu chuyển kho; khối "Thẩm quyền chữ ký" trên phiếu; ô giờ hết và hạn mức trong hộp gán vai của HT12; mục "Xem như" thêm thử quyền trên một phiếu.
+<!-- [2026-12-27 01:44 PM Johnny Chu - Chu Hoàng Anh] BL-16 — lát 2: màn xong; mượn tạm PhieuChuyenKhoForm (BL-04), SuaTaiKhoan + role-assignment.service (HT12-CHUAN) -->
+
+| Phần | Nơi | Kiểm |
+| --- | --- | --- |
+| A. Khối "Thẩm quyền duyệt xuất" trên phiếu nháp: giá trị ước tính, kết luận, "Vì sao?" từng bước, người duyệt được, "Xem như" cho quản trị | `apps/web/src/phan-he/kho/chuyen-kho/ThamQuyenXuat.tsx`, gắn trong `PhieuChuyenKhoForm.tsx` | `apps/web/src/phan-he/kho/chuyen-kho/bl-16-tham-quyen-xuat.test.tsx` |
+| A. Khối "Thẩm quyền chữ ký xuất" trên phiếu đã duyệt: lúc ký, hôm nay | như trên | như trên |
+| B. Mục "Hạn mức duyệt và uỷ quyền có hạn" trong hộp Tài khoản (HT12): giao vai × nơi × hạn mức × giờ hết, thu hồi | `modules/phan-quyen/web/uy-quyen/HanMucUyQuyen.tsx`, gắn trong `SuaTaiKhoan.tsx` | test màn như trên; API: danh sách phân công trả `amountMax`, `validUntil` và hết giờ thì `active` = false (`apps/api/test/bl-16-tham-quyen-xuat.test.ts`, ca UAT31) |
+
+Ghi chú:
+- Danh sách phân công (`GET /api/v1/users/:id/roles`) nay tính `active` theo cả giờ bắt đầu và giờ hết, không chỉ theo ngày.
+- Hướng dẫn cho người dùng: `docs/huong-dan/kho-phieu-chuyen-kho.md` › Thẩm quyền duyệt xuất.
+- Q-09 (chia nhỏ phiếu để lách hạn mức) vẫn chưa chốt, chưa làm.
