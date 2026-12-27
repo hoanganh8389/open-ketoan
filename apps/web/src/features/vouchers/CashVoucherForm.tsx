@@ -678,7 +678,7 @@ function FindDocuments({ partnerCode, side, taken, onClose, onPick }: { partnerC
   const anDi = conLai.length - items.length;
   const [picked, setPicked] = useState<Set<string>>(new Set());
   return (
-    <div className="modal-mask" style={{ zIndex: 95 }} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="modal-mask" data-bz-dialog="app" style={{ zIndex: 95 }} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal" role="dialog" aria-modal="true" style={{ width: 'min(900px, 100%)' }}>
         <div className="modal-head">Chọn chứng từ chưa thanh toán — {partnerCode}</div>
         <div className="modal-body" style={{ display: 'block' }}>
