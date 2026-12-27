@@ -26,6 +26,8 @@ import type { RoleAssign, RoleRevoke } from './access.schemas.js';
 interface AssignmentRow {
   id: string; role: Role | null; tenant_role_id: string | null; scope_type: string; scope_id: string | null; purpose: string; valid_from: string; valid_to: string | null;
   reason: string; granted_by: string; granted_at: Date; revoked_by: string | null; revoked_at: Date | null; revoke_reason: string | null; active: boolean;
+  // [2026-12-27 01:28 PM Johnny Chu - Chu Hoàng Anh] BL-16 lát 2 — giờ phút hiệu lực và hạn mức duyệt của lần gán (lõi ADR-0021 D1/D3)
+  valid_from_at: Date | null; valid_until: Date | null; amount_max: string | null;
 }
 
 /** Hôm nay theo giờ Việt Nam, dạng YYYY-MM-DD. */
@@ -54,8 +56,10 @@ export const roleAssignmentService = {
     if (!user) throw Errors.notFound('người dùng');
     const { rows } = await sql<AssignmentRow>`
       SELECT id, role, tenant_role_id, scope_type, scope_id, purpose, valid_from::text, valid_to::text, reason, granted_by, granted_at, revoked_by, revoked_at, revoke_reason,
+             valid_from_at, valid_until, amount_max::text,
              (revoked_at IS NULL AND valid_from <= (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
-              AND (valid_to IS NULL OR valid_to >= (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date)) AS active
+              AND (valid_to IS NULL OR valid_to >= (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date)
+              AND (valid_from_at IS NULL OR valid_from_at <= now()) AND (valid_until IS NULL OR valid_until > now())) AS active
         FROM user_role_assignments WHERE tenant_id = ${auth.tenantId} AND user_id = ${userId}
        ORDER BY granted_at DESC, id DESC`.execute(db);
     return {
@@ -63,6 +67,7 @@ export const roleAssignmentService = {
       assignments: rows.map((r) => ({
         id: String(r.id), role: r.role, tenantRoleId: r.tenant_role_id, scopeType: r.scope_type, scopeId: r.scope_id, purpose: r.purpose, validFrom: r.valid_from, validTo: r.valid_to,
         reason: r.reason, grantedBy: r.granted_by, grantedAt: r.granted_at, revokedBy: r.revoked_by, revokedAt: r.revoked_at, revokeReason: r.revoke_reason, active: r.active,
+        validFromAt: r.valid_from_at ? new Date(r.valid_from_at).toISOString() : null, validUntil: r.valid_until ? new Date(r.valid_until).toISOString() : null, amountMax: r.amount_max == null ? null : Number(r.amount_max), // [2026-12-27 01:28 PM Johnny Chu - Chu Hoàng Anh] BL-16 lát 2
       })),
     };
   },
