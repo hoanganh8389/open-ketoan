@@ -1,4 +1,5 @@
 # Việc đang có người nhận (giữ chỗ)
+<!-- [2026-12-27 07:52 PM Johnny Chu - Chu Hoàng Anh] OWNER-LETTER — trả chỗ (docs/owner-letter): lời của chủ dự án đầu README.md và README.en.md (tự chủ mã nguồn, dữ liệu, công nghệ; cam kết hỗ trợ miễn phí 100%), chủ giao 2026-12-27; giữ chỗ và trả trong cùng PR, chỉ đụng hai tệp README và tệp này -->
 <!-- [2026-12-27 07:21 PM Võ Hoàng] PHASE-047 — trả chỗ VFER-017 lát 6 (feat/vfer-017-lat-6): #2902 đã gộp vào dev (mã chưa lên main); giữ chỗ #2899; 10 tệp Mua hàng / Kho / Thử API / Tra mã và test lát 6 để trống; sổ nợ i18n thu ở PR riêng khi mã lên main (đóng góp) -->
 <!-- [2026-12-27 07:17 PM Võ Hoàng] PHASE-047 — trả chỗ VFER-017 lát 5 (feat/vfer-017-lat-5): #2900 đã gộp vào dev (mã chưa lên main); giữ chỗ #2898; 20 tệp Danh mục / Hệ thống / thành phần dùng chung và test lát 5 để trống; sổ nợ i18n thu ở PR riêng khi mã lên main (đóng góp) -->
 <!-- [2026-12-27 07:07 PM Võ Hoàng] PHASE-047 — trả chỗ VFER-017 lát 4 (feat/vfer-017-lat-4): #2895 đã gộp vào dev (mã chưa lên main); giữ chỗ #2894; 14 tệp Mua hàng và test lát 4 để trống; sổ nợ i18n thu ở PR riêng khi mã lên main (đóng góp) -->
