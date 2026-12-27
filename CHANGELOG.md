@@ -17,6 +17,8 @@ Mỗi bản ghi đủ sáu mục:
 - **Bán số lẻ theo đơn vị tính** (NT-DM-033): cột tích **Cho bán số lẻ** ở DM15 Đơn vị tính (`unit_names.allow_decimal`, migration 0273 — tích sẵn Kg, Lít, Mét, Gam và tên tương đương; nhập Excel cột "Cho bán số lẻ" Có / Không) và công tắc BH17 ⑦ **Bán số lượng lẻ (hàng cân, đong, đo)** (`bizcity.pos.feature_decimal_qty`, mặc định tắt). Bật: ĐVT có tích bán được tới 3 chữ số lẻ (0,3 Kg; 0,155 Kg), ĐVT không tích chỉ số nguyên — máy chủ từ chối dòng sai (`VALIDATION_ERROR`, `details.field = lines.unitQty`). Máy bán nhận `units[].allowDecimal` ở danh mục và `features.decimalQty` ở bootstrap; khung nhìn `bizcity_read.unit_names` thêm `allow_decimal`, `updated_at` (đổi tích là máy bán tải lại danh mục).
 
 ### Sửa
+<!-- [2026-12-27 10:36 PM Johnny Chu - Chu Hoàng Anh] OBM-G5 — ghim lõi nhận cả open-backend -->
+- Kiểm ghim lõi nhận cả tên repo mới (OBM-G5, chủ quyết 2026-12-27 đổi `hoanganh8389/open-silk` thành `open-backend`): `scripts/kiem-ghim-loi.mjs` và nhãn nguồn của scoreboard (`banLoiCua`) nhận URL / nhãn `open-silk` lẫn `open-backend`, cùng luật bản kê và sha256; repo khác vẫn bị từ chối. Ghim, lock, sha256 hiện có không đổi. `scripts/kiem-ghim-loi.test.mjs` gãy lúc nạp từ G0 (#2571 ghi đè tệp, mất ba hàm NT-UAR-4 mà test import) nay chạy lại: 8/8 đạt.
 <!-- [2026-12-22 08:15 PM Võ Hoàng] SEC-08 — (đóng góp) -->
 - Bảo mật máy bán (SEC-08): phiên đổi từ vé máy bán chỉ làm việc ở chi nhánh ghi trong vé (`branch_code`). Trước đây phiên nhân viên cửa hàng này đọc và bán được trên chi nhánh khác. Vé quản trị (`pos:report`) và vé không ghi chi nhánh giữ như cũ.
 
