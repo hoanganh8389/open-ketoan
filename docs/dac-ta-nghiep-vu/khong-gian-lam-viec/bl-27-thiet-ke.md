@@ -41,12 +41,12 @@ Không migration, không bảng mới, không đổi `packages/`.
 
 ### 4.1 API (lát 1)
 
-Thư mục mới `apps/api/src/modules/khung-chung-tu/`, gắn ở `CORE_ROUTES` (`apps/api/src/phan-he/loi.ts`):
+Thư mục mới `apps/api/src/modules/khung-chung-tu/`, gắn ở `CORE_ROUTES` (`apps/api/src/phan-he/loi.ts`): (đề xuất, chưa có trong mã)
 
 | Đường | Làm gì |
 |---|---|
-| `GET /api/v1/chung-tu/vung-viec?docRef=` | Đầu phiếu (số, trạng thái), bước đang chờ (`waiting.label`), quyền cần, người làm được (tên), tôi có làm được không, lời trao đổi (hoạt động loại `note` của lõi) |
-| `POST /api/v1/chung-tu/trao-doi` `{ docRef, body }` | Ghi chú vào Hoạt động của chứng từ qua lõi (`documentSpine.note`) + thông báo người được @nhắc (`notifyMentions`). Không đổi trạng thái, không đụng sổ |
+| `GET /api/v1/chung-tu/vung-viec?docRef=` (đề xuất, chưa có trong mã) | Đầu phiếu (số, trạng thái), bước đang chờ (`waiting.label`), quyền cần, người làm được (tên), tôi có làm được không, lời trao đổi (hoạt động loại `note` của lõi) |
+| `POST /api/v1/chung-tu/trao-doi` `{ docRef, body }` (đề xuất, chưa có trong mã) | Ghi chú vào Hoạt động của chứng từ qua lõi (`documentSpine.note`) + thông báo người được @nhắc (`notifyMentions`). Không đổi trạng thái, không đụng sổ |
 
 Kiểm "xem được phiếu" ở máy chủ, cho cả hai đường:
 
@@ -66,7 +66,7 @@ Phiếu không có trong sổ ⇒ 404. Lời trao đổi rỗng hoặc dài quá
 
 | Ca | Test | Chạy qua |
 |---|---|---|
-| UAT74 | `apps/api/test/bl-27-khung-chung-tu.test.ts`: Bình (thủ kho, không có quyền duyệt xuất) thấy bước "chờ duyệt xuất" và tên Mai, `toiLamDuoc = false`; Mai `toiLamDuoc = true`; người ngoài chi nhánh bị 403 | API thật + CSDL test riêng |
+| UAT74 | `apps/api/test/bl-27-khung-chung-tu.test.ts` (đề xuất, chưa có trong mã): Bình (thủ kho, không có quyền duyệt xuất) thấy bước "chờ duyệt xuất" và tên Mai, `toiLamDuoc = false`; Mai `toiLamDuoc = true`; người ngoài chi nhánh bị 403 | API thật + CSDL test riêng |
 | UAT75 | cùng tệp: Lan lưu dở 2 hộp (`core.draft.save`) ⇒ số chờ nhận, báo cáo hàng đi đường (M01), tồn kho nhận (M09), sổ kế toán không đổi; nhận chính thức 2 ⇒ chờ giảm đúng 2 | API thật |
 | UAT76 | cùng tệp: Bình gửi trao đổi (có @nhắc) ⇒ trạng thái phiếu, phiên bản, số dòng sổ kế toán, tồn không đổi; lời nhắn hiện trong vùng việc; thủ kho không có `documents:write` vẫn gửi được | API thật |
 | UAT73 | test màn (lát 2, 3): ba loại phiếu dựng trong cùng `KhungChungTuVo`, có trạng thái và nút chính | vitest web |
