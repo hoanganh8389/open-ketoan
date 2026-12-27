@@ -77,8 +77,11 @@ describe('Gán / thu hồi vai trò bổ sung', () => {
     expect((await asViewer('GET', MAN_KY)).statusCode).not.toBe(403);
   });
 
-  it('gán trùng dòng đang mở → 409', async () => {
-    expect((await gan(VI_TRI.kiemSoat, { reason: 'Gán lại' })).status).toBe(409);
+  // [2026-12-27 08:48 AM Nguyễn Văn Thủy] HT12-CHUAN — lõi gán trùng dòng đang mở là idempotent: trả lại lần gán cũ (created: false), không thêm dòng (đóng góp)
+  it('gán trùng dòng đang mở → trả lại lần gán cũ, không thêm dòng', async () => {
+    const lai = await gan(VI_TRI.kiemSoat, { reason: 'Gán lại' });
+    expect(lai.status, JSON.stringify(lai.body)).toBeLessThan(300);
+    expect(lai.body.data).toMatchObject({ id: assignmentId, created: false });
     const id = await vaiId(VI_TRI.kiemSoat);
     expect((await call(ctx, 'GET', `/api/v1/users/${viewerId}/roles`)).body.data.assignments.filter((a: any) => a.active && a.tenantRoleId === id)).toHaveLength(1);
   });
