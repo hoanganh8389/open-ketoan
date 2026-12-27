@@ -3,11 +3,12 @@
  * L1-C17 "Nâng trên bản sao: sổ cân, số dòng sổ trước và sau bằng nhau, khôi phục lại được".
  *   1. Ghi sổ thật qua API (3 phiếu bán, định khoản ngay) trên CSDL thử.
  *   2. Sao lưu CSDL thử bằng pg_dump (bản chụp nhất quán) → dựng BẢN SAO bằng pg_restore. Mọi bước sau chỉ chạm bản sao.
- *   3. Đưa bản sao về "trước khi nâng": lõi đang ghim (0.9.15) chỉ thêm đúng một migration lõi so với bản trước — 0035 (L-250, chỉ
- *      thay ràng buộc CHECK, chạy lại vô hại). Gỡ dấu đã áp của 0035 ⇒ bản sao có đúng một migration lõi đang chờ, như CSDL đang ở lõi trước.
+ *   3. Đưa bản sao về "trước khi nâng": lõi đang ghim (0.9.16) chỉ thêm đúng một migration lõi so với bản trước — 0036 (SSO-HAN, chỉ
+ *      thêm cột IF NOT EXISTS, chạy lại vô hại). Gỡ dấu đã áp của 0036 ⇒ bản sao có đúng một migration lõi đang chờ, như CSDL đang ở lõi trước.
+ *      [2026-12-27 03:53 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.16 — mốc 0035 (0.9.15) → 0036 (0.9.16)
  *   4. Nâng: chạy bộ migration THẬT của app trong tiến trình con (như `npm run db:migrate`) trỏ vào bản sao.
- *   5. So: số bút toán, số dòng sổ, md5 toàn bộ dòng sổ của đơn vị, tổng Nợ = tổng Có — trước và sau bằng nhau; 0035 đã ghi sổ migration.
- *   6. Khôi phục: pg_restore bản sao lưu của bước 2 vào CSDL mới ⇒ sổ khớp mốc trước, lược đồ như trước khi nâng (dấu 0035 của bước 2).
+ *   5. So: số bút toán, số dòng sổ, md5 toàn bộ dòng sổ của đơn vị, tổng Nợ = tổng Có — trước và sau bằng nhau; 0036 đã ghi sổ migration.
+ *   6. Khôi phục: pg_restore bản sao lưu của bước 2 vào CSDL mới ⇒ sổ khớp mốc trước, lược đồ như trước khi nâng (dấu 0036 của bước 2).
  * pg_dump / pg_restore: KETOAN_DB_CONTAINER đặt → chạy trong container đó (phải chính là máy chủ của DATABASE_URL, như site-backup.test.ts);
  * không đặt → công cụ của máy (localPgTools); không có cả hai → bỏ qua, nói rõ lý do (bỏ qua = chưa chạy, không tính đạt).
  */
@@ -28,7 +29,8 @@ const API_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const testDb = new URL(env.DATABASE_URL).pathname.slice(1);
 const COPY = `${testDb}_l1c17_ban_sao`;
 const BACK = `${testDb}_l1c17_khoi_phuc`;
-const LOI_MOI = '0035_platform_khoa_thuc_the_gach_ngang.sql';
+// [2026-12-27 03:53 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.16 — migration lõi mới của bản đang ghim
+const LOI_MOI = '0036_platform_han_ho_phien.sql';
 const CONTAINER = process.env.KETOAN_DB_CONTAINER ?? '';
 const urlOf = (name: string) => { const u = new URL(env.DATABASE_URL); u.pathname = `/${name}`; return u.toString(); };
 
@@ -75,6 +77,12 @@ async function moc(database: string, tenant: string): Promise<MocSo> {
            (SELECT coalesce(sum(l.credit), 0)::text FROM ledger_lines l JOIN ledger_entries e ON e.id = l.entry_id WHERE e.tenant_id = $1) AS co`, [tenant]);
   return { butToan: r!.e, dong: r!.l, md5Entries: r!.me, md5Lines: r!.ml, no: r!.no, co: r!.co };
 }
+// [2026-12-27 04:15 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.16 — pg_dump không chép thiết lập mức CSDL (TimeZone của CSDL test). Bản sao không có ⇒ e::text in giờ theo múi của máy chủ, md5 lệch (máy chủ UTC). Tạo CSDL mới kèm đúng múi giờ của CSDL gốc, như khi khôi phục thật.
+async function taoCsdlNhuGoc(name: string): Promise<void> {
+  const [tz] = await q<{ tz: string }>(testDb, "SELECT current_setting('TimeZone') AS tz");
+  await q('postgres', `CREATE DATABASE ${name}`);
+  await q('postgres', `ALTER DATABASE ${name} SET TimeZone = '${tz!.tz.replace(/'/g, "''")}'`);
+}
 const daAp = async (database: string) => (await q<{ n: number }>(database, 'SELECT count(*)::int AS n FROM schema_migrations WHERE name = $1', [LOI_MOI]))[0]!.n;
 
 let ctx: TestCtx;
@@ -105,7 +113,7 @@ afterAll(async () => {
 describe('L1-C17 nâng lõi trên bản sao CSDL có sổ thật', () => {
   it('L1-C17 nâng trên bản sao: sổ cân, số dòng sổ trước và sau bằng nhau, khôi phục lại được', async (t) => {
     if (!coCongCu) { t.skip(); return; } // thiếu pg_dump / pg_restore (đặt KETOAN_DB_CONTAINER hoặc cài công cụ): chưa chạy
-    expect(existsSync(path.join(PLATFORM_MIGRATIONS_DIR, LOI_MOI)), 'lõi đang ghim có 0035').toBe(true);
+    expect(existsSync(path.join(PLATFORM_MIGRATIONS_DIR, LOI_MOI)), 'lõi đang ghim có 0036').toBe(true);
 
     // 1–2. Sổ thật trên CSDL thử → sao lưu → bản sao
     const goc = await moc(testDb, tenant);
@@ -113,11 +121,11 @@ describe('L1-C17 nâng lõi trên bản sao CSDL có sổ thật', () => {
     expect(goc.no).toBe(goc.co);
     const file = path.join(tmp, 'truoc-nang.dump');
     await congCu.dump(env.DATABASE_URL, file);
-    await q('postgres', `CREATE DATABASE ${COPY}`);
+    await taoCsdlNhuGoc(COPY);
     await congCu.restore(urlOf(COPY), file);
     expect(await moc(COPY, tenant)).toEqual(goc);
 
-    // 3. Bản sao về "trước khi nâng": đúng một migration lõi chờ (0035)
+    // 3. Bản sao về "trước khi nâng": đúng một migration lõi chờ (0036)
     await q(COPY, 'DELETE FROM schema_migrations WHERE name = $1', [LOI_MOI]);
     expect(await daAp(COPY)).toBe(0);
     truoc = await moc(COPY, tenant);
@@ -137,7 +145,7 @@ describe('L1-C17 nâng lõi trên bản sao CSDL có sổ thật', () => {
     expect((await q<{ n: number }>(COPY, 'SELECT count(*)::int AS n FROM schema_migrations'))[0]!.n).toBe(soMigTruoc + 1);
 
     // 6. Khôi phục bản sao lưu trước khi nâng vào CSDL mới: sổ khớp mốc trước, lược đồ như trước khi nâng
-    await q('postgres', `CREATE DATABASE ${BACK}`);
+    await taoCsdlNhuGoc(BACK);
     await congCu.restore(urlOf(BACK), banSaoLuu);
     expect(await moc(BACK, tenant)).toEqual(truoc);
     expect(await daAp(BACK)).toBe(0);
