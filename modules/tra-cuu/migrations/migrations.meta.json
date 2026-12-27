@@ -1,0 +1,11 @@
+{
+  "format": "bizcity_migrations@0",
+  "files": [
+    {
+      "file": "0001_mod_tra_cuu.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "ad45f6078b41480935657745a53b38bca2a9c0048a2fb9b4bd445e6dafd4dd42"
+    }
+  ]
+}
