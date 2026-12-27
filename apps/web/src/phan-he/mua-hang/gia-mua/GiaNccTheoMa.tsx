@@ -15,7 +15,7 @@ import { type SupplierProduct } from '@bizcity/mua-hang-domain';
 import { Field, Modal, NumInput } from '@/components/ui';
 import { ListPicker, PartnerPicker } from '@/components/pickers';
 import { errorText } from '@/lib/api';
-import { price as donGia, roundPrice } from '@/lib/format';
+import { price as donGia, roundPrice, dateTime } from '@/lib/format';
 import { purchaseApi, today, useNames } from '../du-lieu';
 import { ChonThue, nhanLoai, useLoaiThue, type LoaiThue } from '@/lib/thueGtgt';
 import { BangDong } from '@/components/khung';
@@ -95,12 +95,12 @@ export function GiaNccTheoMa({ sku, name, onChanged }: { sku: string; name: stri
                 { key: 'hl', ten: t('bang:gia_mua.validity'), title: 'Khoảng ngày áp dụng giá', o: (r) => <>{r.validFrom || r.validTo ? `${dmy(r.validFrom) || '…'} → ${dmy(r.validTo) || 'nay'}` : 'mọi ngày'}{live(r) ? <span className="badge badge-ok" style={{ marginLeft: 6, fontSize: 10.5 }}>đang áp</span> : !r.isActive ? <span className="badge badge-gray" style={{ marginLeft: 6, fontSize: 10.5 }}>ngừng</span> : null}</> },
                 { key: 'ncc', ten: t('bang:gia_mua.ncc_side'), title: 'Mã / tên hàng nhà cung cấp ghi trên hoá đơn', rong: 210, o: (r) => <span style={{ fontSize: 12 }}>{[r.nccSku, r.nccName].filter(Boolean).join(' · ')}</span> },
                 { key: 'note', ten: t('ketoan:field.notes'), o: (r) => <span style={{ fontSize: 12 }}>{r.note}</span> },
-                { key: 'sua', ten: t('bang:gia_mua.updated'), title: 'Người sửa, lúc sửa', o: (r) => <span className="muted" style={{ fontSize: 11 }}>{r.updatedBy ? `${r.updatedBy} · ${new Date(r.updatedAt!).toLocaleString('vi-VN', { hour12: false })}` : ''}</span> },
+                { key: 'sua', ten: t('bang:gia_mua.updated'), title: 'Người sửa, lúc sửa', o: (r) => <span className="muted" style={{ fontSize: 11 }}>{r.updatedBy ? `${r.updatedBy} · ${dateTime(r.updatedAt!)}` : ''}</span> },
               ]} />
             {showLog[pc] && (
               <BangDong style={{ marginTop: 6 }} rows={logOf.get(pc) ?? []} rowKey={(_x, i) => String(i)} trong={t('bang:gia_mua.no_changes')}
                 cot={[
-                  { key: 'luc', ten: t('bang:gia_mua.at'), rong: 160, o: (x) => new Date(x.ts).toLocaleString('vi-VN', { hour12: false }) },
+                  { key: 'luc', ten: t('bang:gia_mua.at'), rong: 160, o: (x) => dateTime(x.ts) },
                   { key: 'nguoi', ten: t('bang:gia_mua.user'), rong: 140, o: (x) => x.user },
                   { key: 'doi', ten: t('ketoan:field.changes'), o: (x) => <span style={{ fontSize: 12, whiteSpace: 'normal' }}>{x.text}</span> },
                 ]} />
