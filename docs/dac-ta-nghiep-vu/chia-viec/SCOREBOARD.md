@@ -8,7 +8,7 @@
 
 | Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / mô hình / chưa chạy | Làm được ngay | Đánh giá |
 |---|---:|---:|---:|---:|---|---|
-| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **99,1** | 18 / 19 | 1 | 26 / 0 / 0 / 0 | — | Đang chạy |
+| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **100** | 19 / 19 | 0 | 26 / 0 / 0 / 0 | — | Hoàn tất |
 | [2 · H-Joyy](lane-2-h-joyy.md) | **82** | 10 / 15 | 4 | 10 / 2 / 0 / 0 | L2-02 | Ghi xong nhưng ca chưa đạt: BL-28 |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **84,7** | 10 / 12 | 1 | 24 / 1 / 0 / 4 | — | Ghi xong nhưng ca chưa đạt: BL-18 |
 | [4 · TrongKien125](lane-4-trongkien125.md) | **94,1** | 10 / 11 | 0 | 25 / 0 / 0 / 1 | BL-29 | Chưa bắt đầu |
@@ -23,7 +23,7 @@ Làm trước những việc ở đầu bảng.
 
 ## Lane 1 · hoanganh8389: nền dùng chung
 
-Điểm lane tính theo tỷ trọng đã giao (16% dự án); đóng góp hiện tại 15,9% dự án. Nhóm chưa có tỷ trọng không vào điểm.
+Điểm lane tính theo tỷ trọng đã giao (16% dự án); đóng góp hiện tại 16% dự án. Nhóm chưa có tỷ trọng không vào điểm.
 
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
@@ -32,7 +32,7 @@ Làm trước những việc ở đầu bảng.
 | C. Vòng đời xử lý ngoại lệ | 2% | 100 | 1 / 1 | 1 / 1 |
 | D. Hợp đồng, migration, tương thích | 2% | 100 | 5 / 5 | 5 / 5 |
 | E. Trust Framework bổ sung | 1% | 100 | 1 / 1 | 1 / 1 |
-| F. Nâng cấp OpenSilk dùng chung | 3% | 95 | 3 / 4 | 11 / 11 |
+| F. Nâng cấp OpenSilk dùng chung | 3% | 100 | 4 / 4 | 11 / 11 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
@@ -51,7 +51,7 @@ Làm trước những việc ở đầu bảng.
 | L1-12 | ✅ | — | L1-C13 đạt |
 | L1-13 | ✅ | — | L1-C14 đạt |
 | L1-14 | ✅ | — | L1-C15 đạt |
-| BL-30 | 🟡 | — | L1-C18 đạt, L1-C19 đạt, L1-C20 đạt, L1-C21 đạt, L1-C22 đạt, L1-C23 đạt, L1-C24 đạt, L1-C25 đạt, L1-C26 đạt |
+| BL-30 | ✅ | — | L1-C18 đạt, L1-C19 đạt, L1-C20 đạt, L1-C21 đạt, L1-C22 đạt, L1-C23 đạt, L1-C24 đạt, L1-C25 đạt, L1-C26 đạt |
 | L1-15 | ✅ | — | — |
 | L1-16 | ✅ | — | L1-C16 đạt |
 | L1-17 | ✅ | — | L1-C17 đạt |
@@ -225,7 +225,6 @@ Làm trước những việc ở đầu bảng.
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-27 01:16 AM | 98 | 82 | 84,7 | 57,3 |
 | 2026-12-27 10:16 AM | 98 | 82 | 84,7 | 67,8 |
 | 2026-12-27 10:39 AM | 98 | 82 | 84,7 | 67,8 |
 | 2026-12-27 11:29 AM | 98 | 82 | 84,7 | 74,8 |
@@ -235,3 +234,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-27 04:25 PM | 98 | 82 | 84,7 | 94,1 |
 | 2026-12-27 06:44 PM | 54,8 | 82 | 84,7 | 94,1 |
 | 2026-12-27 06:44 PM | 99,1 | 82 | 84,7 | 94,1 |
+| 2026-12-27 06:45 PM | 100 | 82 | 84,7 | 94,1 |
