@@ -19,6 +19,8 @@
 .kct-sheet .kct-body > .kct-the { background: transparent; border: 0; padding: 4px 0; }
 .kct-sheet .kct-body > .kct-the .vf-grid-wrap { background: #fff; }
 .kct-sheet .ct-keys, .kct-sheet .bz-modal-keys.bz-modal-keys { flex: none; padding: 4px 20px; font-size: 12px; color: var(--c-ink-2); background: #fff; border-top: 1px solid var(--c-line-soft); }
+/* [2026-12-27 11:00 PM Johnny Chu - Chu Hoàng Anh] BL-27 — lát 3: chân phiếu thu chi là ChungTuChan của khung (Ctrl + S tìm nút chính ở .mh-sheet-foot); giữ nguyên hình như trước */
+.kct-sheet .mh-sheet-foot.kcc-chan { padding: 0; border-top: 0; display: block; }
 .kct-sheet .ct-chan { padding: 10px 84px 10px 20px; border-top: 1px solid var(--c-line-soft); }
 @media screen and (min-width: 901px) {
   .kct-sheet { right: var(--rail-w, 0px); }
