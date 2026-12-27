@@ -365,3 +365,13 @@ button.ccm-tk:hover { border-color: var(--base, #2457b3); }
 .ccg-ngan:has(.modal-mask:not(.is-min)) .ccg-keo { display: inline-flex; }
 .ccg-keo:hover { color: var(--xanh); }
 @media (max-width: 760px) { .ccg-ngan .ccg-keo { display: none !important; } }
+
+/* [2026-12-27 12:15 PM Johnny Chu - Chu Hoàng Anh] BL-15 lát 2 — khung xem trước ảnh hưởng khi đổi cấp / MST trong hộp sửa đơn vị */
+.ccm-ah { display: grid; gap: 6px; padding: 10px 12px; border: 1px dashed var(--vien, #e3e9f2); border-radius: 8px; font-size: 13px; }
+.ccm-ah .alert { display: flex; gap: 6px; align-items: flex-start; margin: 0; }
+.ccm-ah-bang { border-collapse: collapse; width: 100%; }
+.ccm-ah-bang th, .ccm-ah-bang td { padding: 3px 6px; text-align: left; font-weight: normal; }
+.ccm-ah-bang thead th { color: var(--chu-phu, #6b7a90); font-size: 12px; }
+.ccm-ah-bang tbody th { color: var(--chu-phu, #6b7a90); white-space: nowrap; }
+.ccm-ah-bang tr.doi td { font-weight: 600; }
+.ccm-ah-dong { display: flex; gap: 6px; align-items: baseline; }
