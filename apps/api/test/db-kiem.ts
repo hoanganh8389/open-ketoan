@@ -23,6 +23,8 @@ export * from '@bizcity/platform/db/client';
 const goc = new pg.Pool({ connectionString: env.DATABASE_URL, max: 5, allowExitOnIdle: true });
 // [2026-12-28 11:18 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — test tự gắn đơn vị thì mắt kiểm cũng phải đóng, nếu không test cách ly xanh / đỏ giả
 const DAT_DON_VI = /set_config\(\s*'bizcity\.tenant_id'|set\s+(local\s+)?bizcity\.tenant_id/i;
+/** Đã gắn đơn vị ⇒ đóng; trả đơn vị về rỗng (withKnownTenant của lõi làm vậy sau mỗi lần gắn) ⇒ mở lại như lúc mượn kết nối. */
+const THEO_DON_VI = "SELECT set_config('bizcity.tenant_scope', CASE WHEN coalesce(current_setting('bizcity.tenant_id', true), '') = '' THEN 'all' ELSE '' END, true)";
 function dongKhiGanDonVi(c: pg.PoolClient): pg.PoolClient {
   return new Proxy(c, {
     get(t, k) {
@@ -31,8 +33,8 @@ function dongKhiGanDonVi(c: pg.PoolClient): pg.PoolClient {
       return (...a: unknown[]) => {
         const kq = (t.query as (...x: unknown[]) => unknown)(...a);
         const cau = typeof a[0] === 'string' ? a[0] : (a[0] as { text?: string } | undefined)?.text ?? '';
-        if (!DAT_DON_VI.test(cau)) return kq;
-        return Promise.resolve(kq).then(async (r) => { await t.query("SELECT set_config('bizcity.tenant_scope', '', true)"); return r; });
+        if (!DAT_DON_VI.test(cau) || cau.includes('bizcity.tenant_scope')) return kq; // câu tự đặt cả phạm vi: giữ đúng ý test
+        return Promise.resolve(kq).then(async (r) => { await t.query(THEO_DON_VI); return r; });
       };
     },
   });
