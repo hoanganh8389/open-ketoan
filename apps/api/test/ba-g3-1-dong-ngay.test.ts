@@ -72,14 +72,10 @@ const nguoi = async (who: string, role: string, branches: string[]) => {
   const email = `${who}@ba-g3-1.local`;
   const u = ok<{ id: string }>(await call(C, 'POST', '/api/v1/users', { email, fullName: who, role: 'staff', password: MK }) as R);
   for (const b of branches) expect((await call(C, 'POST', `/api/v1/users/${u.id}/roles`, { tenantRoleId: role, scopeType: 'branch', scopeId: bid[b], reason: 'BA-G3-1 (thử)' })).status).toBe(201);
-  // CHỖ HỞ (báo Lane 1 / KHUNG-ERP): HT12 chỉ gán mục đích `operate`, mà lõi ký / mở lại nghĩa vụ đòi mục đích `approve` (AUTHZ-NO-ASSIGNMENT).
-  // Test thêm thẳng dòng `approve` cùng vai, cùng chi nhánh để thử phần của module; cửa hàng thật chưa ký được tới khi HT12 gán được `approve`.
-  await db.transaction().execute(async (trx) => {
-    await sql`SET LOCAL ROLE NONE`.execute(trx);
-    await sql`INSERT INTO user_role_assignments (tenant_id, user_id, tenant_role_id, scope_type, scope_id, purpose, valid_from, reason, granted_by)
-      SELECT tenant_id, user_id, tenant_role_id, scope_type, scope_id, 'approve', valid_from, 'BA-G3-1 (thử): mục đích ký', granted_by
-        FROM user_role_assignments WHERE tenant_id = ${tenant} AND user_id = ${u.id} AND purpose = 'operate' AND revoked_at IS NULL`.execute(trx);
-  });
+  // [2026-12-28 07:45 PM Johnny Chu - Chu Hoàng Anh] BA-G3-1-KY — hết chỗ hở: chủ dự án chốt 28/12 phương án (a), HT12 gán lần gán ký duyệt (mục đích approve) cùng vai, cùng chi nhánh
+  //   qua đúng đường màn Tài khoản gọi (core.roles.assign có purpose), không chèn thẳng CSDL.
+  const ma = (await sql<{ code: string }>`SELECT code FROM tenant_roles WHERE tenant_id = ${tenant} AND id = ${role}`.execute(db)).rows[0]!.code;
+  for (const b of branches) { const r = await call(C, 'POST', `/api/v1/users/${u.id}/roles`, { role: ma, scope: { type: 'branch', id: bid[b] }, purpose: 'approve', reason: 'BA-G3-1 (thử): được ký duyệt', confirmPassword: 'Test@123' }); expect(r.status, JSON.stringify(r.body).slice(0, 400)).toBe(201); }
   tok[who] = (await C.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: C.tenantCode, email, password: MK } })).json().data.token;
   expect(tok[who]).toBeTruthy();
 };

@@ -44,7 +44,8 @@ Hai việc này làm sau phần A tới C, vì còn chờ lane 2 và lane 4.
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
 | BL-25 | Bàn làm việc theo vai, mẫu bàn | BL-01, BL-14, BL-17, BL-23 | UAT64, UAT65, UAT77, UAT78, UAT79 | ✅ |
-| BL-27 | Khung chứng từ chung: bước tiếp theo, ai làm được, trao đổi | S047-49, BL-19 | UAT73, UAT74, UAT75, UAT76 | ☐ |
+<!-- [2026-12-27 11:43 PM Johnny Chu - Chu Hoàng Anh] BL-27 — xong (lane 1 làm thay theo lệnh chủ 27/12): API #2919 #2928, màn #2923 #2926; UAT73–76 đạt qua API thật (UAT73 thêm test màn). Phần S047-49 BL-27 dùng (khung, lát 0–3) đã có; lát 4/5 của S047-49 (NT-BH-136, document-kit) theo PHASE-047, không thuộc BL-27 (thiết kế §6) -->
+| BL-27 | Khung chứng từ chung: bước tiếp theo, ai làm được, trao đổi | S047-49, BL-19 | UAT73, UAT74, UAT75, UAT76 | ✅ |
 
 ## Bàn giao với lane 1 (26/12)
 

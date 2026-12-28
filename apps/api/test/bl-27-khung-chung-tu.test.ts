@@ -146,4 +146,29 @@ describe('BL-27 — khung chứng từ chung', () => {
     ok(await as('lan', 'POST', `/api/v1/kho/transfers/${p.id}/receive`, { receivedDate: '2026-12-06', lines: [{ lineKey: 'a', receivedQty: 2 }], note: 'Nhận 2 hộp' }));
     expect(await conCho(p.id)).toBe(cho0! - 2);
   });
+
+  // [2026-12-27 11:23 PM Johnny Chu - Chu Hoàng Anh] BL-27 — lát 3: UAT73 phần máy chủ — một API khung cho ba loại chứng từ (màn: bl-27-khung-ba-phieu.test.tsx)
+  it('UAT73 ba loại chứng từ (chuyển kho, phiếu nhập mua MH11, phiếu thu) đi qua cùng một khung: cùng API vùng việc, cùng bộ trường, trao đổi được trên cả ba', async () => {
+    const ck = await lap('an', 1, 'draft');
+    ok(await call(ctx, 'PUT', '/api/v1/partners/NCC-BL27-MH', { name: 'NCC MH11 BL-27', kind: 'supplier' }) as Tra);
+    const pm = await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/purchase/documents', { kind: 'receipt', outsideOrder: { reason: 'Phép thử BL-27' }, docDate: '2026-12-05', branchCode: 'CN01', partnerCode: 'NCC-BL27-MH', priceIncludesVat: false,
+      lines: [{ lineKey: 'm1', sku: 'SUA27', name: 'Sữa thử', unit: 'Hộp', qty: 3, price: 100000, taxCode: 'V08', lineType: 'buy', lotNo: 'L27', expDate: '2028-01-01' }] });
+    expect(pm.status, JSON.stringify(pm.body).slice(0, 400)).toBe(201);
+    const pt = await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/vouchers', { docType: 'receipt', branchCode: 'CN01', docDate: '2026-12-05', description: 'Thu tiền thử BL-27', lines: [{ debitAccount: '1111', creditAccount: '5158', amount: 1000 }] });
+    expect(pt.status, JSON.stringify(pt.body).slice(0, 400)).toBeLessThan(300);
+    const refs = { chuyenKho: `kho.transfer:${ck.id}`, mua: `mua-hang.document:${pm.body.data.id}`, thu: `quy.receipt:${pt.body.data.id}` };
+    const loai: Record<string, RegExp> = { chuyenKho: /^inventory\.transfer$/, mua: /^(inventory|purchase)\./, thu: /^finance\.receipt$/ };
+    for (const [k, ref] of Object.entries(refs)) {
+      const v = ok(await vung('an', ref)) as VungViec & { docRef: string; docType: string; branchCode: string | null };
+      expect(Object.keys(v).sort(), k).toEqual(['branchCode', 'buocTiep', 'docNo', 'docRef', 'docType', 'lienQuan', 'status', 'traoDoi']);
+      expect(v.docRef).toBe(ref);
+      expect(v.docType, k).toMatch(loai[k]!);
+      expect(v.status, k).toMatch(/\S/);
+      ok(await traoDoi('an', ref, `Kiểm khung chung — ${k}`));
+      expect(ok(await vung('an', ref)).traoDoi.map((x) => x.noiDung), k).toContain(`Kiểm khung chung — ${k}`);
+    }
+    // Phiếu nhập mua (loại inventory.receipt theo 0166) gác bằng quyền xem phiếu mua, không bằng documents:read của lõi
+    // (thủ kho Bình không có documents:read — trước lát 3 bị 403 ở đây)
+    expect(ok(await vung('binh', refs.mua)).docType).toBe('inventory.receipt');
+  });
 });
