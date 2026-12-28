@@ -150,7 +150,7 @@ Adoption gaps:
 | # | Thiếu | Người xử lý | Mã |
 |---|---|---|---|
 | G1 | Máy chủ app chưa nhận một ghế cho mỗi lần ghi (`x-bizcity-seat`) | lane 1 (hoanganh8389) | YC-L1-BL23-1 |
-| G2 | SQL quyền tự viết đọc `valid_until` (`quyen-chi-nhanh.ts`, `role-assignment.service.ts`) chưa qua lõi | lane 1 | YC-L1-L201-1 |
+| G2 | SQL quyền tự viết đọc `valid_until` (`quyen-chi-nhanh.ts`, `role-assignment.service.ts`) chưa qua lõi | lane 1 | YC-L1-L201-1 — **đã xong 28/12**: năm câu SQL tự viết ở `quyen-chi-nhanh.ts` đọc giờ phút qua `dangHieuLuc`; `role-assignment.service.ts` vốn đã đọc. <!-- [2026-12-28 10:49 AM Johnny Chu - Chu Hoàng Anh] YC-L1-L201-1 — đóng G2 --> |
 | G3 | Danh sách người nhận bàn giao phiếu dở chưa lọc theo quyền | lane 1 (lõi) | YC-L1-BL24-3 (`core.draft.candidates`) |
 | G4 | Ghế của lõi không có trạng thái "thu hồi" và lý do thu hồi mà UAT66 cần | lane 1 (lõi) — chưa có mã yêu cầu; H2-3 đề xuất | (sẽ tạo khi làm H2-3) |
 | G5 | Bàn làm việc (BL-25) chọn ghế riêng, không qua phiên | Thủy (lane 3) phối hợp | — |
