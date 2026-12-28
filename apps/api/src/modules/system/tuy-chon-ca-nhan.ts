@@ -14,6 +14,9 @@ import { USER_META_ACTIONS } from '@bizcity/platform/core/user-meta-actions';
 import { SHARED_VIEWS_ACTIONS } from '@bizcity/platform/core/shared-views';
 import { registerUserMetaKeys } from '@bizcity/platform/core/user-meta';
 import { Errors } from '@bizcity/platform/core/errors';
+import { sql } from 'kysely';
+import { z } from 'zod';
+import { defineAction } from '../../core/actions.js';
 
 // [2026-12-21 11:53 PM Võ Hoàng] BL-22 — khoá tuỳ chọn của giao diện open-ketoan: thẻ đang mở và mục ghim đi theo tài khoản (đăng nhập máy khác vẫn thấy);
 //   "Bộ lọc của tôi" dùng khoá lõi `bizcity.list.saved_views` đã có. Chủ đồng ý lane 2 tự đăng ký (2026-12-21) (đóng góp)
@@ -60,4 +63,19 @@ const forApp = (a: AnyActionDef): AnyActionDef => {
   return { ...goc, handler: (ctx, input) => { const v = input as { key: string; value: unknown }; kiemTuyChon(v.key, v.value); return handler(ctx, input); } } as AnyActionDef;
 };
 
-export const APP_PERSONAL_ACTIONS: AnyActionDef[] = [...USER_META_ACTIONS, ...SHARED_VIEWS_ACTIONS, ...DRAFT_ACTIONS].map(forApp);
+// [2026-12-28 10:37 PM Johnny Chu - Chu Hoàng Anh] BL-28-VITRI — UAT80 sau HT12-CHUAN: vai chia sẻ bộ lọc = vai trò loại công việc của đơn vị (vị trí nền vitri_… + biến thể), không còn vai hệ thống.
+//   Người chia sẻ chỉ cần settings:write (như lưu bộ lọc dùng chung), không cần quyền quản trị tài khoản của GET /api/v1/roles. Lõi (open-backend #1095) kiểm lại khi lưu.
+/** Vai chọn được khi chia sẻ bộ lọc dùng chung: vai trò loại công việc đang dùng của đơn vị — mã + tên đơn vị đặt. */
+export const vaiChiaSeAction = defineAction({
+  id: 'ketoan.views.share-roles', title: 'Vai chọn được khi chia sẻ bộ lọc dùng chung', tags: ['Bộ lọc dùng chung'],
+  permission: 'settings:write', effect: 'read', idempotency: 'none',
+  input: z.object({}),
+  output: z.object({ items: z.array(z.object({ code: z.string(), label: z.string() })) }),
+  expose: { http: { method: 'GET', path: '/api/v1/views/share-roles' }, mcp: false, ai: 'deny' },
+  handler: async (ctx) => ({
+    items: (await sql<{ code: string; label: string }>`SELECT code, label FROM tenant_roles WHERE tenant_id = ${ctx.tenant.id} AND is_active AND kind = 'job'
+      ORDER BY (code LIKE 'vitri_%') DESC, label`.execute(ctx.data.tx)).rows,
+  }),
+});
+
+export const APP_PERSONAL_ACTIONS: AnyActionDef[] = [...[...USER_META_ACTIONS, ...SHARED_VIEWS_ACTIONS, ...DRAFT_ACTIONS].map(forApp), vaiChiaSeAction as AnyActionDef];

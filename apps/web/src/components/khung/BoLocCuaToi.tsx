@@ -12,13 +12,17 @@
  *   Chọn vai khi lưu dùng chung: `SharedRolesProvider` của lõi nhận danh sách vai (`vaiChiaSe`); ô chọn, nhãn vai và kiểm vai ở máy chủ là của lõi.
  * [2026-12-22 09:07 AM Võ Hoàng] BL-28 — nối bộ lọc dùng chung của lõi qua máy chủ (UAT80) (đóng góp)
  * [2026-12-23 09:26 AM Võ Hoàng] BL-28 — ô chọn vai khi chia sẻ: bọc `SavedViews` bằng `SharedRolesProvider` (lõi 0.9.11), vai lấy từ ROLES có sẵn, nhãn qua khoá `ketoan:erp.role.*` (UAT80) (đóng góp)
+ * [2026-12-28 10:41 PM Johnny Chu - Chu Hoàng Anh] BL-28-VITRI — sau HT12-CHUAN ROLES chỉ còn owner / staff: vai chia sẻ = vai trò loại công việc của đơn vị (GET /api/v1/views/share-roles,
+ *   người có settings:write); vị trí nền nhãn theo ngôn ngữ (vai-chia-se-messages.ts), biến thể giữ tên đơn vị đặt, không hiện mã.
  */
 import { useMemo } from 'react';
-import { ROLES } from '@ketoan/contracts';
+import { useQuery } from '@tanstack/react-query';
 import { SavedViews, SharedRolesProvider } from '@bizcity/web-shell/components';
-import { useT, type ShellT } from '@bizcity/web-shell/i18n';
+import { useT } from '@bizcity/web-shell/i18n';
 import type { RoleOption } from '@bizcity/web-shell/saved-views-model';
 import { useAuth } from '@/lib/auth';
+import { api } from '@/lib/api';
+import { TEN_VI_TRI } from './vai-chia-se-messages';
 import { boLocMayChu, KHOA_BO_LOC, mayChu, type KhoMay } from '@/lib/tuy-chon-may-chu';
 import type { ScreenMeta } from '@bizcity/web-shell/model';
 
@@ -62,21 +66,27 @@ function khoTrinhDuyet(): KhoMay | null {
   try { return window.localStorage; } catch { /* nuot-loi: trình duyệt chặn bộ nhớ — máy chủ vẫn là nguồn chính */ return null; }
 }
 
+/** Một vai trò của đơn vị chọn được khi chia sẻ (máy chủ trả: mã + tên đơn vị đặt). */
+export interface VaiDonVi { code: string; label: string }
+
 /**
- * Vai đưa vào ô chọn khi chia sẻ bộ lọc: đúng các vai hệ thống của app (`ROLES`), nhãn theo ngôn ngữ đang dùng.
- * Chỉ để hiển thị: máy chủ lõi kiểm vai có thật khi lưu và lọc theo vai khi đọc.
+ * Vai đưa vào ô chọn khi chia sẻ bộ lọc: đúng các vai trò loại công việc máy chủ trả, cùng thứ tự. Vị trí nền nhãn theo ngôn ngữ đang dùng;
+ * biến thể giữ tên đơn vị đặt. Chỉ để hiển thị: máy chủ lõi kiểm vai có thật khi lưu và lọc theo vị trí người xem đang giữ khi đọc.
  */
-export function vaiChiaSe(t: ShellT): RoleOption[] {
-  return Object.values(ROLES).map((key) => ({ key, label: t(`ketoan:erp.role.${key}`) }));
+export function vaiChiaSe(ds: readonly VaiDonVi[], locale: 'vi' | 'en'): RoleOption[] {
+  return ds.map((r) => ({ key: r.code, label: TEN_VI_TRI[locale][r.code] ?? r.label }));
 }
 
 /** Nút "Bộ lọc của tôi ▾" của lõi cho một màn danh sách. `search` = chuỗi query đang xem; `onSearch` nhận chuỗi của bộ lọc được chọn. */
 export function BoLocCuaToi({ meta, search, onSearch }: { meta: ScreenMeta; search: string; onSearch: (s: string) => void }) {
   const { user } = useAuth();
   const goc = `ketoan.views.${user?.tenant.id ?? '-'}.${user?.id ?? '-'}`;
-  const { t } = useT();
+  const { locale } = useT();
+  // [2026-12-28 10:41 PM Johnny Chu - Chu Hoàng Anh] BL-28-VITRI — chỉ người lưu được bộ lọc dùng chung (settings:write) đọc được; người khác ⇒ rỗng, lõi không hiện ô chọn vai cho họ
+  const ds = useQuery({ queryKey: ['views', 'share-roles', user?.tenant.id ?? '-'], enabled: !!user, staleTime: 300_000, retry: false,
+    queryFn: () => api.getQuiet<{ items?: VaiDonVi[] }>('/api/v1/views/share-roles').then((r) => r.data?.items ?? [], () => []) });
   const call = useMemo(() => boLocMayChu(mayChu, khoTrinhDuyet(), goc, meta.key), [goc, meta.key]);
-  const vai = useMemo(() => vaiChiaSe(t), [t]);
+  const vai = useMemo(() => vaiChiaSe(ds.data ?? [], locale === 'en' ? 'en' : 'vi'), [ds.data, locale]);
   return (
     <SharedRolesProvider roles={vai}>
       <SavedViews meta={meta} call={call} viewsKey={KHOA_BO_LOC} search={search} onSearch={onSearch} />
