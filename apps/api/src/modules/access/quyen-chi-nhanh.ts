@@ -92,10 +92,11 @@ export async function dsNhayCam(tenantId: string): Promise<string[]> {
 
 // [2026-12-26 05:21 PM Nguyễn Văn Thủy] HT12-CHUAN — bỏ công tắc branch_scope / mức chặt / danh sách Toàn đơn vị: gán vị trí tại chi nhánh là làm ở chi nhánh đó, gán toàn đơn vị là làm mọi nơi (đóng góp)
 /** Người có vị trí (vai trò đơn vị, không phải Hạn chế) gán TOÀN ĐƠN VỊ còn hiệu lực hôm nay ⇒ làm việc ở mọi chi nhánh. */
+// [2026-12-28 07:39 PM Johnny Chu - Chu Hoàng Anh] BA-G3-1-KY — chỉ lần gán làm việc (operate) mở phạm vi; lần gán ký duyệt (approve) đi kèm, không tự mở chi nhánh
 async function coViTriToanDonVi(tenantId: string, uid: string): Promise<boolean> {
   const { rows } = await sql<{ co: boolean }>`
     SELECT EXISTS (SELECT 1 FROM user_role_assignments a JOIN tenant_roles r ON r.id = a.tenant_role_id AND r.tenant_id = a.tenant_id
-      WHERE a.tenant_id = ${tenantId} AND a.user_id = ${uid} AND a.scope_type = 'tenant' AND a.revoked_at IS NULL
+      WHERE a.tenant_id = ${tenantId} AND a.user_id = ${uid} AND a.scope_type = 'tenant' AND a.purpose = 'operate' AND a.revoked_at IS NULL
         AND ${await dangHieuLuc('a')}
         AND r.is_active AND r.kind <> 'restriction') AS co`.execute(db);
   return !!rows[0]?.co;
@@ -734,7 +735,7 @@ async function vaiTroThem(tenantId: string): Promise<Record<string, { ma: string
   const { rows } = await sql<{ user_id: string; role: string | null; label: string | null }>`
     SELECT a.user_id::text AS user_id, a.role, r.label
       FROM user_role_assignments a LEFT JOIN tenant_roles r ON r.id = a.tenant_role_id AND r.tenant_id = a.tenant_id
-     WHERE a.tenant_id = ${tenantId} AND a.scope_type = 'tenant' AND a.revoked_at IS NULL
+     WHERE a.tenant_id = ${tenantId} AND a.scope_type = 'tenant' AND a.purpose = 'operate' AND a.revoked_at IS NULL
        AND ${await dangHieuLuc('a')} AND (a.tenant_role_id IS NULL OR r.is_active)
      ORDER BY a.user_id, a.id`.execute(db);
   const out: Record<string, { ma: string | null; ten: string }[]> = {};
@@ -743,21 +744,25 @@ async function vaiTroThem(tenantId: string): Promise<Record<string, { ma: string
 }
 
 // [2026-12-22 10:20 AM Nguyễn Văn Thủy] HT12-CHUAN — P1-1: phân công còn hiệu lực của mọi người (nhóm quyền + nơi làm việc) cho bảng Tài khoản ảnh 01 — một câu truy vấn, không gọi từng người (đóng góp)
-export interface PhanCong { id: string; ma: string | null; ten: string; tenantRoleId: string | null; scopeType: string; scopeId: string | null; noi: string | null; den: string | null }
+// [2026-12-28 07:39 PM Johnny Chu - Chu Hoàng Anh] BA-G3-1-KY — chủ dự án chốt 28/12 phương án (a): mỗi dòng là lần gán làm việc (operate); kyDuyetId = lần gán ký duyệt (approve) cùng vai, cùng nơi nếu có
+export interface PhanCong { id: string; ma: string | null; ten: string; tenantRoleId: string | null; scopeType: string; scopeId: string | null; noi: string | null; den: string | null; kyDuyetId: string | null }
 async function phanCongHienTai(tenantId: string): Promise<Record<string, PhanCong[]>> {
-  const { rows } = await sql<{ id: string; user_id: string; role: string | null; tenant_role_id: string | null; label: string | null; scope_type: string; scope_id: string | null; noi: string | null; valid_to: string | null }>`
-    SELECT a.id::text, a.user_id::text AS user_id, a.role, a.tenant_role_id::text AS tenant_role_id, r.label, a.scope_type, a.scope_id::text AS scope_id,
+  const { rows } = await sql<{ id: string; user_id: string; role: string | null; tenant_role_id: string | null; label: string | null; scope_type: string; scope_id: string | null; noi: string | null; valid_to: string | null; purpose: string }>`
+    SELECT a.id::text, a.user_id::text AS user_id, a.purpose, a.role, a.tenant_role_id::text AS tenant_role_id, r.label, a.scope_type, a.scope_id::text AS scope_id,
            CASE a.scope_type WHEN 'warehouse' THEN (SELECT w.code || ' · ' || w.name FROM warehouses w WHERE w.tenant_id = a.tenant_id AND w.id::text = a.scope_id::text)
                              WHEN 'tenant' THEN NULL
                              ELSE (SELECT b.code || ' · ' || b.name FROM branches b WHERE b.tenant_id = a.tenant_id AND b.id::text = a.scope_id::text) END AS noi,
            a.valid_to::text AS valid_to
       FROM user_role_assignments a LEFT JOIN tenant_roles r ON r.id = a.tenant_role_id AND r.tenant_id = a.tenant_id
-     WHERE a.tenant_id = ${tenantId} AND a.revoked_at IS NULL
+     WHERE a.tenant_id = ${tenantId} AND a.revoked_at IS NULL AND a.purpose IN ('operate', 'approve')
        AND ${await dangHieuLuc('a')} AND (a.tenant_role_id IS NULL OR r.is_active)
      ORDER BY a.user_id, a.id`.execute(db);
+  const khoa = (x: (typeof rows)[number]) => [x.user_id, x.role ?? '', x.tenant_role_id ?? '', x.scope_type, x.scope_id ?? ''].join('|');
+  const ky = new Map(rows.filter((x) => x.purpose === 'approve').map((x) => [khoa(x), x.id]));
   const out: Record<string, PhanCong[]> = {};
   for (const x of rows) {
-    (out[x.user_id] ??= []).push({ id: x.id, ma: x.role, ten: x.label ?? x.role ?? '', tenantRoleId: x.tenant_role_id, scopeType: x.scope_type, scopeId: x.scope_id, noi: x.noi, den: x.valid_to });
+    if (x.purpose !== 'operate') continue;
+    (out[x.user_id] ??= []).push({ id: x.id, ma: x.role, ten: x.label ?? x.role ?? '', tenantRoleId: x.tenant_role_id, scopeType: x.scope_type, scopeId: x.scope_id, noi: x.noi, den: x.valid_to, kyDuyetId: ky.get(khoa(x)) ?? null });
   }
   return out;
 }
