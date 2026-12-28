@@ -118,8 +118,8 @@ Sau khi tạo 8 VnUid, phần mềm cho tạo thêm tối đa 48 ÷ 24 = 2 thùn
 | | |
 |---|---|
 | Ngày chạy | 27/12/2026, LOCAL_ONLY, chưa phải nghiệm thu của Kho |
-| Bản code (commit) | Chưa commit, nhánh máy `feat/nt-kho-019-trace3` |
-| Test tự động | `apps/api/test/nt-kho-019-trace3.test.ts` 16 đạt; `modules/trace3/test/uid.test.ts` 9 đạt. Đợt 3 (VNUID) chưa làm |
+| Bản code (commit) | 855b92fc8, nhánh máy `feat/nt-kho-019-trace3`, chưa đẩy: chờ dòng giữ chỗ vào `main` |
+| Test tự động | Test API NT-KHO-019: 16 đạt; test luật thuần của module: 9 đạt (nằm ở nhánh code, chưa vào `main`). Đợt 3 (VNUID) chưa làm |
 | Tiêu chí lên mức | không đổi mức — chức năng mới, chưa gắn tiêu chí nào |
 
 | Mục | Mong đợi | Phần mềm | Chênh | Giải thích |
@@ -195,7 +195,7 @@ Sau khi tạo 8 VnUid, phần mềm cho tạo thêm tối đa 48 ÷ 24 = 2 thùn
 | `trace3:uid-cancel` | Từ Quản lý kho trở lên | Không |
 | `trace3:uid-read` | Có | Có |
 
-Phần mềm có một vị trí chung "Quản lý kho / Thủ kho" và không có vị trí trưởng bộ phận Mua hàng, nên vị trí chung này **không** có sẵn quyền huỷ, để Thủ kho không huỷ được. Có sẵn cho Giám đốc chi nhánh và chủ đơn vị; Quản lý kho được giao qua bản nhân bản của vị trí ở HT12. Bản trên máy có sửa hai file đang do việc HT12 giữ chỗ: `modules/phan-quyen/vai-tro-nen.json` và `apps/web/src/screens/kho.ts`. Phải được người giữ HT12 nhường trước khi mở PR code.
+Phần mềm có một vị trí chung "Quản lý kho / Thủ kho" và không có vị trí trưởng bộ phận Mua hàng, nên vị trí chung này **không** có sẵn quyền huỷ, để Thủ kho không huỷ được. Có sẵn cho Giám đốc chi nhánh và chủ đơn vị; Quản lý kho được giao qua bản nhân bản của vị trí ở HT12. Bản trên máy có sửa năm file đang do việc khác giữ chỗ, phải được nhường trước khi đẩy code: `modules/phan-quyen/vai-tro-nen.json`, `apps/web/src/screens/kho.ts`, `apps/api/test/sdk-modules.contract.test.ts` (HT12-CHUAN + KHUNG-ERP); `package-lock.json` (NT-KHO-018); `docs/nghiem-thu/README.md` (NT-KHO-017).
 
 Quyền còn giới hạn theo kho và chi nhánh được giao.
 
