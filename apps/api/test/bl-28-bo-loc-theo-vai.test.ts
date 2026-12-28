@@ -3,7 +3,6 @@
 //   không mang số liệu; vai khác không thấy bộ lọc của vai được chọn. Ca theo vai chạy khi lõi đang ghim có `roles` (open-silk #895) (đóng góp)
 // [2026-12-23 09:26 AM Võ Hoàng] BL-28 — lõi 0.9.11 đã có `roles`: bỏ điều kiện bỏ qua (ca theo vai luôn chạy); thêm ca mọi vai ở ô chọn đều được máy chủ nhận, vai lạ bị từ chối (đóng góp)
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ROLES } from '@ketoan/contracts';
 import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx, other: TestCtx, keToan: TestCtx, chiXem: TestCtx;
@@ -63,8 +62,19 @@ describe('BL-28 — bộ lọc dùng chung theo vai (UAT80)', () => {
     expect((await ds(ctx)).items.find((x) => x.name === 'Chờ ghi sổ')?.roles).toEqual([VI_TRI.keToanTongHop]);
   });
 
-  it('UAT80 mọi vai ở ô chọn (ROLES) đều được máy chủ nhận; vai lạ bị từ chối, không lưu', async () => {
-    const r = await call(ctx, 'POST', `/api/v1/views/shared/${MAN}`, { name: 'Mọi vai', search: 'f.kho.eq=K1', scope: 'tenant', roles: Object.values(ROLES) });
+  // [2026-12-28 10:43 PM Johnny Chu - Chu Hoàng Anh] BL-28-VITRI — ô chọn vai lấy GET /api/v1/views/share-roles (vai trò loại công việc của đơn vị), không còn ROLES
+  it('UAT80 ô chọn vai: người chia sẻ (settings:write) đọc được vai trò loại công việc đang dùng; người khác bị từ chối', async () => {
+    const r = await call(ctx, 'GET', '/api/v1/views/share-roles');
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    const ma = (r.body.data as { items: { code: string; label: string }[] }).items.map((x) => x.code);
+    expect(ma).toContain(VI_TRI.keToanTongHop);
+    expect(ma.every((x) => !['owner', 'staff'].includes(x))).toBe(true);
+    expect((await call(keToan, 'GET', '/api/v1/views/share-roles')).status).toBe(403);
+  });
+
+  it('UAT80 mọi vai ở ô chọn đều được máy chủ nhận; vai lạ bị từ chối, không lưu', async () => {
+    const ma = ((await call(ctx, 'GET', '/api/v1/views/share-roles')).body.data as { items: { code: string }[] }).items.map((x) => x.code).slice(0, 20);
+    const r = await call(ctx, 'POST', `/api/v1/views/shared/${MAN}`, { name: 'Mọi vai', search: 'f.kho.eq=K1', scope: 'tenant', roles: ma });
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     const bad = await call(ctx, 'POST', `/api/v1/views/shared/${MAN}`, { name: 'Vai lạ', search: '', scope: 'tenant', roles: ['khong-co-vai'] });
     expect(bad.status).toBe(400);

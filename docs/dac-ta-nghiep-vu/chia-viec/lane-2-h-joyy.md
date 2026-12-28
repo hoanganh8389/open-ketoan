@@ -64,6 +64,7 @@ Bàn làm việc theo vai (BL-25) và khung chứng từ chung (BL-27) do lane 3
 <!-- [2026-12-21 03:58 PM Võ Hoàng] BL-26 — nhận việc (feat/bl-26-xet-quyen-the) (đóng góp) -->
 <!-- [2026-12-21 04:17 PM Võ Hoàng] BL-26 — xong (#2334 vào dev, UAT69 6/6 đạt; mã chưa lên main), trả chỗ (feat/bl-26-xet-quyen-the); `bang.ts` trả về dòng SC-UI-5 (đóng góp) -->
 | BL-28 | Bộ lọc dùng chung theo vai | BL-22 | UAT80 | ✅ |
+<!-- [2026-12-28 10:55 PM Johnny Chu - Chu Hoàng Anh] BL-28-VITRI — chủ dự án giao lane 1 phần UAT80 theo vị trí nền (sau HT12-CHUAN): lõi open-backend #1095 đã merge, app đổi ô chọn vai sang vai trò loại công việc; UAT80 còn đỏ 2 ca API tới khi ghim bản lõi có #1095 (chờ đợt phát hành chung) -->
 <!-- [2026-12-22 08:45 AM Võ Hoàng] BL-28 — nhận việc (feat/bl-28-bo-loc-theo-vai); phần lọc theo vai ở lõi open-silk (#894 giữ chỗ) (đóng góp) -->
 <!-- [2026-12-22 09:14 AM Võ Hoàng] BL-28 — chặn, chờ lõi phát hành bản có open-silk #895 (lọc theo vai). Đã xong: lõi #895 đã gộp; app #2405 vào dev (bộ lọc dùng chung qua máy chủ, ca theo vai viết sẵn, bỏ qua tới khi lên bản; chạy thử với lõi mới 4/4). Còn: lên bản lõi, ô chọn vai (`SharedRolesProvider`), nạp báo cáo UAT80. Mã chưa lên main; trả chỗ (đóng góp) -->
 <!-- [2026-12-23 09:23 AM Võ Hoàng] BL-28 — nhận lại (feat/bl-28-chon-vai): app đã ghim lõi 0.9.11 (có `roles` ở `core.views.shared`, `SharedRolesProvider`); làm ô chọn vai và chạy UAT80 theo vai (đóng góp) -->
