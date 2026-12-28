@@ -118,8 +118,8 @@ Sau khi tạo 8 VnUid, phần mềm cho tạo thêm tối đa 48 ÷ 24 = 2 thùn
 | | |
 |---|---|
 | Ngày chạy | 27/12/2026, LOCAL_ONLY, chưa phải nghiệm thu của Kho |
-| Bản code (commit) | 855b92fc8, nhánh máy `feat/nt-kho-019-trace3`, chưa đẩy: chờ dòng giữ chỗ vào `main` |
-| Test tự động | Test API NT-KHO-019: 16 đạt; test luật thuần của module: 9 đạt (nằm ở nhánh code, chưa vào `main`). Đợt 3 (VNUID) chưa làm |
+| Bản code (commit) | 855b92fc8, vào `main` qua PR #2936 (8ecfc2cfb), bản chạy thử |
+| Test tự động | Test API NT-KHO-019: 16 đạt; test luật thuần của module: 9 đạt (đã vào `main`, chạy trên máy phát triển). Đợt 3 (VNUID) chưa làm |
 | Tiêu chí lên mức | không đổi mức — chức năng mới, chưa gắn tiêu chí nào |
 
 | Mục | Mong đợi | Phần mềm | Chênh | Giải thích |
