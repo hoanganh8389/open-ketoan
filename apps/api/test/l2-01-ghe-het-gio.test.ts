@@ -93,6 +93,9 @@ describe('L2-01 — EX10 quá hạn uỷ quyền thì gọi thẳng lệnh duy�
 
 describe('L2-01 — giờ phút của lần gán (chờ lõi 0.9.9, L1-17)', () => {
   /** Đặt giờ hết của lần uỷ quyền của `ai` (cột 0028, chỉ có khi lõi đã lên bản). */
+  // [2026-12-28 10:20 AM Johnny Chu - Chu Hoàng Anh] YC-L1-L201-1 — ca "còn hiệu lực" chọn giờ hết trước 00:00 hôm nay (hạn theo ngày của ghế là hôm nay, dòng gán chỉ thêm nên không đổi được): trước cộng cứng 2 giờ nên chạy 22–24 giờ VN thì 00:00 đến trước — UAT63 đỏ theo giờ chạy
+  /** Giờ hết còn ở tương lai mà vẫn trong hôm nay (giờ VN): tối đa 2 giờ nữa, không quá nửa quãng tới 00:00. */
+  const gioConHieuLuc = () => { const nay = Date.now(); return new Date(nay + Math.min(2 * 3600_000, (Date.parse(nuaDem(ngay(1))) - nay) / 2)).toISOString(); };
   const datGioHet = async (ai: string, gio: string) => {
     await sql`UPDATE user_role_assignments SET valid_until = ${gio}::timestamptz WHERE tenant_id = (SELECT id FROM tenants WHERE code = ${ctx.tenantCode}) AND user_id = ${uid[ai]}::bigint
       AND tenant_role_id = (SELECT id FROM tenant_roles WHERE tenant_id = (SELECT id FROM tenants WHERE code = ${ctx.tenantCode}) AND code = ${VI_TRI.keToanHangHoa})`.execute(db);
@@ -106,8 +109,8 @@ describe('L2-01 — giờ phút của lần gán (chờ lõi 0.9.9, L1-17)', () 
     expect(Date.parse(uq.denLuc!)).toBe(Date.parse(gio));
   });
 
-  it.skipIf(!LOI_CO_GIO)('UAT63 uỷ quyền tới 2 giờ nữa: còn hiệu lực, giờ hết đúng giờ phút', async () => {
-    const gio = new Date(Date.now() + 2 * 3600_000).toISOString();
+  it.skipIf(!LOI_CO_GIO)('UAT63 uỷ quyền tới vài giờ nữa trong hôm nay: còn hiệu lực, giờ hết đúng giờ phút', async () => {
+    const gio = gioConHieuLuc();
     await datGioHet('ha1', gio);
     const uq = (await gheCua('ha1')).ghe.find((g) => g.ten === UY_QUYEN)!;
     expect(uq.trangThai).toBe('hieu-luc');
@@ -119,5 +122,20 @@ describe('L2-01 — giờ phút của lần gán (chờ lõi 0.9.9, L1-17)', () 
     await datGioHet('ha1', new Date(Date.now() - 60_000).toISOString());
     const d = ok(await as('ha1', 'POST', '/api/v1/kho/kiem-ke', draft)) as { id: string };
     expect((await as('ha1', 'POST', `/api/v1/kho/kiem-ke/${d.id}/ghi-nhan`, {})).status).toBe(403);
+  });
+  // [2026-12-28 10:20 AM Johnny Chu - Chu Hoàng Anh] YC-L1-L201-1 — SQL tự viết của app (quyen-chi-nhanh.ts) đọc giờ phút như lõi: vị trí TOÀN ĐƠN VỊ hết giờ trong ngày thì thôi làm ở mọi chi nhánh
+  it.skipIf(!LOI_CO_GIO)('EX10 vị trí toàn đơn vị hết giờ phút trong ngày: phạm vi chi nhánh về đúng nơi được gán; còn giờ thì vẫn cả đơn vị', async () => {
+    const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email: 'ha3@l201.local', fullName: 'ha3', role: 'staff', password: 'L201@12345' })) as { id: string };
+    const vt = (await sql<{ id: string }>`SELECT id::text FROM tenant_roles WHERE tenant_id = (SELECT id FROM tenants WHERE code = ${ctx.tenantCode}) AND code = 'ke_toan_cn'`.execute(db)).rows[0]!.id;
+    ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { tenantRoleId: vt, scopeType: 'branch', scopeId: bid.CN02, validFrom: ngay(-30), reason: 'Ghế thường' }));
+    ok(await ganViTri(ctx, String(u.id), VI_TRI.keToanHangHoa, { type: 'tenant' }, { validFrom: ngay(-3), reason: 'Uỷ quyền cả đơn vị' }));
+    tok.ha3 = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'ha3@l201.local', password: 'L201@12345' } })).json().data.token;
+    const gioHet = async (gio: string) => sql`UPDATE user_role_assignments SET valid_until = ${gio}::timestamptz
+      WHERE user_id = ${u.id}::bigint AND scope_type = 'tenant'`.execute(db);
+    const phamVi = async () => (ok(await as('ha3', 'GET', '/api/v1/quyen-chi-nhanh')) as { branches: string[] | null }).branches;
+    await gioHet(new Date(Date.now() + 2 * 3600_000).toISOString());
+    expect(await phamVi()).toBeNull();
+    await gioHet(new Date(Date.now() - 60_000).toISOString());
+    expect(await phamVi()).toEqual(['CN02']);
   });
 });

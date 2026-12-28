@@ -72,6 +72,10 @@ test('G6 bản lõi đang ghim đọc từ URL bản phát hành hoặc số b�
   assert.equal(banLoiCua('open-silk v0.9.12 beb33911'), '0.9.12');
   assert.equal(banLoiCua('lõi open-silk v0.9.9 (0779fc66)'), '0.9.9');
   assert.equal(banLoiCua('apps/api/test/x.test.ts'), null);
+  // [2026-12-27 10:36 PM Johnny Chu - Chu Hoàng Anh] OBM-G5 — repo lõi đổi tên open-backend: URL và nhãn mới đọc như cũ
+  assert.equal(banLoiGhim({ dependencies: { '@bizcity/platform': 'https://github.com/hoanganh8389/open-backend/releases/download/v0.9.18/bizcity-platform-0.9.18.tgz' } }), '0.9.18');
+  assert.equal(banLoiCua('lõi open-backend v0.9.18 (abc12345)'), '0.9.18');
+  assert.equal(banLoiCua('open-backends v0.9.18'), null);
 });
 
 test('G6 ca lõi chạy ở bản khác bản đang ghim là CŨ; ca của app và ca đúng bản thì không', () => {

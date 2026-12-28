@@ -38,7 +38,6 @@ const docRef = z.string().regex(DOC_REF, 'docRef dạng <phân hệ>.<loại>:<m
 /** Quyền xem theo loại chứng từ của sổ chung (doc_type). Loại không có ở đây ⇒ quyền xem chung của lõi. */
 const QUYEN_XEM: Record<string, string> = {
   'inventory.transfer': 'kho:transfer-read',
-  'purchase.return': 'mua-hang:supplier-return-read',
   'finance.receipt': 'quy:receipt-voucher-read',
   'finance.cash_payment': 'quy:payment-voucher-read',
   'finance.bank_receipt': 'quy:bank-credit-read',
@@ -46,10 +45,15 @@ const QUYEN_XEM: Record<string, string> = {
   'finance.customer_receipt': 'quy:customer-receipt-read',
   'finance.transfer': 'quy:fund-transfer-read',
 };
-/** Quyền cần để xem một chứng từ: theo loại; phiếu mua (`purchase.*`) dùng quyền xem phiếu mua. */
-export function quyenXem(docType: string): Permission {
-  const k = QUYEN_XEM[docType] ?? (docType.startsWith('purchase.') ? 'mua-hang:purchase-voucher-read' : null);
-  return k ? perm(k) : ('documents:read' as Permission);
+// [2026-12-27 11:25 PM Johnny Chu - Chu Hoàng Anh] BL-27 — lát 3: phiếu mua (docRef mua-hang.document:) theo 0166 mang loại inventory.receipt / inventory.issue / inventory.exchange / finance.payment / purchase.* — trước chỉ bắt purchase.* nên phiếu nhập mua rơi về documents:read
+/** Các quyền xem được một chứng từ (có một trong các quyền là xem được): phiếu mua (docRef `mua-hang.document:`) dùng quyền xem phiếu mua,
+ *  phiếu xuất của mua hàng (`inventory.issue`: trả NCC, xuất hàng tặng) nhận thêm quyền xem phiếu trả NCC; còn lại theo loại; loại lạ ⇒ quyền xem chung của lõi. */
+export function quyenXem(docType: string, ref = ''): Permission[] {
+  if (ref.startsWith('mua-hang.document:') || docType.startsWith('purchase.')) {
+    return docType === 'inventory.issue' ? [perm('mua-hang:purchase-voucher-read'), perm('mua-hang:supplier-return-read')] : [perm('mua-hang:purchase-voucher-read')];
+  }
+  const k = QUYEN_XEM[docType];
+  return [k ? perm(k) : ('documents:read' as Permission)];
 }
 
 interface DauPhieu { doc_ref: string; doc_no: string; doc_type: string; status: string; branch_code: string; work_branch_code: string | null; title: string }
@@ -80,14 +84,14 @@ const traDocRef = async (t: string, _p: Readonly<Record<string, string>>, q?: un
 };
 dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/chung-tu\/vung-viec$/, tra: traDocRef, docMotPhia: traDocRef });
 
-const coQuyen = (auth: AuthContext, p: Permission): boolean => auth.permissions.has(p);
+const coQuyen = (auth: AuthContext, ps: Permission[]): boolean => ps.some((p) => auth.permissions.has(p));
 
 /** Đọc đầu phiếu và chặn người không xem được (404 phiếu lạ, 403 thiếu quyền xem hoặc phiếu ngoài các chi nhánh làm việc). */
 async function phieuXemDuoc(auth: AuthContext, ref: string, chiNhanh?: string): Promise<DauPhieu> {
   const d = await dauPhieu(auth.tenantId, ref);
   if (!d) throw Errors.notFound(`chứng từ ${ref}`);
-  const can = quyenXem(d.doc_type);
-  if (!coQuyen(auth, can)) throw Errors.forbidden(`Không xem được ${d.doc_no || ref}: cần quyền ${can}`);
+  const can = quyenXem(d.doc_type, ref);
+  if (!coQuyen(auth, can)) throw Errors.forbidden(`Không xem được ${d.doc_no || ref}: cần quyền ${can.join(' hoặc ')}`);
   const phamVi = (auth as { branchScope?: readonly string[] | null }).branchScope ?? null;
   if (phamVi) {
     const phia = await cacPhia(auth.tenantId, ref);
@@ -134,7 +138,7 @@ export async function vungViec(auth: AuthContext, ref: string): Promise<VungViec
       viec: w.task, ten: w.label, quyen: w.permission, chiNhanh: w.branch,
       nguoiLamDuoc: w.users.map((u) => ({ userId: u.userId, ten: u.name })),
       // Có tên trong danh sách người làm được VÀ có quyền đó ở chi nhánh của yêu cầu này (ghế, không gian đã thu hẹp thì theo đó).
-      toiLamDuoc: !!toi && w.users.some((u) => u.userId === toi) && coQuyen(auth, w.permission as Permission),
+      toiLamDuoc: !!toi && w.users.some((u) => u.userId === toi) && coQuyen(auth, [w.permission as Permission]),
     } : null),
     lienQuan: lienKet.map((l) => ({ from: l.from, to: l.to, role: l.role })),
     traoDoi: ghiChu.map((a) => ({ luc: a.at, nguoi: a.actor, ten: ten.get(a.actor) ?? a.actor, noiDung: a.body })),

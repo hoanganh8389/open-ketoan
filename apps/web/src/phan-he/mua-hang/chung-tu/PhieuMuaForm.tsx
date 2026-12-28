@@ -44,6 +44,7 @@ import { gridNav } from '@/lib/gridNav';
 import { useDockWindow } from '@/layout/WindowDock';
 // [2026-12-26 10:34 AM Võ Hoàng] S047-49 — lát 3: MH11 dựng trên khung chứng từ chung (vỏ, thẻ, khối ô, tổng) như BH10 / BH11 — giao diện, dữ liệu gửi đi không đổi (đóng góp)
 import { ChungTuChan, ChungTuFieldGroup, ChungTuHeader, ChungTuNutDau, ChungTuTabs, ChungTuThan, ChungTuTong, KhungChungTuVo } from '@/components/chung-tu/KhungChungTu';
+import { VungViec } from '@/components/chung-tu/VungViec'; // [2026-12-27 11:00 PM Johnny Chu - Chu Hoàng Anh] BL-27 — lát 3: vùng việc của MH11 (docRef mua-hang.document:<id>, 0158)
 import { ChuoiChungTu } from '../thanh-phan/ChuoiChungTu';
 import { refOf } from '@ketoan/contracts';
 import {
@@ -1978,6 +1979,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
         {fillHd && hd && <DienMatHang doc={v} data={data} theoHopDong={{ code: hd.code, skus: hd.skus }} onClose={() => setFillHd(false)} onAdd={(ls) => { setFillHd(false); set({ lines: [...v.lines.filter((l) => l.sku), ...ls] }); setTab('hang'); }} />}
         {/* [2026-11-20 12:00 AM Nguyễn Văn Thủy] chuỗi chứng từ của phiếu: hợp đồng → đơn → phiếu nhập → hoá đơn → thanh toán, báo mắt xích thiếu / lệch (đóng góp) */}
       </>}
+      vungViec={/^\d+$/.test(value.id) ? <VungViec docRef={`mua-hang.document:${value.id}`} /> : undefined}
       than={
         <ChungTuThan className={readOnly ? 'view-plain' : undefined} ref={kl.body} {...kl.bodyProps} style={{ gridTemplateColumns: 'minmax(0, 1fr)' }}>
           {/* Thẻ Hàng hoá: khung trái không cuộn cả khối — bảng hàng chiếm phần còn lại và tự cuộn (thanh cuộn ngang luôn thấy, đầu phiếu đứng yên). */}

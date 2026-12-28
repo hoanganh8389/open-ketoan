@@ -1,4 +1,5 @@
 <!-- [2026-12-27 08:28 PM Johnny Chu - Chu Hoàng Anh] BL-27 — thiết kế khung chứng từ chung: bước tiếp theo, ai làm được, trao đổi (UAT73–UAT76, FR73–FR76); lane 1 làm thay lane 3 theo lệnh chủ 27/12, nhận luôn S047-49 -->
+<!-- [2026-12-27 11:30 PM Johnny Chu - Chu Hoàng Anh] BL-27 — lát 3: quyền xem phiếu mua theo docRef (loại 0166), UAT73 có phần API -->
 <!-- [2026-12-27 09:00 PM Johnny Chu - Chu Hoàng Anh] BL-27 — lát 1 API xong: lõi 0005 "chạy" trên CSDL kế toán, bước riêng của kho, lệch trạng thái của bảng việc -->
 # BL-27 — Khung chứng từ chung: bước tiếp theo, ai làm được, trao đổi
 
@@ -51,7 +52,7 @@ Thư mục mới `apps/api/src/modules/khung-chung-tu/`, gắn ở `CORE_ROUTES`
 
 Kiểm "xem được phiếu" ở máy chủ, cho cả hai đường:
 
-1. Loại phiếu trong sổ chứng từ chung → quyền xem của phân hệ (`QUYEN_XEM`): `inventory.transfer` → `kho:transfer-read`, `purchase.*` → `mua-hang:purchase-voucher-read` (trả NCC: `mua-hang:supplier-return-read`), `finance.receipt` → `quy:receipt-voucher-read`, `finance.cash_payment` → `quy:payment-voucher-read`, `finance.transfer` → `quy:fund-transfer-read`, … qua `perm()` (phân hệ tắt ⇒ quyền lõi); loại khác ⇒ `documents:read`.
+1. Loại phiếu trong sổ chứng từ chung → quyền xem của phân hệ (`QUYEN_XEM`): `inventory.transfer` → `kho:transfer-read`, phiếu mua (docRef `mua-hang.document:`, loại theo 0166: `inventory.receipt` / `inventory.issue` / `inventory.exchange` / `finance.payment` / `purchase.*`) → `mua-hang:purchase-voucher-read` (phiếu xuất `inventory.issue` — trả NCC, xuất hàng tặng — nhận thêm `mua-hang:supplier-return-read`), `finance.receipt` → `quy:receipt-voucher-read`, `finance.cash_payment` → `quy:payment-voucher-read`, `finance.transfer` → `quy:fund-transfer-read`, … qua `perm()` (phân hệ tắt ⇒ quyền lõi); loại khác ⇒ `documents:read`.
 2. Người gọi phải có quyền đó, tính theo chi nhánh làm việc của yêu cầu như mọi lệnh khác (GET đăng ký `dangKyChiNhanhBanGhi` với "đọc được ở một phía"; POST nêu `branchCode`).
 3. Người bị giới hạn chi nhánh: chi nhánh làm việc phải là một phía của phiếu (chuyển kho: kho xuất hoặc kho nhận; loại khác: chi nhánh của phiếu). Ngoài phạm vi ⇒ 403, nội dung phiếu không trả.
 
@@ -76,7 +77,7 @@ Phát hiện khi làm: việc `kho.transfer-pending` của bảng việc chung c
 | UAT74 | `apps/api/test/bl-27-khung-chung-tu.test.ts`: Bình (thủ kho, không có quyền duyệt xuất) thấy bước "chờ duyệt xuất" và tên Mai, `toiLamDuoc = false`, bấm duyệt bị 403; Mai `toiLamDuoc = true`, duyệt được; người lập không có trong danh sách; người ngoài cả hai phía bị 403; phiếu lạ 404 | API thật + CSDL test riêng |
 | UAT75 | cùng tệp: Lan lưu dở 2 hộp (`core.draft.save`) ⇒ số chờ nhận, báo cáo hàng đi đường (M01), tồn kho nhận (M09), sổ kế toán không đổi; nhận chính thức 2 ⇒ chờ giảm đúng 2 | API thật |
 | UAT76 | cùng tệp: Bình (CN01) và Lan (SD) gửi trao đổi (có @nhắc) ⇒ trạng thái phiếu, phiên bản sổ chung, sự việc kế toán, bút toán, thẻ kho không đổi; lời nhắn hiện trong vùng việc cho người xem phiếu; thủ kho không có `documents:write` vẫn gửi được; rỗng 400, ngoài phạm vi 403 | API thật |
-| UAT73 | test màn (lát 2, 3): ba loại phiếu dựng trong cùng `KhungChungTuVo`, có trạng thái và nút chính | vitest web |
+| UAT73 | test màn (lát 2, 3): ba loại phiếu dựng trong cùng `KhungChungTuVo`, có trạng thái và nút chính (MH11 kiểm trên mã nguồn: không dựng được bằng SSR); test API: cùng một API vùng việc trả cùng bộ trường và nhận trao đổi cho phiếu chuyển kho, phiếu nhập mua, phiếu thu tạo thật | vitest web + vitest API |
 
 ## 6. Giới hạn đã biết
 
