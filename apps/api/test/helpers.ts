@@ -84,6 +84,15 @@ export async function setupTenant(): Promise<TestCtx> {
   return { app, token, apiKey, tenantCode };
 }
 
+// [2026-12-28 11:09 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — lõi OB14-R2: tác tử không tự xác nhận việc ghi của mình; người giao việc duyệt từ một PHIÊN đăng nhập khác
+/** Người giao việc đăng nhập phiên mới (khuôn lõi) rồi duyệt đúng việc MCP đang chờ (đúng công cụ, đúng tham số). */
+export async function duyetMcp(ctx: TestCtx, confirmToken: string, tool: string, args: unknown): Promise<void> {
+  const vao = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'tester@ketoan.local', password: 'Test@123', refreshTransport: 'body' } });
+  if (vao.statusCode !== 200) throw new Error(`đăng nhập phiên duyệt lỗi ${vao.statusCode}: ${vao.body}`);
+  const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/mcp/approve', payload: { confirmToken, tool, arguments: args } as never, headers: { authorization: `Bearer ${vao.json().data.accessToken}` } });
+  if (res.statusCode !== 200) throw new Error(`duyệt việc MCP lỗi ${res.statusCode}: ${res.body}`);
+}
+
 /** Gọi API bằng token người dùng; trả về JSON. */
 export async function call<T = any>(ctx: TestCtx, method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, payload?: unknown, headers: Record<string, string> = {}): Promise<{ status: number; body: T }> {
   // Lệnh ghi tự gắn Idempotency-Key mới mỗi lần, như giao diện (action 'required' — bizcity_action@1 §8); phép thử gửi lặp tự truyền khoá.

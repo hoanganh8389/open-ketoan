@@ -134,8 +134,13 @@ export async function seed(opts: SeedOptions = {}): Promise<SeedResult> {
     // Đơn vị
     let tenant = await trx.selectFrom('tenants').select('id').where('code', '=', tenantCode).executeTakeFirst();
     const tenantCreated = !tenant;
-    if (!tenant) {
-      tenant = await trx.insertInto('tenants').values({ code: tenantCode, name: tenantName, tax_code: null, address: null, phone: null }).returning('id').executeTakeFirstOrThrow();
+    // [2026-12-28 10:29 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — RLS lõi đóng khi thiếu đơn vị (0039): gắn đơn vị vào giao dịch TRƯỚC khi ghi — trigger của bảng tenants (ĐVT, loại kho) ghi dòng của đơn vị ngay khi thêm
+    const ganDonVi = (id: string) => sql`SELECT set_config('bizcity.tenant_id', ${id}, true)`.execute(trx);
+    if (tenant) await ganDonVi(String(tenant.id));
+    else {
+      const id = (await sql<{ id: string }>`SELECT nextval(pg_get_serial_sequence('tenants', 'id'))::text AS id`.execute(trx)).rows[0]!.id;
+      await ganDonVi(id);
+      tenant = await trx.insertInto('tenants').values({ id, code: tenantCode, name: tenantName, tax_code: null, address: null, phone: null }).returning('id').executeTakeFirstOrThrow();
       console.log(`+ Đơn vị ${tenantCode}`);
     }
     const tid = tenant.id;

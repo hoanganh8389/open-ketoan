@@ -290,10 +290,15 @@ const daDungNen = new Set<string>();
 const dangDongBo = new Map<string, Promise<void>>();
 type NhatKy = { warn: (o: object, m: string) => void; info: (o: object, m: string) => void };
 
+/** Cho test: quên các đơn vị đã đồng bộ, như tiến trình mới khởi động. */
+export const resetVaiTroNen = (): void => { daDungNen.clear(); };
+
 /** Đồng bộ vai trò nền của một đơn vị rồi ghi dấu băm. Lỗi chỉ ghi nhật ký. */
 async function dongBoMotDonVi(id: string, log?: NhatKy): Promise<void> {
   try {
     const kq = await db.transaction().execute(async (trx) => {
+      // [2026-12-28 10:29 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — chạy cả lúc khởi động (không có yêu cầu nào): gắn đúng đơn vị đang đồng bộ, vì RLS lõi đóng khi thiếu đơn vị (0039)
+      await sql`SELECT set_config('bizcity.tenant_id', ${id}, true)`.execute(trx);
       const r = await dongBoVaiTroNen(trx as unknown as ActionTx, id, 'system:vai-tro-nen');
       await sql`UPDATE tenants SET settings = coalesce(settings, '{}'::jsonb) || jsonb_build_object('vaiTroNen', ${bamNen()}::text) WHERE id = ${id}`.execute(trx);
       return r;

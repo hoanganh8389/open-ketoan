@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db } from '../src/db/client.js';
-import { call, ganViTri, saleDoc, setupTenant, type TestCtx, VI_TRI } from './helpers.js';
+import { duyetMcp, call, ganViTri, saleDoc, setupTenant, type TestCtx, VI_TRI } from './helpers.js';
 
 let ctx: TestCtx, viewer: TestCtx;
 let tenantId = '';
@@ -96,6 +96,13 @@ describe('MCP', () => {
     expect(changed.structuredContent.code).toBe('MCP_CONFIRM_ARGS_CHANGED');
     expect((await tool(viewer, 'quy.payment_request.create', requestBody, { confirm_token: token })).structuredContent.code).toBe('NOT_FOUND');
     expect((await tool(ctx, 'quy.payment_request.create', requestBody, { confirm_token: 'khong-co-token-nay' })).structuredContent.code).toBe('MCP_CONFIRM_INVALID');
+
+    // [2026-12-28 11:09 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — OB14-R2: chưa có người duyệt ⇒ chờ, không ghi; chính người gọi MCP tự duyệt ⇒ 403; người duyệt ở phiên khác ⇒ ghi
+    const cho = await tool(ctx, 'quy.payment_request.create', requestBody, { confirm_token: token, idempotency_key: 'zalo:msg:1', client: 'claude' });
+    expect(cho.structuredContent).toMatchObject({ complete: false, data: { status: 'awaiting_approval' } });
+    expect((await call(ctx, 'POST', '/api/v1/mcp/approve', { confirmToken: token, tool: 'quy.payment_request.create', arguments: requestBody })).status).toBe(403);
+    expect(await countRequests()).toBe(before);
+    await duyetMcp(ctx, token, 'quy.payment_request.create', requestBody);
 
     const done = await tool(ctx, 'quy.payment_request.create', requestBody, { confirm_token: token, idempotency_key: 'zalo:msg:1', client: 'claude' });
     expect(done.structuredContent).toMatchObject({ success: true, complete: true, data: { status: 'done', result: { requestNo: p.structuredContent.data.preview.requestNo, status: 'draft' } }, meta: { replayed: false, receipt: { evidenceId: expect.any(String) } } });
