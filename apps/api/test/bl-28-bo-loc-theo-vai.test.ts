@@ -2,8 +2,13 @@
 // [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 //   không mang số liệu; vai khác không thấy bộ lọc của vai được chọn. Ca theo vai chạy khi lõi đang ghim có `roles` (open-silk #895) (đóng góp)
 // [2026-12-23 09:26 AM Võ Hoàng] BL-28 — lõi 0.9.11 đã có `roles`: bỏ điều kiện bỏ qua (ca theo vai luôn chạy); thêm ca mọi vai ở ô chọn đều được máy chủ nhận, vai lạ bị từ chối (đóng góp)
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
+
+// [2026-12-28 11:12 PM Johnny Chu - Chu Hoàng Anh] BL-28-VITRI — lõi đang ghim đã nhận vai trò của đơn vị ở bộ lọc dùng chung chưa (open-backend #1095: lưu kiểm tenant_roles)
+const LOI_NHAN_VI_TRI = readFileSync(fileURLToPath(new URL('../../../node_modules/@bizcity/platform/dist/core/shared-views.js', import.meta.url)), 'utf8').includes('tenant_roles');
 
 let ctx: TestCtx, other: TestCtx, keToan: TestCtx, chiXem: TestCtx;
 const MAT_KHAU = 'Pass@12345';
@@ -72,7 +77,8 @@ describe('BL-28 — bộ lọc dùng chung theo vai (UAT80)', () => {
     expect((await call(keToan, 'GET', '/api/v1/views/share-roles')).status).toBe(403);
   });
 
-  it('UAT80 mọi vai ở ô chọn đều được máy chủ nhận; vai lạ bị từ chối, không lưu', async () => {
+  // Cần lõi có #1095 (chờ đợt phát hành chung): lõi cũ chỉ nhận vai hệ thống nên mọi vị trí ở ô chọn bị từ chối. Ca bỏ qua không tính đạt.
+  it.skipIf(!LOI_NHAN_VI_TRI)('UAT80 mọi vai ở ô chọn đều được máy chủ nhận; vai lạ bị từ chối, không lưu', async () => {
     const ma = ((await call(ctx, 'GET', '/api/v1/views/share-roles')).body.data as { items: { code: string }[] }).items.map((x) => x.code).slice(0, 20);
     const r = await call(ctx, 'POST', `/api/v1/views/shared/${MAN}`, { name: 'Mọi vai', search: 'f.kho.eq=K1', scope: 'tenant', roles: ma });
     expect(r.status, JSON.stringify(r.body)).toBe(200);
