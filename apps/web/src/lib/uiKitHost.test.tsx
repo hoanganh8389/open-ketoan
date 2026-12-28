@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createElement, type ReactNode } from 'react';
-import { BangDong, NhapExcel, provideUiKit, TheDanhSach, ThanhDanhSach, useBoLoc, useNutBang, type CotDong, type ImportKind, type UiKitImpl } from '@ketoan/ui-kit';
+import { BangDong, Barcode, NhapExcel, provideUiKit, TheDanhSach, ThanhDanhSach, useBoLoc, useNutBang, type CotDong, type ImportKind, type UiKitImpl } from '@ketoan/ui-kit';
 import { I18nProvider } from '@bizcity/web-shell/i18n';
 import { BO_CHU_APP } from '@/i18n/chu';
 import { installUiKit } from './uiKitHost';
@@ -102,6 +102,19 @@ describe('@ketoan/ui-kit BangDong (§3i)', () => {
     expect(h).toMatch(/class="num">7/);
     expect(h).toContain('Thêm dòng');
     expect(h).not.toContain('Ẩn');
+    installUiKit();
+  });
+});
+
+// [2026-12-27 08:10 PM khanhtd] NGHIEM-THU — NT-KHO-019: 1.12.0-draft §3j: mã vạch cho tem in của module (đóng góp)
+describe('@ketoan/ui-kit Barcode (§3j)', () => {
+  it('có khung thì vẽ SVG của khung; khung cũ thì hiện mã bằng chữ', () => {
+    installUiKit();
+    expect(ve(<Barcode value="T3ABC" />)).toContain('<svg');
+    provideUiKit({} as UiKitImpl);
+    const h = ve(<Barcode value="T3ABC" />);
+    expect(h).toContain('T3ABC');
+    expect(h).not.toContain('<svg');
     installUiKit();
   });
 });
