@@ -155,7 +155,10 @@ describe.skipIf(!targets.length)('Hợp đồng module SDK', () => {
         const auth: AuthContext = { tenantId, actor: 'user:viewer', actorName: 'Người xem', kind: 'user', role: 'staff', permissions: granted as AuthContext['permissions'] };
         for (const a of defs.get(key)!.actions.filter((x) => x.effect === 'write')) {
           expect(granted.has(a.permission), `${a.id}: staff không được có quyền ghi ${a.permission}`).toBe(false);
-          await expect(runAction(a, {}, { auth, requestId: `mc-${a.id}`, idempotencyKey: `mc-${a.id}` }), a.id).rejects.toMatchObject({ code: 'FORBIDDEN' });
+          // [2026-12-29 09:00 AM Nguyễn Văn Thủy] HT12-CHUAN — action khai ghế (seat): lõi WSF-1 để cửa ghế quyết với người dùng, sau bước kiểm input; quyền
+          //   thường vẫn chặn đường khoá API ⇒ kiểm C-5 qua khoá API cùng tập quyền (pos.online.seen, tra-cuu.ho-so.mo, trace3.batch.create) (đóng góp)
+          const goi: AuthContext = a.seat ? { ...auth, kind: 'apikey' } : auth;
+          await expect(runAction(a, {}, { auth: goi, requestId: `mc-${a.id}`, idempotencyKey: `mc-${a.id}` }), a.id).rejects.toMatchObject({ code: 'FORBIDDEN' });
         }
         for (const p of perms.filter((x) => x.roles?.includes('staff'))) expect(granted.has(p.key), `staff phải có ${p.key} (roles trong manifest)`).toBe(true);
       });

@@ -110,6 +110,7 @@
       "permissions": [
         {
           "key": "he-thong:setting-payment-method-read",
+          "screenOnly": "Hình thức thanh toán là dữ liệu tham chiếu dùng ở phiếu bán, POS, nhập Excel (GET /api/v1/posting/payment-methods); sửa gác ở lệnh ghi",
           "action": "read",
           "label": "Hình thức thanh toán — xem",
           "risk": "low",
@@ -128,6 +129,7 @@
       "permissions": [
         {
           "key": "he-thong:catalog-org-chart-read",
+          "screenOnly": "Cây cơ cấu tổ chức là danh mục dùng ở mọi ô chọn đơn vị (GET /api/v1/co-cau, gác catalog:read); sửa gác ở lệnh ghi",
           "action": "read",
           "label": "Cơ cấu tổ chức — xem",
           "risk": "low",
@@ -573,6 +575,7 @@
       "permissions": [
         {
           "key": "he-thong:setting-print-template-read",
+          "screenOnly": "Cài đặt mẫu in dùng ở mọi nút In (GET /api/v1/print-templates/settings của lõi); sửa gác ở lệnh ghi",
           "action": "read",
           "label": "Mẫu in — xem",
           "risk": "low",
@@ -586,11 +589,12 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "he-thong:setting-report-document-read",
+          "screenOnly": "Hồ sơ in báo cáo, chứng từ dùng ở mọi bản in (GET /api/v1/print-profile của lõi); sửa gác ở lệnh ghi",
           "action": "read",
           "label": "Báo cáo, chứng từ — xem",
           "risk": "low",
@@ -699,11 +703,12 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "he-thong:pillar-read",
+          "screenOnly": "Bảng trụ cột, nền móng là thông tin của bản dựng (không phải dữ liệu đơn vị), dùng cả ở trang Khởi động",
           "action": "read",
           "label": "Trụ cột & mức đạt — xem",
           "risk": "low",
@@ -717,11 +722,12 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "he-thong:integration-api-tester-read",
+          "screenOnly": "Màn công cụ: gọi API bằng chính quyền của người dùng, mỗi API tự gác quyền của nó",
           "action": "read",
           "label": "Thử API — xem",
           "risk": "low",
@@ -735,11 +741,12 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "he-thong:integration-data-source-read",
+          "screenOnly": "Màn hướng dẫn tĩnh về nguồn dữ liệu, không đọc dữ liệu riêng",
           "action": "read",
           "label": "Nguồn dữ liệu màn hình — xem",
           "risk": "low",

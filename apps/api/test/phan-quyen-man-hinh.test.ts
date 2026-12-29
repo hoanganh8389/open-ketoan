@@ -91,4 +91,16 @@ describe('Máy chủ gác từng thao tác', () => {
     expect(me).not.toContain('kho:stock-count-decide');
     expect(me).toContain('kho:stock-count-record');
   });
+
+  // [2026-12-27 07:23 AM Nguyễn Văn Thủy] HT12-CHUAN — Sơ đồ ERP 'ai làm': mỗi quyền kèm vị trí nền đang giữ, lấy từ vai-tro-nen.json (đóng góp)
+  it('danh mục quyền kèm vị trí nền đang giữ từng quyền (thay vai trò mặc định đã bỏ)', async () => {
+    const r = await call<{ data: { groups: { permissions: { key: string; viTri: string[]; roles?: unknown; apiOnly?: true; reservedFor?: string }[] }[] }[] }>(ctx, 'GET', '/api/v1/permissions');
+    expect(r.status).toBe(200);
+    const ds = r.body.data.flatMap((f) => f.groups.flatMap((g) => g.permissions));
+    expect(ds.every((p) => Array.isArray(p.viTri) && p.roles === undefined)).toBe(true);
+    expect(ds.find((p) => p.key === 'he-thong:account-read')?.viTri).toContain('Kế toán trưởng');
+    // trực tiếp hoặc qua quyền lõi impliedBy (cùng luật P10); miễn quyền chỉ cho khoá API / khai trước
+    expect(ds.find((p) => p.key === 'ban-hang:invoice-create')?.viTri.length).toBeGreaterThan(0);
+    expect(ds.filter((p) => p.viTri.length === 0 && !p.apiOnly && !p.reservedFor).map((p) => p.key)).toEqual([]);
+  });
 });

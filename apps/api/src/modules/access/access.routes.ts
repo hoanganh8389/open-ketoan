@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-29 09:27 AM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt sửa tệp khung: vai trò hệ thống chỉ owner + staff, gác máy chủ cho quyền chỉ ở màn (P11, screenOnly), chuyển chi nhánh = gán nơi mới + thu hồi lần gán toàn đơn vị (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-10-29 10:24 PM Johnny Chu - Chu Hoàng Anh] INIT — khởi tạo Bizcity Core Framework: sổ cái chỉ thêm, cửa nạp sự việc, CANON, hợp đồng, bộ kiểm chuẩn.
 // [2026-10-29 11:31 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 — bộ kiểm chuẩn xanh, gia cố R-API-6, R-BOUND-2, R-SEC-11, R-REL-1.
 // [2026-10-30 09:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-002 — nhãn lớp @bizcity-layer, đồ thị phụ thuộc mốc, bản nháp API module-sdk.
@@ -124,7 +125,8 @@ export async function accessRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req, reply) => {
       const input = { ...req.body, id: req.params.id };
       // [2026-12-10 06:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c: thân khuôn cũ chỉ có role (vai hệ thống) giống hệt thân lõi ⇒ chỉ đi lõi khi có dấu hiệu khuôn lõi (scope, hoặc role là mã vai riêng r-<slug>); còn lại giữ khuôn cũ một bản
-      const khuonLoi = req.body.scope !== undefined || (typeof req.body.role === 'string' && TENANT_ROLE_CODE_RE.test(req.body.role));
+      // [2026-12-27 07:12 AM Nguyễn Văn Thủy] HT12-CHUAN — thân có tenantRoleId luôn đi khuôn cũ (kiểm 'đúng một trong role / tenantRoleId'); trước đây có scope là sang lõi, lõi bỏ qua tenantRoleId và gán theo role (đóng góp)
+      const khuonLoi = req.body.tenantRoleId === undefined && (req.body.scope !== undefined || (typeof req.body.role === 'string' && TENANT_ROLE_CODE_RE.test(req.body.role)));
       if (!khuonLoi) { markDeprecated(reply); return runCoreAction(roleAssignLegacy, input, req, reply); }
       await xacNhanTam(req, req.body);
       return runCoreAction(rolesAssignAction, input, req, reply);

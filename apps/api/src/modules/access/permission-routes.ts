@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-29 09:27 AM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt sửa tệp khung: vai trò hệ thống chỉ owner + staff, gác máy chủ cho quyền chỉ ở màn (P11, screenOnly), chuyển chi nhánh = gán nơi mới + thu hồi lần gán toàn đơn vị (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-23 12:40 AM Johnny Chu - Chu Hoàng Anh] KHUNG-ERP — duyệt tệp khung phân quyền (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-22 06:50 PM Nguyễn Văn Thủy] KHUNG-ERP — API danh mục quyền + vòng đời + phiếu dở của tôi, thay so-chuc-nang.ts (đóng góp)
 // [2026-12-23 12:30 AM Nguyễn Văn Thủy] BL-25 — bỏ GET /api/v1/workspace tự viết: đường này của lõi (createServer({ workspace: true })); việc cần làm khai ở desks.ts (đóng góp)
@@ -25,6 +26,7 @@ import { db } from '../../db/client.js';
 import { gheCuaToi, quyenTaiTungChiNhanh, quyenTheoChiNhanh } from './quyen-chi-nhanh.js';
 import { roleAssignmentService } from './role-assignment.service.js';
 import { permissionFiles } from './permissions.js';
+import { vaiTroNen } from './tenant-role.service.js';
 import { allWorkflows } from './workflows.js';
 import './desks.js';
 import { documentPeople, type AccessFn } from './document-people.js';
@@ -120,10 +122,17 @@ export async function permissionRoutes(app: FastifyInstance): Promise<void> {
     },
   });
 
+  /** Tên các vị trí nền giữ trực tiếp một quyền. */
+  const giu = new Map<string, string[]>();
+  for (const v of vaiTroNen()) for (const p of v.permissions) giu.set(p, [...(giu.get(p) ?? []), v.label]);
+  /** Vị trí giữ quyền: trực tiếp, hoặc qua quyền lõi impliedBy (cùng luật P10 của cổng quyền). */
+  const viTriGiu = (key: string, impliedBy?: string): string[] => [...new Set([...(giu.get(key) ?? []), ...(impliedBy ? giu.get(impliedBy) ?? [] : [])])];
+
   app.get('/api/v1/permissions', {
     preHandler: requirePermission('catalog:read'),
-    schema: { tags: ['Phân quyền'], summary: 'Danh mục quyền: module → nhóm → quyền (mã, nhãn, rủi ro, vai trò mặc định, quyền lõi kéo theo) + vòng đời của nhóm' },
-    handler: async () => ok(permissionFiles()),
+    // [2026-12-27 07:22 AM Nguyễn Văn Thủy] HT12-CHUAN — tệp quyền không còn vai trò mặc định: mỗi quyền kèm vị trí nền đang giữ (vai-tro-nen.json) cho Sơ đồ ERP (đóng góp)
+    schema: { tags: ['Phân quyền'], summary: 'Danh mục quyền: module → nhóm → quyền (mã, nhãn, rủi ro, quyền lõi kéo theo, vị trí nền đang giữ) + vòng đời của nhóm' },
+    handler: async () => ok(permissionFiles().map((f) => ({ ...f, groups: f.groups.map((g) => ({ ...g, permissions: g.permissions.map((p) => ({ ...p, viTri: viTriGiu(p.key, p.impliedBy) })) })) }))),
   });
 
   app.get('/api/v1/permissions/workflows', {

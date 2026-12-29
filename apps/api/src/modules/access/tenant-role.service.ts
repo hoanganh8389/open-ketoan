@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-29 09:27 AM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt sửa tệp khung: vai trò hệ thống chỉ owner + staff, gác máy chủ cho quyền chỉ ở màn (P11, screenOnly), chuyển chi nhánh = gán nơi mới + thu hồi lần gán toàn đơn vị (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-11-06 04:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W2 đợt 2 (ADR-0027 Phụ lục A, chữ chốt bước 3): quản trị vai trò của đơn vị — tạo / sửa / vô hiệu, thêm / gỡ luật Cho + Cấm; chống leo thang, confirmPassword cho quyền rủi ro cao
 // [2026-12-26 11:18 AM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt sửa tệp khung: vai trò nền khoá sửa + đồng bộ theo chuẩn (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 /**
@@ -35,7 +36,8 @@ import { authOf } from '../../core/auth.js';
 
 // [2026-11-17 02:25 PM khanhtd] NT-HT-003 — vai trò staff (Nhân viên, migration 0149)
 // [2026-12-26 02:20 PM Nguyễn Văn Thủy] HT12-CHUAN — giữ các mã đời đầu làm mã cấm đặt (tránh vai trò mới trùng tên vai đã bỏ) (đóng góp)
-const ROLES_SYSTEM = ['owner', 'chief_accountant', 'accountant', 'viewer', 'developer', 'auditor', 'staff'] as const;
+// [2026-12-27 07:10 AM Nguyễn Văn Thủy] HT12-CHUAN — vai trò hệ thống chỉ còn Chủ đơn vị + staff; 5 mã đời đầu đã bỏ ở 0276 (dòng gán cũ giữ nguyên làm lịch sử) (đóng góp)
+const ROLES_SYSTEM = ['owner', 'staff'] as const;
 
 export interface TenantRoleRow { id: string; code: string; label: string; kind: 'job' | 'privilege' | 'restriction'; base_role: Role | null; is_active: boolean; version: number }
 

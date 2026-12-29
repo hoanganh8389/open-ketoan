@@ -1,4 +1,5 @@
 // @bizcity-layer P module-sdk
+// [2026-12-29 09:27 AM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt sửa tệp khung: vai trò hệ thống chỉ owner + staff, gác máy chủ cho quyền chỉ ở màn (P11, screenOnly), chuyển chi nhánh = gán nơi mới + thu hồi lần gán toàn đơn vị (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-11-25 12:00 AM Nguyễn Văn Thủy] HT20 — LỖI HỆ THỐNG (HT20) — máy quét đọc Loki mỗi 60 giây, gom lỗi giống nhau thành mục, chia phân hệ, phân loại
 // (lỗi phần mềm / từ chối), lưu JSONL; màn HT20 + khoá kết nối cho lịch tự sửa và cron dựng lại. Thiết kế: docs/ops/TU-DONG-SUA-LOI.md (đóng góp)
 /**
@@ -14,10 +15,11 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import { db } from '@bizcity/platform/db/client';
-import { authOf, requireAuthenticated, requirePermission } from '@bizcity/platform/core/auth';
+import { authOf, requirePermission } from '@bizcity/platform/core/auth';
 import { Errors } from '@bizcity/platform/core/errors';
 import { ok } from '@bizcity/platform/core/http';
 import { getJson } from './devtools.sources.js';
+import { perm } from '../access/permissions.js';
 
 const tags = ['Lỗi hệ thống'];
 const DIR = () => path.resolve(process.env.DATA_DIR ?? './data', 'he-thong', 'loi');
@@ -251,10 +253,11 @@ async function donViTheoKhoa(req: FastifyRequest): Promise<string> {
 export async function loiHeThongRoutes(app: FastifyInstance): Promise<void> {
   batMayQuet();
   /* --- màn HT20 (đăng nhập) --- */
-  app.get('/api/v1/system/loi', { preHandler: requireAuthenticated(), schema: { tags, summary: 'Mục lỗi (gom theo phân hệ, loại, trạng thái) + tình trạng dựng lại', querystring: locQuery } },
+  // [2026-12-27 07:45 AM Nguyễn Văn Thủy] HT12-CHUAN — HT20 xem lỗi theo quyền của màn (trước: ai đăng nhập cũng xem được); đổi trạng thái cùng mức settings:write như quét / tự sửa (đóng góp)
+  app.get('/api/v1/system/loi', { preHandler: requirePermission(perm('he-thong:system-error-read')), schema: { tags, summary: 'Mục lỗi (gom theo phân hệ, loại, trạng thái) + tình trạng dựng lại', querystring: locQuery } },
     async (req) => ok(await danhSach(authOf(req).tenantId, req.query as z.infer<typeof locQuery>)));
   // @bizcity-route: công cụ HT20 — sổ lỗi hệ thống (JSONL dưới DATA_DIR, không phải dữ liệu nghiệp vụ / sổ cái), đã gác quyền; không cần bằng chứng nghiệp vụ / Idempotency-Key
-  app.post('/api/v1/system/loi/trang-thai', { preHandler: requireAuthenticated(), schema: { tags, summary: 'Đổi trạng thái một mục lỗi (Sửa lỗi này / Bỏ qua / Đã sửa…)', body: ttInput } }, async (req) => {
+  app.post('/api/v1/system/loi/trang-thai', { preHandler: requirePermission('settings:write'), schema: { tags, summary: 'Đổi trạng thái một mục lỗi (Sửa lỗi này / Bỏ qua / Đã sửa…)', body: ttInput } }, async (req) => {
     const a = authOf(req); const b = req.body as z.infer<typeof ttInput>;
     await ghi(a.tenantId, [{ t: 'trang_thai', ts: new Date().toISOString(), fp: b.fp, status: b.status, by: a.actorName, ip: ipOf(req), ...(b.note ? { note: b.note } : {}), ...(b.commit ? { commit: b.commit } : {}) }]);
     return ok({ ok: true });
