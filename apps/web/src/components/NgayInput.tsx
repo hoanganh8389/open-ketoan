@@ -28,6 +28,8 @@ import {
 } from '@/lib/ngayNhap';
 import './ngay-input.css';
 import { useT } from '@bizcity/web-shell/i18n';
+// [2026-12-29 03:04 PM Johnny Chu - Chu Hoàng Anh] S047-48 — chủ chốt 29/12 "sửa lõi cả hai": lõi có chỗ cắm ô ngày (open-backend #1183) thì dùng DateInput của lõi, gate theo dist lõi đang ghim
+import { DateInput, DateTimeInput, FILTER_KIT_CSS, TimeInput, type DateInputProps } from '@bizcity/web-shell/filter-kit';
 
 /** Sự kiện đổi giá trị — cùng dạng phần ô gốc hay dùng (`e.target.value`). */
 export interface OThoiGianChangeEvent {
@@ -249,8 +251,32 @@ function LichThang({ neo, dangXem, setDangXem, chon, min, max, dangChon, xoaDuoc
 }
 
 /** Ô ngày dd/mm/yyyy — thay `<input type="date">`; value / onChange 'yyyy-mm-dd'. */
-export function NgayInput(p: OThoiGianProps) { return <OThoiGian {...p} kieu="date" />; }
+// [2026-12-29 03:04 PM Johnny Chu - Chu Hoàng Anh] S047-48 — ô của lõi khi lõi đang ghim có chỗ cắm; lớp, data-o-tg của app đặt lên chính ô nên luật CSS cũ (input.o-tg, .input…) vẫn ăn
+/**
+ * Lõi đang ghim có chỗ cắm ô ngày (open-backend #1183: `DateInputProps.inputClassName`, luật nhìn của ô trong `:where()`) ⇒ ba ô dưới dùng
+ * `DateInput` / `TimeInput` / `DateTimeInput` của lõi. Lõi chưa có (0.9.17) ⇒ giữ `OThoiGian` của app. Ghim lõi mới là tự chuyển, không sửa màn.
+ */
+export const O_NGAY_LOI = FILTER_KIT_CSS.includes(':where(.bz-date input)');
+
+/** `style` có độ rộng: lõi đặt `style` lên khung bọc ⇒ ô lấp đầy khung (lớp `o-tg-rong`, ngay-input.css). */
+const DO_RONG = ['width', 'minWidth', 'maxWidth'];
+
+/**
+ * Ô ngày của lõi với hợp đồng của `OThoiGian`: `className` của màn (vd `input`, `input w-md`) đặt lên chính ô qua `inputClassName`,
+ * thêm `o-tg` + `data-o-tg` như ô cũ (luật CSS, `gridNav` bỏ qua ô ngày); khung bọc mang lớp `o-tg-boc` để CSS bù giữ đúng độ rộng.
+ */
+function OLoi({ kieu, className, style, ...p }: OThoiGianProps & { kieu: KieuO }) {
+  const rong = !!style && DO_RONG.some((k) => k in style);
+  const props = {
+    ...p, style, className: 'o-tg-boc',
+    inputClassName: [className, 'o-tg', rong ? 'o-tg-rong' : ''].filter(Boolean).join(' '),
+    'data-o-tg': kieu,
+  } as DateInputProps;
+  return kieu === 'date' ? <DateInput {...props} /> : kieu === 'time' ? <TimeInput {...props} /> : <DateTimeInput {...props} />;
+}
+
+export function NgayInput(p: OThoiGianProps) { return O_NGAY_LOI ? <OLoi {...p} kieu="date" /> : <OThoiGian {...p} kieu="date" />; }
 /** Ô giờ HH:mm 24 giờ — thay `<input type="time">`; value / onChange 'HH:mm'. */
-export function GioInput(p: OThoiGianProps) { return <OThoiGian {...p} kieu="time" />; }
+export function GioInput(p: OThoiGianProps) { return O_NGAY_LOI ? <OLoi {...p} kieu="time" /> : <OThoiGian {...p} kieu="time" />; }
 /** Ô ngày giờ dd/mm/yyyy HH:mm — thay `<input type="datetime-local">`; value / onChange 'yyyy-mm-ddTHH:mm'. */
-export function NgayGioInput(p: OThoiGianProps) { return <OThoiGian {...p} kieu="datetime-local" />; }
+export function NgayGioInput(p: OThoiGianProps) { return O_NGAY_LOI ? <OLoi {...p} kieu="datetime-local" /> : <OThoiGian {...p} kieu="datetime-local" />; }
