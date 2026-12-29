@@ -68,11 +68,16 @@ async function branchIds(ctx: WorkspaceProviderContext): Promise<Map<string, str
   return new Map(rows.map((b) => [b.code, b.id]));
 }
 
+// [2026-12-29 12:05 PM Johnny Chu - Chu Hoàng Anh] L2-02 — chủ chốt (b) 29/12: người có quyền đóng ngày (pos:close-day) cũng xem và kiểm được nghĩa vụ
+//   của cửa hàng mình, không cần pos:report (Cửa hàng trưởng lập theo STORE-DAY §7 dòng 14). Lõi nhận từ open-backend #1176 (`DutyDef.alsoSeeWith`);
+//   lõi cũ bỏ qua khoá lạ ⇒ để trong biến rời (kiểu DutyDef của lõi cũ chưa có khoá này).
+const XEM_THEM = { alsoSeeWith: ['pos:close-day'] as readonly string[] };
+
 // Test của Lane 1 (bl-30-hoi-tu) khai một nghĩa vụ mẫu cùng tên khi module chưa khai; lõi không cho hai nội dung một tên ⇒ có rồi thì giữ.
 if (!workspaceRegistry().duties.some((d) => d.type === CLOSE_DAY_DUTY)) {
   defineDuty({
     type: CLOSE_DAY_DUTY, ruleVersion: 1, titleKey: 'pos:close_day.title', seatRole: 'cua-hang-truong',
-    permission: 'pos:report', signPermission: 'pos:close-day', reopenPermission: 'pos:close-day-reopen',
+    permission: 'pos:report', ...XEM_THEM, signPermission: 'pos:close-day', reopenPermission: 'pos:close-day-reopen',
     async expected(ctx) {
       if (!(await posSettingsOf(ctx)).enabled) return null;
       const codes = await ctx.module(async (tx) => (await sql<{ code: string }>`
