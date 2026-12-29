@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 36
+      "count": 37
     },
     {
       "key": "merging",
@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 101
+      "count": 100
     },
     {
       "key": "paused",
@@ -12960,8 +12960,14 @@
       "title": "SUC-04 · = S046-9d — DIALOG + ô nhập: Modal / Field / NumInput / Money / NgayInput sang form-kit / filter-kit / dialog-host; sửa Modal đóng khi Esc lúc form cò…",
       "priority": "P1",
       "status": "partial",
-      "column": "partial",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, s047)",
+        "branch": "lane1/s047-48-xong",
+        "state": "đang làm",
+        "since": "2026-12-29",
+        "dot": "PHASE-047 · S047-48 gộp CSS form-kit"
+      },
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
@@ -12975,8 +12981,8 @@
       "status": "partial",
       "column": "doing",
       "claim": {
-        "who": "H-Joyy (Võ Hoàng, phiên Claude, s047-49)",
-        "branch": "feat/s047-49-mh11",
+        "who": "hoanganh8389 (phiên Claude, s047; nhận từ Võ Hoàng)",
+        "branch": "lane1/s047-49",
         "state": "đang làm",
         "since": "2026-12-26",
         "dot": "PHASE-047 · S047-48 đợt 3 + S047-49 lát 3 (MH11) — MH11 (phiếu mua) vào khung chứng từ chung; hộp t…"
