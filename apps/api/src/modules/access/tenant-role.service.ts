@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-29 09:27 AM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt sửa tệp khung: vai trò hệ thống chỉ owner + staff, gác máy chủ cho quyền chỉ ở màn (P11, screenOnly), chuyển chi nhánh = gán nơi mới + thu hồi lần gán toàn đơn vị (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-11-06 04:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W2 đợt 2 (ADR-0027 Phụ lục A, chữ chốt bước 3): quản trị vai trò của đơn vị — tạo / sửa / vô hiệu, thêm / gỡ luật Cho + Cấm; chống leo thang, confirmPassword cho quyền rủi ro cao
 // [2026-12-26 11:18 AM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt sửa tệp khung: vai trò nền khoá sửa + đồng bộ theo chuẩn (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 /**
