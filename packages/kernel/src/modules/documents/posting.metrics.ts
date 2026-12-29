@@ -12,13 +12,15 @@
 import { sql, type Transaction } from 'kysely';
 import { DOC_TYPE_LIST, ERROR_CATALOG, type ErrorCode } from '@ketoan/contracts';
 import { readWithTimeout } from '@bizcity/platform/db/client';
-import { withSystemScope } from '@bizcity/platform/core/security/system-scope';
+import { registerSystemScopeReason, withSystemScope } from '@bizcity/platform/core/security/system-scope';
 import type { Database } from '@bizcity/platform/db/types';
 import { COLLECTOR_TIMEOUT_MS, metrics } from '@bizcity/platform/core/metrics';
 import { errorKind } from '@bizcity/platform/core/errors';
 
 type Tx = Transaction<Database>;
 
+// [2026-12-29 10:25 AM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — lý do riêng của app cho số đo gộp mọi đơn vị
+const SO_DO_GHI_SO = registerSystemScopeReason('app:ketoan.posting-metrics');
 const LAG_SECONDS = 60;
 const ACTIONS = new Set(['receive', 'post', 'repost', 'error', 'cancel', 'cancel_request', 'unpost']);
 const DOC_TYPES = new Set<string>(DOC_TYPE_LIST);
@@ -36,7 +38,7 @@ const codeLabel = (c: string | null) => (c && c in ERROR_CATALOG ? (c as ErrorCo
 
 // [2026-12-28 10:30 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — số đo gộp mọi đơn vị ⇒ phạm vi hệ thống tường minh (cả collectTenantMetrics); RLS lõi đóng khi thiếu đơn vị (0039)
 export function collectPostingMetrics(lagSeconds = LAG_SECONDS): Promise<void> {
-  return readWithTimeout(COLLECTOR_TIMEOUT_MS, (rt) => withSystemScope(rt, 'events.metrics', async (tx) => {
+  return readWithTimeout(COLLECTOR_TIMEOUT_MS, (rt) => withSystemScope(rt, SO_DO_GHI_SO, async (tx) => {
     if (watermark === null) {
       // Lần đầu: bắt đầu từ cuối bảng — không đếm lịch sử (counter Prometheus bắt đầu từ 0 khi tiến trình khởi động).
       const r = await sql<{ id: string }>`SELECT COALESCE(max(id), 0)::text AS id FROM posting_log`.execute(tx);
@@ -90,7 +92,7 @@ async function firstIdSince(tx: Tx, sinceSeconds: number): Promise<number | null
 
 /** Đơn vị theo dải + đơn vị tồn đọng. Chạy thưa (15 phút) vì đếm cả 24 giờ posting_log. */
 export function collectTenantMetrics(): Promise<void> {
-  return readWithTimeout(COLLECTOR_TIMEOUT_MS, (rt) => withSystemScope(rt, 'events.metrics', async (tx) => {
+  return readWithTimeout(COLLECTOR_TIMEOUT_MS, (rt) => withSystemScope(rt, SO_DO_GHI_SO, async (tx) => {
     const counts = new Map<string, number>();
     const from = await firstIdSince(tx, 24 * 3600);
     if (from !== null) {

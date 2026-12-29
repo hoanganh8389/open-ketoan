@@ -8,13 +8,15 @@
 import { sql } from 'kysely';
 import { db, type Db } from '@bizcity/platform/db/client';
 import { metrics } from '@bizcity/platform/core/metrics';
-import { withSystemScope } from '@bizcity/platform/core/security/system-scope';
+import { registerSystemScopeReason, withSystemScope } from '@bizcity/platform/core/security/system-scope';
 
+// [2026-12-29 10:25 AM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — lý do riêng của app cho số đo gộp mọi đơn vị
+const SO_DO_SO_CAI = registerSystemScopeReason('app:ketoan.ledger-metrics');
 const STATUSES = ['posted', 'pending', 'error', 'cancelled'];
 
 // [2026-12-28 10:30 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — đếm trên mọi đơn vị là chủ ý ⇒ mở phạm vi hệ thống tường minh; RLS lõi đóng khi thiếu đơn vị (0039) nên không mở là mọi số đo lặng lẽ về 0
 export function collectLedgerMetrics(): Promise<void> {
-  return withSystemScope(db, 'events.metrics', demSoCai);
+  return withSystemScope(db, SO_DO_SO_CAI, demSoCai);
 }
 async function demSoCai(tx: Db): Promise<void> {
   const byStatus = await sql<{ status: string; n: number }>`SELECT status, count(*)::int AS n FROM accounting_events GROUP BY status`.execute(tx);
