@@ -125,8 +125,9 @@ const attachmentOwner = z.object({ ownerType: z.enum(['partner', 'document', 'po
 
 export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
-  const read = requirePermission('documents:read');
-  const write = requirePermission('documents:write');
+  // [2026-12-29 01:57 PM Nguyễn Văn Thủy] QUYEN-API-MH — đọc / ghi phụ trợ của màn chứng từ mua gác bằng quyền phân hệ (vị trí giữ mua-hang:document-*); quyền lõi cũ vẫn qua vì kéo theo (impliedBy) (đóng góp)
+  const read = requirePermission(perm('mua-hang:document-read'));
+  const write = requirePermission(perm('mua-hang:document-update'));
   const catalog = requirePermission('catalog:write');
   const settings = requirePermission('settings:write');
   // [2026-11-13 08:00 PM kiennt] NT-HT-003 — xem chứng từ (MH11) và báo cáo chỉ xem theo màn đã đăng ký (đóng góp)
@@ -389,7 +390,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.purchase.analyze', title: 'Chạy bộ máy cho phiếu đang nhập: tiền, hạn, cảnh báo, hạn mức, giá mua, bút toán xem trước', tags,
-    permission: 'documents:read', effect: 'read', idempotency: 'none',
+    get permission() { return perm('mua-hang:document-read'); }, effect: 'read', idempotency: 'none',
     input: z.object({}).passthrough(), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/analyze' }, mcp: false, ai: 'read' },
     handler: (ctx, input) => purchaseService.analyzeIn(ctx.data.tx, ctx.legacyAuth, input),
@@ -397,7 +398,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
   // [2026-12-13 Nguyễn Văn Thủy] MH — tồn từng mã × kho của chi nhánh phiếu: trước / phiếu / sau khi ghi sổ, thấp nhất từ ngày hạch toán (cảnh báo âm khi Ghi sổ) (đóng góp)
   defineAction({
     id: 'mua-hang.purchase.ton-sau-ghi', title: 'Tồn trước / sau khi ghi sổ phiếu đang nhập (kho của chi nhánh phiếu); id có thì bỏ phần phiếu đang trong sổ', tags,
-    permission: 'documents:read', effect: 'read', idempotency: 'none',
+    get permission() { return perm('mua-hang:document-read'); }, effect: 'read', idempotency: 'none',
     input: z.object({}).passthrough(), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/ton-sau-ghi' }, mcp: false, ai: 'read' },
     handler: async (ctx, input) => {
@@ -447,7 +448,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
   defineAction({
     id: 'mua-hang.purchase.documents-override', title: 'Duyệt ngoại lệ vượt hạn mức (bắt buộc lý do)', tags,
     // [2026-11-10 10:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-029 — S029-25 đợt 1 (RV-R1-11, DOCUMENT 1.4.0 §5.1, R-WF-17): duyệt = ghi sổ → sideEffects có 'ledger' (SC-ACT-2, STD-ACT-9)
-    permission: 'payments:approve', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:document-approve-exception'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
     input: (z.object({ reason: z.string().trim().min(3, 'Ghi lý do duyệt ngoại lệ') })).merge(idParamSchema), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/override' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
@@ -458,7 +459,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.purchase.documents-review-outside', title: 'Rà soát phiếu nhập ngoài đơn đã duyệt (ghi người, lúc, ghi chú)', tags,
-    permission: 'payments:approve', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:document-approve-exception'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: (z.object({ note: z.string().trim().max(500).default('') })).merge(idParamSchema), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/review-outside' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
@@ -486,7 +487,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.purchase.products-lookup', title: 'Tra nhiều mã hàng một lần (nhập Excel): tên, ĐVT, thuế đầu vào, nhãn, thời hạn sử dụng', tags,
-    permission: 'documents:read', effect: 'read', idempotency: 'none',
+    get permission() { return perm('mua-hang:document-read'); }, effect: 'read', idempotency: 'none',
     input: z.object({ skus: z.array(z.string()).max(5000) }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/products-lookup' }, mcp: false, ai: 'read' },
     handler: async (ctx, input) => {
@@ -499,7 +500,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.purchase.attachment-delete', title: 'Gỡ tệp khỏi hồ sơ (lưu trữ, không xoá cứng — tệp vẫn trên ổ)', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:document-update'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: idParamSchema, output: anyOut,
     expose: { http: { method: 'DELETE', path: '/api/v1/purchase/attachments/:id' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
@@ -681,7 +682,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
   //   chỉ để tham khảo chọn thứ tự mặc định — không dùng làm cấu hình (đóng góp)
   defineAction({
     id: 'mua-hang.purchase.line-columns-log', title: 'Ghi lịch sử đổi thứ tự cột bảng hàng (thứ tự lưu ở máy người dùng)', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:document-update'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: z.object({ kind: z.string().trim().min(1).max(20), order: z.array(z.string().trim().min(1).max(20)).max(60), before: z.array(z.string().trim().min(1).max(20)).max(60), machine: z.string().trim().max(80).default('') }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/line-columns-log' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase' },
@@ -695,7 +696,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
   //   sửa, ghi; dev truy vết theo mã lỗi / mã tra cứu. Ghi được phiếu hoặc bấm Bỏ thì đánh dấu xong (đóng góp)
   defineAction({
     id: 'mua-hang.purchase.save-failed', title: 'Lưu nháp lỗi (phiếu không ghi được) để mở lại / truy vết', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:document-update'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: z.object({
       key: z.string().trim().min(1).max(80), doc: z.record(z.string(), z.unknown()), action: z.string().trim().max(40).default('save'),
       error: z.object({ code: z.string().max(80).default(''), message: z.string().max(2000).default(''), requestId: z.string().max(80).optional() }),
@@ -711,7 +712,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.purchase.save-failed-done', title: 'Đánh dấu xong nháp lỗi (đã ghi được phiếu / bỏ)', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:document-update'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: z.object({ key: z.string().trim().min(1).max(80), how: z.enum(['saved', 'discarded']), docNo: z.string().max(64).optional() }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/save-failed/done' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase' },
@@ -937,7 +938,7 @@ export const routesWriteActions: AnyActionDef[] = [
   // [2026-11-03 12:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 7 (SC-ACT-1): đính kèm, chính sách. Nhật ký mua hàng (tệp JSONL, log.ts) ghi trong handler — trước commit của giao dịch action
   defineAction({
     id: 'mua-hang.attachment.add', title: 'Gửi tệp (nội dung base64, tối đa 15 MB)', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'required',
+    get permission() { return perm('mua-hang:document-update'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'required',
     input: attachmentOwner.extend({ kind: z.string().default('khac'), fileName: z.string().min(1).max(200), mime: z.string().max(120).default(''), dataBase64: z.string().min(1), note: z.string().max(500).optional() }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/attachments', status: 201 }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'attachment', objectId: (i) => `${i.ownerType}:${i.ownerId}` },
@@ -973,7 +974,7 @@ export const routesWriteActions: AnyActionDef[] = [
   // [2026-11-03 11:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 6: hai route dạng r.post(url, opts, handler) công cụ chuyển đổi bỏ sót
   defineAction({
     id: 'mua-hang.sku-info.lookup', title: 'Tên theo danh mục, đường dẫn nhóm hàng, ngành · nhãn · nhóm của nhiều mã (báo cáo MH23)', tags,
-    permission: 'documents:read', effect: 'read', idempotency: 'none',
+    get permission() { return perm('mua-hang:document-read'); }, effect: 'read', idempotency: 'none',
     input: z.object({ skus: z.array(z.string().max(64)).max(20000) }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/sku-info' }, mcp: false, ai: 'read' },
     handler: (ctx, input) => skuInfoRows(ctx.data.tx, ctx.tenant.id, input.skus),
@@ -1009,7 +1010,7 @@ export const routesWriteActions: AnyActionDef[] = [
   // [2026-11-15 12:00 AM Nguyễn Văn Thủy] sửa phiếu đã ghi sổ bằng bản điều chỉnh: sổ giữ bản cũ tới khi duyệt bản mới (đóng góp)
   defineAction({
     id: 'mua-hang.purchase.documents-adjust', title: 'Lập điều chỉnh: phiếu nháp mới (số tiếp theo) sao từ phiếu đã ghi sổ, tham chiếu phiếu trước + phiếu gốc (body { reason })', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:document-update'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
     input: idParamSchema.extend({ reason: z.string().trim().min(5).max(500) }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/adjust' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
@@ -1017,7 +1018,7 @@ export const routesWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.purchase.documents-adjust-cancel', title: 'Huỷ điều chỉnh: phiếu về bản đã duyệt, sổ không đổi', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:document-update'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: idParamSchema, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/adjust-cancel' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
@@ -1133,7 +1134,7 @@ export const routesWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.unit.lookup', title: 'ĐVT của nhiều mã (danh sách dài: gửi trong thân)', tags,
-    permission: 'documents:read', effect: 'read', idempotency: 'none',
+    get permission() { return perm('mua-hang:document-read'); }, effect: 'read', idempotency: 'none',
     input: z.object({ skus: z.array(z.string().max(64)).max(20000) }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/units' }, mcp: false, ai: 'read' },
     handler: async (ctx, input) => {
