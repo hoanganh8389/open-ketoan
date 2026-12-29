@@ -329,7 +329,10 @@
     "pos.chot-ngay.list",
     "pos.chot-ngay.detail",
     "pos.chot-ngay.close",
-    "pos.chot-ngay.viec"
+    "pos.chot-ngay.viec",
+    "pos.chot-ngay-cua-hang.list",
+    "pos.chot-ngay-cua-hang.detail",
+    "pos.chot-ngay-cua-hang.viec"
   ],
   "ledger": {
     "submits": [

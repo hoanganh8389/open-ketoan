@@ -31,6 +31,7 @@ import { useFormat, useT } from '@bizcity/web-shell/i18n';
 import {
   DIALOG_ATTR, isDialogEdit, isTopDialog, modalCloseAction,
   Field as CoreField, Modal as CoreModal, Money as CoreMoney, numStep, numText, numTyped, openNextInEdit as coreOpenNextInEdit, useViewAgain as coreUseViewAgain, type ViewAgain,
+  FORM_KIT_CSS, NumInput as CoreNumInput, // [2026-12-29 03:04 PM Johnny Chu - Chu Hoàng Anh] S047-48 — ô số của lõi khi lõi có chỗ cắm
 } from '@bizcity/web-shell/form-kit';
 
 // [2026-12-23 11:00 AM Võ Hoàng] S047-48 — đợt 3: Money là bản của form-kit lõi (số âm bz-neg, đậm bz-strong) (đóng góp)
@@ -44,6 +45,10 @@ export const Money = CoreMoney;
  * Ô nhập số có số lẻ (đơn giá, số lượng): đang gõ thì giữ nguyên chữ người dùng gõ (gõ được "506.018,52"),
  * rời ô thì định dạng lại. Không nhận số âm (trừ khi allowNegative). Trống → onChange(null). `step`: nút ▲▼ (và Ctrl + ↑ ↓).
  */
+// [2026-12-29 03:04 PM Johnny Chu - Chu Hoàng Anh] S047-48 — chủ chốt 29/12 "sửa lõi cả hai": lõi hạ luật nhìn `.bz-num-input` về `:where()` (open-backend #1183)
+//   ⇒ lớp `.input` của app thắng, đề xuất ở trên đã làm. Gate theo dist lõi đang ghim: có thì ô không nút ▲▼ là NumInput của lõi; ô có `step` giữ DOM app (.num-step).
+/** Lõi đang ghim có luật nhìn ô số trong `:where()` (open-backend #1183) ⇒ dùng NumInput của lõi. 0.9.17 chưa có ⇒ bản app. */
+export const O_SO_LOI = FORM_KIT_CSS.includes(':where(.bz-num-input)');
 export function NumInput({ value, onChange, decimals = 4, allowNegative, blankZero = true, step, className = 'input num', ...rest }: {
   value: number | null | undefined; onChange: (v: number | null) => void; decimals?: number; allowNegative?: boolean; blankZero?: boolean;
   /** Có step: hiện nút ▲▼ tăng / giảm (bấm, hoặc giữ Ctrl + ↑ ↓ trong ô). Không âm trừ khi allowNegative. */
@@ -54,6 +59,7 @@ export function NumInput({ value, onChange, decimals = 4, allowNegative, blankZe
   const [text, setText] = useState<string | null>(null);
   const shown = numText(value, decimals, blankZero, f);
   const bump = (d: number) => { setText(null); onChange(numStep(value, d, decimals, allowNegative)); };
+  if (O_SO_LOI && (!step || rest.disabled)) return <CoreNumInput {...rest} value={value} onChange={onChange} decimals={decimals} allowNegative={allowNegative} blankZero={blankZero} className={className} />;
   const input = <input {...rest} className={className} inputMode="decimal" value={text ?? shown}
     onFocus={(e) => { setText(shown); rest.onFocus?.(e); }}
     onBlur={(e) => { setText(null); rest.onBlur?.(e); }}
