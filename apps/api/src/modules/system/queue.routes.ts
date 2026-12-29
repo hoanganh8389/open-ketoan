@@ -1,4 +1,5 @@
 // @bizcity-layer P module-sdk
+// [2026-12-29 09:27 AM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt sửa tệp khung: vai trò hệ thống chỉ owner + staff, gác máy chủ cho quyền chỉ ở màn (P11, screenOnly), chuyển chi nhánh = gán nơi mới + thu hồi lần gán toàn đơn vị (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-26 12:39 PM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt sửa tệp khung: không gian làm việc (thu hẹp quyền), việc theo khâu duyệt vào hàng việc, phạm vi bàn làm việc gọn (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-21 10:30 AM kiennt] BL-17 — mine thêm việc theo ghế (năm nhóm, số đếm = số dòng; chuyển kho, nộp tiền đúng phía) và tham số branchCodes; action core.queue.unassigned (đóng góp)
 // [2026-11-08 09:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-031 — W2c (S031-22, chữ chốt PHASE-031 · 00 §10): nguồn policy_review, cờ policy, action core.queue.policy-review.ack

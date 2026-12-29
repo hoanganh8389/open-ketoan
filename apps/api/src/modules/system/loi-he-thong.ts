@@ -1,4 +1,5 @@
 // @bizcity-layer P module-sdk
+// [2026-12-29 09:27 AM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt sửa tệp khung: vai trò hệ thống chỉ owner + staff, gác máy chủ cho quyền chỉ ở màn (P11, screenOnly), chuyển chi nhánh = gán nơi mới + thu hồi lần gán toàn đơn vị (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-11-25 12:00 AM Nguyễn Văn Thủy] HT20 — LỖI HỆ THỐNG (HT20) — máy quét đọc Loki mỗi 60 giây, gom lỗi giống nhau thành mục, chia phân hệ, phân loại
 // (lỗi phần mềm / từ chối), lưu JSONL; màn HT20 + khoá kết nối cho lịch tự sửa và cron dựng lại. Thiết kế: docs/ops/TU-DONG-SUA-LOI.md (đóng góp)
 /**
