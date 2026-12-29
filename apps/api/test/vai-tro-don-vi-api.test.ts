@@ -84,6 +84,9 @@ describe('Tạo, sửa, vô hiệu vai trò', () => {
     expect((await newRole({ code: 'han_che_a', label: 'Hạn chế', kind: 'restriction', baseRole: 'staff' })).status).toBe(400);
     expect((await newRole({ code: 'nen_owner', label: 'Nền owner', kind: 'job', baseRole: 'owner' })).status).toBe(400);
     expect((await newRole({ code: 'staff', label: 'Trùng mã hệ thống', kind: 'job' })).status).toBe(400);
+    // [2026-12-27 07:12 AM Nguyễn Văn Thủy] HT12-CHUAN — mã hệ thống chỉ còn owner + staff; mã vitri_ để dành cho vai trò nền (đóng góp)
+    expect((await newRole({ code: 'owner', label: 'Trùng mã hệ thống', kind: 'job' })).status).toBe(400);
+    expect((await newRole({ code: 'vitri_thu', label: 'Lấn mã nền', kind: 'job' })).status).toBe(400);
   });
 
   it('danh sách và chi tiết', async () => {
