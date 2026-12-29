@@ -6,6 +6,7 @@
  */
 import { WEB_MODULES, type WebModule } from '../phan-he';
 import type { MenuItem } from '@ketoan/contracts';
+import { moDuoc } from '../phan-he/xem-them';
 import { buildMenu, moduleGroupKey } from '../screens';
 
 export { SECTION_PREFIX, isSection } from './menu-helpers';
@@ -45,7 +46,7 @@ export interface AddInManifestDto {
 /** Bỏ các mục người dùng không có quyền; nhóm cha rỗng thì bỏ luôn. */
 export function filterMenu(menu: MenuItem[], can: (permission: string) => boolean): MenuItem[] {
   return menu
-    .filter((m) => !m.permission || can(m.permission))
+    .filter((m) => moDuoc(can, m.permission, m.path)) // [2026-12-29 12:07 PM Johnny Chu - Chu Hoàng Anh] L2-02 — màn có quyền mở thêm (XEM_THEM)
     .map((m) => (m.children ? { ...m, children: filterMenu(m.children, can) } : m))
     .filter((m) => !m.children || m.children.length > 0);
 }
