@@ -1,6 +1,7 @@
 /** POST /api/v1/m/nhan-su/cham-cong-pos/luot — cầu nối POS gửi lô lượt chấm công (tối đa 500). Idempotent theo (site, recordId); bản cũ hơn bỏ qua. */
 // [2026-12-24 10:30 AM khanhtd] PHASE-044 — B12 / NT-NS-018: chấm công POS — nhận lượt, danh sách, ghép tay (đóng góp)
 import { defineAction, z } from '@bizcity/module-sdk';
+import { coGhe } from '../service.js';
 import { MAX_BATCH, nhanLuotCham } from '../cham-cong-pos.js';
 
 const ts = z.string().datetime({ offset: true });
@@ -20,10 +21,10 @@ const punch = z.object({
 
 export default defineAction({
   id: 'nhan-su.cham-cong-pos.nhan', title: 'Nhận lượt chấm công từ POS', tags: ['Nhân sự'],
-  permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'required',
+  permission: 'documents:write', effect: 'write', seat: 'optional', sideEffects: ['documents'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'FORBIDDEN'],
   input: z.object({ punches: z.array(punch).min(1).max(MAX_BATCH) }),
   output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/cham-cong-pos/luot' }, mcp: false, ai: 'deny' },
-  handler: async (ctx, i) => nhanLuotCham(ctx, i),
+  handler: async (ctx, i) => { await coGhe(ctx, 'documents:write'); return nhanLuotCham(ctx, i); },
 });

@@ -5,16 +5,16 @@
 // [2026-12-24 01:45 PM khanhtd] PHASE-044 — B12 (S044-38): action tài khoản POS của hồ sơ (đóng góp)
 import { defineAction, z } from '@bizcity/module-sdk';
 import { yeuCauTaiKhoanWp } from '../tai-khoan-wp.js';
-import { P, branchOfEmployee } from '../service.js';
+import { P, branchOfEmployee, coGhe } from '../service.js';
 
 export default defineAction({
   id: 'nhan-su.nhan-vien.tai-khoan-wp', title: 'Tài khoản POS (WordPress) của hồ sơ', tags: ['Nhân sự'],
-  permission: P.nvXem, effect: 'write', sideEffects: ['documents'], idempotency: 'required',
+  permission: P.nvXem, effect: 'write', seat: 'optional', sideEffects: ['documents'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN'],
   input: z.object({ id: z.string().regex(/^\d{1,18}$/), version: z.coerce.number().int(), kind: z.enum(['tao', 'dat-lai', 'khoa']) }),
   output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/nhan-vien/:id/tai-khoan-wp' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'nhan-su.employee', objectId: (i) => i.id },
   branchOf: async (ctx, i) => ctx.data.module((tx) => branchOfEmployee(tx, i.id)),
-  handler: async (ctx, i) => yeuCauTaiKhoanWp(ctx, i),
+  handler: async (ctx, i) => { await coGhe(ctx, P.nvXem); return yeuCauTaiKhoanWp(ctx, i); },
 });

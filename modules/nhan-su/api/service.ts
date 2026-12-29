@@ -10,7 +10,7 @@
  * - Tham số pháp lý đọc ở thư viện vn.tham-so-phap-ly tại ngày bắt đầu hợp đồng; thư viện không có giá trị thì chặn, không lấy mặc định.
  */
 // [2026-12-07 08:28 AM khanhtd] PHASE-044 — B1 (S044-3): nghiệp vụ hồ sơ nhân viên, hợp đồng lao động (đóng góp)
-import { Errors, type ActionContext } from '@bizcity/module-sdk';
+import { Errors, workspaceWhere, type ActionContext } from '@bizcity/module-sdk';
 import { holidays } from './cai-dat.js';
 import {
   FIXED_TERM_PARAM, MIN_WAGE_PARAM, PROBATION_PARAM, canTransit, checkContract, checkContractShape, checkEmployee, expiringSoon, monthsOverlap,
@@ -379,4 +379,12 @@ export async function branchOfEmployee(tx: Tx, id: string): Promise<string | und
 }
 export async function branchOfContract(tx: Tx, id: string): Promise<string | undefined> {
   return (await getContract(tx, id))?.branch_code;
+}
+
+/**
+ * Action ghi khai ghế (SC-ACT-3, STD-ACT-11): chặn người không có ghế nào làm được việc này. Cùng khuôn module trace3 / tra-cuu:
+ * nơi ghi theo mã chi nhánh vẫn do branchOf (hook quyen-chi-nhanh) giữ. Khoá API (cầu nối POS) không có ghế: lõi xét quyền cả đơn vị.
+ */
+export async function coGhe(ctx: ActionContext, permission: `${string}:${string}`): Promise<void> {
+  if ((await workspaceWhere(ctx, permission, { branch: 'branch_id' })).empty) throw Errors.forbidden(`Bạn không có ghế nào làm được việc này (${permission})`);
 }
