@@ -151,7 +151,7 @@ Làm trước những việc ở đầu bảng.
 | UAT22 | ĐẠT | bl-14-trung-tam-kiem-soat.test.ts | 2026-12-21 07:19 PM |
 | UAT23 | ĐẠT | apps/api/test/bl-14-uat23-so-that.test.ts @ 2885a123c | 2026-12-27 04:23 PM |
 | UAT24 | ĐẠT | bl-14-trung-tam-kiem-soat.test.ts | 2026-12-21 07:19 PM |
-| L2-C02 | ĐẠT | apps/api/test/bl-22-tuy-chon-may-chu.test.ts @ c94f10fff | 2026-12-26 12:34 AM |
+| L2-C02 | ĐẠT | apps/api/test/bl-22-tuy-chon-may-chu.test.ts, apps/web/src/lib/bl-22-tuy-chon-may-chu.test.ts @ 84d52c2de | 2026-12-28 11:37 PM |
 | UAT56 | ĐẠT | apps/api/test/bl-11-san-sang-khoa-ky.test.ts, apps/web/src/phan-he/ke-toan/periods/bl-11-san-sang-khoa-ky.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
 | UAT57 | ĐẠT | apps/api/test/bl-12-bctc-tong-hop.test.ts, apps/web/src/phan-he/ke-toan/reports/bl-12-bo-tong-hop.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
 | UAT58 | ĐẠT | apps/api/test/bl-12-bctc-tong-hop.test.ts, apps/web/src/phan-he/ke-toan/reports/bl-12-bo-tong-hop.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
@@ -230,7 +230,6 @@ Làm trước những việc ở đầu bảng.
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-27 06:45 PM | 100 | 82 | 84,7 | 94,1 |
 | 2026-12-27 07:10 PM | 53,2 | 77 | 84,7 | 100 |
 | 2026-12-27 07:12 PM | 100 | 77 | 84,7 | 100 |
 | 2026-12-27 07:14 PM | 100 | 82 | 84,7 | 100 |
@@ -240,3 +239,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-27 11:43 PM | 100 | 82 | 96,7 | 100 |
 | 2026-12-27 11:43 PM | 100 | 82 | 100 | 100 |
 | 2026-12-28 06:29 PM | 100 | 87 | 100 | 100 |
+| 2026-12-28 11:42 PM | 100 | 87 | 100 | 100 |
