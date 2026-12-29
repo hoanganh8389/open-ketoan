@@ -195,16 +195,18 @@ export type RequestRow = {
   id: string; employee_id: string; employee_code: string; employee_name: string; branch_code: string; kind: LeaveKind; from_date: string; to_date: string;
   half_day: boolean; hours: string; night_hours: string; reason: string; status: RequestStatus; decided_by: string | null; decided_at: Date | null;
   decided_note: string | null; row_version: number; created_by: string; created_at: Date; support_branch: string | null;
+  /** Nghỉ bù: cách tính của đơn làm thêm (người duyệt chọn) và giờ nghỉ bù cộng / trừ. */
+  ot_mode: 'pay' | 'comp' | null; comp_hours: string;
 };
 const REQ_COLS = sql`r.id::text, r.employee_id::text, e.code AS employee_code, e.full_name AS employee_name, r.branch_code, r.kind, r.from_date::text, r.to_date::text,
   r.half_day, r.hours::text, r.night_hours::text, r.reason, r.status, r.decided_by, r.decided_at, r.decided_note, r.row_version, r.created_by, r.created_at,
-  r.support_branch`;
+  r.support_branch, r.ot_mode, r.comp_hours::text`;
 
 export const toRequest = (r: RequestRow) => ({
   id: r.id, employeeId: r.employee_id, employeeCode: r.employee_code, employeeName: r.employee_name, branchCode: r.branch_code, kind: r.kind,
   fromDate: r.from_date, toDate: r.to_date, halfDay: r.half_day, hours: Number(r.hours), nightHours: Number(r.night_hours), reason: r.reason,
   status: r.status, decidedBy: r.decided_by, decidedAt: iso(r.decided_at), decidedNote: r.decided_note, version: r.row_version,
-  createdBy: r.created_by, createdAt: iso(r.created_at), supportBranch: r.support_branch,
+  createdBy: r.created_by, createdAt: iso(r.created_at), supportBranch: r.support_branch, otMode: r.ot_mode, compHours: Number(r.comp_hours),
 });
 
 export async function listRequests(tx: Tx, f: { branches: readonly string[] | null; status?: RequestStatus; from?: string; to?: string; employeeId?: string }): Promise<RequestRow[]> {
@@ -236,13 +238,15 @@ export async function overlappingLeave(tx: Tx, employeeId: string, from: string,
 export type RequestValues = {
   employeeId: string; branchCode: string; kind: LeaveKind; fromDate: string; toDate: string; halfDay: boolean; hours: number; nightHours: number; reason: string;
   supportBranch?: string | null;
+  /** Đơn Nghỉ bù: giờ trừ khỏi quỹ. */
+  compHours?: number;
 };
 
 export async function insertRequest(tx: Tx, tenantId: string, v: RequestValues, actor: string): Promise<string> {
   return (await sql<{ id: string }>`
-    INSERT INTO mod_nhan_su.leave_requests (tenant_id, employee_id, branch_code, kind, from_date, to_date, half_day, hours, night_hours, reason, support_branch, created_by, updated_by)
+    INSERT INTO mod_nhan_su.leave_requests (tenant_id, employee_id, branch_code, kind, from_date, to_date, half_day, hours, night_hours, reason, support_branch, comp_hours, created_by, updated_by)
     VALUES (${tenantId}, ${v.employeeId}::bigint, ${v.branchCode}, ${v.kind}, ${v.fromDate}::date, ${v.toDate}::date, ${v.halfDay}, ${v.hours}, ${v.nightHours},
-      ${v.reason}, ${v.supportBranch ?? null}, ${actor}, ${actor})
+      ${v.reason}, ${v.supportBranch ?? null}, ${v.compHours ?? 0}, ${actor}, ${actor})
     RETURNING id::text`.execute(tx)).rows[0]!.id;
 }
 
@@ -264,4 +268,32 @@ export async function pendingRequestCount(tx: Tx, branchCode: string, from: stri
   return (await sql<{ n: number }>`
     SELECT count(*)::int AS n FROM mod_nhan_su.leave_requests
      WHERE branch_code = ${branchCode} AND status = 'submitted' AND from_date <= ${to}::date AND to_date >= ${from}::date`.execute(tx)).rows[0]!.n;
+}
+
+// [2026-12-29 04:27 PM khanhtd] PHASE-044 — quỹ nghỉ bù tính từ đơn: cộng đơn làm thêm đã duyệt chọn nghỉ bù, trừ đơn Nghỉ bù chờ duyệt / đã duyệt (đóng góp)
+/** Ghi cách tính của đơn làm thêm lúc duyệt (cùng giao dịch với chuyển trạng thái). */
+export async function setOtMode(tx: Tx, id: string, mode: 'pay' | 'comp', compHours: number): Promise<void> {
+  await sql`UPDATE mod_nhan_su.leave_requests SET ot_mode = ${mode}, comp_hours = ${compHours} WHERE id = ${id}::bigint AND kind = 'ot'`.execute(tx);
+}
+
+export type CompBalance = { earned: number; used: number; pending: number; available: number };
+/** Quỹ nghỉ bù của nhân viên; `exceptId` = bỏ một đơn khi tính (đơn đang duyệt / đang huỷ). */
+export async function compBalance(tx: Tx, employeeId: string, exceptId?: string): Promise<CompBalance> {
+  const r = (await sql<{ earned: string; used: string; pending: string }>`
+    SELECT COALESCE(SUM(comp_hours) FILTER (WHERE kind = 'ot' AND ot_mode = 'comp' AND status = 'approved'), 0)::text AS earned,
+           COALESCE(SUM(comp_hours) FILTER (WHERE kind = 'comp' AND status = 'approved'), 0)::text AS used,
+           COALESCE(SUM(comp_hours) FILTER (WHERE kind = 'comp' AND status = 'submitted'), 0)::text AS pending
+      FROM mod_nhan_su.leave_requests
+     WHERE employee_id = ${employeeId}::bigint AND (kind = 'comp' OR ot_mode = 'comp') ${exceptId ? sql`AND id <> ${exceptId}::bigint` : sql``}`.execute(tx)).rows[0]!;
+  const earned = Number(r.earned); const used = Number(r.used); const pending = Number(r.pending);
+  return { earned, used, pending, available: Math.round((earned - used - pending) * 100) / 100 };
+}
+
+/** Giờ làm thêm tính nghỉ bù đã duyệt trong khoảng ngày, theo nhân viên (cộng vào cảnh báo giờ làm thêm tháng). */
+export async function compOtHoursByEmployee(tx: Tx, branchCode: string, from: string, to: string): Promise<Map<string, number>> {
+  const rows = (await sql<{ employee_id: string; h: string }>`
+    SELECT employee_id::text, SUM(hours)::text AS h FROM mod_nhan_su.leave_requests
+     WHERE branch_code = ${branchCode} AND kind = 'ot' AND ot_mode = 'comp' AND status = 'approved' AND from_date BETWEEN ${from}::date AND ${to}::date
+     GROUP BY employee_id`.execute(tx)).rows;
+  return new Map(rows.map((x) => [x.employee_id, Number(x.h)]));
 }

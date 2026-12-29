@@ -1,7 +1,7 @@
 // [2026-12-12 11:20 AM khanhtd] PHASE-044 — B6 (S044-8): test thuần lịch kỳ, mã công, tổng hợp công, đơn từ (đóng góp)
 import { describe, expect, it } from 'vitest';
 import {
-  checkCalendar, checkDay, checkRequest, datesOf, dayKind, defaultDayCode, otMonthHours, overOtWarn, requestEffects, standardDaysOf, summarize, weekday,
+  checkCalendar, checkDay, checkRequest, compEarned, compUsed, datesOf, dayKind, defaultDayCode, otMonthHours, overOtWarn, requestEffects, standardDaysOf, summarize, weekday,
   type Calendar, type DayRow,
 } from '../api/domain/cham-cong.js';
 import { shiftHours } from '../api/cham-cong.js';
@@ -112,5 +112,23 @@ describe('cảnh báo giờ làm thêm trong tháng', () => {
     expect(overOtWarn(35.5, 35)).toBe(true);
     expect(overOtWarn(35, 35)).toBe(false);
     expect(overOtWarn(80, 0)).toBe(false);
+  });
+});
+
+// [2026-12-29 04:27 PM khanhtd] PHASE-044 — nghỉ bù (đóng góp)
+describe('nghỉ bù', () => {
+  it('đơn làm thêm tính nghỉ bù không ghi vào bảng công; tính tiền thì cộng giờ', () => {
+    const r = { kind: 'ot' as const, fromDate: '2026-12-05', toDate: '2026-12-05', halfDay: false, hours: 4, nightHours: 0 };
+    expect(requestEffects({ ...r, otMode: 'comp' }, CAL)).toEqual([]);
+    expect(requestEffects({ ...r, otMode: 'pay' }, CAL)).toEqual([{ date: '2026-12-05', addOt: { hours: 4, nightHours: 0 } }]);
+    expect(requestEffects(r, CAL)).toHaveLength(1);
+  });
+  it('quỹ: giờ × tỷ lệ; đơn Nghỉ bù trừ ngày đi làm × giờ / ngày, bỏ nghỉ tuần và lễ; NB hưởng lương', () => {
+    expect(compEarned(4, 1.5)).toBe(6);
+    expect(compUsed({ fromDate: '2026-12-21', toDate: '2026-12-27', halfDay: false }, 8, ['2026-12-24'])).toBe(40); // 21..26 trừ lễ 24, CN 27
+    expect(compUsed({ fromDate: '2026-12-22', toDate: '2026-12-22', halfDay: true }, 8)).toBe(4);
+    expect(compUsed({ fromDate: '2026-12-27', toDate: '2026-12-27', halfDay: true }, 8)).toBe(0);
+    expect(requestEffects({ kind: 'comp', fromDate: '2026-12-22', toDate: '2026-12-22', halfDay: false, hours: 0, nightHours: 0 }, CAL)).toEqual([{ date: '2026-12-22', set: { code: 'NB', halfCode: null } }]);
+    expect(summarize([day('2026-12-22', 'NB'), day('2026-12-23', 'X', { halfCode: 'NB' })], CAL).paidDays).toBe(2);
   });
 });

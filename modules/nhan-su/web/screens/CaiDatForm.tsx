@@ -115,7 +115,7 @@ const LY_DO_DOI = [
 ].join('\n');
 
 /** Khoá lưu dạng số nguyên và giá trị khi để trống (lõi không nhận chuỗi rỗng cho khoá số). */
-const SO: Record<string, number> = { bankHoldDays: 1, remindDays: 5, advanceMax: 5_000_000, costSplitMinHours: 4, otWarnHours: 35 }; // library-ok: mức tạm ứng tối đa của đơn vị (kế toán chốt 21/12/2026), không phải ngưỡng thanh toán không tiền mặt
+const SO: Record<string, number> = { bankHoldDays: 1, remindDays: 5, advanceMax: 5_000_000, costSplitMinHours: 4, otWarnHours: 35, compRatio: 100 }; // library-ok: mức tạm ứng tối đa của đơn vị (kế toán chốt 21/12/2026), không phải ngưỡng thanh toán không tiền mặt
 
 export function CaiDatForm() {
   const api = useApi();
@@ -145,6 +145,7 @@ export function CaiDatForm() {
       if (it.kind === 'mmdd') { if (v && !/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v)) e[it.name] = 'Dạng MM-DD, ví dụ 03-31'; continue; }
       if (it.kind === 'days') { if (v && !(/^\d{1,2}$/.test(v) && Number(v) <= 30)) e[it.name] = 'Số nguyên từ 0 đến 30'; continue; }
       if (it.kind === 'money') { if (v && !(/^\d{1,10}$/.test(v) && Number(v) <= 1_000_000_000)) e[it.name] = 'Số tiền từ 0 đến 1000000000, chỉ gõ chữ số'; continue; }
+      if (it.kind === 'ratio') { if (v && !(/^\d{2,3}$/.test(v) && Number(v) >= 10 && Number(v) <= 500)) e[it.name] = t('nhan-su:nb.cd.bad'); continue; } // [2026-12-29 04:27 PM khanhtd] PHASE-044 — tỷ lệ đổi nghỉ bù (đóng góp)
       if (it.kind === 'hours') { if (v && !(/^\d{1,3}$/.test(v) && Number(v) <= 200)) e[it.name] = 'Số giờ nguyên từ 0 đến 200'; continue; }
       if (it.kind === 'text') { if (v.length > 200) e[it.name] = 'Tối đa 200 ký tự'; continue; } // [2026-12-18 08:46 AM khanhtd] PHASE-044 — G16 / NT-NS-008: chữ tự do (đóng góp)
       if (it.kind === 'holidays') { const bad = v.split(/[\s,;]+/).filter(Boolean).find((x) => !/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(x)); if (bad) e[it.name] = t('nhan-su:hol.bad', { day: bad }); continue; } // E3

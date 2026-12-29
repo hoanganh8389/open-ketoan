@@ -185,6 +185,20 @@ Loại làm thêm do lịch quyết định, không do mã: làm thêm ngày l�
 
 Kỳ đã chốt công thì không duyệt hay huỷ đơn được. Mở lại công trước.
 
+### Làm thêm giờ: tính tiền hay nghỉ bù (NSU07)
+
+<!-- [2026-12-29 04:27 PM khanhtd] PHASE-044 — người duyệt chọn tính tiền / nghỉ bù; đơn Nghỉ bù (đóng góp) -->
+Khi duyệt **đơn làm thêm**, người duyệt chọn một trong hai cách:
+
+- **Tính tiền theo giờ** (mặc định): giờ làm thêm cộng vào bảng công, bảng lương trả tiền làm thêm như cũ.
+- **Tính nghỉ bù**: giờ làm thêm **không** cộng vào bảng công và **không trả tiền**. Phần mềm cộng *giờ làm thêm × tỷ lệ đổi* vào **quỹ nghỉ bù** của nhân viên. Ví dụ tỷ lệ 150%: làm thêm 4 giờ được 6 giờ nghỉ bù.
+
+Dùng quỹ: lập đơn loại **Nghỉ bù (NB)** (cả ngày hoặc nửa ngày). Phần mềm trừ *số ngày đi làm của đơn × giờ làm việc / ngày* (thường 8 giờ; nửa ngày 4 giờ), không tính ngày nghỉ tuần, ngày lễ. Đơn vượt số giờ còn xin được thì bị chặn. Duyệt thì ngày đó ghi **NB** ở bảng công, hưởng lương như ngày đi làm. Màn đơn hiện quỹ: được cộng, đã nghỉ, đang chờ duyệt, còn xin được.
+
+- Tỷ lệ đổi khai ở **NSU09**, mục *Làm thêm giờ, nghỉ bù*, dạng phần trăm (100 = 1 giờ đổi 1 giờ). Để trống là 100. Tỷ lệ lấy lúc duyệt; đơn đã duyệt giữ số cũ.
+- Huỷ đơn làm thêm đã tính nghỉ bù: bị chặn nếu số giờ đó đã được dùng hoặc đặt cho đơn nghỉ bù. Huỷ đơn nghỉ bù trước.
+- Giờ làm thêm tính nghỉ bù vẫn cộng vào cảnh báo đỏ giờ làm thêm tháng.
+
 ### Cảnh báo giờ làm thêm (NSU06)
 
 <!-- [2026-12-29 02:10 PM khanhtd] PHASE-044 — cảnh báo đỏ giờ làm thêm trong tháng (đóng góp) -->
