@@ -17,7 +17,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CORE = path.join(ROOT, 'node_modules', '@bizcity', 'platform');
 const ARTIFACT = path.join(CORE, 'dist', 'core', 'actions.js');
 const TEST = 'test/stab-inherit-si02.test.ts';
-const CHECK = 'if (!auth.permissions.has(def.permission))';
+const CHECK = 'if (!auth.permissions.has(def.permission)'; // [2026-12-25 10:25 PM Johnny Chu - Chu Hoàng Anh] L1-10 — khớp tiền tố: từ lõi 0.9.13 câu kiểm quyền có thêm vế ghế (`&& !(def.seat ...)`)
 const fake = process.argv.includes('--fake-regression');
 const sha = (f) => createHash('sha256').update(readFileSync(f)).digest('hex');
 
@@ -58,7 +58,7 @@ if (isMain) {
   copyFileSync(ARTIFACT, backup);
   let r;
   try {
-    writeFileSync(ARTIFACT, src.replace(CHECK, 'if (false && !auth.permissions.has(def.permission))'));
+    writeFileSync(ARTIFACT, src.replace(CHECK, 'if (false && !auth.permissions.has(def.permission)'));
     r = await gate('fake-regression');
   } finally {
     copyFileSync(backup, ARTIFACT); rmSync(backup, { force: true });

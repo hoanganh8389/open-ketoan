@@ -4,6 +4,8 @@
  *   MH10  Nhật ký mua hàng: danh sách sự kiện đang lọc (không có mẫu HTsoft tương ứng)
  */
 import { BOOK_SIGNS, LedgerForm, m, mb, qty, screenTemplate, type LedgerCol, type PrintTemplate, type Sign } from '@/components/print';
+// [2026-12-27 07:13 PM Võ Hoàng] PHASE-047 — VFER-017 lát 6: cột Thời điểm của nhật ký mua hàng dd/mm/yyyy HH:mm giờ Việt Nam (báo cáo nội bộ, không phải chứng từ theo luật; Q-I18N-2) (đóng góp)
+import { dateTime } from '@/lib/format';
 
 const MAKER_SIGNS: Sign[] = [{ title: 'Người lập biểu' }, ...BOOK_SIGNS.slice(1)];
 
@@ -85,7 +87,7 @@ export const LOG_TEMPLATES: PrintTemplate<LogSheet>[] = [
         info: s.eventLabel ? [['Sự kiện', s.eventLabel]] : undefined, signs: [{ title: 'Người lập biểu' }, { title: 'Kế toán trưởng' }], total: false, rows: s.rows,
         cols: [
           { key: 'stt', h: 'STT', w: 30, center: true, v: (_, i) => i + 1 },
-          { key: 'ts', h: 'Thời điểm', w: 112, center: true, v: (r) => new Date(r.ts).toLocaleString('vi-VN') },
+          { key: 'ts', h: 'Thời điểm', w: 112, center: true, v: (r) => dateTime(r.ts) },
           { key: 'ev', h: 'Sự kiện', w: 120, v: (r) => r.eventLabel },
           { key: 'ct', h: 'Chứng từ', w: 96, v: (r) => r.docNo },
           { key: 'ng', h: 'Người thực hiện', w: 110, v: (r) => r.user },

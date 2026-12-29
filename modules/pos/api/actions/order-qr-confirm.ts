@@ -7,7 +7,7 @@
 import { Errors, defineAction, z } from '@bizcity/module-sdk';
 import { lockKey } from '../order-service.js';
 import { emitOrderChange, saveOrderChange, type OrderChange } from '../order-update.js';
-import { todayVn } from '../read.js';
+import { todayVn, orderBranchOf } from '../read.js';
 import { findOrder } from '../return-service.js';
 import { qrReceiptDocs } from '../domain/qr-receipt.js';
 import { soPos } from '../ghi-so.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
@@ -24,6 +24,8 @@ export default defineAction({
   }).passthrough(),
   output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/orders/:id/qr/confirm' }, mcp: false, ai: 'deny' },
+  // [2026-12-22 08:15 PM Võ Hoàng] SEC-08 — đơn của chi nhánh ngoài phạm vi phiên → 403 BRANCH_OUT_OF_SCOPE (lõi kiểm trước handler) (đóng góp)
+  branchOf: async (ctx, i) => orderBranchOf(ctx, i.id),
   evidence: { objectType: 'pos.order', objectId: (input) => input.id },
   handler: async (ctx, { id, source, amount, paymentRef, paidAt, note }) => {
     let change: OrderChange | null = null;

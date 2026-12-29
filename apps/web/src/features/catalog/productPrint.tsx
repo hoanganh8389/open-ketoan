@@ -6,7 +6,7 @@
  * Mỗi mặt hàng in `copies` tem. Dữ liệu nạp trọn từ /api/v1/catalog/products/:sku (giá bảng giá công ty, ĐVT bán chính, barcode).
  */
 import { api } from '@/lib/api';
-import { money } from '@/lib/format';
+import { money, date, today as homNay } from '@/lib/format';
 import { Barcode, type PrintTemplate } from '@/components/print';
 import './catalogPrint.css';
 
@@ -71,7 +71,7 @@ function LabelSheet({ items, cols, org }: { items: LabelItem[]; cols: number; or
 
 /** Tem kệ hàng: 2 cột × 4 hàng mỗi tờ (thẻ ≈ 98 × 69mm). */
 function ShelfSheet({ items, org }: { items: LabelItem[]; org: string }) {
-  const today = new Date().toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const today = date(homNay());
   return (
     <>
       {chunk(expand(items), 8).map((page, pi) => (

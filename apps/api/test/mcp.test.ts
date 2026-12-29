@@ -1,10 +1,11 @@
+// [2026-12-26 04:33 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * MCP (bizcity_mcp@1, PHASES 2.11, 2.12): POST /mcp JSON-RPC; công cụ sinh từ registry action (CONF-MCP-1, -3), chỉ hiện công cụ
  * được phép (STD-MCP-7), đọc có as_of, ghi phải xác nhận trước (CONF-MCP-4), ghi một lần (STD-MCP-5), bằng chứng actor AI (STD-MCP-9).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db } from '../src/db/client.js';
-import { call, saleDoc, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, saleDoc, setupTenant, type TestCtx, VI_TRI } from './helpers.js';
 
 let ctx: TestCtx, viewer: TestCtx;
 let tenantId = '';
@@ -22,7 +23,10 @@ beforeAll(async () => {
   tenantId = (await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id;
   await call(ctx, 'PUT', '/api/v1/partners/NCC-MCP', { name: 'Nhà cung cấp MCP', kind: 'supplier' });
   expect((await call(ctx, 'POST', '/api/v1/documents', saleDoc())).body.data.status).toBe('posted');
-  expect((await call(ctx, 'POST', '/api/v1/users', { email: 'xemmcp@ketoan.local', fullName: 'xem', role: 'viewer', password: 'Pass@12345' })).status).toBe(201);
+  // Người chỉ xem: Kiểm soát nội bộ (xem báo cáo, không lập chứng từ)
+  const xem = await call(ctx, 'POST', '/api/v1/users', { email: 'xemmcp@ketoan.local', fullName: 'xem', role: 'staff', password: 'Pass@12345' });
+  expect(xem.status).toBe(201);
+  expect((await ganViTri(ctx, String(xem.body.data.id), VI_TRI.kiemSoat)).status).toBeLessThan(300);
   const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'xemmcp@ketoan.local', password: 'Pass@12345' } });
   viewer = { ...ctx, token: res.json().data.token };
 });

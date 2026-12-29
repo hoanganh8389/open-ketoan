@@ -4,10 +4,15 @@
  * hết phiên thì đưa về trang đăng nhập.
  */
 import { SU_KIEN_LOI, type LoiMayChu } from '@/components/kiemLoi';
-import { CHU_MAT_KET_NOI, MA_MAT_KET_NOI, type ApiFailure, type ApiSuccess } from '@ketoan/contracts';
+import { CHU_MAT_KET_NOI, MA_MAT_KET_NOI, errorText as cauLoiTheoMa, type ApiFailure, type ApiSuccess } from '@ketoan/contracts';
+import { localeSo } from './format';
 import { docMaTuPhanHoi, khoMaTraCuu } from './maTraCuu';
 import { ketNoi } from './ketNoi';
 import { workBranch } from './workBranch';
+import { khongGian } from './khongGian';
+import { headerNhatKy } from './may'; // [2026-12-27 06:24 PM Johnny Chu - Chu Hoàng Anh] BL-29 — máy và ghế đang ngồi cho nhật ký lõi
+// [2026-12-23 10:20 AM Võ Hoàng] H2 — H2-2: yêu cầu gắn tín hiệu huỷ của ngữ cảnh làm việc (đổi người / chi nhánh / ghế ⇒ cắt; về muộn thì bỏ) (đóng góp)
+import { thaTinHieu, tinHieuChoYeuCau } from './phien-lam-viec';
 
 const TOKEN_KEY = 'ketoan.token';
 
@@ -71,7 +76,7 @@ export type KetQuaLamMoi = 'ok' | 'het' | 'loi';
 let dangLamMoi: Promise<KetQuaLamMoi> | null = null;
 async function goiLamMoi(): Promise<KetQuaLamMoi> {
   try {
-    const res = await fetch('/api/v1/auth/refresh', { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': newIdempotencyKey() }, body: JSON.stringify({ refreshTransport: 'cookie' }), credentials: 'same-origin' });
+    const res = await fetch('/api/v1/auth/refresh', { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': newIdempotencyKey(), ...headerNhatKy(false) }, body: JSON.stringify({ refreshTransport: 'cookie' }), credentials: 'same-origin' });
     if (res.status >= 500 || res.status === 429) return 'loi';
     // nuot-loi: thân không phải JSON (proxy trả trang lỗi khi máy chủ đang dựng) = lỗi tạm, giữ phiên
     const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: { accessToken?: string } } | null;
@@ -130,6 +135,16 @@ async function request<T>(method: string, path: string, opts: { query?: Query; b
   const token = tokenStore.get();
   // [2026-12-10 01:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): gửi lại đúng khoá chống gửi lặp nếu phải thử lại sau khi làm mới vé
   const idem = method !== 'GET' ? (opts.idempotencyKey ?? newIdempotencyKey()) : undefined;
+  const signal = tinHieuChoYeuCau(path, opts.signal); // H2-2: cờ tắt ⇒ đúng tín hiệu của người gọi như trước
+  // [2026-12-23 10:50 PM Võ Hoàng] H2 — H2-E2E-06c: xong yêu cầu thì gỡ người nghe của tín hiệu gộp tay (trình duyệt thiếu AbortSignal.any) (đóng góp)
+  try {
+    return await guiYeuCau<T>(method, path, opts, token, idem, signal);
+  } finally {
+    thaTinHieu(signal);
+  }
+}
+
+async function guiYeuCau<T>(method: string, path: string, opts: { query?: Query; body?: unknown; signal?: AbortSignal; quiet?: boolean; daThuLamMoi?: boolean } & WriteOptions, token: string | null, idem: string | undefined, signal: AbortSignal | undefined): Promise<{ data: T; meta?: Record<string, unknown> }> {
   const res = await fetch(buildUrl(path, opts.query), {
     method,
     headers: {
@@ -137,23 +152,30 @@ async function request<T>(method: string, path: string, opts: { query?: Query; b
       ...(token ? { authorization: `Bearer ${token}` } : {}),
       // [2026-11-13 06:30 PM kiennt] PHAN-QUYEN — bản thử: chi nhánh đang làm việc → máy chủ tính quyền tại chi nhánh đó (đóng góp)
       ...(workBranch.get() ? { 'x-chi-nhanh': encodeURIComponent(workBranch.get()) } : {}),
+      ...(khongGian.header() ? { 'x-ketoan-khong-gian': khongGian.header()! } : {}), // [2026-12-26 11:54 AM Nguyễn Văn Thủy] HT12-CHUAN — không gian làm việc (đóng góp)
       ...(idem ? { 'idempotency-key': idem } : {}),
+      ...headerNhatKy(method !== 'GET'), // [2026-12-27 06:24 PM Johnny Chu - Chu Hoàng Anh] BL-29 — mã máy mọi yêu cầu; ghế đang ngồi khi ghi (lõi chỉ ghi vào bằng chứng, không thu hẹp quyền)
     },
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-    signal: opts.signal,
+    signal,
   });
   let json: ApiSuccess<T> | ApiFailure;
   try {
     json = await res.json();
-  } catch {
+  } catch (e) {
+    if (signal?.aborted) throw e; // H2-2: bị huỷ giữa chừng — không phải thân hỏng, không ghi khay Mã tra cứu
     // Thân hỏng (proxy 502/504): requestId lấy từ header X-Request-Id nếu proxy chuyển lại.
     throw failure(res, method, path, 'INTERNAL_ERROR', res.status === 504 ? 'Quá thời gian chờ (504): báo cáo chạy lâu hơn giới hạn của máy chủ — thu hẹp chi nhánh / kho / kỳ rồi tìm lại' : `Máy chủ trả lỗi ${res.status}`, undefined, undefined, opts.quiet);
   }
+  // H2-2: ngữ cảnh đã đổi trong lúc chờ ⇒ câu trả lời thuộc ngữ cảnh cũ, không đưa cho màn
+  if (signal?.aborted) throw signal.reason ?? new DOMException('Đã huỷ', 'AbortError');
   if (!json.ok) {
     const laDuongDangNhap = path === '/api/v1/auth/login' || path === '/api/v1/auth/wp-sso' || path === '/api/v1/auth/refresh';
     // [2026-12-10 01:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): vé lõi hết hạn ⇒ làm mới một lần rồi gửi lại (cùng khoá chống gửi lặp)
     if (res.status === 401 && !laDuongDangNhap && !opts.daThuLamMoi && dungPhienLoi()) {
       const kq = await lamMoiPhien(token);
+      // [2026-12-23 10:50 PM Võ Hoàng] H2 — H2-E2E-04g: ngữ cảnh đổi (hoặc người gọi huỷ) trong lúc làm mới vé ⇒ không gửi lại; lần gửi lại sẽ đi dưới chi nhánh / ghế mới (đóng góp)
+      if (signal?.aborted) throw signal.reason ?? new DOMException('Đã huỷ', 'AbortError');
       if (kq === 'ok') return request<T>(method, path, { ...opts, idempotencyKey: idem, daThuLamMoi: true });
       // Máy chủ đang dựng lại / mất mạng: giữ phiên, báo lỗi tạm (không đăng xuất).
       if (kq === 'loi') throw failure(res, method, path, 'SERVICE_UNAVAILABLE', 'Máy chủ đang khởi động lại hoặc mất kết nối — thử lại sau ít giây', json.error, json.error.details, true);
@@ -207,11 +229,24 @@ export const api = {
   },
 };
 
+// [2026-12-26 12:45 AM Võ Hoàng] PHASE-047 — VFER-018 ở app: câu mặc định của mã lõi theo ngôn ngữ đang chọn (errorText(code, lang) của lõi); câu riêng máy chủ gửi giữ nguyên (đóng góp)
+/**
+ * Câu lỗi theo ngôn ngữ đang chọn: máy chủ gửi đúng câu mặc định tiếng Việt của mã lõi (`ERROR_CATALOG`)
+ * thì đổi sang câu của ngôn ngữ đang chọn; câu riêng (có số liệu, tên trường…) và mã không thuộc lõi giữ nguyên.
+ */
+function cauTheoNgonNgu(code: string, message: string): string {
+  const lang = localeSo();
+  if (lang.startsWith('vi')) return message;
+  if (cauLoiTheoMa(code, 'vi')?.message !== message) return message;
+  return cauLoiTheoMa(code, lang)?.message ?? message;
+}
+
 /** Lấy thông điệp lỗi dễ đọc (kèm chi tiết dạng danh sách nếu có). */
 export function errorText(err: unknown): string {
   if (err instanceof ApiError) {
-    if (Array.isArray(err.details) && err.details.length) return `${err.message}: ${err.details.map((d) => (typeof d === 'string' ? d : (d as { message?: string })?.message ?? JSON.stringify(d))).join('; ')}`;
-    return err.message;
+    const cau = cauTheoNgonNgu(err.code, err.message);
+    if (Array.isArray(err.details) && err.details.length) return `${cau}: ${err.details.map((d) => (typeof d === 'string' ? d : (d as { message?: string })?.message ?? JSON.stringify(d))).join('; ')}`;
+    return cau;
   }
   return (err as Error)?.message ?? 'Có lỗi xảy ra';
 }

@@ -17,11 +17,6 @@
           "action": "update",
           "label": "Thêm / sửa — Bảng giá",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -29,11 +24,6 @@
           "action": "delete",
           "label": "Xoá — Bảng giá",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -52,11 +42,6 @@
           "action": "create",
           "label": "Thêm — Khách hàng / nhà cung cấp",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -64,11 +49,6 @@
           "action": "update",
           "label": "Sửa — Khách hàng / nhà cung cấp",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -76,11 +56,6 @@
           "action": "delete",
           "label": "Xoá — Khách hàng / nhà cung cấp",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -88,11 +63,6 @@
           "action": "import",
           "label": "Nhập Excel — Khách hàng / nhà cung cấp",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -111,11 +81,6 @@
           "action": "update",
           "label": "Thêm / sửa — Danh mục mặt hàng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -123,11 +88,6 @@
           "action": "delete",
           "label": "Xoá — Danh mục mặt hàng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -135,11 +95,6 @@
           "action": "import",
           "label": "Nhập Excel — Danh mục mặt hàng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -150,7 +105,7 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -158,15 +113,6 @@
           "action": "read",
           "label": "Hình thức thanh toán — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer",
-            "staff"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -177,7 +123,7 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -185,15 +131,6 @@
           "action": "read",
           "label": "Cơ cấu tổ chức — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer",
-            "staff"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -212,11 +149,6 @@
           "action": "update",
           "label": "Thêm / sửa — Loại kho",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -235,11 +167,6 @@
           "action": "create",
           "label": "Thêm — Đơn vị tính",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -247,11 +174,6 @@
           "action": "update",
           "label": "Sửa — Đơn vị tính",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -259,11 +181,6 @@
           "action": "delete",
           "label": "Xoá — Đơn vị tính",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -274,7 +191,7 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -282,15 +199,6 @@
           "action": "read",
           "label": "Nhà cung cấp — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer",
-            "staff"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -301,7 +209,7 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -309,15 +217,6 @@
           "action": "read",
           "label": "Nhân viên — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer",
-            "staff"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -336,11 +235,6 @@
           "action": "update",
           "label": "Thêm / sửa — Nhóm đối tượng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -348,11 +242,6 @@
           "action": "delete",
           "label": "Xoá — Nhóm đối tượng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -371,11 +260,6 @@
           "action": "update",
           "label": "Thêm / sửa — Nhóm hàng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -383,11 +267,6 @@
           "action": "delete",
           "label": "Xoá — Nhóm hàng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -398,19 +277,19 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
-      },
+        "technical": "Nguyễn Văn Thủy"      },
       "permissions": [
+        {
+          "key": "he-thong:account-read",
+          "action": "read",
+          "label": "Xem — Hệ thống tài khoản",
+          "risk": "low"
+        },
         {
           "key": "he-thong:account-create",
           "action": "create",
           "label": "Thêm — Hệ thống tài khoản",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -418,11 +297,6 @@
           "action": "update",
           "label": "Sửa — Hệ thống tài khoản",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -430,11 +304,6 @@
           "action": "delete",
           "label": "Xoá — Hệ thống tài khoản",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -445,7 +314,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -453,15 +322,6 @@
           "action": "read",
           "label": "Tài khoản ngầm định — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer",
-            "staff"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -472,19 +332,19 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
-      },
+        "technical": "Nguyễn Văn Thủy"      },
       "permissions": [
+        {
+          "key": "he-thong:bank-account-read",
+          "action": "read",
+          "label": "Xem — Tài khoản ngân hàng",
+          "risk": "low"
+        },
         {
           "key": "he-thong:bank-account-update",
           "action": "update",
           "label": "Thêm / sửa — Tài khoản ngân hàng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -492,11 +352,6 @@
           "action": "delete",
           "label": "Xoá — Tài khoản ngân hàng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -507,7 +362,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -515,15 +370,6 @@
           "action": "read",
           "label": "Biểu thuế — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer",
-            "staff"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -534,7 +380,7 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -542,15 +388,6 @@
           "action": "read",
           "label": "Hợp đồng — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer",
-            "staff"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -561,7 +398,7 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -569,15 +406,6 @@
           "action": "read",
           "label": "Loại hợp đồng — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer",
-            "staff"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -588,7 +416,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -596,15 +424,6 @@
           "action": "read",
           "label": "Khoản mục chi phí — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer",
-            "staff"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -615,7 +434,7 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -623,15 +442,6 @@
           "action": "read",
           "label": "Mục thu/chi — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer",
-            "staff"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -642,7 +452,7 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -650,15 +460,6 @@
           "action": "read",
           "label": "Vụ việc — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer",
-            "staff"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -669,7 +470,7 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -677,15 +478,6 @@
           "action": "read",
           "label": "Công trình, dự án — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer",
-            "staff"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -696,7 +488,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -704,15 +496,6 @@
           "action": "read",
           "label": "Loại công cụ dụng cụ — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer",
-            "staff"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -723,7 +506,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -731,15 +514,6 @@
           "action": "read",
           "label": "Nguồn vốn — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer",
-            "staff"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -750,7 +524,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -758,15 +532,6 @@
           "action": "read",
           "label": "Mục đích sử dụng — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer",
-            "staff"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -785,10 +550,6 @@
           "action": "update",
           "label": "Sửa thông tin / cài đặt — Thông tin đơn vị, cài đặt",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "impliedBy": "documents:write",
           "requires": "settings:write"
         },
@@ -797,10 +558,6 @@
           "action": "snapshot",
           "label": "Khối ảnh — Thông tin đơn vị, cài đặt",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -811,7 +568,7 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -819,15 +576,6 @@
           "action": "read",
           "label": "Mẫu in — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer",
-            "staff"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -846,14 +594,6 @@
           "action": "read",
           "label": "Báo cáo, chứng từ — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -861,14 +601,6 @@
           "action": "print",
           "label": "Báo cáo, chứng từ — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -876,14 +608,6 @@
           "action": "export",
           "label": "Báo cáo, chứng từ — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -902,9 +626,6 @@
           "action": "create",
           "label": "Cấp khoá — Khoá API",
           "risk": "low",
-          "roles": [
-            "owner"
-          ],
           "impliedBy": "documents:write",
           "requires": "users:write"
         },
@@ -913,9 +634,6 @@
           "action": "revoke",
           "label": "Thu hồi khoá — Khoá API",
           "risk": "low",
-          "roles": [
-            "owner"
-          ],
           "impliedBy": "documents:write",
           "requires": "users:write"
         }
@@ -935,14 +653,6 @@
           "action": "read",
           "label": "Cấu hình hệ thống — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -961,14 +671,6 @@
           "action": "read",
           "label": "Thẻ hướng dẫn — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -987,14 +689,6 @@
           "action": "read",
           "label": "Lỗi hệ thống — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -1013,14 +707,6 @@
           "action": "read",
           "label": "Trụ cột & mức đạt — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -1039,14 +725,6 @@
           "action": "read",
           "label": "Thử API — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -1065,14 +743,6 @@
           "action": "read",
           "label": "Nguồn dữ liệu màn hình — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -1091,11 +761,6 @@
           "action": "create",
           "label": "Thêm — Chi nhánh",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -1103,11 +768,6 @@
           "action": "update",
           "label": "Sửa — Chi nhánh",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -1115,11 +775,6 @@
           "action": "delete",
           "label": "Xoá — Chi nhánh",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -1138,11 +793,6 @@
           "action": "create",
           "label": "Thêm — Danh mục kho",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -1150,11 +800,6 @@
           "action": "update",
           "label": "Sửa — Danh mục kho",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -1162,11 +807,6 @@
           "action": "delete",
           "label": "Xoá — Danh mục kho",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -1185,9 +825,6 @@
           "action": "create",
           "label": "Thêm — Người dùng",
           "risk": "low",
-          "roles": [
-            "owner"
-          ],
           "impliedBy": "documents:write",
           "requires": "users:write"
         },
@@ -1196,9 +833,6 @@
           "action": "update",
           "label": "Sửa / khoá / đặt lại mật khẩu — Người dùng",
           "risk": "low",
-          "roles": [
-            "owner"
-          ],
           "impliedBy": "documents:write",
           "requires": "users:write"
         },
@@ -1207,9 +841,6 @@
           "action": "role-assign",
           "label": "Gán / thu hồi vai trò — Người dùng",
           "risk": "low",
-          "roles": [
-            "owner"
-          ],
           "impliedBy": "documents:write",
           "requires": "users:write"
         }

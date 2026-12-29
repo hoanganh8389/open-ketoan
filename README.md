@@ -15,6 +15,15 @@
 
 **Tiếng Việt** · [English](README.en.md) <!-- [2026-12-06 10:58 PM Johnny Chu - Chu Hoàng Anh] GEO-1 — bản tiếng Anh cho dev quốc tế và công cụ AI; README.md tiếng Việt vẫn là bản chính -->
 
+<!-- [2026-12-27 07:48 PM Johnny Chu - Chu Hoàng Anh] OWNER-LETTER — lời của chủ dự án đặt đầu README (chủ 2026-12-27): tự chủ mã nguồn, dữ liệu, công nghệ; cam kết hỗ trợ miễn phí 100% -->
+> Mình phát triển bộ mã nguồn open-ketoan, open-cake, open-kiot và hàng chục ứng dụng khác với mong muốn doanh nghiệp có thể **hoàn toàn tự chủ mã nguồn, dữ liệu, công nghệ và sử dụng AI để tùy chỉnh phần mềm theo nhu cầu của mình.**
+>
+> Từ bán hàng, CRM, kho, hóa đơn điện tử đến kế toán, tất cả hướng tới vận hành tự động, liền mạch và xuyên suốt trên một lõi kế toán thống nhất.
+>
+> Nếu cửa hàng hoặc chuỗi bán lẻ nào muốn áp dụng, mình **CAM KẾT hỗ trợ miễn phí 100%** — từ tư vấn, cài đặt đến cập nhật, chỉnh sửa — cho tới khi hệ thống chạy ổn định và sử dụng được trong thực tế thì thôi.
+>
+> — **Johnny Chu (Chu Hoàng Anh)** · 📞 0931576886 · ✉️ [hoanganh.itm@gmail.com](mailto:hoanganh.itm@gmail.com)
+
 <!-- [2026-12-15 10:30 AM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — bảng chỉ đường đầu trang: trợ lý AI chỉ nhận link gốc vẫn thấy trang dẫn -->
 **Cấu trúc repo, mở gì trước theo việc cần làm:**
 
@@ -35,9 +44,11 @@ Anh em dev giờ dùng AI viết một app bán hàng, quản lý kho hay CRM nh
 <!-- [2026-12-07 11:57 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — bỏ câu chú thích cạnh câu mục tiêu; nhãn "mục tiêu" nằm một lần ở mục Chỉ số rút ngắn thời gian -->
 Mục tiêu là anh em bắt đầu với 90% đã xong.
 
-> **open-ketoan** là phần ứng dụng nghiệp vụ kế toán dựa trên nền [Open Silk](https://github.com/hoanganh8389/open-silk) framework, đảm bảo phần nghiệp vụ: chứng từ, sổ sách, tồn kho, giá vốn, công nợ, khoá sổ, căn cứ báo cáo thuế theo chế độ kế toán Việt Nam. Anh em tự code hay để AI viết cũng được, mọi số liệu kinh doanh vẫn đi qua một cửa ghi sổ, đúng nguyên tắc kế toán.
+> **open-ketoan** là phần ứng dụng nghiệp vụ kế toán dựa trên nền [Open Backend](https://github.com/hoanganh8389/open-silk) framework, đảm bảo phần nghiệp vụ: chứng từ, sổ sách, tồn kho, giá vốn, công nợ, khoá sổ, căn cứ báo cáo thuế theo chế độ kế toán Việt Nam. Anh em tự code hay để AI viết cũng được, mọi số liệu kinh doanh vẫn đi qua một cửa ghi sổ, đúng nguyên tắc kế toán.
 >
 > **Định hướng kiến trúc:** *Accounting Core ổn định — Module mở rộng — Hợp đồng rõ ràng — Dữ liệu do người dùng kiểm soát.*
+>
+> Lõi Open Silk đang dùng: <!-- bizcity:core-version -->0.9.17<!-- /bizcity:core-version --> <!-- [2026-12-27 10:46 AM Johnny Chu - Chu Hoàng Anh] L1 nâng lõi 0.9.16 — FND-03: `bizcity doctor` (check core-readme) đối chiếu số này với lõi đã cài; nâng lõi thì đổi cùng số ghim trong package.json -->
 
 <!-- [2026-12-10 12:45 AM Johnny Chu - Chu Hoàng Anh] RETAIL-KEYWORDS — opensilk-growth registry/keywords.json: retail clusters for this repo (owner retail leadership positioning 2026-12-09) -->
 **Cho chuỗi bán lẻ:** open-ketoan là đầu sổ cái của luồng **từ đơn hàng đến sổ cái** (order-to-ledger), xây cho **tự động hóa kế toán bán lẻ** (retail accounting automation): đơn bán, trả hàng, xuất nhập kho và thanh toán từ POS, sàn TMĐT và ứng dụng khác ghi vào một bộ sổ đúng. Đây là **kế toán bán lẻ mã nguồn mở** (open source retail accounting) của Việt Nam, anh em tự cài, tự làm chủ; hệ sinh thái hướng tới 100.000 đơn/ngày, là mục tiêu, chưa đo.
@@ -83,7 +94,7 @@ Xem mẫu: [giá bán cố định theo tỷ lệ lãi](docs/dac-ta-nghiep-vu/gi
 
 AI hiện nay có thể tạo ra một ứng dụng bán hàng rất nhanh. Nhưng ứng dụng chạy được chưa chắc đã tính đúng tồn kho, công nợ, giá vốn và lợi nhuận.
 
-| Technical Trust · OpenSilk Core | Business Trust · Business Specs + Open-Kế Toán |
+| Technical Trust · Open Backend Core | Business Trust · Business Specs + Open-Kế Toán |
 | --- | --- |
 | Bảo mật | Chuẩn nghiệp vụ |
 | Toàn vẹn dữ liệu | Đúng số liệu tồn kho |
@@ -96,9 +107,9 @@ AI hiện nay có thể tạo ra một ứng dụng bán hàng rất nhanh. Như
 <!-- [2026-12-08 12:25 AM Johnny Chu - Chu Hoàng Anh] README-STANDARD — bỏ ghi chú nội bộ khỏi README (chủ 2026-12-08) -->
 <sub>Mọi phép kiểm đều chạy công khai, anh em xem từng cái trên [Trust Scoreboard](https://github.com/hoanganh8389/open-silk/blob/main/docs/trust/TRUST-SCOREBOARD.md).</sub>
 
-**Chạy được chưa chắc đã đúng. Đúng về kỹ thuật chưa chắc đã đúng về nghiệp vụ.** open-ketoan đưa cả hai trục vào một nền cho ứng dụng doanh nghiệp: trục kỹ thuật lấy từ lõi OpenSilk (`@bizcity/platform`, `@bizcity/module-sdk`), trục nghiệp vụ và kế toán do repo này giữ.
+**Chạy được chưa chắc đã đúng. Đúng về kỹ thuật chưa chắc đã đúng về nghiệp vụ.** open-ketoan đưa cả hai trục vào một nền cho ứng dụng doanh nghiệp: trục kỹ thuật lấy từ lõi Open Backend (`@bizcity/platform`, `@bizcity/module-sdk`), trục nghiệp vụ và kế toán do repo này giữ.
 
-| | OpenSilk Core | open-ketoan (repo này) | Ứng dụng của bạn |
+| | Open Backend Core | open-ketoan (repo này) | Ứng dụng của bạn |
 | --- | --- | --- | --- |
 | **Giữ** | chạy, định danh, phân quyền, hợp đồng và lược đồ, migration, quan sát, tự kiểm, nâng cấp | Accounting Kernel, bốn bất biến kế toán, chính sách định khoản đã duyệt, sổ cái, khoá kỳ, bằng chứng và truy vết, quy định tài chính Việt Nam trong phạm vi hỗ trợ | quy trình, giao diện, dữ liệu và luật riêng của ngành |
 | **Anh em được gì** | không phải tự dựng đăng nhập, phân quyền, nâng cấp | không phải tự viết sổ sách kế toán | chỉ tập trung nghiệp vụ riêng |
@@ -237,7 +248,7 @@ Muốn *build accounting software with AI* (xây phần mềm kế toán bằng 
 
 **Thời gian tới bản chạy được đầu tiên** của luồng chính:
 
-| Loại phần mềm | Tự viết từ đầu (ước tính) | OpenSilk, chưa có skill (mục tiêu) | OpenSilk + skill (mục tiêu) |
+| Loại phần mềm | Tự viết từ đầu (ước tính) | Open Backend, chưa có skill (mục tiêu) | Open Backend + skill (mục tiêu) |
 | --- | --- | --- | --- |
 | Kế toán doanh nghiệp | 4–8 tuần | 1–2 tuần | 1–3 ngày |
 | Quản lý kho | 2–4 tuần | 3–5 ngày | 4–8 giờ |
@@ -358,14 +369,14 @@ npx bizcity skills install --to ../app-cua-toi     # chưa npm install thì: nod
 
 Danh sách đủ mười skill và bảng sáu chuẩn: [skills/README.md](skills/README.md).
 
-Skill của hệ sinh thái OpenSilk, dùng cùng open-ketoan khi anh em dựng app mới:
+Skill của hệ sinh thái Open Backend, dùng cùng open-ketoan khi anh em dựng app mới:
 
 | Skill | Dùng khi… | Cài và prompt mẫu |
 |---|---|---|
 | [Clone Everything](https://github.com/hoanganh8389/clone-everything) | có một tài liệu nghiệp vụ, muốn ra một ứng dụng chạy được | `npx skills add hoanganh8389/clone-everything` rồi *"Dựng app từ tài liệu nghiep-vu.md này."* |
 | [Excel to Anything](https://github.com/hoanganh8389/excel-to-anything) | đang quản lý bằng một file Excel, muốn thành app | `npx skills add hoanganh8389/excel-to-anything` rồi *"Biến ban-hang.xlsx thành app bán hàng."* |
 | [Screenshot to Anything](https://github.com/hoanganh8389/screenshot-to-anything) | đang thuê một phần mềm, muốn dựng lại bản của mình từ ảnh chụp màn hình | `npx skills add hoanganh8389/screenshot-to-anything` rồi *"Dựng lại phần mềm này từ các ảnh trong thư mục chup/."* |
-| [OpenSilk Skills](https://github.com/hoanganh8389/opensilk-skills) | bắt đầu một app doanh nghiệp mới trên OpenSilk, chưa biết chọn skill nào | `npx skills add hoanganh8389/opensilk-skills --skill opensilk-start` |
+| [Open Backend Skills](https://github.com/hoanganh8389/opensilk-skills) | bắt đầu một app doanh nghiệp mới trên Open Backend, chưa biết chọn skill nào | `npx skills add hoanganh8389/opensilk-skills --skill opensilk-start` |
 
 ## Các repo liên quan
 <!-- [2026-12-07 11:58 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — mục 7: bảng tay (hồ sơ open-ketoan chưa có khối ecosystem tự sinh), chỉ repo công khai -->
@@ -584,13 +595,13 @@ Tiến độ chi tiết từng phase: [PHASES](docs/standard/PHASES.md) (máy đ
 <!-- opensilk:faq:start -->
 ## Câu hỏi thường gặp
 
-### OpenSilk là gì?
+### Open Backend là gì?
 
-OpenSilk là framework TypeScript mã nguồn mở để AI xây phần mềm doanh nghiệp liên thông kế toán. Anh em dùng lại nền móng, năng lực và tri thức nghiệp vụ đã có, agent tìm chúng qua Open Neuralese (chuẩn bản nháp), rồi kiểm chứng kết quả theo đúng phạm vi.
+Open Backend (trước đây là OpenSilk) là nền tảng backend TypeScript mã nguồn mở, tự host được, cho lập trình viên và AI Agent, kèm business framework cho phần mềm doanh nghiệp liên thông kế toán. Anh em dùng lại nền móng, năng lực có sẵn và Silks (kinh nghiệm nghiệp vụ và kỹ thuật), agent tìm chúng qua Open Neuralese (chuẩn bản nháp), rồi kiểm chứng kết quả theo đúng phạm vi.
 
 ### Đây có phải ERP hay phần mềm kế toán không?
 
-Không. OpenSilk là nền móng để anh em xây ứng dụng của chính mình. Việc ghi sổ thuộc Open-Kế Toán, một lõi riêng. Ứng dụng chạy độc lập hoặc kết nối qua hợp đồng.
+Không. Open Backend là nền móng để anh em xây ứng dụng của chính mình. Việc ghi sổ thuộc Open-Kế Toán, một lõi riêng. Ứng dụng chạy độc lập hoặc kết nối qua hợp đồng.
 
 ### Ứng dụng nào cũng phải ghi sổ à?
 
@@ -602,11 +613,11 @@ Cửa hàng và POS, bán hàng, mua hàng, kho và giá vốn, công nợ, CRM,
 
 ### Có thay Supabase không?
 
-Không nhất thiết. Supabase là nền tảng backend phổ thông; OpenSilk tập trung vào nền móng nghiệp vụ và luồng liên thông kế toán. Chọn theo độ phù hợp. OpenSilk chưa công bố kết quả so sánh và chưa có adapter Supabase.
+Không nhất thiết. Supabase là nền tảng backend phổ thông, có dịch vụ được quản lý riêng. Open Backend là backend tự host được, có thêm business framework, luồng liên thông kế toán và Silks. Chọn theo độ phù hợp. Open Backend chưa công bố kết quả so sánh và chưa có adapter Supabase.
 
 ### Khác gì Odoo hay ERPNext?
 
-Odoo và ERPNext là sản phẩm ERP hoàn chỉnh viết bằng Python: cài về rồi cấu hình, mở rộng bên trong nền tảng của chúng. OpenSilk là nền móng TypeScript để anh em cùng AI xây ứng dụng của chính mình; mã của ứng dụng là của anh em.
+Odoo và ERPNext là sản phẩm ERP hoàn chỉnh viết bằng Python: cài về rồi cấu hình, mở rộng bên trong nền tảng của chúng. Open Backend là nền móng TypeScript để anh em cùng AI xây ứng dụng của chính mình; mã của ứng dụng là của anh em.
 
 ### Tiết kiệm được bao nhiêu token?
 
@@ -626,7 +637,7 @@ Có đường đi qua Open-Kế Toán, lõi kế toán Việt Nam mã nguồn m�
 
 ### Dùng được với trợ lý AI nào?
 
-Claude Code, Cursor, Codex và Gemini CLI, qua bộ OpenSilk Agent Skills. AgentLess Skill dùng được cả khi không dùng OpenSilk và chọn đường ngắn nhất mà an toàn.
+Claude Code, Cursor, Codex và Gemini CLI, qua bộ Open Backend Agent Skills. AgentLess Skill dùng được cả khi không dùng Open Backend và chọn đường ngắn nhất mà an toàn.
 
 ### Giá bao nhiêu, giấy phép gì?
 
@@ -654,7 +665,7 @@ Các thành phần mã nguồn mở theo GPL-2.0-or-later, không thu phí bản
 | AP01 · Repeat adoption | ≥ 35 % | ≥ 60 % |
 | AP03 · Verified cross-app agent task rate | ≥ 90 % | ≥ 98 % |
 
-<sub>Mục tiêu D90 và D365. Trạng thái sống, bằng chứng và cả 59 chỉ số: [Bảng chỉ số áp dụng OpenSilk](https://github.com/hoanganh8389/opensilk-growth/blob/main/reports/scoreboard.vi.md) · chiến lược: [Bizcity Agent-Centric](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/strategy/BIZCITY-AGENT-CENTRIC-STRATEGY.md).</sub>
+<sub>Mục tiêu D90 và D365. Trạng thái sống, bằng chứng và cả 59 chỉ số: [Bảng chỉ số áp dụng Open Backend](https://github.com/hoanganh8389/opensilk-growth/blob/main/reports/scoreboard.vi.md) · chiến lược: [Bizcity Agent-Centric](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/strategy/BIZCITY-AGENT-CENTRIC-STRATEGY.md).</sub>
 <!-- opensilk:scoreboard:end -->
 
 ## Giấy phép và trách nhiệm
@@ -688,42 +699,27 @@ Tri thức nghiệp vụ của repo được lập chỉ mục theo Silk ID: quy
 
 | Chỉ số | Số |
 |---|---:|
-| Silk ID đã lập chỉ mục | 25 |
-| Đã hiện thực (khai theo nguồn) | 6 |
-| Hiện thực một phần | 17 |
+| Silk ID đã lập chỉ mục | 28 |
+| Đã hiện thực (khai theo nguồn) | 7 |
+| Hiện thực một phần | 19 |
 | Mới có đặc tả | 2 |
-| Có báo cáo kiểm thử (tài liệu ghi) | 8 |
-| Kiểm chứng bằng run_id | 1 |
+| Có báo cáo kiểm thử (tài liệu ghi) | 9 |
+| Kiểm chứng bằng run_id | 2 |
 | Đã nghiệm thu | 0 |
 | Đã giải quyết (kiểm chứng + nghiệm thu) | 0 |
 
-| Silk ID | Nghiệp vụ | Mã | Kiểm | Nghiệm thu |
-|---|---|---|---|---|
-| [accounting.debt-reconciliation](docs/silk/accounting.debt-reconciliation.silk.md) | Đối trừ, đối chiếu và khớp công nợ | implemented | none | not-recorded |
-| [accounting.document-adjustment](docs/silk/accounting.document-adjustment.silk.md) | Điều chỉnh và huỷ chứng từ đã ghi sổ (DIEUCHINH) | partial | none | not-recorded |
-| [accounting.internal-unit-boundary](docs/silk/accounting.internal-unit-boundary.silk.md) | Ranh giới đơn vị công nợ nội bộ | partial | reported | not-recorded |
-| [accounting.posting-traceability](docs/silk/accounting.posting-traceability.silk.md) | Hạch toán một cửa và truy vết chứng từ | partial | reported | not-recorded |
-| [accounting.shared-cost-allocation](docs/silk/accounting.shared-cost-allocation.silk.md) | Phân bổ chi phí chung xuống shop (ACC11) | partial | none | not-recorded |
-| [cash.internal-transfer](docs/silk/cash.internal-transfer.silk.md) | Chuyển tiền giữa chi nhánh, xác nhận nhận tiền, thu hộ và trả hộ | partial | reported | not-recorded |
-| [catalog.combo-identity](docs/silk/catalog.combo-identity.silk.md) | Định danh combo và quà tặng | spec-only | none | not-recorded |
-| [catalog.item-identity](docs/silk/catalog.item-identity.silk.md) | Định danh mặt hàng | partial | none | not-recorded |
-| [hr.payroll](docs/silk/hr.payroll.silk.md) | Tính, duyệt, chi lương và nộp các khoản trích theo lương | partial | run | pending |
-| [inventory.fefo-picking](docs/silk/inventory.fefo-picking.silk.md) | Chọn lô hết hạn trước (FEFO) | partial | none | not-recorded |
-| [inventory.fifo-costing](docs/silk/inventory.fifo-costing.silk.md) | Giá vốn FIFO | spec-only | none | not-recorded |
-| [inventory.fifo-picking](docs/silk/inventory.fifo-picking.silk.md) | Chọn lô nhập trước (FIFO) | partial | none | not-recorded |
-| [inventory.opening-stock-import](docs/silk/inventory.opening-stock-import.silk.md) | Nhập tồn khởi đầu từ tệp tồn bán lẻ một lần, giữ mã nguồn | implemented | reported | not-recorded |
-| [inventory.replenishment-transfer](docs/silk/inventory.replenishment-transfer.silk.md) | Phân tích chuyển kho theo tồn max (KHO13) | partial | none | not-recorded |
-| [inventory.short-receipt-return](docs/silk/inventory.short-receipt-return.silk.md) | Nhận thiếu nhiều lần, trả hàng đã nhận và biên bản chênh lệch | implemented | reported | pending |
-| [inventory.stock-transfer](docs/silk/inventory.stock-transfer.silk.md) | Chuyển kho (KHO01) | partial | reported | pending |
-| [inventory.transfer-request](docs/silk/inventory.transfer-request.silk.md) | Đề nghị điều chuyển hàng hoá (KHO04) | implemented | reported | mixed |
-| [loyalty.sale-doc-points](docs/silk/loyalty.sale-doc-points.silk.md) | Điểm thành viên trên phiếu bán BH10 / phiếu trả BH11 (NT-BH-130) | partial | none | not-recorded |
-| [pricing.fixed-selling-price](docs/silk/pricing.fixed-selling-price.silk.md) | Giá bán cố định theo giá mua NCC hoặc giá vốn và tỷ lệ lãi (TU-DONG) | partial | none | pending |
-| [purchasing.purchase-policy](docs/silk/purchasing.purchase-policy.silk.md) | Chính sách mua hàng có và ngoài hợp đồng (MH04) | implemented | none | not-recorded |
-| [sales.manual-sale-doc](docs/silk/sales.manual-sale-doc.silk.md) | Phiếu bán nhập tay BH10: nhân viên bán, người mua, ship thu hộ, phát hành hoá đơn (NT-BH-130) | partial | none | not-recorded |
-| [sales.no-invoice-lines](docs/silk/sales.no-invoice-lines.silk.md) | Dòng không lên hoá đơn: ô Xuất VAT, bill Z, thuế gộp doanh thu (NT-BH-127, NT-BH-128) | partial | none | not-recorded |
-| [sales.pos-einvoice-hold-adjustment](docs/silk/sales.pos-einvoice-hold-adjustment.silk.md) | Hoá đơn chờ BH27: người mua từ quầy, chứng từ điều chỉnh khi sửa đơn (NT-BH-129, NT-BH-132) | partial | none | not-recorded |
-| [sales.pos-line-money](docs/silk/sales.pos-line-money.silk.md) | Tiền một dòng bán tại quầy và tiền hoàn | implemented | none | not-recorded |
-| [trust.action-authorization](docs/silk/trust.action-authorization.silk.md) | Action của open-ketoan thiếu quyền thì bị từ chối, không đổi dữ liệu | partial | reported | not-recorded |
+| Nhóm | Số |
+|---|---:|
+| accounting | 5 |
+| cash | 2 |
+| catalog | 2 |
+| hr | 1 |
+| inventory | 8 |
+| loyalty | 1 |
+| pricing | 1 |
+| purchasing | 1 |
+| sales | 6 |
+| trust | 1 |
 
 [Danh mục đầy đủ](docs/silk/README.md) · [Index cho máy](docs/silk/index.json)
 
@@ -742,15 +738,15 @@ Bỏ một SaaS. Làm chủ doanh nghiệp của bạn.
 - **Sở hữu khách hàng** — [Open Cake](https://github.com/hoanganh8389/open-cake).
 - **Sở hữu bán hàng** — [Open-Kiot](https://github.com/hoanganh8389/open-kiot) & [Open POS](https://github.com/hoanganh8389/open-pos).
 - **Sở hữu số liệu** — [Open-Kế toán](https://github.com/hoanganh8389/open-ketoan).
-- **Sở hữu công nghệ** — [OpenSilk](https://github.com/hoanganh8389/open-silk).
+- **Sở hữu công nghệ** — [Open Backend](https://github.com/hoanganh8389/open-backend).
 
 Bắt đầu với 90% đã làm sẵn. Hướng tới giảm đến 90% token AI.
 
 Công cụ của chiến dịch: [Clone Everything](https://github.com/hoanganh8389/clone-everything) · [Excel to Anything](https://github.com/hoanganh8389/excel-to-anything) · [Screenshot to Anything](https://github.com/hoanganh8389/screenshot-to-anything) · [HTML to Anything](https://github.com/hoanganh8389/html-to-anything) · [AgentLess](https://github.com/hoanganh8389/agentless-skill).
 
-**[Powered by OpenSilk](https://github.com/hoanganh8389/open-silk).**
+**[Powered by Open Backend](https://github.com/hoanganh8389/open-backend).**
 
-⭐ [Star OpenSilk trên GitHub](https://github.com/hoanganh8389/open-silk) · [Báo lỗi](https://github.com/hoanganh8389/open-ketoan/issues) — Được xây dựng công khai bởi nhóm OpenSilk.
+⭐ [Star Open Backend trên GitHub](https://github.com/hoanganh8389/open-backend) · [Báo lỗi](https://github.com/hoanganh8389/open-ketoan/issues) — Được xây dựng công khai bởi nhóm Open Backend.
 <!-- opensilk:footer:end -->
 
 <!-- opensilk:contact:start -->

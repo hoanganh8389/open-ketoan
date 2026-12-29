@@ -54,11 +54,17 @@ export function buildCashTransferParts(doc: CashTransferDocument, ctx: RuleConte
   const from = doc.fromBankCode ? resolver.bankAccount(doc.fromBankCode) : cashAccount(ctx, doc.fromMethodCode);
   const to = doc.toBankCode ? resolver.bankAccount(doc.toBankCode) : cashAccount(ctx, doc.toMethodCode);
   const amount = Math.abs(doc.totals.total);
+  // [2026-12-25 10:55 AM Johnny Chu - Chu Hoàng Anh] L1-13 — phí ngân hàng giữ lại khi tiền về (BL-18 / UAT43): nơi chuyển mất tiền về + phí, phí vào chi phí theo khoá bank_fee (không ghi số tài khoản trong mã)
+  const fee = Math.abs(doc.fee ?? 0);
+  const feeAccount = fee ? resolver.defaultAccount('bank_fee', 'tài khoản chi phí phí ngân hàng') : '';
 
   if (b.toBranchId === b.branchId) {
     resolver.assertComplete();
-    if (from === to) return []; // cùng chi nhánh, cùng tài khoản tiền: không có gì đổi chỗ trên sổ
-    return [{ lines: new EntryBuilder().add({ part: 'payment', debitAccount: to, creditAccount: from, amount, description: 'Chuyển tiền nội bộ chi nhánh' }).toLines() }];
+    const e = new EntryBuilder();
+    if (from !== to) e.add({ part: 'payment', debitAccount: to, creditAccount: from, amount, description: 'Chuyển tiền nội bộ chi nhánh' }); // cùng tài khoản tiền: không có gì đổi chỗ trên sổ
+    if (fee) e.add({ part: 'payment', debitAccount: feeAccount, creditAccount: from, amount: fee, description: 'Phí ngân hàng' });
+    const lines = e.toLines();
+    return lines.length ? [{ lines }] : [];
   }
 
   // [2026-11-15 05:01 PM Nguyễn Văn Thủy] HACH-TOAN — TK trung gian theo Quy tắc hạch toán, lý do không đổi tài khoản (đóng góp)
@@ -72,13 +78,17 @@ export function buildCashTransferParts(doc: CashTransferDocument, ctx: RuleConte
   resolver.assertComplete();
 
   const parts: PostingPart[] = [
-    { branchId: b.branchId, lines: new EntryBuilder().add({ part: 'payment', debitAccount: pair[0], creditAccount: from, amount, debitPartnerId: b.toBranchPartnerId, description: `Chuyển tiền cho ${doc.toBranchCode}` }).toLines() },
+    { branchId: b.branchId, lines: new EntryBuilder().add({ part: 'payment', debitAccount: pair[0], creditAccount: from, amount: amount + fee, debitPartnerId: b.toBranchPartnerId, description: `Chuyển tiền cho ${doc.toBranchCode}` }).toLines() },
   ];
   if (doc.status === 'received') {
     parts.push({
       branchId: b.toBranchId,
       reasonCode: doc.toReasonCode || undefined,
-      lines: new EntryBuilder().add({ part: 'payment', debitAccount: to, creditAccount: pair[1], amount, creditPartnerId: b.branchPartnerId, description: `Nhận tiền từ ${doc.branchCode}` }).toLines(),
+      lines: (() => { // L1-13: phí ngân hàng ghi ở nơi nhận, cùng đối ứng với tiền về
+        const e = new EntryBuilder().add({ part: 'payment', debitAccount: to, creditAccount: pair[1], amount, creditPartnerId: b.branchPartnerId, description: `Nhận tiền từ ${doc.branchCode}` });
+        if (fee) e.add({ part: 'payment', debitAccount: feeAccount, creditAccount: pair[1], amount: fee, creditPartnerId: b.branchPartnerId, description: 'Phí ngân hàng' });
+        return e.toLines();
+      })(),
     });
   }
   return parts;

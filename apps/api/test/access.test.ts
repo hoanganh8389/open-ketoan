@@ -23,9 +23,9 @@ describe('Người dùng', () => {
   let viewerId = '';
 
   it('chủ sở hữu thêm được người dùng; mật khẩu ngắn bị từ chối', async () => {
-    const bad = await call(ctx, 'POST', '/api/v1/users', { email: 'x@ketoan.local', fullName: 'X', role: 'viewer', password: '123' });
+    const bad = await call(ctx, 'POST', '/api/v1/users', { email: 'x@ketoan.local', fullName: 'X', role: 'staff', password: '123' });
     expect(bad.status).toBe(400);
-    const okRes = await call(ctx, 'POST', '/api/v1/users', { email: 'xem@ketoan.local', fullName: 'Người xem', role: 'viewer', password: 'Xem@12345' });
+    const okRes = await call(ctx, 'POST', '/api/v1/users', { email: 'xem@ketoan.local', fullName: 'Người xem', role: 'staff', password: 'Xem@12345' });
     expect(okRes.status).toBe(201);
     viewerId = okRes.body.data.id;
   });

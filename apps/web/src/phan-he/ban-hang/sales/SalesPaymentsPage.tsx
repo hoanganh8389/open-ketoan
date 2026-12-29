@@ -15,6 +15,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { PrintButton } from '@/components/print';
 import { PAYMENTS_TEMPLATES } from './mauIn/baoCaoBanHang';
 import { useT } from '@bizcity/web-shell/i18n';
+// [2026-12-23 10:08 AM Võ Hoàng] S047-20 — PR hai: chữ còn lại qua t() (vùng banhang + khoá ketoan có sẵn), màn vi không đổi chữ (đóng góp)
 
 interface Cells { cells: Record<string, number>; received: number; refunded: number; net: number }
 interface Data {
@@ -34,9 +35,9 @@ export function SalesPaymentsPage() {
   return (
     <>
       <PageHeader
-        title="Thu tiền theo hình thức thanh toán"
+        title={t('banhang:bh03.title')}
         code="BH03"
-        subtitle="Tiền thu của khách trừ tiền trả lại khách, tách theo từng hình thức"
+        subtitle={t('banhang:bh03.subtitle')}
         helpKey="thu-tien-ban-hang"
       />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
@@ -46,7 +47,7 @@ export function SalesPaymentsPage() {
             <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />
             <BranchSelect value={f.branchCodes} onChange={(branchCodes) => set({ branchCodes })} />
             <div className="field">
-              <label>Xem theo</label>
+              <label>{t('banhang:bh03.view_by')}</label>
               <select className="select input w-md" value={f.groupBy} onChange={(e) => set({ groupBy: e.target.value })}>
                 <option value="day">{t('doc.date')}</option>
                 <option value="branch">{t('ketoan:org.branch')}</option>
@@ -57,29 +58,29 @@ export function SalesPaymentsPage() {
       >
         {d && (
           <div className="kpis">
-            <div className="card kpi"><div className="label">Tổng thu của khách</div><div className="value"><Money value={d.totals.received} blankZero={false} /></div></div>
-            <div className="card kpi"><div className="label">Trả lại khách</div><div className="value"><Money value={d.totals.refunded} blankZero={false} /></div></div>
-            <div className="card kpi"><div className="label">Thực thu</div><div className="value"><Money value={d.totals.net} blankZero={false} /></div></div>
+            <div className="card kpi"><div className="label">{t('banhang:bh03.kpi_received')}</div><div className="value"><Money value={d.totals.received} blankZero={false} /></div></div>
+            <div className="card kpi"><div className="label">{t('banhang:col.refunded')}</div><div className="value"><Money value={d.totals.refunded} blankZero={false} /></div></div>
+            <div className="card kpi"><div className="label">{t('banhang:col.net_received')}</div><div className="value"><Money value={d.totals.net} blankZero={false} /></div></div>
           </div>
         )}
         <div className="card">
           <ErrorBox error={q.error ? errorText(q.error) : null} />
-          {q.isLoading ? <Loading /> : !d || d.rows.length === 0 ? <Empty text="Không có khoản thanh toán nào trong khoảng này" /> : (
+          {q.isLoading ? <Loading /> : !d || d.rows.length === 0 ? <Empty text={t('banhang:bh03.empty')} /> : (
             <DataGrid
               storageKey={`bh03-${f.groupBy}`}
               rows={d.rows}
               rowKey={(r) => r.key}
               columns={[
-                { key: 'key', header: byBranch ? 'Mã chi nhánh' : 'Ngày', type: byBranch ? 'code' : 'date' },
-                ...(byBranch ? [{ key: 'label', header: 'Tên chi nhánh' }] : []),
+                { key: 'key', header: byBranch ? t('ketoan:org.branch_code') : t('doc.date'), type: byBranch ? 'code' : 'date' },
+                ...(byBranch ? [{ key: 'label', header: t('banhang:col.branch_name') }] : []),
                 ...d.methods.map((m) => ({ key: `m-${m.code}`, header: `${m.name}${m.isReceivable ? ' *' : ''}`, type: 'money' as const, sum: true, value: (r: (typeof d.rows)[number]) => r.cells[m.code] ?? 0 })),
-                { key: 'received', header: 'Tổng thu', type: 'money', sum: true },
-                { key: 'refunded', header: 'Trả lại khách', type: 'money', sum: true },
-                { key: 'net', header: 'Thực thu', type: 'money', sum: true, bold: true },
+                { key: 'received', header: t('banhang:col.total_received'), type: 'money', sum: true },
+                { key: 'refunded', header: t('banhang:col.refunded'), type: 'money', sum: true },
+                { key: 'net', header: t('banhang:col.net_received'), type: 'money', sum: true, bold: true },
               ]}
             />
           )}
-          {d?.methods.some((m) => m.isReceivable) && <div className="muted" style={{ padding: '8px 16px', fontSize: 12 }}>* Ghi nợ / đối trừ (khách chưa trả tiền hoặc bù trừ với phiếu hoàn): không phải tiền thực nhận, không cộng vào Tổng thu, Thực thu.</div>}
+          {d?.methods.some((m) => m.isReceivable) && <div className="muted" style={{ padding: '8px 16px', fontSize: 12 }}>{t('banhang:bh03.receivable_note')}</div>}
         </div>
       </FilterLayout>
     </>

@@ -14,12 +14,15 @@
 import { kiemQuyenXuatVatChinhSach } from './xuat-vat-mua.js';
 import { phieuNhapChoMua } from './nhap-truoc.js';
 import { sql } from 'kysely';
+import { quyenCuaVaiTro } from '../../modules/access/tenant-role.service.js';
+import { dangKyNguonViec, type OpenTask } from '../../modules/system/queue.routes.js'; // [2026-12-26 11:48 AM Nguyễn Văn Thủy] HT12-CHUAN (đóng góp)
+import type { Permission } from '@bizcity/platform/core/auth';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { runScenarios, toShelfLife, kiemPhanBoTuan, maTuan, ngayCuaTuan, nhanTuan, layHanMucTuan, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
 import { db } from '../../db/client.js';
-import { authOf, requirePermission } from '../../core/auth.js';
+import { authOf, requireAuthenticated, requirePermission } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
 import { idParamSchema, ok } from '../../core/http.js';
 import { loadCtx, loadSettings, priceHistory, resolveAccounts, saveSettings } from './analysis.js';
@@ -33,6 +36,7 @@ import { chiTietBanBangGia, dsBanBangGia } from './bang-gia-phien-ban.js';
 import { adoptPricesToContract, deleteSupplierProduct, listSupplierProducts, productCost, saveSupplierProducts, supplierProductSchema, unitsOf } from './gia-mua.js';
 import { sauGiaMua } from './sau-gia-mua.js'; // [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027 (đóng góp)
 import { purchaseService } from './service.js';
+import { buocTiep, caiDatDuyet, gheToiNoi, QUYEN_BUOC, TEN_BUOC } from './duyet-nhieu-cap.js'; // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — duyệt nhiều cấp QT.KS.02 (đóng góp)
 import { tonSauGhi } from './ton-sau-ghi.js';
 import { stockLedgerBySku, stockOnHandBySku } from './bao-cao-kho.js';
 import { saveVariantSeparate, variantOverview, variantSeparate } from './bien-the.js';
@@ -43,6 +47,7 @@ import { hieuQuaKhuyenMai, soSanhChinhSach, soSanhKhuyenMai } from './so-sanh-ch
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — chứng từ mua hàng gác theo thao tác màn MH11 (xem / them / sua / gửi duyệt / duyệt / bỏ duyệt / huỷ), báo cáo theo xem của màn; documents:read / write kéo theo (đóng góp)
 import { perm } from '../../modules/access/permissions.js';
+import { coMotTrong } from '../../modules/access/quyen-chi-nhanh.js';
 import { purchaseContractTypes, contractDebts, contractDetail, contractInput, ensureRetailRecord, listContracts, saveContract, transitionContract } from './hop-dong.js';
 import { APPENDIX_FIELDS, APPENDIX_KINDS, appendixInput, listAppendices, saveAppendix, transitionAppendix } from './phu-luc-hop-dong.js';
 import { PURCHASE_PERIODS, applicationInput, generateApplications, listApplications, saveApplication, transitionApplication } from './dang-ky-ap-dung.js';
@@ -67,15 +72,52 @@ const policyVersionInput = z.object({ effectiveFrom: day.nullish(), reason: z.st
 const ctxOf = async (tenantId: string) => loadCtx(db, tenantId, await listDocs(db, tenantId), { full: true });
 // [2026-12-22 11:30 PM Nguyễn Văn Thủy] KHUNG-ERP — việc cần làm của Mua hàng (lệch giá, nợ đến hạn, lô hết hạn…) đưa lên Bàn làm việc chung (đóng góp)
 // [2026-12-23 12:30 AM Nguyễn Văn Thủy] BL-25 — thành nguồn `mua-hang.purchase-todo` của bàn làm việc lõi; chỉ tính cho cả đơn vị ⇒ ghế một nơi nhận "không xác định", không nhận số sai (đóng góp)
+// [2026-12-26 03:14 PM Nguyễn Văn Thủy] HT12-CHUAN — loại việc → mã quyền của người phải xử lý (Bàn làm việc chỉ giao việc cho người làm được) (đóng góp)
+const NGUOI_XU_LY: Record<string, string> = {
+  pending: 'mua-hang:document-approve', order_pending: 'mua-hang:document-approve',
+  drafts: 'mua-hang:document-update', blocked: 'mua-hang:document-update', return_no_ref: 'mua-hang:document-update',
+  order_no_contract: 'mua-hang:document-update', price_diff: 'mua-hang:document-update', gifts: 'mua-hang:document-update',
+  inv_qty_diff: 'mua-hang:receipt-invoice-check', inv_unmatched: 'mua-hang:receipt-invoice-check', inv_replace: 'mua-hang:receipt-invoice-check',
+  inv_no_receipt: 'mua-hang:receipt-invoice-check', inv_late: 'mua-hang:receipt-invoice-check', receipt_no_invoice: 'mua-hang:receipt-invoice-check',
+  inv_wait: 'mua-hang:receipt-invoice-check', rebates: 'mua-hang:receipt-invoice-check', costs: 'mua-hang:receipt-invoice-check',
+  overdue: 'ke-toan:debt-matching-create', due: 'ke-toan:debt-matching-create', soon: 'ke-toan:debt-matching-create',
+  contract_period_overdue: 'ke-toan:debt-matching-create', contract_period_due: 'ke-toan:debt-matching-create',
+  credit_over: 'mua-hang:credit-limit-adjust', orders: 'mua-hang:document-create',
+  expired: 'kho:stock-count-create', near: 'kho:stock-count-create',
+  contract_expired: 'mua-hang:contract-update', contract_expiring: 'mua-hang:contract-update', contract_auto_renew: 'mua-hang:contract-update',
+  contract_no_price: 'mua-hang:contract-update', contract_pending: 'mua-hang:contract-approve',
+  ncc_no_tax: 'he-thong:partner-update', ncc_dup_tax: 'he-thong:partner-update', bridge_stale: 'settings:write',
+};
 defineWorkspaceSource({ key: 'mua-hang.purchase-todo', async load(c) {
   const asOf = c.now.toISOString();
   if (c.scope.kind !== 'all') return { rows: [], sources: [{ key: 'purchase-todo', state: 'unknown', asOf, expected: null, actual: null }] };
-  const items = (await purchaseTodo(db, c.tenantId, await ctxOf(c.tenantId))).items;
+  // [2026-12-26 03:14 PM Nguyễn Văn Thủy] HT12-CHUAN — quy trách nhiệm: mỗi loại việc chỉ hiện cho ghế có quyền XỬ LÝ việc đó (không phải ai xem được chứng từ mua cũng nhận cả 30 loại việc) (đóng góp)
+  const quyen = await quyenCuaVaiTro(c.tx, c.tenantId, c.seat.role);
+  const items = (await purchaseTodo(db, c.tenantId, await ctxOf(c.tenantId))).items
+    .filter((i) => quyen === 'all' || quyen.has(NGUOI_XU_LY[i.key] ?? 'mua-hang:document-update'));
   return {
     rows: items.filter((i) => i.count).map((i) => ({ label: i.text, count: i.count, level: i.level === 'error' ? 'error' : i.level === 'warn' ? 'warning' : 'info', area: 'mua-hang', openAt: i.path, ...(i.amount ? { amount: i.amount } : {}) })),
     sources: [{ key: 'purchase-todo', state: 'complete', asOf, expected: items.length, actual: items.length }],
   };
 } });
+// [2026-12-26 11:48 AM Nguyễn Văn Thủy] HT12-CHUAN — khâu duyệt nhiều cấp vào hàng việc chung: phiếu đang ở khâu nào thì việc hiện cho người có quyền khâu đó
+//   tại chi nhánh của phiếu (Việc của tôi trên Bàn làm việc, thanh việc mép phải); tắt khâu thì để hàng việc chung tính như cũ (đóng góp)
+dangKyNguonViec(async (tenantId) => {
+  const c = caiDatDuyet((await loadSettings(db, tenantId)).approval);
+  const rows = await db.selectFrom('purchase_documents').select(['id', 'kind', 'status', 'doc_no', 'branch_code', 'total', 'created_by'])
+    .where('tenant_id', '=', tenantId).where('status', 'in', ['pending_approval', 'checked', 'pending_final', 'received', 'invoice_checked']).orderBy('doc_date').orderBy('id').execute();
+  const thay = new Set<string>(), viec: OpenTask[] = [];
+  for (const r of rows) {
+    const t = buocTiep({ kind: String(r.kind), status: String(r.status), branchCode: r.branch_code, totals: { total: Number(r.total ?? 0) } }, c);
+    if (!t) continue;
+    thay.add(`purchase_document:${r.id}`);
+    const ten = t.hanhDong === 'escalate' ? 'Duyệt đơn, chuyển GĐCN' : TEN_BUOC[t.buoc];
+    viec.push({ key: `purchase_document:${r.id}:${t.buoc}`, source: 'purchase_document', docNo: String(r.doc_no ?? ''), action: ten, branchCode: String(r.branch_code ?? ''),
+      path: `/mua-hang/chung-tu?trang-thai=${encodeURIComponent(String(r.status))}`, dueAt: null, createdBy: r.created_by ? String(r.created_by) : null,
+      permission: QUYEN_BUOC[t.buoc] as Permission, kind: t.hanhDong === 'confirm' || t.hanhDong === 'invoice-check' ? 'do' : 'approve' });
+  }
+  return { thay, viec };
+});
 const seedBody = z.object({ password: z.string().default(''), reset: z.boolean().default(false), mode: z.enum(['mixed', 'contract', 'none']).optional() }).optional();
 
 // [2026-11-03 12:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 7 (SC-ACT-1): chủ của tệp đính kèm — dùng ở GET và action
@@ -97,10 +139,12 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
       return ok(rows, { total: rows.length, page: 1, pageSize: rows.length });
     } });
   // [2026-12-07 Nguyễn Văn Thủy] KHO — nhập trước, mua sau: phiếu nhập kho "Nhập mua chưa có chứng từ" còn chờ chứng từ mua (đóng góp)
-  r.get('/api/v1/purchase/stock-receipts-pending', { preHandler: xemCT, schema: { tags, summary: 'Phiếu nhập kho (nhập mua chưa có chứng từ) chờ lập chứng từ mua', querystring: z.object({ branchCode: z.string().max(64).optional(), partnerCode: z.string().max(64).optional() }) },
+  // [2026-12-26 06:30 PM Nguyễn Văn Thủy] PHAN-QUYEN — KHO10 Chờ nhập / chờ xuất đọc hai danh sách này bằng khoá xem của màn (đóng góp)
+  const xemCtHoacCho = coMotTrong(perm('mua-hang:document-read'), perm('kho:report-pending-stock-move-read'));
+  r.get('/api/v1/purchase/stock-receipts-pending', { preHandler: [requireAuthenticated(), xemCtHoacCho], schema: { tags, summary: 'Phiếu nhập kho (nhập mua chưa có chứng từ) chờ lập chứng từ mua', querystring: z.object({ branchCode: z.string().max(64).optional(), partnerCode: z.string().max(64).optional() }) },
     handler: async (req) => { const rows = await phieuNhapChoMua(db, authOf(req).tenantId, req.query); return ok(rows, { total: rows.length, page: 1, pageSize: rows.length }); } });
   // [2026-12-07 Nguyễn Văn Thủy] KHO10 — đơn đặt hàng đã duyệt chưa nhận đủ (báo cáo chờ nhập) (đóng góp)
-  r.get('/api/v1/purchase/orders-open', { preHandler: xemCT, schema: { tags, summary: 'Đơn đặt hàng đã duyệt chưa nhận đủ hàng', querystring: z.object({ branchCode: z.string().max(64).optional() }) },
+  r.get('/api/v1/purchase/orders-open', { preHandler: [requireAuthenticated(), xemCtHoacCho], schema: { tags, summary: 'Đơn đặt hàng đã duyệt chưa nhận đủ hàng', querystring: z.object({ branchCode: z.string().max(64).optional() }) },
     handler: async (req) => { const a = authOf(req); const rows = await openOrdersReport(db, a.tenantId, await ctxOf(a.tenantId), req.query); return ok(rows, { total: rows.length, page: 1, pageSize: rows.length }); } });
   r.get('/api/v1/purchase/documents/:id', { preHandler: xemCT, schema: { tags, summary: 'Một chứng từ + kết quả bộ máy', params: idParamSchema }, handler: async (req) => ok(await purchaseService.get(authOf(req), req.params.id)) });
   // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — lịch sử điều chỉnh: phiếu gốc + mọi phiếu điều chỉnh của chuỗi (đóng góp)
@@ -310,7 +354,7 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
 
   // ---------------- Cài đặt, dữ liệu mẫu
   r.get('/api/v1/purchase/settings', { preHandler: read, schema: { tags, summary: 'Cài đặt mua hàng: ngày nghỉ, số dư nhãn đầu kỳ, tài khoản' },
-    handler: async (req) => { const a = authOf(req); const s = await loadSettings(db, a.tenantId); return ok({ ...s, resolvedAccounts: await resolveAccounts(db, a.tenantId, s), controlRules: Object.fromEntries(Object.entries(CONTROL_RULES).map(([k, r]) => [k, r.label])), controlLevels: CONTROL_LEVELS }); } });
+    handler: async (req) => { const a = authOf(req); const s = await loadSettings(db, a.tenantId); return ok({ ...s, approval: caiDatDuyet(s.approval), resolvedAccounts: await resolveAccounts(db, a.tenantId, s), controlRules: Object.fromEntries(Object.entries(CONTROL_RULES).map(([k, r]) => [k, r.label])), controlLevels: CONTROL_LEVELS }); } });
   r.get('/api/v1/purchase/variants', { preHandler: read, schema: { tags, summary: 'Biến thể mặt hàng (MH26): đuôi mã, số mã con, đuôi nào tách riêng khi phân tích đặt hàng' },
     handler: async (req) => ok(await variantOverview(db, authOf(req).tenantId)) });
   // @bizcity-route: công cụ dữ liệu tình huống (cần mật khẩu) — dựng / xoá từng tình huống bằng service ghi sổ, mỗi tình huống một giao dịch, cố ý bỏ qua lỗi từng phần
@@ -379,6 +423,16 @@ export const routesTsWriteActions: AnyActionDef[] = [
     expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/submit' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
     handler: (ctx, input) => purchaseService.submitIn(ctx.data.tx, ctx.legacyAuth, input.id),
+  }),
+  // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — một lệnh cho các bước duyệt trước ghi sổ (kiểm đơn, chuyển GĐCN, xác nhận nhận hàng, kiểm hoá đơn, trả lại);
+  //   quyền đích danh của bước + vai trò nền kiểm trong service (duyet-nhieu-cap.ts) — lệnh chỉ cần xem được chứng từ (đóng góp)
+  defineAction({
+    id: 'mua-hang.purchase.documents-step', title: 'Bước duyệt chứng từ mua (kiểm, chuyển GĐCN, nhận hàng, kiểm hoá đơn, trả lại)', tags,
+    get permission() { return perm('mua-hang:document-read'); }, effect: 'write', seat: 'optional', sideEffects: ['documents'], idempotency: 'natural',
+    input: idParamSchema.extend({ action: z.enum(['check', 'escalate', 'confirm', 'invoice-check', 'return']), reason: z.string().trim().max(500).optional() }), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/step' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => { await gheToiNoi(ctx, perm('mua-hang:document-read'), false); return purchaseService.stepIn(ctx.data.tx, ctx.legacyAuth, input.id, input.action, input.reason); },
   }),
   defineAction({
     id: 'mua-hang.purchase.documents-approve', title: 'Duyệt = ghi sổ (409 nếu còn cảnh báo chặn)', tags,
@@ -581,6 +635,28 @@ export const routesTsWriteActions: AnyActionDef[] = [
       const keep = cu.variantSeparate;
       await saveSettings(trx, a.tenantId, { ...input, controls: input.controls as PurchaseSettings['controls'], ...(keep ? { variantSeparate: keep } : {}), ...(cu.simpleReceipt ? { simpleReceipt: true } : {}) });
       return input;
+    },
+  }),
+  // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — HT12 · Trình duyệt chứng từ (phần Mua hàng): bật từng khâu, kiểu duyệt GĐCN + ngưỡng (chung / từng chi nhánh);
+  //   cài ở Phân quyền nên cần quyền quản trị người dùng; lưu riêng, giữ nguyên mọi mục khác (đóng góp)
+  defineAction({
+    id: 'mua-hang.purchase.settings.approval', title: 'Lưu trình duyệt chứng từ mua', tags,
+    permission: 'users:write', effect: 'write', seat: 'optional', sideEffects: ['documents'], idempotency: 'natural',
+    input: z.object({
+      order: z.object({ check: z.boolean(), final: z.enum(['off', 'over', 'all']), finalFrom: z.number().min(0).max(1e13), finalFromByBranch: z.record(z.string().max(40), z.number().min(0).max(1e13)).prefault({}) }),
+      receipt: z.object({ confirm: z.boolean(), invoiceCheck: z.boolean() }),
+    }), output: anyOut,
+    expose: { http: { method: 'PUT', path: '/api/v1/purchase/settings/approval' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'purchase' },
+    handler: async (ctx, input) => {
+      await gheToiNoi(ctx, 'users:write', true);
+      const trx = ctx.data.tx;
+      const a = ctx.legacyAuth;
+      const cu = await loadSettings(trx, a.tenantId);
+      const moi = caiDatDuyet(input);
+      await saveSettings(trx, a.tenantId, { ...cu, approval: moi });
+      await writeAudit(trx, { tenantId: a.tenantId, actor: a.actor, action: 'purchase.approval_settings', objectType: 'purchase', objectId: 'approval', before: { approval: caiDatDuyet(cu.approval) }, after: { approval: moi } });
+      return moi;
     },
   }),
   // [2026-12-09 07:30 AM Nguyễn Văn Thủy] MH — bật / tắt chế độ Nhập mua trực tiếp ngay ở phiếu nhập (lưu cấu hình mua hàng của đơn vị, giữ nguyên mọi mục khác) (đóng góp)

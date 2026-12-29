@@ -15,6 +15,7 @@
 import { useRef, type ReactNode } from 'react';
 import { FileSpreadsheet, Search, Settings } from 'lucide-react';
 import { Modal, type useViewAgain } from '@/components/ui';
+import { useInXuatMan } from '@/lib/auth';
 import './khung.css';
 
 // [2026-12-02 08:42 PM kiennt] NT-MH-039 — toanMan: hộp phiếu phủ toàn màn hình như phiếu MH11 (đóng góp)
@@ -60,8 +61,9 @@ export function useNutBang() {
 
 /** Nút Xuất Excel + Thiết lập cột của một bảng chung (thường đặt cuối thanh nút, trong `ct-toolbar-phai`). */
 export function NutBang({ b, xuat = true, cot = true }: { b: ReturnType<typeof useNutBang>; /** Ẩn nút Xuất Excel. */ xuat?: boolean; /** Ẩn nút Thiết lập cột. */ cot?: boolean }) {
+  const { xuatDuoc } = useInXuatMan(); // [2026-12-26 03:28 PM Nguyễn Văn Thủy] PHAN-QUYEN — nút theo mã print / export của màn đang mở (useInXuatMan) (đóng góp)
   return <>
-    {xuat && <NutBieuTuong ten="Xuất Excel" onClick={() => b.xuat.current?.()}><FileSpreadsheet size={16} /></NutBieuTuong>}
+    {xuat && xuatDuoc && <NutBieuTuong ten="Xuất Excel" onClick={() => b.xuat.current?.()}><FileSpreadsheet size={16} /></NutBieuTuong>}
     {cot && <NutBieuTuong ten="Thiết lập cột" cot onClick={() => b.cot.current?.()}><Settings size={16} /></NutBieuTuong>}
   </>;
 }

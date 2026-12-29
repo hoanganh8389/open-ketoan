@@ -1,12 +1,14 @@
 // [2026-11-17 02:25 PM khanhtd] NT-HT-003 — test rà soát phạm vi chi nhánh (biên bản docs/audits/REVIEW-2026-11-17-phan-quyen-chi-nhanh.md): chi nhánh từ bản ghi, phạm vi đọc, vai trò Nhân viên
+// [2026-12-26 04:07 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * PHẠM VI CHI NHÁNH — mỗi ca khẳng định hành vi AN TOÀN mong muốn (ca 1–15 của biên bản rà soát 17/11, thêm ca 16–25 sau khi vá).
  * Công tắc bizcity.authz.branch_scope = on. Chi nhánh CN01, CN02. Module POS bật.
  *   - Thu ngân: vai trò chính Nhân viên (staff) + "Thu ngân" (Cho pos:sell) gán TẠI CN01.
- *   - Quản lý cửa hàng: Người xem + "Quản lý cửa hàng" (Cho pos:report, pos:sell) TẠI CN01.
- *   - Kế toán CN01: Người xem + Kế toán TẠI CN01.
- *   - Kế toán bị hạn chế: Kế toán; Hạn chế TẠI CN02 (Cấm lập / sửa / huỷ phiếu chi) — phiếu CN02 tự lập TRƯỚC khi bị hạn chế.
- *   - Kế toán điều chuyển: Kế toán + Kế toán TẠI CN01 (phạm vi CN01) — phiếu CN02 tự lập TRƯỚC khi bật giới hạn.
+ *   - Quản lý cửa hàng: Nhân viên + Kiểm soát nội bộ toàn đơn vị (xem) + "Quản lý cửa hàng" (Cho pos:report, pos:sell) TẠI CN01.
+ *   - Kế toán CN01: Nhân viên + Kế toán tổng hợp TẠI CN01.
+ *   - Kế toán bị hạn chế: Kế toán tổng hợp toàn đơn vị; Hạn chế TẠI CN02 (Cấm lập / sửa / huỷ phiếu chi) — phiếu CN02 tự lập TRƯỚC khi bị hạn chế.
+ *   - Kế toán điều chuyển: Kế toán tổng hợp toàn đơn vị + TẠI CN01 (phạm vi CN01) — phiếu CN02 tự lập TRƯỚC khi bật giới hạn.
+ *   (Lần gán toàn đơn vị cấp quyền nhưng không phải nơi làm việc; phạm vi chi nhánh do lần gán tại chi nhánh / vùng.)
  */
 import path from 'node:path';
 import { existsSync } from 'node:fs';
@@ -18,7 +20,7 @@ import { runModuleMigrations } from '@bizcity/platform/db/module-db';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { setupTenant, type TestCtx } from './helpers.js';
+import { setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 const DIR = fileURLToPath(new URL('../../../modules/pos/', import.meta.url));
 const HAS_POS = existsSync(path.join(DIR, 'bizcity.module.json'));
@@ -46,9 +48,11 @@ const deny = (r: R) => expect(r.status, JSON.stringify(r.body).slice(0, 300)).to
 const chi = (cn: string) => ({ docType: 'payment', branchCode: cn, docDate: '2026-10-20', description: `Phiếu chi ${cn}`, lines: [{ debitAccount: '64211', creditAccount: '1111', amount: 1000, cashflowCode: '33' }] });
 const TB = '/api/v1/reports/trial-balance?from=2026-10-01&to=2026-10-31';
 
-async function user(key: string, role: string) {
+/** Thành viên (staff), giao thêm các vị trí `viTri` tại toàn đơn vị. */
+async function user(key: string, ...viTri: string[]) {
   const email = `${key}@pvcn.local`;
-  const u = ok(await req(null, 'POST', '/api/v1/users', { email, fullName: key, role, password: 'Pvcn@12345' }));
+  const u = ok(await req(null, 'POST', '/api/v1/users', { email, fullName: key, role: 'staff', password: 'Pvcn@12345' }));
+  for (const v of viTri) await gan(String(u.id), { role: v, scope: { type: 'tenant' }, confirmPassword: 'Test@123' });
   tok[key] = (await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Pvcn@12345' } })).json().data.token;
   return String(u.id);
 }
@@ -76,22 +80,21 @@ describe.skipIf(!HAS_POS)('Phạm vi chi nhánh — rà soát 17/11', () => {
     for (const b of ok(await req(null, 'GET', '/api/v1/branches'))) bid[b.code] = String(b.id);
     for (const [code, cn] of [['KA-1', 'CN01'], ['KB-1', 'CN02']]) ok(await req(null, 'POST', '/api/v1/warehouses', { code, branchCode: cn, name: `Kho ${cn}`, isDefault: true }));
 
-    const thuNgan = await user('thungan', 'staff');
+    const thuNgan = await user('thungan');
     await gan(thuNgan, { tenantRoleId: await role('thu_ngan', 'job', [['pos:sell', 'allow']], 'staff'), scopeType: 'branch', scopeId: bid.CN01 });
-    const ql = await user('quanly', 'viewer');
-    await gan(ql, { tenantRoleId: await role('quan_ly_ch', 'job', [['pos:report', 'allow'], ['pos:sell', 'allow']], 'viewer'), scopeType: 'branch', scopeId: bid.CN01 });
-    const qlnv = await user('qlnv', 'staff');
+    const ql = await user('quanly', VI_TRI.kiemSoat);
+    await gan(ql, { tenantRoleId: await role('quan_ly_ch', 'job', [['pos:report', 'allow'], ['pos:sell', 'allow']], 'staff'), scopeType: 'branch', scopeId: bid.CN01 });
+    const qlnv = await user('qlnv');
     await gan(qlnv, { tenantRoleId: await role('quan_ly_nv', 'job', [['pos:report', 'allow'], ['reports:read', 'allow'], ['ledger:read', 'allow']], 'staff'), scopeType: 'branch', scopeId: bid.CN01 });
-    const kt = await user('ktcn01', 'viewer');
-    await gan(kt, { role: 'accountant', scopeType: 'branch', scopeId: bid.CN01 });
-    const han = await user('kthan', 'accountant');
+    const kt = await user('ktcn01');
+    await gan(kt, { role: VI_TRI.keToanTongHop, scope: { type: 'branch', id: bid.CN01 }, confirmPassword: 'Test@123' });
+    const han = await user('kthan', VI_TRI.keToanTongHop);
     hanPhieu = [ok(await req('kthan', 'POST', '/api/v1/vouchers', chi('CN02'))), ok(await req('kthan', 'POST', '/api/v1/vouchers', chi('CN02')))];
     await gan(han, { tenantRoleId: await role('khong_chi_cn02', 'restriction', [['quy:payment-voucher-cancel', 'deny'], ['quy:payment-voucher-update', 'deny'], ['quy:payment-voucher-create', 'deny']]), scopeType: 'branch', scopeId: bid.CN02 });
-    const dc = await user('ktdieu', 'accountant');
+    const dc = await user('ktdieu', VI_TRI.keToanTongHop);
     dcPhieu = [ok(await req('ktdieu', 'POST', '/api/v1/vouchers', chi('CN02'))), ok(await req('ktdieu', 'POST', '/api/v1/vouchers', chi('CN02')))];
-    await gan(dc, { role: 'accountant', scopeType: 'branch', scopeId: bid.CN01 });
+    await gan(dc, { role: VI_TRI.keToanTongHop, scope: { type: 'branch', id: bid.CN01 }, confirmPassword: 'Test@123' });
 
-    ok(await req(null, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn (rà soát)' }));
     chiCN02 = ok(await req(null, 'POST', '/api/v1/vouchers', chi('CN02')));
     kkCN02 = String(ok(await req(null, 'POST', '/api/v1/kho/kiem-ke', { countDate: '2026-11-30', branchCode: 'CN02', purpose: 'Biên bản CN02' })).id);
     // H7 phân hệ (Mua hàng, Tài sản): bản ghi của CN02 / CN01 do chủ đơn vị lập

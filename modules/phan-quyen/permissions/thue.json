@@ -17,13 +17,6 @@
           "action": "read",
           "label": "Khai thuế GTGT: Xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -31,11 +24,6 @@
           "action": "save",
           "label": "Khai thuế GTGT: Lưu tờ khai",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -43,11 +31,6 @@
           "action": "supplement",
           "label": "Khai thuế GTGT: Lập tờ khai bổ sung",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -55,10 +38,6 @@
           "action": "accept",
           "label": "Khai thuế GTGT: Đánh dấu cơ quan thuế chấp nhận",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -66,11 +45,6 @@
           "action": "delete",
           "label": "Khai thuế GTGT: Xoá lần khai chưa chấp nhận",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -89,13 +63,6 @@
           "action": "read",
           "label": "Quyết toán thuế TNDN: Xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -103,11 +70,6 @@
           "action": "save",
           "label": "Quyết toán thuế TNDN: Lưu tờ khai",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -126,13 +88,6 @@
           "action": "read",
           "label": "Bổ sung thông tin thuế: Xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -140,11 +95,6 @@
           "action": "update",
           "label": "Bổ sung thông tin thuế: Ghi thông tin thuế",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -152,11 +102,6 @@
           "action": "delete",
           "label": "Bổ sung thông tin thuế: Xoá thông tin thuế",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -175,13 +120,6 @@
           "action": "read",
           "label": "Thông tin người nộp thuế: Xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -189,11 +127,6 @@
           "action": "update",
           "label": "Thông tin người nộp thuế: Sửa",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -212,13 +145,6 @@
           "action": "read",
           "label": "Hoá đơn từ cơ quan thuế: Xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -226,11 +152,6 @@
           "action": "import",
           "label": "Hoá đơn từ cơ quan thuế: Nhập hoá đơn từ cổng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -238,11 +159,6 @@
           "action": "reference",
           "label": "Hoá đơn từ cơ quan thuế: Chuyển thành chứng từ tham chiếu",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -250,11 +166,6 @@
           "action": "delete",
           "label": "Hoá đơn từ cơ quan thuế: Xoá hoá đơn đã nhập",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -273,13 +184,6 @@
           "action": "read",
           "label": "Cảnh báo hoá đơn rủi ro: Xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -287,11 +191,6 @@
           "action": "update",
           "label": "Cảnh báo hoá đơn rủi ro: Thêm / sửa người nộp thuế rủi ro",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -299,11 +198,6 @@
           "action": "delete",
           "label": "Cảnh báo hoá đơn rủi ro: Xoá người nộp thuế rủi ro",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -322,14 +216,6 @@
           "action": "read",
           "label": "Bảng kê hoá đơn, chứng từ bán ra — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -337,14 +223,6 @@
           "action": "print",
           "label": "Bảng kê hoá đơn, chứng từ bán ra — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -352,14 +230,6 @@
           "action": "export",
           "label": "Bảng kê hoá đơn, chứng từ bán ra — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -378,14 +248,6 @@
           "action": "read",
           "label": "Bảng kê hoá đơn, chứng từ mua vào — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -393,14 +255,6 @@
           "action": "print",
           "label": "Bảng kê hoá đơn, chứng từ mua vào — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -408,14 +262,6 @@
           "action": "export",
           "label": "Bảng kê hoá đơn, chứng từ mua vào — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -434,14 +280,6 @@
           "action": "read",
           "label": "Bảng tổng hợp quyết toán thuế GTGT năm — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -449,14 +287,6 @@
           "action": "print",
           "label": "Bảng tổng hợp quyết toán thuế GTGT năm — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -464,14 +294,6 @@
           "action": "export",
           "label": "Bảng tổng hợp quyết toán thuế GTGT năm — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -490,13 +312,6 @@
           "action": "read",
           "label": "Báo cáo hàng không xuất VAT: Xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -515,13 +330,6 @@
           "action": "read",
           "label": "Phân loại dài hạn (B01): Xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -529,11 +337,6 @@
           "action": "save",
           "label": "Phân loại dài hạn (B01): Lưu phần dài hạn",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -552,11 +355,6 @@
           "action": "vat-flag-clear",
           "label": "Bỏ tích Xuất VAT: đổi ô Xuất VAT trên dòng đơn mua, chính sách mua, đơn bán, chính sách bán (cả Mua và Bán)",
           "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "note": "Ô Xuất VAT trên dòng đơn mua, chính sách mua, đơn bán, chính sách bán (cả Mua và Bán)."
         }
       ]

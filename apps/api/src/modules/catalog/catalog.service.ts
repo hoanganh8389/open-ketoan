@@ -482,10 +482,12 @@ export async function listPriceLists(trx: Db, tenantId: string) {
   ]);
   const n = new Map(counts.map((c) => [c.price_list_code, Number(c.n)]));
   // [2026-12-15 03:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-028: bảng tự động của chi nhánh (autoBranchCode) + phạm vi giá tự động (autoScope, đọc ở bảng toàn công ty) — cột 0251 (đóng góp)
-  const them = (l: object) => l as { auto_branch_code?: string; auto_scope?: string };
+  // [2026-12-23 10:36 AM Võ Hoàng] NGHIEM-THU — NT-DM-030: + autoLevels — các cấp tổ chức có bảng giá tự động riêng (0266; chưa lưu = Chi nhánh) (đóng góp)
+  const them = (l: object) => l as { auto_branch_code?: string; auto_scope?: string; auto_levels?: string[] | null };
+  const capCua = (l: object) => { const c = (them(l).auto_levels ?? []).filter(Boolean); return c.length ? c : ['Chi nhánh']; };
   return lists.map((l) => ({
     code: l.code, name: l.name, isCompany: l.is_company, isAuto: l.is_auto, isActive: l.is_active, note: l.note, updatedAt: l.updated_at,
-    ...(l.is_auto ? { autoBranchCode: them(l).auto_branch_code ?? '', autoScope: them(l).auto_scope === 'branch' ? 'branch' : 'company' } : {}),
+    ...(l.is_auto ? { autoBranchCode: them(l).auto_branch_code ?? '', autoScope: them(l).auto_scope === 'branch' ? 'branch' : 'company', ...(them(l).auto_branch_code ? {} : { autoLevels: capCua(l) }) } : {}),
     branchCodes: branches.filter((b) => b.price_list_code === l.code).map((b) => b.branch_code).sort(),
     pricedRows: n.get(l.code) ?? 0,
   }));

@@ -1,3 +1,4 @@
+// [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * NT-BH-041 — BH20: nút "Lập chuyển kho" (phiếu KHO01) + "Giữ lại hàng" khi kho bán thiếu hàng (chốt 25/11/2026).
  * Dữ liệu theo §4 của phiếu: CN01 chi nhánh cha (kho tổng CN01-KT), cửa hàng CH02 (kho bán CH02-K1, KCB CH02-KCB, kho phụ CH02-K2,
@@ -15,7 +16,7 @@ import { runModuleMigrations } from '@bizcity/platform/db/module-db';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 import { nhapTon } from './pos-nhap-ton.js';
 
 const POS = fileURLToPath(new URL('../../../modules/pos/', import.meta.url));
@@ -50,9 +51,11 @@ describe.skipIf(!HAS)('NT-BH-041 — Lập chuyển kho + Giữ lại hàng trê
     SELECT SUM(qty) AS q FROM bizcity_read.stock_on_hand WHERE tenant_id = ${tenantId} AND branch_code = ${branch} AND sku = ${SKU} AND warehouse_code = ${wh}`.execute(db)).rows[0]?.q ?? 0);
   const order = async (id: string) => (await req(ctx, 'GET', `${M}/orders/${id}`)).json().data as Order;
   const sources = (who: TestCtx, id: string) => req(who, 'GET', `${M}/orders/${id}/transfer-sources`);
-  const userCtx = async (email: string, role: string): Promise<TestCtx & { id: string }> => {
-    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email.split('@')[0], role, password: 'Pass@12345' });
+  /** Thành viên (staff) được giao các vị trí ở toàn đơn vị; [] = chưa giao vị trí nào (chỉ xem danh mục). */
+  const userCtx = async (email: string, viTri: string[]): Promise<TestCtx & { id: string }> => {
+    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email.split('@')[0], role: 'staff', password: 'Pass@12345' });
     expect(u.status).toBe(201);
+    for (const v of viTri) { const g = await ganViTri(ctx, String(u.body.data.id), v); expect(g.status, JSON.stringify(g.body)).toBeLessThan(300); }
     const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Pass@12345' } });
     return { ...ctx, token: res.json().data.token, id: String(u.body.data.id) };
   };
@@ -99,9 +102,11 @@ describe.skipIf(!HAS)('NT-BH-041 — Lập chuyển kho + Giữ lại hàng trê
       const put = await req(ctx, 'PUT', `/api/v1/settings/values/${key}`, { key, value });
       expect(put.statusCode, put.body).toBeLessThan(300);
     }
-    kt = await userCtx('kt041@ketoan.local', 'accountant');
+    // Kế toán bán hàng (phieu-ban:write) kiêm kế toán hàng hoá (kho:transfer-create) — không vị trí nào giữ cả hai
+    const KE_TOAN = [VI_TRI.keToanTongHop, VI_TRI.keToanHangHoa];
+    kt = await userCtx('kt041@ketoan.local', KE_TOAN);
     // Ca 8: kế toán bị cấm quyền lập phiếu chuyển kho (vẫn có phieu-ban:write).
-    const nk = await userCtx('kt041-nokho@ketoan.local', 'accountant');
+    const nk = await userCtx('kt041-nokho@ketoan.local', KE_TOAN);
     const role = (await call(ctx, 'POST', '/api/v1/roles', { code: 'cam_ck_041', label: 'cam_ck_041', kind: 'restriction', reason: 'NT-BH-041 ca 8' })).body.data.id;
     expect((await call(ctx, 'POST', `/api/v1/roles/${role}/rules`, { permission: 'kho:transfer-create', effect: 'deny', reason: 'NT-BH-041 ca 8' })).status).toBe(201);
     expect((await call(ctx, 'POST', `/api/v1/users/${nk.id}/roles`, { tenantRoleId: role, reason: 'NT-BH-041 ca 8' })).status).toBe(201);
@@ -157,7 +162,7 @@ describe.skipIf(!HAS)('NT-BH-041 — Lập chuyển kho + Giữ lại hàng trê
     expect(t.statusCode, t.body).toBe(403);
     expect(await stock('CN01', 'CN01-KT')).toBe(50);
     // Giữ lại hàng cần phieu-ban:write — người chỉ xem bị 403.
-    const xem = await userCtx('xem041@ketoan.local', 'viewer');
+    const xem = await userCtx('xem041@ketoan.local', []);
     const h = await req(xem, 'POST', `${M}/orders/${a.id}/hold`, {});
     expect([h.statusCode, h.json().error.code]).toEqual([403, 'FORBIDDEN']);
   });

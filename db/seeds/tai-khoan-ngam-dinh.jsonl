@@ -7,6 +7,7 @@
 {"key": "internal_receivable", "account_code": "13681", "name": "TK phải thu nội bộ tiền"}
 {"key": "internal_payable", "account_code": "33681", "name": "TK phải trả nội bộ tiền"}
 {"key": "cash_in_transit", "account_code": "11319", "name": "Tiền đang chuyển"}
+{"key": "bank_fee", "account_code": "64275", "name": "Phí ngân hàng"}
 {"key": "promotion_expense", "account_code": "64184", "name": "Chi phí hàng khuyến mại, tặng khách"}
 {"key": "receivable", "account_code": "1311", "name": "Phải thu khách hàng"}
 {"key": "payable", "account_code": "3312", "name": "Phải trả nhà cung cấp"}

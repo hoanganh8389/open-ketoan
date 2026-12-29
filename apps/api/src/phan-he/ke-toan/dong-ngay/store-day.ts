@@ -35,13 +35,27 @@ export function evaluateSources(expected: SourceSlot[], receivedKeys: ReadonlySe
 }
 
 /** Một phát hiện của lần kiểm. Mỗi cái đứng riêng: +200.000 và −200.000 là HAI phát hiện, không bù nhau. */
-export interface Finding { id: string; code: string; amount: number; resolved?: boolean; blocking?: boolean; /** ISO UTC; trước mốc này chỉ là `chờ` */ waitingUntil?: string }
+export interface Finding { id: string; code: string; amount: number; resolved?: boolean; blocking?: boolean; /** ISO UTC; trước mốc này chỉ là `chờ` */ waitingUntil?: string; /** ISO UTC; lúc khoản QR bắt đầu chờ báo có — hạn chờ tính từ đây theo cấu hình (withQrWait) */ pendingSince?: string }
 export type CheckState = 'khong-loi-chan' | 'co-loi-chan';
 export function evaluateFindings(findings: Finding[], now: string): { state: CheckState; blocking: Finding[]; waiting: Finding[] } {
   const open = findings.filter((f) => !f.resolved);
   const waiting = open.filter((f) => f.waitingUntil !== undefined && Date.parse(f.waitingUntil) > Date.parse(now));
   const blocking = open.filter((f) => !waiting.includes(f) && f.blocking !== false);
   return { state: blocking.length ? 'co-loi-chan' : 'khong-loi-chan', blocking, waiting };
+}
+
+// [2026-12-24 06:40 PM Johnny Chu - Chu Hoàng Anh] BL-30-SUA — giờ chờ QR theo cấu hình (STORE-DAY §7 dòng 6, chủ chốt 24/12: mặc định 24 giờ, quản trị đổi ở HT13)
+export const QR_WAIT_DEFAULT_HOURS = 24;
+/** Số giờ chờ QR hợp lệ (1–720); giá trị lạ / thiếu ⇒ mặc định 24. */
+export function qrWaitHoursOf(v: unknown): number {
+  const n = Math.trunc(Number(v));
+  return Number.isFinite(n) && n >= 1 && n <= 720 ? n : QR_WAIT_DEFAULT_HOURS;
+}
+/** Khoản có `pendingSince` mà nguồn chưa tự đặt hạn ⇒ hạn = pendingSince + số giờ chờ. Nguồn đã đặt `waitingUntil` thì giữ nguyên. */
+export function withQrWait(findings: Finding[], hours: number): Finding[] {
+  return findings.map((f) => (f.pendingSince !== undefined && f.waitingUntil === undefined
+    ? { ...f, waitingUntil: new Date(Date.parse(f.pendingSince) + hours * 3_600_000).toISOString() }
+    : f));
 }
 
 // [2026-12-23 01:27 PM Johnny Chu - Chu Hoàng Anh] BL-30 — U30-16: mốc gần nhất một khoản đang "chờ" (QR chưa đến hạn) hết hạn. Đồng hồ ngoài mô hình hẹn giờ theo mốc này rồi gửi sự kiện `qr-due`; null = không còn gì chờ.
@@ -97,7 +111,8 @@ export function decideClose(i: CloseInput): CloseDecision {
 // ---------- Trạng thái của bản ghi Store Day (máy trạng thái tường minh) ----------
 export type DayState = 'chua-dong' | 'da-dong' | 'da-mo-lai';
 // [2026-12-23 01:27 PM Johnny Chu - Chu Hoàng Anh] BL-30 — L1-C23/C24/C25: lịch sử đủ để đọc lại — mỗi lần kiểm là một bản (không ghi đè), quyết định đóng giữ lúc ký · phiên bản · kết quả kiểm, mở lại giữ lý do
-export type CheckCause = 'dau' | 'du-lieu-muon' | 'het-han-qr';
+// [2026-12-24 05:10 PM Johnny Chu - Chu Hoàng Anh] BL-30 — huy-chung-tu: Kernel ghi khi huỷ chứng từ của ngày đã đóng (storeDayOnCancel)
+export type CheckCause = 'dau' | 'du-lieu-muon' | 'het-han-qr' | 'huy-chung-tu';
 export interface CheckRecord { no: number; cause: CheckCause; at?: string }
 export interface DecisionRecord {
   rev: number; type: 'close' | 'reopen'; by: string; at?: string;

@@ -1,4 +1,5 @@
 // [2026-12-20 12:51 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-32: lệnh theo mã của tài sản, chứng từ nguồn, tệp đính kèm, tài khoản ngân hàng, giá mua theo chi nhánh của bản ghi
+// [2026-12-26 04:38 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
@@ -14,8 +15,8 @@ const yc = (submit = true) => ({ requestDate: '2026-10-12', branchCode: 'PT', pa
 
 async function nguoi(key: string, cn: string) {
   const email = `${key}.phamvi@example.test`;
-  const u = ok(await call(ctx, 'POST', '/api/v1/users', { email, fullName: key, role: 'viewer', password: 'PhamVi@12345' }));
-  ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'chief_accountant', scopeType: 'branch', scopeId: bid[cn], reason: 'thử' }));
+  const u = ok(await call(ctx, 'POST', '/api/v1/users', { email, fullName: key, role: 'staff', password: 'PhamVi@12345' }));
+  ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'vitri_ke_toan_truong', scope: { type: 'branch', id: bid[cn] }, reason: 'thử', confirmPassword: 'Test@123' }));
   tok[key] = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'PhamVi@12345' } })).json().data.token;
 }
 
@@ -23,7 +24,6 @@ beforeAll(async () => {
   ctx = await setupTenant();
   for (const [code, name] of [['PT', 'Kho tổng'], ['SD', 'Cửa hàng']] as const) bid[code] = String(ok(await call(ctx, 'POST', '/api/v1/branches', { code, name })).id);
   ok(await call(ctx, 'PUT', '/api/v1/partners/NCC-PV', { name: 'NCC phạm vi', kind: 'supplier' }));
-  ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'thử' }));
   await nguoi('lan', 'SD'); await nguoi('binh', 'PT');
 });
 afterAll(async () => { await ctx?.app.close(); });

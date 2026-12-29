@@ -23,6 +23,7 @@ import { ok } from '../../core/http.js';
 import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
 import { defineAction, mountActions, type AnyActionDef } from '../../core/actions.js';
+import { assertBranchHasDefault } from './kho-mac-dinh.js'; // [2026-12-26 09:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-149 (đóng góp)
 
 const tags = ['Danh mục: Kho'];
 
@@ -184,16 +185,24 @@ async function quickCreate(trx: Db, tenantId: string, actor: string, branchCode:
   const have = await trx.selectFrom('warehouses').select(['code', 'type_code']).where('tenant_id', '=', tenantId).where('branch_id', '=', b.id).execute();
   const base = branchCode.replace(/[^0-9A-Za-z]/g, '').slice(0, 5) || branchCode.slice(0, 5);
   const created: string[] = [], skipped: string[] = [];
+  // [2026-12-26 09:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-149: chi nhánh chưa có kho mặc định → kho bán (loại ưu tiên của Bán hàng) vừa tạo là kho mặc định; không sửa kho đã có (đóng góp)
+  const hasDefault = (await trx.selectFrom('warehouses').select('id').where('tenant_id', '=', tenantId).where('branch_id', '=', b.id)
+    .where('is_active', '=', true).where('is_default', '=', true).executeTakeFirst()) !== undefined;
+  const saleType = (await typesFor(trx, tenantId, 'sale_out'))?.[0] ?? 'KHH';
+  let defaultCode: string | null = null;
   for (const t of types) {
     if (!t.is_active) { skipped.push(`${t.code} (loại đã ngừng dùng)`); continue; }
     if (have.some((w) => w.type_code === t.code)) { skipped.push(`${t.code} (chi nhánh đã có kho loại này)`); continue; }
     let code = `${base}-${t.code}`.slice(0, 12);
     for (let n = 2; await trx.selectFrom('warehouses').select('id').where('tenant_id', '=', tenantId).where('code', '=', code).executeTakeFirst(); n++) code = `${base}-${t.code}`.slice(0, 10) + String(n);
-    await trx.insertInto('warehouses').values({ tenant_id: tenantId, code, branch_id: b.id, name: `${t.name} - ${b.name}`.slice(0, 50), type_code: t.code, is_promo: t.code === 'KKM' }).execute();
+    const isDefault = !hasDefault && defaultCode === null && t.code === saleType;
+    if (isDefault) defaultCode = code;
+    await trx.insertInto('warehouses').values({ tenant_id: tenantId, code, branch_id: b.id, name: `${t.name} - ${b.name}`.slice(0, 50), type_code: t.code, is_promo: t.code === 'KKM', is_default: isDefault }).execute();
     created.push(code);
   }
-  await writeAudit(trx, { tenantId, actor, action: 'warehouse.quick_create', objectType: 'branch', objectId: branchCode, after: { created, skipped } });
-  return { created, skipped };
+  if (created.length) await assertBranchHasDefault(trx, tenantId, b.id);
+  await writeAudit(trx, { tenantId, actor, action: 'warehouse.quick_create', objectType: 'branch', objectId: branchCode, after: { created, skipped, defaultCode } });
+  return { created, skipped, defaultCode };
 }
 
 export async function warehouseTypeRoutes(app: FastifyInstance): Promise<void> {

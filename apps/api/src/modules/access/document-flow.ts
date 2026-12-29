@@ -30,7 +30,7 @@ const ngay = (v: string | undefined, md: string) => (v && DAY.test(v) ? v : `${n
 /** Chi nhánh được xem (null = cả đơn vị); `branch` thu hẹp trong phạm vi đó. */
 async function chiNhanhXem(auth: AuthContext, branch?: string): Promise<string[] | null> {
   const scope = await quyenTheoChiNhanh(auth);
-  const all: string[] | null = scope.rong ? [] : scope.branches;
+  const all: string[] | null = scope.branches;
   if (!branch) return all;
   return all === null || all.includes(branch) ? [branch] : [];
 }

@@ -71,7 +71,7 @@ describe.skipIf(!HAS)('NT-BH-059 — chương trình tích điểm theo luồng,
     for (const b of ['CN02', 'CN03']) await nhapTon(owner, b, [[SKU, 50, 'Lon']]);
     await khaiGia(tenantId, [[SKU, 'Lon', 325_000]]);
     // A: vai trò chỉ có quyền lập / sửa chính sách (không duyệt).
-    const u = await callCtx(owner, 'POST', '/api/v1/users', { email: 'ketoan059@ketoan.local', fullName: 'Kế toán 059', role: 'accountant', password: 'Pass@12345' });
+    const u = await callCtx(owner, 'POST', '/api/v1/users', { email: 'ketoan059@ketoan.local', fullName: 'Kế toán 059', role: 'staff', password: 'Pass@12345' });
     expect(u.status).toBe(201);
     const role = await callCtx(owner, 'POST', '/api/v1/roles', { code: 'lap_diem_059', label: 'Lập chính sách điểm', kind: 'privilege', reason: 'NT-BH-059' });
     for (const permission of ['loyalty:policy-create', 'loyalty:policy-update']) {

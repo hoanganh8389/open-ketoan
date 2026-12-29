@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, khaiKho, nguoiDuyet, setupTenant, type TestCtx } from './helpers.js';
+import { call, khaiKho, nguoiViTri, setupTenant, type TestCtx } from './helpers.js';
 
 let t: TestCtx;
 let kt: TestCtx; // người duyệt phiếu kho, khác người lập
@@ -36,7 +36,7 @@ const suaSl = async (id: string, qty: number) => {
 beforeAll(async () => {
   t = await setupTenant();
   await khaiKho(t);
-  kt = await nguoiDuyet(t);
+  kt = await nguoiViTri(t);
   tid = (await db.selectFrom('tenants').select('id').where('code', '=', t.tenantCode).executeTakeFirstOrThrow()).id;
   await call(t, 'PUT', `/api/v1/partners/${NCC}`, { name: 'NCC điều chỉnh', kind: 'supplier' });
   await call(t, 'PUT', `/api/v1/catalog/products/${SKU}?new=true`, { name: 'Hàng thử', unit: 'Hộp', taxInCode: 'V08', units: [{ unit: 'Hộp', ratio: 1, isDefault: true }] });

@@ -1,9 +1,10 @@
+// [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Đóng / mở kỳ theo lưới chi nhánh × loại chứng từ (KT-10) và khoá dữ liệu theo ngày (KT-07).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { todayVN } from '../src/core/date-rules.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, nguoiViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx;
 let kt: TestCtx;
@@ -11,17 +12,11 @@ let ktt: TestCtx;
 const voucher = (docDate: string, branchCode = 'CN01') => ({ docType: 'payment', branchCode, docDate, description: 'Chi phí', lines: [{ debitAccount: '64211', creditAccount: '1111', amount: 100000 }] });
 const daysAgo = (n: number) => new Date(Date.parse(`${todayVN()}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
 
-async function userCtx(email: string, role: string): Promise<TestCtx> {
-  expect((await call(ctx, 'POST', '/api/v1/users', { email, fullName: email.split('@')[0], role, password: 'Pass@12345' })).status).toBe(201);
-  const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Pass@12345' } });
-  return { ...ctx, token: res.json().data.token };
-}
-
 beforeAll(async () => {
   ctx = await setupTenant();
   await call(ctx, 'POST', '/api/v1/branches', { code: 'CN02', name: 'Cửa hàng 02' });
-  kt = await userCtx('kt@ketoan.local', 'accountant');
-  ktt = await userCtx('ktt@ketoan.local', 'chief_accountant');
+  kt = await nguoiViTri(ctx, VI_TRI.keToanTongHop, 'kt@ketoan.local'); // làm chứng từ, không khoá kỳ / vượt khoá
+  ktt = await nguoiViTri(ctx, VI_TRI.keToanTruong, 'ktt@ketoan.local');
 });
 afterAll(async () => {
   await ctx.app.close();

@@ -1,3 +1,4 @@
+// [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * PHASE-044 B11 — module nhan-su: quỹ lương năng suất cửa hàng (ngưỡng / trần, chia theo hệ số × công, nhân viên hỗ trợ theo giờ), phân tách
  * nhiệm vụ khi duyệt, số chia vào bảng lương tháng (khoản NANG_SUAT_CH), chặn gửi duyệt bảng lương khi quỹ nháp / lệch số — trên CSDL test.
@@ -14,7 +15,7 @@ import { sql } from 'kysely';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 const DIR = fileURLToPath(new URL('../../../modules/nhan-su/', import.meta.url));
 const HAS = existsSync(path.join(DIR, 'bizcity.module.json'));
@@ -32,6 +33,8 @@ describe.skipIf(!HAS)('PHASE-044 B11 — lương năng suất cửa hàng', () =
   let ctx: TestCtx; // chủ đơn vị
   let kt: TestCtx; // kế toán
   let ktt: TestCtx; // kế toán trưởng
+  // Kế toán trưởng kiêm kế toán lương: vừa lập / sửa (nhan-su:*-create) vừa duyệt — để thử luật người sửa cuối không tự duyệt
+  const KTT_KIEM_LUONG = [VI_TRI.keToanTruong, VI_TRI.keToanLuong];
   let app: FastifyInstance;
   let k = 0;
   const ids: Record<string, string> = {};
@@ -52,9 +55,11 @@ describe.skipIf(!HAS)('PHASE-044 B11 — lương năng suất cửa hàng', () =
   ];
   const prodOf = (line: Record<string, any>) => (line.inputs.items as { code: string; amount: number; label: string }[]).filter((it) => it.code === 'NANG_SUAT_CH');
 
-  async function user(email: string, role: string): Promise<TestCtx> {
-    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role, password: 'Pass@12345' });
+  /** role: 'staff' (chưa giao vị trí) hoặc một / nhiều vị trí (vai trò nền) giao toàn đơn vị. */
+  async function user(email: string, role: string | string[]): Promise<TestCtx> {
+    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role: 'staff', password: 'Pass@12345' });
     expect(u.status, JSON.stringify(u.body)).toBe(201);
+    for (const v of [role].flat().filter((x) => x !== 'staff')) { const g = await ganViTri(ctx, String(u.body.data.id), v); expect(g.status, JSON.stringify(g.body)).toBeLessThan(300); }
     const login = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email, password: 'Pass@12345', tenantCode: ctx.tenantCode } });
     expect(login.statusCode, login.body.slice(0, 300)).toBe(200);
     return { ...ctx, token: login.json().data.accessToken ?? login.json().data.token };
@@ -75,8 +80,8 @@ describe.skipIf(!HAS)('PHASE-044 B11 — lương năng suất cửa hàng', () =
     await runModuleMigrations('nhan-su', path.join(DIR, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nhan-su-b11', trx as never); });
     app = await buildApp();
-    kt = await user('kt-b11@ketoan.local', 'accountant');
-    ktt = await user('ktt-b11@ketoan.local', 'chief_accountant');
+    kt = await user('kt-b11@ketoan.local', VI_TRI.keToanLuong);
+    ktt = await user('ktt-b11@ketoan.local', KTT_KIEM_LUONG);
     expect((await call(ctx, 'POST', '/api/v1/branches', { code: 'CN02', name: 'Cửa hàng thử 02' })).status).toBeLessThan(300);
     await employee('NV961', 'CN01', 18_200_000);
     await employee('NV962', 'CN01', 8_000_000);

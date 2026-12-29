@@ -1,13 +1,14 @@
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — phân hệ Kế toán / Tài sản / Thuế đăng ký màn × thao tác; lệnh lõi gác qua lenh, lệnh phân hệ gác tại chỗ (đóng góp)
+// [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Kiểm (NT-HT-003):
  * - danh mục quyền (GET /api/v1/permissions) có quyền của ba phân hệ;
- * - Kế toán (accountant) làm như cũ: phiếu kế toán (lõi /vouchers docType manual), thẻ tài sản (lõi /assets), tờ khai GTGT (phân hệ Thuế);
+ * - Kế toán trưởng (vị trí nắm cả ba phân hệ) làm như cũ: phiếu kế toán (lõi /vouchers docType manual), thẻ tài sản (lõi /assets), tờ khai GTGT (phân hệ Thuế);
  * - vai trò hạn chế Cấm đúng một quyền chi tiết ở mỗi phân hệ → chặn đúng thao tác đó, thao tác bên cạnh vẫn làm được;
- * - Người xem không ghi được.
+ * - Người chỉ xem (Kiểm soát nội bộ) không ghi được.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx, permissionCatalog } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx, permissionCatalog } from './helpers.js';
 
 let ctx: TestCtx;
 const tokens: Record<string, string> = {};
@@ -25,9 +26,10 @@ const loaiTs = () => ({ code: `PQ-L${++seq}`, name: 'Loại thử phân quyền'
 const toKhai = (period: number) => ({ periodKind: 'month', year: 2026, period, status: 'draft', manual: {} });
 const tndn = { year: 2026, status: 'draft', manual: {} };
 
-async function user(key: string, role: string) {
+async function user(key: string, viTri: string) {
   const email = `${key}@pqkt.local`;
-  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: key, role, password: 'Pqkt@12345' }));
+  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: key, role: 'staff', password: 'Pqkt@12345' }));
+  ok(await ganViTri(ctx, String(u.id), viTri));
   tokens[key] = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Pqkt@12345' } })).json().data.token;
   return String(u.id);
 }
@@ -35,9 +37,9 @@ async function user(key: string, role: string) {
 beforeAll(async () => {
   ctx = await setupTenant();
   ok(await call(ctx, 'POST', '/api/v1/asset-categories', { code: 'PQ-MAY', name: 'Máy thử', kind: 'fixed_asset', assetAccount: '2112', depreciationAccount: '2141', expenseAccount: '6424' }));
-  await user('ketoan', 'accountant');
-  await user('xem', 'viewer');
-  const han = await user('han', 'accountant');
+  await user('ketoan', VI_TRI.keToanTruong);
+  await user('xem', VI_TRI.kiemSoat);
+  const han = await user('han', VI_TRI.keToanTruong);
   const r = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code: 'han_che_kt', label: 'han_che_kt', kind: 'restriction', reason: 'Vai trò thử Kế toán' }));
   for (const permission of ['ke-toan:journal-voucher-create', 'tai-san:asset-card-create', 'thue:vat-return-save']) {
     ok(await call(ctx, 'POST', `/api/v1/roles/${r.id}/rules`, { permission, effect: 'deny', reason: 'Luật thử Kế toán' }));
@@ -86,7 +88,7 @@ describe('Kế toán / Tài sản / Thuế — màn × thao tác', () => {
     expect(me).toContain('thue:vat-return-supplement');
   });
 
-  it('Người xem: xem được danh sách phiếu kế toán; không lập phiếu, không thêm tài sản, không lưu tờ khai, không khoá kỳ', async () => {
+  it('Người chỉ xem (Kiểm soát nội bộ): xem được danh sách phiếu kế toán; không lập phiếu, không thêm tài sản, không lưu tờ khai, không khoá kỳ', async () => {
     ok(await as('xem', 'GET', '/api/v1/documents?docType=manual'));
     expect((await as('xem', 'POST', '/api/v1/vouchers', pkt(4))).status).toBe(403);
     expect((await as('xem', 'POST', '/api/v1/assets', taiSan())).status).toBe(403);

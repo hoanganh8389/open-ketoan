@@ -15,6 +15,8 @@ export const PROMO_CONTRACTS = [
   'sale.promo.price_lines@2', 'sale.promo.buy_x_get_y@2', 'sale.promo.order_gift@2',
   // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049 (S-CD-16): combo bộ sản phẩm (pool) — loại 13 của plugin cũ (đóng góp)
   'sale.promo.pool_combo@2',
+  // [2026-12-24 04:25 PM Võ Hoàng] NGHIEM-THU — NT-BH-143: pool nhiều mức (@3); NT-BH-144: combo giá cố định nhiều bộ (combo@2) (đóng góp)
+  'sale.promo.pool_combo@3', 'sale.promo.combo@2',
 ] as const;
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
@@ -47,6 +49,8 @@ export function skusOf(contract: string, p: Record<string, unknown>): string[] |
   const sku = (v: unknown) => (v && typeof v === 'object' && typeof (v as { sku?: unknown }).sku === 'string' ? [(v as { sku: string }).sku] : []);
   switch (contract) {
     case 'sale.promo.combo@1': return [...new Set((Array.isArray(p.items) ? p.items : []).flatMap(sku))];
+    // NT-BH-144: mã thành phần của mọi bộ.
+    case 'sale.promo.combo@2': return [...new Set((Array.isArray(p.bundles) ? p.bundles : []).flatMap((b) => (b && typeof b === 'object' && Array.isArray((b as { items?: unknown }).items) ? (b as { items: unknown[] }).items : [])).flatMap(sku))];
     case 'sale.promo.buy_x_get_y@1': return [...new Set([...sku(p.buy), ...sku(p.get)])];
     // NT-BH-049: khuôn @2 — mã của dòng / mã mua + quà / mã lẻ của phạm vi; phạm vi chỉ nhóm / nhãn (không mã lẻ) coi như cả đơn.
     case 'sale.promo.price_lines@2': return [...new Set((Array.isArray(p.lines) ? p.lines : []).flatMap(sku))];
@@ -75,7 +79,23 @@ export function windowOf(p: Record<string, unknown>, effectiveFrom: string | nul
 }
 
 export type PromoShape = { key: string; contract: string; params: Record<string, unknown>; branchCodes: string[]; from: string; to: string | null };
-export type Overlap = { key: string; source: 'published' | 'draft'; status: string; name: string; branches: string[]; from: string; to: string | null; skus: string[] | null };
+// [2026-12-23 11:02 PM Võ Hoàng] NGHIEM-THU — chốt 23/12 mục 11: kèm áp riêng / ưu tiên của chương trình kia + khoảng thời gian giao của hai bên (hộp cảnh báo trùng dạng bảng) (đóng góp)
+export type Overlap = {
+  key: string; source: 'published' | 'draft'; status: string; name: string; branches: string[]; from: string; to: string | null; skus: string[] | null;
+  /** Chương trình kia "áp riêng" (`params.exclusive`) — không áp đồng thời chương trình khác. */
+  exclusive: boolean;
+  /** Độ ưu tiên của chương trình kia (`params.priority`, mặc định 0). */
+  priority: number;
+  /** Khoảng thời gian giao của hai chương trình (to null = không hạn). */
+  overlapFrom: string; overlapTo: string | null;
+};
+
+/** Áp riêng / ưu tiên của một nội dung chương trình. */
+export const stackOf = (p: Record<string, unknown> | null | undefined) => ({ exclusive: p?.exclusive === true, priority: Number(p?.priority ?? 0) || 0 });
+/** Giao hai khoảng hiệu lực (đã biết là giao nhau): từ = muộn hơn, đến = sớm hơn (null = không hạn). */
+export const windowMeet = (a: { from: string; to: string | null }, b: { from: string; to: string | null }) => ({
+  overlapFrom: [a.from, b.from].sort().pop() ?? '', overlapTo: [a.to, b.to].filter((x): x is string => Boolean(x)).sort()[0] ?? null,
+});
 
 // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (C3, C4): điều kiện kênh của chương trình — máy chủ kiểm lại khi nhận đơn (cùng luật
 // channelBlock của khuôn Core, NT-BH-065) và kiểm trùng theo kênh: hai chương trình không có kênh chung thì không trùng (đóng góp)

@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { runModuleMigrations } from '@bizcity/platform/db/module-db';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, nguoiDuyet, setupTenant, type TestCtx } from './helpers.js';
+import { call, nguoiViTri, setupTenant, type TestCtx } from './helpers.js';
 
 const POS = fileURLToPath(new URL('../../../modules/pos/', import.meta.url));
 const READS = ['bizcity_read.branches', 'bizcity_read.products', 'bizcity_read.tax_codes', 'bizcity_read.payment_methods', 'bizcity_read.partners',
@@ -41,7 +41,7 @@ describe('NT-BH-126 — khoá kết nối bot', () => {
   });
 
   it('người không có quyền users:write không xem, không tạo được khoá (FORBIDDEN)', async () => {
-    const kt = await nguoiDuyet(ctx);
+    const kt = await nguoiViTri(ctx);
     expect((await call(kt, 'GET', KEYS)).status).toBe(403);
     expect((await call(kt, 'POST', KEYS, { name: 'x', scopes: ['pos:online'] })).status).toBe(403);
   });

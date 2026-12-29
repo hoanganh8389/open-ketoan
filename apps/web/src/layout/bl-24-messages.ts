@@ -20,6 +20,9 @@ export const CHU_PHIEU_DO = {
     'chua_len': 'Chưa lên máy chủ',
     'noi': 'Nơi: {noi}',
     'kiem_quyen': 'Máy chủ kiểm người nhận có làm được bước này ở nơi của phiếu không.',
+    // [2026-12-26 10:18 AM Võ Hoàng] BL-24 — UAT82: danh sách người nhận lấy từ lõi (core.draft.candidates) — không ai nhận được, danh sách bị cắt (đóng góp)
+    'khong_ai_nhan': 'Không ai khác làm được bước này ở nơi của phiếu (cần quyền {quyen}). Nhờ quản trị cấp quyền rồi giao.',
+    'con_nua': 'Chỉ hiện những người đầu tiên làm được bước này; còn người khác chưa liệt kê.',
     'khong_du_quyen': 'Người này không làm được bước này ở nơi của phiếu (cần quyền {quyen}). Chọn người khác.',
     'khong_co_nguoi': 'Không có người dùng này đang hoạt động trong đơn vị.',
     'chinh_minh': 'Không bàn giao cho chính mình.',
@@ -59,6 +62,8 @@ export const CHU_PHIEU_DO = {
     'chua_len': 'Not on the server yet',
     'noi': 'Place: {noi}',
     'kiem_quyen': 'The server checks that the recipient may do this step at the draft\'s place.',
+    'khong_ai_nhan': 'No one else can do this step at the draft\'s place (needs permission {quyen}). Ask an administrator to grant it, then hand over.',
+    'con_nua': 'Only the first people who can do this step are shown; others are not listed.',
     'khong_du_quyen': 'This person cannot do this step at the draft\'s place (needs permission {quyen}). Choose someone else.',
     'khong_co_nguoi': 'No active user with this ID in the organisation.',
     'chinh_minh': 'You cannot hand a draft to yourself.',

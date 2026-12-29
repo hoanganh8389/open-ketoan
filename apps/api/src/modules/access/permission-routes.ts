@@ -85,8 +85,9 @@ async function accessOf(auth: AuthContext, permissions: readonly string[], prima
   };
 }
 const ADMIN = new Set(['owner']);
+// [2026-12-27 09:00 PM Johnny Chu - Chu Hoàng Anh] BL-27 — export để vùng việc của khung chứng từ dùng lại "ai làm được" (không chép luật quyền)
 /** Quyền hiệu lực của một người dùng khác (như GET /permissions/access/:userId); người đã khoá trả null. */
-const accessFor: AccessFn = async (auth, userId) => {
+export const accessFor: AccessFn = async (auth, userId) => {
   const e = await roleAssignmentService.effective(auth, userId);
   if (!e.isActive) return null;
   const target = { ...auth, kind: 'user', actor: `user:${e.userId}`, role: e.primaryRole, roles: e.roles, permissions: new Set(e.permissions) } as AuthContext;
@@ -166,7 +167,7 @@ export async function permissionRoutes(app: FastifyInstance): Promise<void> {
       const branch = typeof q0.branch === 'string' && /^[\w.-]{1,60}$/.test(q0.branch) ? q0.branch : '';
       const q = await quyenTheoChiNhanh(auth);
       // null = cả đơn vị; đang làm ở một chi nhánh thì chỉ phiếu của chi nhánh đó.
-      const scope = q.rong ? [] : branch ? [branch] : q.branches;
+      const scope = branch ? [branch] : q.branches;
       if (scope !== null && !scope.length) return ok([]);
       const uid = auth.actor.startsWith('user:') ? auth.actor.slice(5) : '';
       // Người lập ghi mã user:<id> hoặc tên hiển thị — dữ liệu cũ lẫn hai kiểu.

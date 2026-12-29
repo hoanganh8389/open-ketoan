@@ -5,7 +5,7 @@
   "kind": "module",
   "version": "0.1.0",
   "label": "Tra cứu",
-  "description": "Tra cứu: các màn chỉ đọc. TC01 Tra chính sách theo mã hàng — chính sách mua nào áp, bị chặn, chưa đủ điều kiện, vì sao. TC02 Trung tâm kiểm soát nội bộ — hàng chuyển kho còn chờ nhận, cặp đơn vị hạch toán chưa khớp. Không action, không bảng.",
+  "description": "Tra cứu: TC01 Tra chính sách theo mã hàng; TC02 Trung tâm kiểm soát nội bộ (hàng chuyển kho chờ nhận, đơn vị hạch toán chưa khớp); hồ sơ ngoại lệ BL-05 (giao ghế, nhận, giải trình, kiểm lại, đóng, mở lại; lịch sử chỉ thêm, không ghi sổ).",
   "owners": [
     "@hoanganh8389"
   ],
@@ -13,9 +13,49 @@
   "requires": {
     "capabilities": [
       "ui.web-module",
-      "ui.kit"
+      "ui.kit",
+      "data.tenant-tx",
+      "data.read-views",
+      "data.migrations.module",
+      "actions.runtime",
+      "actions.idempotency",
+      "evidence.receipt"
     ]
   },
+  "permissions": [
+    {
+      "key": "tra-cuu:exception-read",
+      "label": "Hồ sơ ngoại lệ — xem danh sách, chi tiết, lịch sử",
+      "risk": "low"
+    },
+    {
+      "key": "tra-cuu:exception-work",
+      "label": "Hồ sơ ngoại lệ — nhận việc, ghi chú, giải trình kèm bằng chứng, kiểm tra lại",
+      "risk": "low"
+    },
+    {
+      "key": "tra-cuu:exception-manage",
+      "label": "Hồ sơ ngoại lệ — mở hồ sơ, giao người và hạn, đóng, mở lại",
+      "risk": "low"
+    }
+  ],
+  "data": {
+    "schema": "mod_tra_cuu",
+    "tables": [
+      "ho_so",
+      "phat_hien",
+      "lich_su"
+    ],
+    "reads": [
+      "bizcity_read.transfer_pending_lines"
+    ]
+  },
+  "actions": [
+    "tra-cuu.ho-so.mo",
+    "tra-cuu.ho-so.list",
+    "tra-cuu.ho-so.get",
+    "tra-cuu.ho-so.buoc"
+  ],
   "ui": {
     "icon": "Search",
     "color": "#1a73e8",

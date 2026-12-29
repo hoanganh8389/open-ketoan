@@ -3,6 +3,7 @@
  * Hàng trả lại hiện số âm; dòng tổng là số thuần của toàn bộ kết quả lọc (không chỉ trang đang xem).
  */
 // [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
+// [2026-12-23 10:08 AM Võ Hoàng] S047-20 — PR hai: chữ còn lại qua t() (vùng banhang + khoá ketoan có sẵn), màn vi không đổi chữ (đóng góp)
 import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api, errorText, ALL_ROWS } from '@/lib/api';
@@ -47,9 +48,9 @@ export function SalesDetailPage() {
   return (
     <>
       <PageHeader
-        title="Báo cáo bán hàng"
+        title={t('banhang:bh01.title')}
         code="BH01"
-        subtitle="Chi tiết từng mặt hàng đã bán và trả lại trong kỳ"
+        subtitle={t('banhang:bh01.subtitle')}
         helpKey="bao-cao-ban-hang"
       />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
@@ -64,7 +65,7 @@ export function SalesDetailPage() {
               <ScopeSelect value={f.scope} onChange={(scope) => set({ scope })} />
               <div className="field">
                 <label>{t('filter.search')}</label>
-                <input className="input w-lg" placeholder="Mã hàng, tên hàng, số chứng từ, khách…" value={searchText} onChange={(e) => setSearchText(e.target.value)} />
+                <input className="input w-lg" placeholder={t('banhang:bh01.search_ph')} value={searchText} onChange={(e) => setSearchText(e.target.value)} />
               </div>
               <button className="btn btn-primary" type="submit">{t('ketoan:action.search')}</button>
             </form>
@@ -73,46 +74,46 @@ export function SalesDetailPage() {
       >
         {d && (
           <div className="kpis">
-            <div className="card kpi"><div className="label">Số chứng từ</div><div className="value">{num(d.totals.documents)}</div></div>
-            <div className="card kpi"><div className="label">Tiền hàng (chưa thuế)</div><div className="value"><Money value={d.totals.amount} blankZero={false} /></div></div>
+            <div className="card kpi"><div className="label">{t('ketoan:voucher.number')}</div><div className="value">{num(d.totals.documents)}</div></div>
+            <div className="card kpi"><div className="label">{t('banhang:bh01.goods_before_tax')}</div><div className="value"><Money value={d.totals.amount} blankZero={false} /></div></div>
             <div className="card kpi"><div className="label">{t('ketoan:tax.vat')}</div><div className="value"><Money value={d.totals.tax} blankZero={false} /></div></div>
             <div className="card kpi"><div className="label">{t('ketoan:amount.total_payable')}</div><div className="value"><Money value={d.totals.total} blankZero={false} /></div></div>
           </div>
         )}
         <div className="card">
           <ErrorBox error={q.error ? errorText(q.error) : null} />
-          {q.isLoading ? <Loading /> : !d || d.rows.length === 0 ? <Empty text="Không có dòng hàng nào trong khoảng này" /> : (
+          {q.isLoading ? <Loading /> : !d || d.rows.length === 0 ? <Empty text={t('banhang:bh01.empty')} /> : (
             <>
               <DataGrid
                 storageKey="bh01"
                 rows={d.rows}
                 rowKey={(r) => String(r.id)}
                 onRowClick={(r) => setDocId(r.sourceDocumentId)}
-                note={`Cả kỳ: ${num(d.totals.lines)} dòng`}
+                note={t('banhang:bh01.period_lines', { n: num(d.totals.lines) })}
                 columns={[
-                  { key: 'docDate', header: 'Ngày chứng từ', type: 'date' },
-                  { key: 'docNo', header: 'Số chứng từ', type: 'code', render: (r) => <>{r.docNo}{r.isReturn && <span className="badge badge-warn" style={{ marginLeft: 6 }}>Trả lại</span>}</> },
-                  { key: 'invoiceSerial', header: 'Ký hiệu', type: 'code' },
-                  { key: 'invoiceNo', header: 'Số hoá đơn', type: 'code' },
-                  { key: 'branchCode', header: 'Chi nhánh', type: 'code' },
-                  { key: 'warehouseCode', header: 'Kho', type: 'code', title: 'Kho xuất / nhận của dòng (dòng không ghi kho = kho mặc định của chi nhánh)' },
-                  { key: 'partnerCode', header: 'Mã khách', type: 'code', hidden: true },
-                  { key: 'partnerName', header: 'Khách hàng' },
-                  { key: 'sku', header: 'Mã hàng', type: 'code' },
-                  { key: 'name', header: 'Tên hàng', render: (r) => <>{r.name}{r.isGift && <span className="badge badge-gray" style={{ marginLeft: 6 }}>{t('ketoan:trade.free')}</span>}</> },
-                  { key: 'unit', header: 'ĐVT' },
-                  { key: 'groupName', header: 'Nhóm hàng', title: 'Nhóm hàng của mặt hàng (danh mục mặt hàng)', value: (r) => (r.groupCode ? `${r.groupCode} — ${r.groupName}` : '') },
-                  { key: 'qty', header: 'Số lượng', type: 'qty', sum: true },
-                  { key: 'baseQty', header: 'SL ĐVT nhỏ nhất', type: 'qty', sum: true, title: 'Số lượng quy về đơn vị tính nhỏ nhất (tỉ lệ ở danh mục mặt hàng)', value: (r) => r.baseQty },
-                  { key: 'baseUnit', header: 'ĐVT nhỏ nhất', hidden: true },
-                  { key: 'lotNos', header: 'Số lô', type: 'code', title: 'Lô phần mềm cấp lúc ghi sổ (hạn gần trước); hàng không theo dõi lô để trống' },
-                  { key: 'expDate', header: 'Hạn dùng', type: 'date', title: 'Hạn dùng sớm nhất của các lô của dòng' },
-                  { key: 'unitPrice', header: 'Đơn giá', type: 'money' },
-                  { key: 'discount', header: 'Chiết khấu', type: 'money', sum: true, hidden: true },
-                  { key: 'amount', header: 'Tiền hàng', type: 'money', sum: true },
-                  { key: 'taxRate', header: 'Thuế suất', value: (r) => (r.taxRate === null ? r.taxCode : r.taxCode === 'KCT' ? 'KCT' : `${r.taxRate}%`) },
-                  { key: 'tax', header: 'Tiền thuế', type: 'money', sum: true },
-                  { key: 'total', header: 'Tổng tiền', type: 'money', sum: true },
+                  { key: 'docDate', header: t('ketoan:voucher.date'), type: 'date' },
+                  { key: 'docNo', header: t('ketoan:voucher.number'), type: 'code', render: (r) => <>{r.docNo}{r.isReturn && <span className="badge badge-warn" style={{ marginLeft: 6 }}>{t('ketoan:trade.returned')}</span>}</> },
+                  { key: 'invoiceSerial', header: t('ketoan:invoice.series'), type: 'code' },
+                  { key: 'invoiceNo', header: t('ketoan:invoice.number'), type: 'code' },
+                  { key: 'branchCode', header: t('ketoan:org.branch'), type: 'code' },
+                  { key: 'warehouseCode', header: t('ketoan:stock.warehouse'), type: 'code', title: t('banhang:bh01.warehouse_tip') },
+                  { key: 'partnerCode', header: t('ketoan:partner.customer_code'), type: 'code', hidden: true },
+                  { key: 'partnerName', header: t('ketoan:partner.customer') },
+                  { key: 'sku', header: t('ketoan:item.code'), type: 'code' },
+                  { key: 'name', header: t('ketoan:item.name'), render: (r) => <>{r.name}{r.isGift && <span className="badge badge-gray" style={{ marginLeft: 6 }}>{t('ketoan:trade.free')}</span>}</> },
+                  { key: 'unit', header: t('ketoan:item.unit_short') },
+                  { key: 'groupName', header: t('ketoan:item.group'), title: t('banhang:bh01.group_tip'), value: (r) => (r.groupCode ? `${r.groupCode} — ${r.groupName}` : '') },
+                  { key: 'qty', header: t('ketoan:item.quantity'), type: 'qty', sum: true },
+                  { key: 'baseQty', header: t('banhang:bh01.base_qty'), type: 'qty', sum: true, title: t('banhang:bh01.base_qty_tip'), value: (r) => r.baseQty },
+                  { key: 'baseUnit', header: t('banhang:bh01.base_unit'), hidden: true },
+                  { key: 'lotNos', header: t('ketoan:stock.lot_number'), type: 'code', title: t('banhang:bh01.lot_tip') },
+                  { key: 'expDate', header: t('ketoan:stock.expiry'), type: 'date', title: t('banhang:bh01.expiry_tip') },
+                  { key: 'unitPrice', header: t('ketoan:amount.unit_price'), type: 'money' },
+                  { key: 'discount', header: t('ketoan:amount.discount'), type: 'money', sum: true, hidden: true },
+                  { key: 'amount', header: t('ketoan:amount.goods'), type: 'money', sum: true },
+                  { key: 'taxRate', header: t('ketoan:tax.rate'), value: (r) => (r.taxRate === null ? r.taxCode : r.taxCode === 'KCT' ? 'KCT' : `${r.taxRate}%`) },
+                  { key: 'tax', header: t('ketoan:tax.amount'), type: 'money', sum: true },
+                  { key: 'total', header: t('ketoan:amount.total'), type: 'money', sum: true },
                 ] satisfies Column<Row>[]}
               />
             </>

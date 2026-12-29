@@ -3,9 +3,14 @@
  * Phạm vi chi nhánh theo phân công (ctx.branchScope): không chọn = cả phạm vi; ngoài phạm vi → cấm.
  */
 // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — chốt ngày POS (đóng góp)
+// [2026-12-24 04:40 PM Võ Hoàng] STORE-DAY-RT — ngày đã chốt còn chứng từ chờ kế toán ghi (cho-ghi-so) không còn là việc chốt của cửa hàng (đóng góp)
+// [2026-12-25 09:19 AM Võ Hoàng] BH31 — D-SDRT-9: chi tiết ngày thêm mục lệch ke-toan-huy (đóng góp)
+// [2026-12-25 08:27 AM Võ Hoàng] BH31 — bước 3: bảng / chi tiết ngày đối chiếu lười da-chuyen với Kernel trước khi đọc (kế toán ghi ở ACC14 ⇒ da-ghi); chi tiết trả soKeToan cho dòng da-chuyen (đóng góp)
+// [2026-12-27 12:40 AM Võ Hoàng] L2-H9 — "ngày chưa tới" và việc cần làm theo ngày kinh doanh của từng cửa hàng (mốc cắt), không theo ngày lịch todayVn() (đóng góp)
 import { Errors, defineAction, z, type ActionContext } from '@bizcity/module-sdk';
 import { branchList } from '../admin.js';
-import { bangChotNgay, chotNgay, chungTuChoNgay, kiemChotNgay } from '../ghi-so.js';
+import { businessDayOf, dayCutoffSettings } from '../business-day.js';
+import { bangChotNgay, chotNgay, chungTuChoNgay, doiChieuDaChuyen, kiemChotNgay, lechKeToanHuy } from '../ghi-so.js';
 import { todayVn } from '../read.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -32,7 +37,10 @@ export const chotNgayList = defineAction({
     const to = i.to ?? todayVn();
     const branches = phamVi(ctx, branchList(i.branches));
     if (ctx.branchScope && !branches.length) return [];
-    return ctx.data.module((tx) => bangChotNgay(tx, { from: i.from ?? lui(to, 30), to, branches }));
+    const from = i.from ?? lui(to, 30);
+    // Đối chiếu lười (bước 3): chứng từ đã chuyển kế toán mà kế toán đã ghi ở ACC14 thành da-ghi trước khi đếm. Chỉ ghi bảng của module.
+    await doiChieuDaChuyen(ctx, { branches, from, to });
+    return ctx.data.module((tx) => bangChotNgay(tx, { from, to, branches }));
   },
 });
 
@@ -45,7 +53,11 @@ export const chotNgayDetail = defineAction({
   expose: { http: { method: 'GET', path: '/chot-ngay/chi-tiet' }, mcp: false, ai: 'read' },
   handler: async (ctx, i) => {
     trongPhamVi(ctx, i.branch);
-    return ctx.data.module(async (tx) => ({ kiem: await kiemChotNgay(tx, i.branch, i.date), chungTu: await chungTuChoNgay(tx, i.branch, i.date) }));
+    const so = await doiChieuDaChuyen(ctx, { branches: [i.branch], from: i.date, to: i.date });
+    const { kiem, chungTu } = await ctx.data.module(async (tx) => ({ kiem: await kiemChotNgay(tx, i.branch, i.date), chungTu: await chungTuChoNgay(tx, i.branch, i.date) }));
+    // Dòng còn da-chuyen kèm trạng thái ở sổ (pending / cancelled / error) — kế toán huỷ ở ACC14 thì màn báo, POS không tự huỷ bill.
+    // D-SDRT-9: kế toán huỷ ở ACC14 chứng từ da-chuyen → mục lệch ở bước kiểm (cảnh báo, cửa hàng xử lý).
+    return { kiem: [...kiem, ...lechKeToanHuy(so)], chungTu: chungTu.map((c) => (c.trangThai === 'da-chuyen' && so.has(c.docKey) ? { ...c, soKeToan: so.get(c.docKey) } : c)) };
   },
 });
 
@@ -58,12 +70,14 @@ export const chotNgayClose = defineAction({
   expose: { http: { method: 'POST', path: '/chot-ngay' }, mcp: false, ai: 'deny' },
   handler: async (ctx, i) => {
     trongPhamVi(ctx, i.branch);
-    if (i.date > todayVn()) throw Errors.validation('Không chốt ngày chưa tới', { field: 'date' });
+    // Ngày kinh doanh của cửa hàng theo mốc cắt: mốc 04:00, lúc 01:30 ngày 15 thì ngày 15 chưa bắt đầu.
+    const homNay = businessDayOf(await dayCutoffSettings(ctx), i.branch).date;
+    if (i.date > homNay) throw Errors.validation(`Không chốt ngày chưa tới (ngày kinh doanh của cửa hàng ${i.branch} hiện là ${homNay})`, { field: 'date', businessDate: homNay });
     return chotNgay(ctx, i.branch, i.date, i.ghiChu || undefined);
   },
 });
 
-/** Việc cần làm cho Bàn làm việc: số ngày bán (trước hôm nay) còn chứng từ chưa chốt trong phạm vi. */
+/** Việc cần làm cho Bàn làm việc: số ngày bán (trước ngày kinh doanh hiện tại của cửa hàng) còn chứng từ chưa chốt trong phạm vi. */
 export const chotNgayViec = defineAction({
   id: 'pos.chot-ngay.viec', title: 'Ngày bán chưa chốt (việc cần làm)', tags: ['Quản trị bán lẻ'],
   permission: 'pos:report', effect: 'read', idempotency: 'none',
@@ -74,8 +88,15 @@ export const chotNgayViec = defineAction({
     const branches = phamVi(ctx, branchList(i.branches));
     if (ctx.branchScope && !branches.length) return { so: 0, loi: 0, cuNhat: null, muc: 'canh-bao' as const };
     const today = todayVn();
-    const rows = (await ctx.data.module((tx) => bangChotNgay(tx, { from: lui(today, 90), to: lui(today, 1), branches })))
-      .filter((r) => r.trangThai !== 'da-chot');
+    const cutoffs = await dayCutoffSettings(ctx);
+    const homNay = new Map<string, string>();
+    const daQua = (branch: string, date: string) => {
+      if (!homNay.has(branch)) homNay.set(branch, businessDayOf(cutoffs, branch).date);
+      return date < homNay.get(branch)!;
+    };
+    // Ngày lịch hôm nay ≥ ngày kinh doanh mọi cửa hàng (mốc cắt chỉ lùi); chỉ đếm ngày kinh doanh đã qua của từng cửa hàng.
+    const rows = (await ctx.data.module((tx) => bangChotNgay(tx, { from: lui(today, 90), to: today, branches })))
+      .filter((r) => r.trangThai !== 'da-chot' && r.trangThai !== 'cho-ghi-so' && daQua(r.branch, r.date));
     const loi = rows.filter((r) => r.loi > 0).length;
     return { so: rows.length, loi, cuNhat: rows.map((r) => r.date).sort()[0] ?? null, muc: loi ? 'loi' as const : 'canh-bao' as const };
   },

@@ -1,5 +1,5 @@
 /**
- * Chuyển tiền nội bộ (Q2, phân hệ Quỹ) — như màn Q2 "Chuyển tiền nội bộ" / frmApproveChuyenTienShowroom của HTsoft.
+ * Chuyển tiền nội bộ (Q2, phân hệ Quỹ).
  * Phiếu lập ở hệ thống bán hàng (POS), tới đây ở trạng thái "đã chuyển": nơi chuyển đã ghi Nợ 11319 / Có tiền.
  * Nhân viên cửa hàng KHÔNG xác nhận: kế toán đối chiếu quỹ / sao kê nơi nhận rồi tích chọn, bấm "Xác nhận đã nhận tiền"
  * → ghi bút toán nơi nhận (Nợ tiền nơi nhận / Có 11319). Xác nhận nhầm thì mở phiếu, bấm "Bỏ xác nhận".
@@ -9,6 +9,8 @@
  * Tổng tiền thẻ Chờ xác nhận = tiền đang trên đường (số dư 11319) của các phiếu trong kỳ.
  * In: tích các phiếu (thẻ nào cũng được), bấm In — phiếu chuyển tiền A5, uỷ nhiệm chi (CashTransferPrint.tsx).
  */
+// [2026-12-24 06:30 PM Nguyễn Văn Thủy] LOAI-TRU — Q2 chuẩn hoá: danh sách qua GET /api/v1/quy/chuyen-tien (mục đích, người chuyển, tìm nhanh, dòng tổng), cột theo nghiệp vụ,
+//   dòng chờ xác nhận nền vàng nhạt + chú thích màu, nút "Xác nhận đã nhận" trên từng dòng (bên nhận) mở hộp có số tiền + ngày nhận (đóng góp)
 // [2026-12-15 11:47 AM Võ Hoàng] PHASE-047 — S047-42: khuôn MH11 (§3g) — bỏ bảng lọc trái + thanh nút tự dựng; thẻ TheDanhSach + một ThanhDanhSach: Kỳ · Chi nhánh (áp ngay) ‖ Làm mới · Xuất · In · Cột · Hướng dẫn;
 //   Xác nhận đã nhận tiền / In phiếu trên thanh "Đã chọn N" (useChonDong); kỳ mặc định tháng này (đóng góp)
 import { useState } from 'react';
@@ -16,9 +18,12 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { CheckCheck } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { dateTime, defaultTo, periodFrom, num } from '@/lib/format';
+import { date, defaultTo, periodFrom, num, today } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
-import { ErrorBox, Loading, StatusBadge } from '@/components/ui';
+import { ErrorBox, Field, Loading, Modal, StatusBadge } from '@/components/ui';
+import { NgayInput } from '@/components/NgayInput';
+import { useBoLoc } from '@/components/khung/LocGon';
+import '@/phan-he/mua-hang/mua-hang.css';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { TheDanhSach, ThanhDanhSach, useChonDong, useNutBang } from '@/components/khung';
 import { DocumentDetail } from './DocumentDetail';
@@ -36,7 +41,10 @@ interface Row {
   fromBankCode: string; toBankCode: string; fromMethodCode: string; toMethodCode: string;
   reasonCode: string; toReasonCode: string; description: string; total: number;
   receipt: Receipt; confirmedBy: string | null; confirmedAt: string | null; confirmNote: string | null;
+  purpose: '' | 'funding' | 'settlement'; purposeName: string; creator: string;
 }
+interface DanhSach { rows: Row[]; totals: { count: number; total: number } }
+const cho = (r: Row) => r.receipt === 'waiting' || r.receipt === 'invalid';
 type Tab = 'waiting' | 'confirmed' | 'all';
 
 const RECEIPT_TEXT: Record<Receipt, string> = {
@@ -47,8 +55,13 @@ const RECEIPT_TEXT: Record<Receipt, string> = {
 };
 
 export function CashTransfersPage() {
-  const { can } = useAuth();
+  const { can, user } = useAuth();
   const canWrite = can('documents:write');
+  /** Bên nhận: chi nhánh nhận nằm trong nơi làm việc của người dùng (null = mọi chi nhánh). */
+  const benNhan = (r: Row) => !user?.branches || user.branches.includes(r.toBranchCode);
+  const [tim, setTim] = useState('');
+  const bl = useBoLoc({ tim }, (v) => setTim(v.tim.trim()), { tim: '' });
+  const [xn, setXn] = useState<Row | null>(null);
   const qc = useQueryClient();
   const [tab, setTab] = useState<Tab>('waiting');
   const [f, setF] = useState({ from: periodFrom(), to: defaultTo(), branchCodes: '' });
@@ -59,14 +72,15 @@ export function CashTransfersPage() {
   const [lap, setLap] = useState(false);
 
   const q = useQuery({
-    queryKey: ['cash-transfers', f, tab],
-    queryFn: () => api.get<Row[]>('/api/v1/documents/cash-transfers', { ...f, receipt: tab }),
+    queryKey: ['cash-transfers', f, tab, tim],
+    queryFn: () => api.get<DanhSach>('/api/v1/quy/chuyen-tien', { ...f, receipt: tab, ...(tim ? { search: tim } : {}) }),
     placeholderData: keepPreviousData,
   });
-  const rows = q.data ?? [];
+  const rows = q.data?.rows ?? [];
+  const tong = q.data?.totals ?? { count: 0, total: 0 };
   const ch = useChonDong(rows, (r) => r.id);
   const set = (patch: Partial<typeof f>) => { setF((x) => ({ ...x, ...patch })); ch.boChon(); };
-  const picked = ch.daChon.filter((r) => r.receipt === 'waiting' || r.receipt === 'invalid');
+  const picked = ch.daChon.filter(cho);
   const toPrint = ch.daChon;
   const banks = useBankAccounts().data ?? [];
   const sheetOf = (r: Row): CashTransferSheet => ({
@@ -74,7 +88,7 @@ export function CashTransfersPage() {
   });
 
   const confirm = useMutation({
-    mutationFn: (ids: string[]) => api.post<{ confirmed: number; errors: { id: string; message: string }[] }>('/api/v1/documents/confirm-receipts', { ids }),
+    mutationFn: ({ ids, note = '' }: { ids: string[]; note?: string }) => api.post<{ confirmed: number; errors: { id: string; message: string }[] }>('/api/v1/documents/confirm-receipts', { ids, note }),
     onSuccess: (r) => {
       ch.boChon();
       const bad = r.errors.map((e) => `${rows.find((x) => x.id === e.id)?.docNo ?? e.id}: ${e.message}`);
@@ -86,29 +100,36 @@ export function CashTransfersPage() {
     const sum = picked.reduce((s, r) => s + r.total, 0);
     if (window.confirm(`Xác nhận nơi nhận ĐÃ NHẬN TIỀN của ${picked.length} phiếu, tổng ${num(sum)} đ?\nĐã đối chiếu quỹ / sao kê ngân hàng nơi nhận. Phần mềm sẽ ghi bút toán nơi nhận (Nợ tiền / Có 11319).`)) {
       setNotice(null);
-      confirm.mutate(picked.map((r) => r.id));
+      confirm.mutate({ ids: picked.map((r) => r.id) });
     }
   };
 
   const bank = (code: string, method: string) => (code ? `NH ${code}` : method === 'TM' ? 'Tiền mặt' : method);
-  // Cột tích (ch.cot): tích để xác nhận (chỉ phiếu chờ / cần xác nhận lại được xác nhận) hoặc để in (phiếu nào cũng được).
+  // Cột tích (ch.cot): tích để xác nhận nhiều phiếu (chỉ phiếu chờ / cần xác nhận lại) hoặc để in (phiếu nào cũng được).
   const columns: Column<Row>[] = [
     ch.cot,
-    { key: 'docDate', header: 'Ngày chuyển', type: 'date' },
-    { key: 'docNo', header: 'Số chứng từ', type: 'code', render: (r) => <>{r.docNo}{r.version > 1 ? <span className="muted"> (v{r.version})</span> : null}</> },
-    { key: 'from', header: 'Chuyển từ', value: (r) => `${r.fromBranchCode} ${r.fromBranchName}` },
-    { key: 'fromBank', header: 'Rút từ', value: (r) => bank(r.fromBankCode, r.fromMethodCode) },
-    { key: 'to', header: 'Chuyển đến', value: (r) => `${r.toBranchCode} ${r.toBranchName}` },
-    { key: 'toBank', header: 'Nộp vào', value: (r) => bank(r.toBankCode, r.toMethodCode) },
-    { key: 'reasons', header: 'Lý do chi / thu', value: (r) => [r.reasonCode, r.toReasonCode].filter(Boolean).join(' / ') },
-    { key: 'total', header: 'Số tiền', type: 'money', sum: true },
+    { key: 'docNo', header: 'Số phiếu', type: 'code', width: 130, render: (r) => <>{r.docNo}{r.version > 1 ? <span className="muted"> (v{r.version})</span> : null}</> },
+    { key: 'docDate', header: 'Ngày', type: 'date', width: 95 },
+    { key: 'purposeName', header: 'Mục đích', width: 120, title: 'Cấp vốn / Trả nợ nội bộ / Chuyển tiền' },
+    { key: 'total', header: 'Số tiền', type: 'money', sum: true, width: 130 },
+    { key: 'from', header: 'Từ đơn vị', width: 170, value: (r) => `${r.fromBranchCode} ${r.fromBranchName}` },
+    { key: 'to', header: 'Đến đơn vị', width: 170, value: (r) => `${r.toBranchCode} ${r.toBranchName}` },
+    { key: 'fromBank', header: 'Từ TK/NH', width: 110, value: (r) => bank(r.fromBankCode, r.fromMethodCode) },
+    { key: 'toBank', header: 'Đến TK/NH', width: 110, value: (r) => bank(r.toBankCode, r.toMethodCode) },
+    { key: 'creator', header: 'Người chuyển', width: 140 },
+    { key: 'confirmedBy', header: 'Người xác nhận', width: 140, value: (r) => r.confirmedBy ?? '' },
+    { key: 'confirmedAt', header: 'Ngày xác nhận', width: 105, value: (r) => (r.confirmedAt ? date(r.confirmedAt.slice(0, 10)) : '') },
+    { key: 'description', header: 'Diễn giải', width: 220 },
     {
-      key: 'receipt', header: 'Nhận tiền', value: (r) => RECEIPT_TEXT[r.receipt],
-      render: (r) => <span className={r.receipt === 'confirmed' || r.receipt === 'source' ? 'text-ok' : r.receipt === 'invalid' ? 'text-bad' : 'text-warn'}>{RECEIPT_TEXT[r.receipt]}</span>,
+      key: 'receipt', header: 'Nhận tiền', width: 150, value: (r) => RECEIPT_TEXT[r.receipt],
+      render: (r) => cho(r) && canWrite && benNhan(r)
+        ? <button type="button" className="btn btn-sm" onClick={(e) => { e.stopPropagation(); setNotice(null); setXn(r); }} title={r.receipt === 'invalid' ? RECEIPT_TEXT.invalid : 'Ghi bút toán nơi nhận (Nợ tiền / Có 11319)'}>
+            <CheckCheck size={14} className="text-ok" /> Xác nhận đã nhận
+          </button>
+        : <span className={cho(r) ? (r.receipt === 'invalid' ? 'text-bad' : 'text-warn') : 'text-ok'}>{RECEIPT_TEXT[r.receipt]}</span>,
     },
-    { key: 'confirmedBy', header: 'Kế toán xác nhận', value: (r) => (r.confirmedBy ? `${r.confirmedBy} · ${dateTime(r.confirmedAt)}` : '') },
-    { key: 'status', header: 'Định khoản', value: (r) => r.status, render: (r) => <span title={r.errorMessage ?? ''}><StatusBadge status={r.status} /></span> },
-    { key: 'description', header: 'Diễn giải' },
+    { key: 'reasons', header: 'Lý do chi / thu', hidden: true, value: (r) => [r.reasonCode, r.toReasonCode].filter(Boolean).join(' / ') },
+    { key: 'status', header: 'Định khoản', hidden: true, value: (r) => r.status, render: (r) => <span title={r.errorMessage ?? ''}><StatusBadge status={r.status} /></span> },
   ];
 
   return (
@@ -128,6 +149,10 @@ export function CashTransfersPage() {
           chiNhanh={{ value: f.branchCodes, onChange: (branchCodes) => set({ branchCodes }) }}
           lamMoi={() => void q.refetch()}
           bang={nb}
+          boLoc={bl.boLoc(
+            <div className="field"><label>Tìm nhanh</label>
+              <input className="input" value={bl.nhap.tim} onChange={(e) => bl.dat('tim', e.target.value)} placeholder="Số phiếu, đơn vị, diễn giải, người chuyển" /></div>,
+          )}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
             {canWrite && tab !== 'confirmed' && picked.length > 0 && (
               <button type="button" className="btn btn-sm" disabled={confirm.isPending} onClick={doConfirm} title="Ghi bút toán nơi nhận (Nợ tiền / Có 11319) cho các phiếu đã tích (chờ xác nhận)">
@@ -139,14 +164,45 @@ export function CashTransfersPage() {
           </> }} />
         {notice && <div className={notice.includes('Không xác nhận') ? 'alert alert-warn' : 'alert alert-ok'} style={{ margin: 8 }}>{notice}</div>}
         <ErrorBox error={q.error ? errorText(q.error) : confirm.error ? errorText(confirm.error) : null} />
+        <div className="muted" style={{ display: 'flex', gap: 14, alignItems: 'center', padding: '4px 8px', fontSize: 12 }}>
+          <span><span style={{ display: 'inline-block', width: 12, height: 12, background: '#fff8ec', border: '1px solid #f0d9a8', verticalAlign: 'middle', marginRight: 4 }} />Chờ bên nhận xác nhận (tiền đang chuyển, 11319)</span>
+          <span>Dòng trắng: đã nhận</span>
+          {tim && <span>Đang tìm: <b>{tim}</b></span>}
+          <span style={{ marginLeft: 'auto' }}>{tong.count} phiếu · <b>{num(tong.total)}</b> đ</span>
+        </div>
         {q.isLoading ? <Loading /> : (
-          <DataGrid gon storageKey="q2-cash-transfers" rows={rows} rowKey={(r) => r.id} onRowClick={(r) => setOpenId(r.id)} columns={columns} exportName={`Q2-phieu-chuyen-tien-${f.from}-${f.to}`}
+          <DataGrid gon storageKey="q2-cash-transfers-v2" rows={rows} rowKey={(r) => r.id} onRowClick={(r) => setOpenId(r.id)} columns={columns} exportName={`Q2-phieu-chuyen-tien-${f.from}-${f.to}`}
+            rowClassName={(r) => (cho(r) ? 'mh-row-warn' : '')} footerLabel={`Cộng ${tong.count} phiếu`}
             exportRef={nb.xuat} columnsRef={nb.cot}
             emptyText={tab === 'waiting' ? 'Không có phiếu chuyển tiền nào chờ xác nhận trong kỳ' : 'Không có phiếu chuyển tiền trong kỳ'} />
         )}
       </div>
       {openId && <DocumentDetail id={openId} onClose={() => setOpenId(null)} />}
+      {xn && <XacNhanNhan row={xn} busy={confirm.isPending} onClose={() => setXn(null)}
+        onOk={(ngay) => confirm.mutate({ ids: [xn.id], note: `Ngày nhận tiền ${date(ngay)}` }, { onSuccess: () => setXn(null) })} />}
       {lap && <PhieuChuyenTienForm onClose={() => setLap(false)} onSaved={(docNo) => { setNotice(`Đã lập phiếu chuyển tiền ${docNo}.`); void qc.invalidateQueries({ queryKey: ['cash-transfers'] }); }} />}
     </>
+  );
+}
+
+/** Hộp xác nhận một phiếu: số tiền, nơi nhận, ngày nhận tiền (ghi vào ghi chú xác nhận). */
+function XacNhanNhan({ row, busy, onClose, onOk }: { row: Row; busy: boolean; onClose: () => void; onOk: (ngay: string) => void }) {
+  const [ngay, setNgay] = useState(today());
+  const [loi, setLoi] = useState<string | null>(null);
+  const ghi = () => {
+    if (!ngay) { setLoi('Chọn ngày nhận tiền'); return; }
+    if (ngay < row.docDate) { setLoi('Ngày nhận không trước ngày chuyển'); return; }
+    onOk(ngay);
+  };
+  return (
+    <Modal small title={`Xác nhận đã nhận tiền — ${row.docNo}`} onClose={onClose}
+      footer={<><button type="button" className="btn" onClick={onClose}>Huỷ</button><button type="button" className="btn btn-primary" disabled={busy} onClick={ghi}>Xác nhận đã nhận</button></>}>
+      <div style={{ marginBottom: 8 }}>
+        <div>Số tiền: <b>{num(row.total)} đ</b></div>
+        <div>Từ {row.fromBranchCode} {row.fromBranchName} → <b>{row.toBranchCode} {row.toBranchName}</b></div>
+        <div className="muted">Đã đối chiếu quỹ / sao kê nơi nhận. Phần mềm ghi bút toán nơi nhận (Nợ tiền / Có 11319).</div>
+      </div>
+      <Field label="Ngày nhận tiền" error={loi}><NgayInput className="input" value={ngay} onValueChange={(v) => { setNgay(v); setLoi(null); }} /></Field>
+    </Modal>
   );
 }

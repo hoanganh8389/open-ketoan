@@ -27,7 +27,7 @@ import { Field, NumInput } from '@/components/ui';
 import { ChonThue } from '@/lib/thueGtgt';
 import { roundPrice } from '@/lib/format';
 import { BranchPicker } from '@/components/filters';
-import { ItemPicker, ListPicker, PartnerPicker } from '@/components/pickers';
+import { AccountPicker, ItemPicker, ListPicker, PartnerPicker } from '@/components/pickers';
 import { PrintButton } from '@/components/print';
 // [2026-12-22 07:47 PM Võ Hoàng] S047-49 — khung chứng từ chung (bố cục MH11) + chân ChanChungTu + cột TK chỉ hiển thị (đóng góp)
 import { ChungTuDuoiLuoi, ChungTuFieldGroup, ChungTuHeader, ChungTuOptions, ChungTuSummary, ChungTuTabs, KhungChungTu, OTaiKhoan, TuyChon, TuyChonNhom, moTroLy, useHienTaiKhoan, type TheChungTu } from '@/components/chung-tu/KhungChungTu';
@@ -46,6 +46,8 @@ import { LichSuDieuChinhBan, nhanPhieuBan, type DocDc } from './LichSuDieuChinhB
 // [2026-12-17 11:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-130 P4: BH10 đủ như máy bán — nhân viên, người mua, ship, điểm, phát hành hoá đơn (đóng góp)
 import { KhungDiem, KhungNguoiMua, KhungShip, NhanVienBan, type BanThem } from './BanHangThem';
 import { useQueryClient } from '@tanstack/react-query';
+// [2026-12-24 09:55 PM Nguyễn Văn Thủy] BAN-BUON — chứng từ Bán buôn (BH32) cùng form phiếu bán: ô Lý do ở đầu phiếu thay ô Loại bán, MST khách (đóng góp)
+import { OLyDoBanBuon, O_TK, dienTkLenDong, tkCuaDong, useLyDoBanBuon, type TkDong } from '@/phan-he/ban-hang/ban-buon/lyDoBanBuon';
 /** NT-BH-124 AC5: câu của đặc tả khi mọi dòng bỏ tích Xuất VAT mà vẫn nhập hoá đơn (máy chủ báo cùng câu). */
 const MSG_KHONG_CO_HANG_XUAT_HD = 'Đơn hàng không có mặt hàng cần xuất hóa đơn.';
 // [2026-11-14 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-015 bước 2: giá theo cửa hàng, cảnh báo tồn cho phiếu bán / trả (đóng góp)
@@ -88,8 +90,10 @@ export function duLieuGuiPhieuBan(d: TradeDoc, voucherCodes: string[]): TradeDoc
 
 /** Phiếu hàng đang mở giữ qua tải lại trang (bản nháp ở máy). */
 export interface GiuPhieuHang { v: TradeDoc; viewing: boolean; startEdit?: boolean }
-export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose, printScreen, helpKey = 'phieu-hang', startEdit, khoiPhuc, giuKey, canApprove = false, approving = false, onApprove, onUnapprove, onLapDieuChinh, onHuy, onMoPhieu, dinhKhoanKey }: {
+export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose, printScreen, helpKey = 'phieu-hang', startEdit, khoiPhuc, giuKey, canApprove = false, approving = false, onApprove, onUnapprove, onLapDieuChinh, onHuy, onMoPhieu, dinhKhoanKey, banBuon = false }: {
   khoiPhuc?: GiuPhieuHang;
+  /** BAN-BUON: mở từ màn Bán buôn (BH32) — tiêu đề "Chứng từ bán buôn", ô Lý do (*), Loại bán cố định Bán buôn. */
+  banBuon?: boolean;
   /** Khoá giữ hộp thoại (màn chủ đặt); có thì phiếu được giữ qua tải lại trang. */
   giuKey?: string;
   /** Mã màn (BH10, BH11, KHO01…) để nhớ mẫu in mặc định; không truyền thì không có nút In. */
@@ -254,7 +258,10 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   const vSig = JSON.stringify([voucherCodes, v.partner?.code, v.branchCode, v.docDate, v.totals.total]);
   const appliedVouchers = Array.isArray(sx.vouchers) ? (sx.vouchers as unknown[]).filter((x): x is AppliedVoucher => typeof x === 'object' && x !== null) : [];
   /** Đầu vào gửi API của phiếu bán — xem duLieuGuiPhieuBan. */
-  const saleInput = (d: TradeDoc): TradeDoc => duLieuGuiPhieuBan(d, voucherCodes);
+  // [2026-12-24 10:45 PM Nguyễn Văn Thủy] BAN-BUON — chứng từ Bán buôn: TK ngầm định của lý do (ACC41) điền sẵn lên dòng, sửa từng dòng; Ghi gửi đủ TK đang hiện (đóng góp)
+  const bbQ = useLyDoBanBuon();
+  const ldBb = banBuon ? bbQ.data?.find((x) => x.code === (v as TradeDoc & { reasonCode?: string }).reasonCode) : undefined;
+  const saleInput = (d: TradeDoc): TradeDoc => (banBuon ? dienTkLenDong(duLieuGuiPhieuBan(d, voucherCodes), bbQ.data ?? []) : duLieuGuiPhieuBan(d, voucherCodes));
   const checkVoucher = async () => {
     setVBusy(true);
     try {
@@ -361,6 +368,8 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
     info.isTransfer && !v.toBranchCode && 'Chưa chọn chi nhánh nhận',
     info.isTransfer && v.toBranchCode === v.branchCode && (v.warehouseCode ?? '') === (v.toWarehouseCode ?? '') && 'Cùng chi nhánh thì kho xuất và kho nhận phải khác nhau',
     info.partner === 'supplier' && !v.partner?.code && 'Chưa chọn nhà cung cấp',
+    banBuon && !(v as TradeDoc & { reasonCode?: string }).reasonCode && 'Chưa chọn lý do bán buôn',
+    banBuon && !v.partner?.code && 'Chứng từ bán buôn phải chọn khách hàng',
     !v.lines.length && 'Chưa có dòng hàng',
     v.lines.some((l) => !l.sku || !(l.qty > 0)) && 'Có dòng thiếu mã hàng hoặc số lượng',
     // [2026-11-30 04:20 PM kiennt] NT-DM-021 — mặt hàng chưa khai thuế: phải chọn thuế tay trên dòng (đóng góp)
@@ -458,7 +467,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   return (
     <KhungChungTu className="kcc-sheet"
       giu={giuKey ? { key: giuKey, kind: 'phieu-hang', draft: (): GiuPhieuHang => ({ v, viewing, startEdit }) } : undefined}
-      title={`${info.label}${v.docNo ? ` ${v.docNo}` : dcV.adjustOf ? ` ${t('chungtu:dc_cho', { so: dcV.adjustOf.docNo })}` : ' (mới)'}`}
+      title={`${banBuon ? 'Chứng từ bán buôn' : info.label}${v.docNo ? ` ${v.docNo}` : dcV.adjustOf ? ` ${t('chungtu:dc_cho', { so: dcV.adjustOf.docNo })}` : ' (mới)'}`}
       badges={<><span className={`badge ${v.status === 'approved' && !dcV.adjustedBy ? 'badge-ok' : v.status === 'draft' ? 'badge-gray' : 'badge-warn'}`}>{onLapDieuChinh || onHuy ? nhanPhieuBan(dcV) : v.status === 'approved' ? 'Đã duyệt' : 'Nháp'}</span>
         {dcV.adjustOf && <span className="badge badge-info" style={{ marginLeft: 4 }} title={dcV.adjustOf.reason}>{t('chungtu:dc_cho_nhan', { so: dcV.adjustOf.docNo })}</span>}</>}
       dauPhai={info.isTransfer ? undefined : v.branchCode
@@ -544,9 +553,10 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
             ? <span className={`badge ${hddt.status === 'issued' ? 'badge-ok' : hddt.status === 'error' ? 'badge-warn' : 'badge-info'}`}>{hddt.status === 'issued' ? t('ketoan:sale.einvoice.issued', { no: hddt.invoiceNo ?? '' }) : hddt.status === 'issuing' ? t('ketoan:sale.einvoice.issuing') : t('ketoan:sale.einvoice.error')}</span>
             : <span className="muted">{t('chungtu:hddt_chua')}</span>}</span> : undefined}>
           <ChungTuFieldGroup cot={1}>
+          {banBuon && <OLyDoBanBuon v={v} ro={ro} onChange={setV} />}
           {info.partner && (
             <Field label={`${info.partnerLabel}${info.partner === 'supplier' ? ' (*)' : ''}`} hint={info.partner === 'customer' ? 'Để trống = Khách lẻ' : undefined}>
-              <PartnerPicker value={v.partner?.code ?? ''} activeOnly kind={info.partner ?? undefined} addKind={info.partner ?? 'customer'} onChange={async (c) => {
+              <PartnerPicker value={v.partner?.code ?? ''} activeOnly kind={banBuon ? undefined : info.partner ?? undefined} addKind={info.partner ?? 'customer'} onChange={async (c) => {
                 if (!c) return set({ partner: undefined });
                 const row = (await api.get<{ code: string; name: string; taxCode?: string | null }[]>('/api/v1/partners', { search: c, pageSize: 5 }).catch(() => [])).find((x) => x.code === c);
                 set({ partner: { code: c, name: row?.name ?? c, taxCode: row?.taxCode ?? undefined } });
@@ -557,6 +567,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
           </ChungTuFieldGroup>
           <ChungTuFieldGroup cot={2}>
             {info.partner && <Field label={t('chungtu:ten_khach')}><input className="input" readOnly tabIndex={-1} value={v.partner?.name ?? ''} placeholder={info.partner === 'customer' ? t('chungtu:khach_le') : undefined} /></Field>}
+            {banBuon && <Field label="MST"><input className="input mono" readOnly tabIndex={-1} value={v.partner?.taxCode ?? ''} /></Field>}
             <Field label={t('ketoan:voucher.description')}><input className="input" value={v.note ?? ''} onChange={(e) => set({ note: e.target.value })} /></Field>
           {info.hasOriginal && (isRet ? (
             <Field label="Phiếu gốc (*)" hint="Phiếu bán đã duyệt của cửa hàng. Khách lẻ: gõ số phiếu rồi bấm Chọn">
@@ -598,7 +609,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
               </select>
             </Field>
           )}
-          {isSale && (
+          {isSale && !banBuon && (
             <Field label="Loại bán" hint={sx.saleType === 'wholesale' ? 'Khuyến mại "chỉ đơn bán sỉ"; ghi sổ mang Lý do xuất bán buôn (BH20 › Cài đặt)' : 'Bán lẻ: khuyến mại theo loại đơn "bán lẻ"'}>
               <select className="input" value={sx.saleType ?? 'retail'} disabled={ro || !canWholesale}
                 title={ro ? khoaTitle : !canWholesale ? 'Cần quyền Lập phiếu bán buôn (phieu-ban:wholesale) — nhờ quản trị gán ở HT12' : 'Bán lẻ / Bán buôn: khuyến mại theo loại đơn, lý do xuất bán buôn, ký hiệu hoá đơn bán buôn'}
@@ -730,7 +741,11 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
                 ...(hien('tienThue') ? [{ k: 'tienThue', th: 'Tiền thuế', w: 90, title: 'Tiền hàng × thuế suất', td: (l: TradeLine) => <span className="num" style={{ display: 'block' }}>{money(l.taxAmount)}</span>, foot: () => <b>{money(v.totals.tax)}</b> }] : []),
                 ...(hien('gomThue') ? [{ k: 'gomThue', th: 'Thành tiền gồm thuế', w: 130, title: 'Tiền hàng + tiền thuế của dòng', td: (l: TradeLine) => <span className="num" style={{ display: 'block' }}>{l.isGift ? '' : money0(l.amountBeforeTax + (l.taxAmount ?? 0))}</span>, foot: () => <b>{money(v.totals.total)}</b> }] : []),
                 // [2026-12-22 07:47 PM Võ Hoàng] S047-49 — cột TK Nợ / TK Có CHỈ HIỂN THỊ (bút toán Kernel đã ghi), bật / tắt bằng "Hiển thị tài khoản" ở chân (đóng góp)
-                ...(coCotTk ? [
+                // BAN-BUON: chứng từ Bán buôn — ba cột TK sửa được trên dòng (ngầm định theo lý do ở ACC41); sổ theo TK trên dòng
+                ...(coCotTk && banBuon ? O_TK.map((o) => ({ k: `tk-${o.k}`, th: o.th, w: 110, title: o.tip, td: (l: TradeLine, i: number) => (ro
+                  ? <span className="mono">{tkCuaDong(l, ldBb, o.k)}</span>
+                  : <AccountPicker postingOnly value={tkCuaDong(l, ldBb, o.k)} onChange={(c) => setLine(i, { accounts: { ...((l as TradeLine & { accounts?: TkDong }).accounts ?? {}), [o.k]: c || undefined } } as Partial<TradeLine>)} />) })) : []),
+                ...(coCotTk && !banBuon ? [
                   { k: 'tkNo', th: t('ketoan:account.debit'), w: 90, title: t('chungtu:hien_tk_tip'), td: (l: TradeLine) => <OTaiKhoan ma={tkDong(l.sku)?.no} /> },
                   { k: 'tkCo', th: t('ketoan:account.credit'), w: 90, title: t('chungtu:hien_tk_tip'), td: (l: TradeLine) => <OTaiKhoan ma={tkDong(l.sku)?.co} /> },
                 ] : []),

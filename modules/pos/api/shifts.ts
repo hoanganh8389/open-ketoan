@@ -54,18 +54,73 @@ async function windowData(tx: Tx, branch: string, from: Date, to: Date | null): 
   return { orders, returns, collections, transfers };
 }
 
-export async function summaryOf(tx: Tx, s: ShiftRow) {
+// [2026-12-23 11:02 PM Võ Hoàng] NGHIEM-THU — chốt 23/12 mục 6c-A: phiếu tồn đọng khi chốt ca — chỉ cảnh báo, KHÔNG chặn (đóng góp)
+export type ShiftWarningKind = 'einvoice_waiting' | 'online_open' | 'online_requests' | 'transfer_receive_pending' | 'transfer_request_pending';
+export type ShiftWarning = { kind: ShiftWarningKind; count: number; message: string };
+
+/** Đơn online còn mở (Mới / Đã xác nhận / Đang giao) + yêu cầu chưa xong + khiếu nại chưa xong của chi nhánh (bảng của module). */
+async function onlineWarnings(tx: Tx, branch: string): Promise<ShiftWarning[]> {
+  const c = (await sql<{ open: string; requests: string; complaints: string }>`
+    SELECT (SELECT count(*) FROM mod_pos.online_orders WHERE branch_code = ${branch} AND status IN ('new', 'confirmed', 'shipping')) AS open,
+           (SELECT count(*) FROM mod_pos.online_requests q JOIN mod_pos.online_orders x ON x.online_id = q.online_id WHERE x.branch_code = ${branch} AND q.status = 'open') AS requests,
+           (SELECT count(*) FROM mod_pos.online_complaints k JOIN mod_pos.online_orders x ON x.online_id = k.online_id WHERE x.branch_code = ${branch} AND k.status <> 'resolved') AS complaints`.execute(tx)).rows[0]!;
+  const open = Number(c.open), req = Number(c.requests), comp = Number(c.complaints);
+  const out: ShiftWarning[] = [];
+  if (open) out.push({ kind: 'online_open', count: open, message: `Còn ${open} đơn online chưa xong (Mới / Đã xác nhận / Đang giao)` });
+  if (req + comp) out.push({ kind: 'online_requests', count: req + comp, message: `Còn ${req + comp} yêu cầu / khiếu nại đơn online chưa xử lý (${req} yêu cầu, ${comp} khiếu nại)` });
+  return out;
+}
+
+/**
+ * Phiếu tồn đọng của phân hệ khác — đọc bằng action đọc (ctx.actions.call, quyền của người chốt ca), KHÔNG đọc / ghi bảng của phân hệ khác:
+ * - `transfer_receive_pending`: phiếu chuyển kho KHO01 đến chi nhánh còn chờ nhận — `core.queue.mine` (việc "Nhận hàng" ở chi nhánh nhận);
+ * - `transfer_request_pending`: đề nghị điều chuyển KHO04 về chi nhánh chờ shop nhận duyệt — `de-nghi-dieu-chuyen.phieu.list` (side=to, pending).
+ * Người chốt chưa có quyền đọc / phân hệ chưa bật → bỏ cảnh báo đó (ghi bằng chứng), không chặn chốt ca. Gọi NGOÀI giao dịch module.
+ */
+export async function crossWarnings(ctx: ActionContext, branch: string): Promise<ShiftWarning[]> {
+  const out: ShiftWarning[] = [];
+  try {
+    type Q = { tasks?: Record<string, { key: string; source: string; branchCode: string }[]> };
+    const q = await ctx.actions.call<Q>('core.queue.mine', { branchCodes: branch });
+    const keys = new Set(Object.values(q.tasks ?? {}).flat()
+      .filter((t) => t.source === 'stock_transfer' && t.branchCode === branch && t.key.endsWith(':receive')).map((t) => t.key));
+    if (keys.size) out.push({ kind: 'transfer_receive_pending', count: keys.size, message: `Còn ${keys.size} phiếu chuyển kho đến chi nhánh chờ nhận hàng (KHO01)` });
+  } catch (err) {
+    // nuot-loi: người chốt ca chưa có quyền đọc hàng việc (documents:read) — bỏ cảnh báo này, không chặn chốt ca; ghi bằng chứng để tra lại
+    ctx.evidence.note('pos.shift.warning.transfer_receive_pending', { skipped: true, error: (err as { code?: string }).code ?? 'ERROR' });
+  }
+  try {
+    const r = await ctx.actions.call<{ count: number }>('de-nghi-dieu-chuyen.phieu.list', { branchCodes: branch, side: 'to', status: 'pending' });
+    if (r.count) out.push({ kind: 'transfer_request_pending', count: r.count, message: `Còn ${r.count} đề nghị điều chuyển về chi nhánh chờ duyệt nhận (KHO04)` });
+  } catch (err) {
+    // nuot-loi: phân hệ đề nghị điều chuyển chưa bật / người chốt chưa có quyền xem — bỏ cảnh báo này, không chặn chốt ca; ghi bằng chứng
+    ctx.evidence.note('pos.shift.warning.transfer_request_pending', { skipped: true, error: (err as { code?: string }).code ?? 'ERROR' });
+  }
+  return out;
+}
+
+export async function summaryOf(tx: Tx, s: ShiftRow, extra: readonly ShiftWarning[] = []) {
   const data = await windowData(tx, s.branch_code, s.opened_at, s.closed_at);
   const n = shiftNumbers({ openingCash: Number(s.opening_cash), ...data, branchCode: s.branch_code, ...(await methodsOf(tx)) });
   // [2026-12-11 05:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-110: còn hoá đơn chờ kế toán phát hành → cảnh báo khi chốt ca, KHÔNG chặn (chốt 11/12 "chỉ cảnh báo") (đóng góp)
   const waiting = await waitingCount(tx, s.branch_code, todayVn());
-  const warnings = waiting ? [{ kind: 'einvoice_waiting' as const, count: waiting, message: `Còn ${waiting} đơn chờ kế toán phát hành hoá đơn (BH27)` }] : [];
+  const warnings: ShiftWarning[] = waiting ? [{ kind: 'einvoice_waiting', count: waiting, message: `Còn ${waiting} đơn chờ kế toán phát hành hoá đơn (BH27)` }] : [];
+  // [2026-12-23 11:02 PM Võ Hoàng] NGHIEM-THU — chốt 23/12 mục 6c-A: đơn online / yêu cầu / khiếu nại (bảng module) + phiếu tồn đọng phân hệ khác (`extra`, crossWarnings) (đóng góp)
+  if (s.status === 'open') warnings.push(...(await onlineWarnings(tx, s.branch_code)), ...extra);
   return { id: s.shift_id, openedAt: s.opened_at.toISOString(), cashier: s.opened_by_name, openingCash: Number(s.opening_cash), ...n, warnings };
 }
 
-export async function currentShift(tx: Tx, branch: string) {
+/** [2026-12-23 11:02 PM Võ Hoàng] NGHIEM-THU — chốt 23/12 mục 6b-A: dòng đếm tiền theo mệnh giá (VND, số tờ). */
+export type CashCountLine = { denom: number; qty: number };
+
+/** Chi nhánh của ca còn mở (null = không thấy / đã chốt) — để đọc phiếu tồn đọng phân hệ khác trước giao dịch chốt ca. */
+export async function openShiftBranch(tx: Tx, shiftId: string): Promise<string | null> {
+  return (await sql<{ branch_code: string }>`SELECT branch_code FROM mod_pos.shifts WHERE shift_id = ${shiftId} AND status = 'open'`.execute(tx)).rows[0]?.branch_code ?? null;
+}
+
+export async function currentShift(tx: Tx, branch: string, extra: readonly ShiftWarning[] = []) {
   const s = await openShiftOf(tx, branch);
-  return s ? summaryOf(tx, s) : null;
+  return s ? summaryOf(tx, s, extra) : null;
 }
 
 export async function openShift(tx: Tx, tenantId: string, branch: string, actor: { id: string; name: string }, openingCash: number) {
@@ -80,7 +135,20 @@ export async function openShift(tx: Tx, tenantId: string, branch: string, actor:
   return { id, openedAt: row.opened_at.toISOString() };
 }
 
-export async function closeShift(tx: Tx, input: { shiftId: string; countedCash: number; force?: boolean; note?: string; actorId: string }) {
+export async function closeShift(tx: Tx, input: {
+  shiftId: string; countedCash: number; force?: boolean; note?: string; actorId: string;
+  cashCount?: readonly CashCountLine[]; cashOther?: number; extraWarnings?: readonly ShiftWarning[];
+}) {
+  // [2026-12-23 11:02 PM Võ Hoàng] NGHIEM-THU — chốt 23/12 mục 6b-A: đếm theo mệnh giá — tiền đếm được phải đúng Σ mệnh giá × số tờ + tiền khác (lẻ / ngoại lệ) (đóng góp)
+  const cashCount = input.cashCount?.filter((l) => l.qty > 0);
+  if (input.cashCount) {
+    const sum = roundMoney(input.cashCount.reduce((t, l) => t + l.denom * l.qty, 0) + (input.cashOther ?? 0));
+    if (sum !== roundMoney(input.countedCash)) {
+      // [2026-12-24 08:48 AM Võ Hoàng] NGHIEM-THU — chốt 23/12 mục 6: bỏ reason riêng (danh mục ERROR_REASONS ở lõi, SC-ERR-2) — lỗi kiểm dữ liệu theo trường cashCount (đóng góp)
+      throw Errors.validation(`Tiền đếm theo mệnh giá (${sum.toLocaleString('vi-VN')}) khác tiền đếm được (${input.countedCash.toLocaleString('vi-VN')}) — đếm lại`,
+        { field: 'cashCount', counted: input.countedCash, sum });
+    }
+  }
   const s = (await sql<ShiftRow>`
     SELECT shift_id, branch_code, status, opened_at, opened_by_name, opening_cash, closed_at, report
       FROM mod_pos.shifts WHERE shift_id = ${input.shiftId}`.execute(tx)).rows[0];
@@ -88,7 +156,7 @@ export async function closeShift(tx: Tx, input: { shiftId: string; countedCash: 
   await lockKey(tx, `pos:shift:${s.branch_code}`);
   if (s.status === 'closed') throw Errors.conflict('Ca đã chốt', { reason: 'POS_SHIFT_CLOSED', shiftId: s.shift_id });
   const closedAt = new Date();
-  const summary = await summaryOf(tx, { ...s, closed_at: closedAt });
+  const summary = await summaryOf(tx, { ...s, closed_at: closedAt }, input.extraWarnings);
   const note = input.note?.trim() || undefined;
   if (summary.blockers.length && !input.force) {
     throw Errors.conflict('Còn việc dở trong ca — chọn chốt bất chấp và ghi lý do', { reason: 'POS_SHIFT_BLOCKED', items: summary.blockers.map((b) => b.ref) });
@@ -97,6 +165,7 @@ export async function closeShift(tx: Tx, input: { shiftId: string; countedCash: 
   const report = {
     ...summary, branchCode: s.branch_code, closedAt: closedAt.toISOString(), countedCash: input.countedCash, difference: input.countedCash - summary.expectedCash,
     forced: Boolean(input.force && summary.blockers.length), ...(note ? { note } : {}),
+    ...(cashCount ? { cashCount, cashOther: input.cashOther ?? 0 } : {}), // chốt 23/12 mục 6b-A
   };
   await sql`
     UPDATE mod_pos.shifts SET status = 'closed', closed_at = ${closedAt}, closed_by = ${input.actorId}, counted_cash = ${input.countedCash},

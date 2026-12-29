@@ -1,5 +1,6 @@
 // [2026-11-12 03:30 PM kiennt] NT-KHO-002 — kiểm kê kho (KHO02): kiểu dữ liệu + gọi API /api/v1/kho/kiem-ke
 import { api } from '@/lib/api';
+import { num } from '@/lib/format';
 
 export type KkStatus = 'draft' | 'recorded' | 'verified' | 'settled';
 export type CauseKind = 'unknown' | 'compensate' | 'expense' | 'owned' | 'missing_receipt';
@@ -46,6 +47,6 @@ export const kkApi = {
   journalReasons: () => api.get<{ code: string; name: string; kind: string; debitAccount: string | null; creditAccount: string | null; isActive?: boolean }[]>('/api/v1/posting/reasons'),
 };
 
-export const qty = (n: number | null | undefined) => (n === null || n === undefined ? '' : n.toLocaleString('vi-VN', { maximumFractionDigits: 4 }));
+export const qty = (n: number | null | undefined) => (n === null || n === undefined ? '' : num(n, 4));
 export const viDate = (d?: string | null) => (d ? d.split('-').reverse().join('/') : '');
 export const diffOf = (l: Pick<KkLine, 'countedQty' | 'bookQty'>) => Math.round((l.countedQty - l.bookQty) * 10000) / 10000;

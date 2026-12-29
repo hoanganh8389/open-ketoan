@@ -4,6 +4,7 @@
  * thư viện vn.tham-so-phap-ly của repo (lương tối thiểu vùng I từ 2026-01-01, thử việc cao đẳng 60 ngày, xác định thời hạn 36 tháng).
  */
 // [2026-12-07 08:28 AM khanhtd] PHASE-044 — B1 (S044-3): test tích hợp module nhan-su trên CSDL test (đóng góp)
+// [2026-12-26 04:33 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +15,7 @@ import { sql } from 'kysely';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, type TestCtx, VI_TRI } from './helpers.js';
 
 const DIR = fileURLToPath(new URL('../../../modules/nhan-su/', import.meta.url));
 const HAS = existsSync(path.join(DIR, 'bizcity.module.json'));
@@ -46,9 +47,10 @@ describe.skipIf(!HAS)('PHASE-044 B1 — nhân sự: hồ sơ, hợp đồng lao 
     await runModuleMigrations('nhan-su', path.join(DIR, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nhan-su-b1', trx as never); });
     app = await buildApp();
-    // Kế toán: có quyền lập hợp đồng, KHÔNG có quyền duyệt (mặc định manifest: duyệt = chủ đơn vị, kế toán trưởng).
-    const u = await call(ctx, 'POST', '/api/v1/users', { email: 'kt-ns@ketoan.local', fullName: 'Kế toán NS', role: 'accountant', password: 'Pass@12345' });
+    // Kế toán lương: có quyền lập hợp đồng, KHÔNG có quyền duyệt (duyệt = chủ đơn vị, kế toán trưởng).
+    const u = await call(ctx, 'POST', '/api/v1/users', { email: 'kt-ns@ketoan.local', fullName: 'Kế toán NS', role: 'staff', password: 'Pass@12345' });
     expect(u.status).toBe(201);
+    expect((await ganViTri(ctx, String(u.body.data.id), VI_TRI.keToanLuong)).status).toBeLessThan(300);
     const login = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email: 'kt-ns@ketoan.local', password: 'Pass@12345', tenantCode: ctx.tenantCode } });
     expect(login.statusCode, login.body.slice(0, 300)).toBe(200);
     kt = { ...ctx, token: login.json().data.accessToken ?? login.json().data.token };

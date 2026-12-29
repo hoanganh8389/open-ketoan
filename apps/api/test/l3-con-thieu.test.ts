@@ -1,4 +1,5 @@
 // [2026-12-24 07:30 AM Nguyễn Văn Thủy] BL-10 — ba phần còn thiếu của lane 3 qua đúng API màn dùng: ACC11 tỷ lệ %, Q2 lập phiếu chuyển tiền, KHO08 che giá (đóng góp)
+// [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Lane 3 — phần còn thiếu trên màn (dữ liệu giả lập, tên chỉ để dễ đọc):
  *  - ACC11: lưới tỷ lệ % gửi `tyLe` vào chạy thử; 60/40 ra đúng số, 90% bị từ chối; chi tiết trả lại tỷ lệ để Chạy thử lại giữ cách chia.
@@ -8,7 +9,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, nguoiDuyet, setupTenant, type TestCtx } from './helpers.js';
+import { call, nguoiViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 const M = 1_000_000;
 const ok = async (c: TestCtx, method: 'GET' | 'POST' | 'PUT', url: string, body?: unknown, status = 200) => {
@@ -34,7 +35,7 @@ describe('ACC11 — phân bổ chi phí chung theo tỷ lệ % nhập ở màn',
     await unit('CH2', 'HO', 'Cửa hàng');
     await ok(P, 'PUT', '/api/v1/dimensions/cost_item/KM-VC', { name: 'Vận chuyển chung', extra: { account: '64278', allocation: 'shared' } });
     await ok(P, 'POST', '/api/v1/vouchers', { docType: 'manual', branchCode: 'HO', docDate: '2026-11-20', description: 'HO trả nhà xe tháng 11', lines: [{ debitAccount: '64278', creditAccount: '1111', amount: 1_200_000, costItem: 'KM-VC' }] }, 201);
-    ktqt = await nguoiDuyet(P, 'accountant');
+    ktqt = await nguoiViTri(P, 'vitri_ke_toan_tong_hop');
   }, 180_000);
 
   it('ACC11 lưới tỷ lệ: shop nhận phân bổ; 60/40 ra 720.000 / 480.000; 90% bị từ chối; chi tiết giữ tỷ lệ cho Chạy thử lại', async () => {
@@ -71,7 +72,7 @@ describe('Q2 — lập phiếu chuyển tiền nội bộ ở màn', () => {
     tid = await tenantIdOf(T);
     for (const [code, group] of [['HO', 'DV-HO'], ['NA', 'DV-NA']] as const) await ok(T, 'POST', '/api/v1/branches', { code, name: `Chi nhánh ${code}`, accountingUnitCode: group }, 201);
     acc = Object.fromEntries((await sql<{ key: string; a: string }>`SELECT key, account_code AS a FROM posting_defaults WHERE tenant_id = ${tid}::bigint AND account_code <> ''`.execute(db)).rows.map((r) => [r.key, r.a]));
-    kt = await nguoiDuyet(T, 'accountant');
+    kt = await nguoiViTri(T, 'vitri_ke_toan_tong_hop');
   }, 180_000);
 
   async function lines(docKey: string) {
@@ -106,7 +107,7 @@ describe('Q2 — lập phiếu chuyển tiền nội bộ ở màn', () => {
   });
 
   it('Q2 thiếu quyền lập (chỉ xem) bị FORBIDDEN; số tiền 0, cùng chi nhánh cùng tài khoản bị VALIDATION_ERROR', async () => {
-    const xem = await nguoiDuyet(T, 'viewer');
+    const xem = await nguoiViTri(T, 'vitri_kiem_soat_noi_bo');
     const cam = await call(xem, 'POST', Q2, { key: 'q2-xem-0001', docDate: '2026-11-05', branchCode: 'HO', toBranchCode: 'NA', amount: M, internalPurpose: 'funding' });
     expect([cam.status, cam.body.error?.code]).toEqual([403, 'FORBIDDEN']);
     const khong = await call(kt, 'POST', Q2, { key: 'q2-khong-001', docDate: '2026-11-05', branchCode: 'HO', toBranchCode: 'NA', amount: 0, internalPurpose: 'funding' });
@@ -129,8 +130,8 @@ describe('KHO08 — phiếu nhập kho: thủ kho thấy lượng, không thấy
     await ok(K, 'PUT', `/api/v1/catalog/products/${SKU}?new=1`, { name: 'Hàng lane 3', unit: 'Hộp', taxInCode: 'V08', units: [{ unit: 'Hộp', ratio: 1, isDefault: true }] });
     const tid = await tenantIdOf(K);
     await sql`INSERT INTO stock_purposes (tenant_id, code, name, direction, account_code, is_active) VALUES (${tid}, 'NK-L3', 'Nhập hàng thử lane 3', 'increase', '7118', true) ON CONFLICT DO NOTHING`.execute(db);
-    keToan = await nguoiDuyet(K, 'accountant');
-    thuKho = await nguoiDuyet(K, 'staff');
+    keToan = await nguoiViTri(K, VI_TRI.keToanTruong); // thấy giá (kho:stock-value-read) + duyệt phiếu nhập (kho:adjustment-approve)
+    thuKho = await nguoiViTri(K, VI_TRI.thuKho);
     const nk = (await ok(K, 'POST', '/api/v1/kho/phieu-nhap', { key: 'l3-kho08-0001-abc', docDate: '2026-12-02', branchCode: 'K3', purposeCode: 'NK-L3', description: 'Nhập thử',
       lines: [{ lineKey: '1', sku: SKU, name: 'Hàng lane 3', unit: 'Hộp', qty: 98, price: 103_000 }] })).data;
     docKey = nk.docKey;

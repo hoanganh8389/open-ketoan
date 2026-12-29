@@ -77,7 +77,7 @@ Ba phương án đã cân nhắc:
 Sau Thu nợ: 131 của khách = 0, 33888 = 30.000 chờ trả bên ship.
 
 - **Thứ tự đối trừ trong một đơn:** phần ship trước, rồi phần hàng (tiền giữ hộ phải trả bên ship sớm). Giữa các đơn: đơn cũ trước như NT-BH-108.
-- **Ghi sổ ngay:** phiếu `-SHK` của đơn có nợ ship đi qua `soPos(ctx).submit(doc, { ngay: true })` như đơn ghi nợ (doc 68 §2: công nợ 131 phải đúng tức thời).
+- **Ghi sổ ngay** (chốt 25/12: -SH ghi sổ ngay khi đơn có nợ): đơn có nợ (hàng hoặc ship) thì **mọi** phiếu ship của đơn — phiếu kế toán `-SHK` và phiếu thu `-SH` (phần ship đã thu) — đi qua `soPos(ctx).submit(doc, { ngay: true })` như phiếu bán ghi nợ (doc 68 §2: công nợ 131 phải đúng tức thời), không vào hàng chờ "Sau khi chốt ngày". <!-- [2026-12-25 08:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-137: chốt 25/12 -SH ghi sổ ngay khi đơn có nợ (đóng góp) -->
 - **Huỷ đơn** chưa thu nợ: huỷ cả `-SHK` và `-SH` (đã có `cancelShipCollect`). Đơn đã thu nợ một phần: theo luật huỷ đơn có phiếu thu hiện hành (không đổi trong phiếu này).
 - **Trả hàng:** không hoàn tiền ship (giữ NT-BH-111). Nợ ship còn lại vẫn phải thu.
 
@@ -138,7 +138,7 @@ Quyền gọi: như `/qr/ready` (cookie đăng nhập WP + nonce, `can_use()`). 
 | T5 | Thu nợ 10.000 sau T2 | Đối trừ `-SHK` 10.000; còn nợ đơn 320.000 (ship 20.000) |
 | T6 | Huỷ đơn T2 khi chưa thu nợ | Phiếu bán và `-SHK` đảo; 131, 33888 về như trước |
 | T7 | Trả hàng toàn bộ đơn T2 | Hoàn tiền hàng 300.000 vào công nợ; nợ ship 30.000 vẫn còn |
-| T8 | Chế độ ghi sổ "Sau khi chốt ngày" | Phiếu bán ghi nợ và `-SHK` của đơn có nợ ship ghi sổ ngay, không vào hàng chờ |
+| T8 | Chế độ ghi sổ "Sau khi chốt ngày" | Phiếu bán ghi nợ, `-SHK` và `-SH` của đơn có nợ ghi sổ ngay, không vào hàng chờ (chốt 25/12) |
 | T9 | Bill V1 (máy bán ot-chuong) | Có QR; quét bằng app ngân hàng thử thấy đúng số TK, 330.000, nội dung `TT <mã>` |
 | T10 | Bill V4, bill đơn không ship có nợ, bill main | Không có QR |
 | T11 | Shop chưa khai tài khoản hỗ trợ QR | `/qr/bill` trả 409; bill in không QR, máy báo một dòng |
@@ -176,3 +176,4 @@ Test dự kiến: `apps/api/test/nt-bh-137-ship-ghi-no.test.ts` (T1–T8, T13); 
 |---|---|
 | 23/12/2026 | Tạo phiếu theo chốt 23/12 mục 1 (1a-A, 1b-A, 1c-A) |
 | 24/12/2026 | Chốt 24/12 câu 2 (đồng ý đề xuất): QR = số còn nợ của riêng đơn, không phải tổng nợ khách; thu một phần trả ship trước rồi hàng. Ghi rõ R1 cần xác minh với chủ lõi, giữ phương án dự phòng. Trạng thái Đã chốt (Võ Hoàng chốt 24/12/2026). |
+| 25/12/2026 | Chốt 25/12 (Võ Hoàng): -SH ghi sổ ngay khi đơn có nợ — đơn có nợ thì cả `-SHK` lẫn `-SH` ghi sổ ngay, không vào hàng chờ "Sau khi chốt ngày" (§3.2, T8). |

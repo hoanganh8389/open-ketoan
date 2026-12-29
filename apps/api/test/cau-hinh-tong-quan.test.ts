@@ -20,7 +20,7 @@ let tenantId = '';
 const SECRET = 'sk-test-BI-MAT-khong-duoc-lo-9f3a';
 
 async function viewerOf(c: TestCtx, email: string): Promise<TestCtx> {
-  expect((await call(c, 'POST', '/api/v1/users', { email, fullName: 'xem', role: 'viewer', password: 'Pass@12345' })).status).toBe(201);
+  expect((await call(c, 'POST', '/api/v1/users', { email, fullName: 'xem', role: 'staff', password: 'Pass@12345' })).status).toBe(201);
   const login = await c.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: c.tenantCode, email, password: 'Pass@12345' } });
   return { ...c, token: login.json().data.token };
 }

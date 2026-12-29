@@ -4,16 +4,17 @@
  * Phạm vi: quyền pos:report; người bị giới hạn chi nhánh (ctx.branchScope) chỉ thấy cửa hàng trong phạm vi — lõi ép tham số `branchCodes`
  * (apps/api/src/modules/access/quyen-chi-nhanh.ts, THAM_SO_CHI_NHANH); ở đây chỉ lọc thêm khi không gửi tham số và kiểm đơn mở theo mã.
  */
+// [2026-12-25 09:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-146 / 147: lọc "Chờ chia" (branch_code rỗng), đếm đơn chờ chia; tìm theo fanpage / nhân viên trực page (đóng góp)
 // [2026-12-21 04:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: dịch vụ đọc danh sách đơn online mọi cửa hàng + đối chiếu mã bot (đóng góp)
 import { Errors, sql, type ActionContext } from '@bizcity/module-sdk';
-import { ONLINE_STATUSES, SELECT, STATUS_LABEL, getOnline, onlineDetail, toOnline, type OnlineOrder, type OnlineStatus, type Row } from './online-orders.js';
+import { ONLINE_STATUSES, SELECT, STATUS_LABEL, WAITING_BRANCH, getOnline, onlineDetail, toOnline, type OnlineOrder, type OnlineStatus, type Row } from './online-orders.js';
 
 type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 
 export const BROWSE_MAX_DAYS = 31;
 export const BROWSE_MAX_SIZE = 1000;
 export const RECONCILE_MAX = 500;
-export type BrowseStatus = OnlineStatus | 'open' | 'any';
+export type BrowseStatus = OnlineStatus | 'open' | 'waiting' | 'any';
 
 export type BrowseFilter = {
   from: string; to: string; status: BrowseStatus; source?: string; q?: string; page: number; size: number;
@@ -42,16 +43,20 @@ export function scopeOf(ctx: Pick<ActionContext, 'branchScope'>, asked?: string)
 }
 
 export async function browseOnline(tx: Tx, branches: readonly string[] | null, f: BrowseFilter) {
+  // [2026-12-23 11:02 PM Võ Hoàng] NGHIEM-THU — chốt 23/12 mục 3: tìm đơn online theo cả tên / mã hàng trên dòng đơn (đóng góp)
   const like = f.q?.trim() ? `%${f.q.trim()}%` : null;
   // Bộ lọc chung (không gồm trạng thái) — dải số đếm theo trạng thái dùng bộ lọc này để luôn thấy đủ các trạng thái.
   const base = sql`
     WHERE (o.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date BETWEEN ${f.from}::date AND ${f.to}::date
       ${branches ? (branches.length ? sql`AND o.branch_code IN (${sql.join(branches.map((b) => sql`${b}`))})` : sql`AND false`) : sql``}
       ${f.source ? sql`AND o.source = ${f.source}` : sql``}
-      ${like ? sql`AND (o.code ILIKE ${like} OR o.phone ILIKE ${like} OR o.customer_name ILIKE ${like} OR o.external_ref ILIKE ${like})` : sql``}`;
+      ${like ? sql`AND (o.code ILIKE ${like} OR o.phone ILIKE ${like} OR o.customer_name ILIKE ${like} OR o.external_ref ILIKE ${like}
+        OR o.page_name ILIKE ${like} OR o.agent_name ILIKE ${like}
+        OR EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(o.lines, '[]'::jsonb)) l WHERE l->>'sku' ILIKE ${like} OR l->>'name' ILIKE ${like}))` : sql``}`;
   const st = f.status === 'any' ? sql``
     : f.status === 'open' ? sql`AND o.status IN ('new', 'confirmed', 'shipping')`
-      : sql`AND o.status = ${f.status}`;
+      : f.status === 'waiting' ? sql`AND o.branch_code = ${WAITING_BRANCH} AND o.status IN ('new', 'confirmed')`
+        : sql`AND o.status = ${f.status}`;
   const rows = (await sql<Row>`${SELECT} ${base} ${st}
     ORDER BY o.created_at DESC, o.code DESC LIMIT ${f.size} OFFSET ${(f.page - 1) * f.size}`.execute(tx)).rows;
   const groups = (await sql<{ branch_code: string; status: OnlineStatus; source: string; n: string }>`
@@ -62,16 +67,19 @@ export async function browseOnline(tx: Tx, branches: readonly string[] | null, f
   const sources = new Set<string>();
   let total = 0;
   let listed = 0;
+  let waiting = 0;
   for (const g of groups) {
     const n = Number(g.n);
     byStatus[g.status] += n;
     total += n;
     sources.add(g.source);
-    const inStatus = f.status === 'any' || (f.status === 'open' ? ['new', 'confirmed', 'shipping'].includes(g.status) : g.status === f.status);
+    const isWaiting = g.branch_code === WAITING_BRANCH && (g.status === 'new' || g.status === 'confirmed');
+    if (isWaiting) waiting += n;
+    const inStatus = f.status === 'any' || (f.status === 'open' ? ['new', 'confirmed', 'shipping'].includes(g.status) : f.status === 'waiting' ? isWaiting : g.status === f.status);
     if (inStatus) { listed += n; byBranch[g.branch_code] = (byBranch[g.branch_code] ?? 0) + n; }
   }
   const items = rows.map(toOnline).map((o) => ({ ...o, itemCount: o.lines.length, goodsTotal: goodsTotal(o) }));
-  return { items, meta: { total, listed, byStatus, byBranch, sources: [...sources].sort(), page: f.page, size: f.size } };
+  return { items, meta: { total, listed, waiting, byStatus, byBranch, sources: [...sources].sort(), page: f.page, size: f.size } };
 }
 
 export type ReconcileItem = {

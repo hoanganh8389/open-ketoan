@@ -1,4 +1,5 @@
 // [2026-12-06 02:09 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt C bước 1: test riêng kế toán chuyển từ lõi open-silk (packages/platform/test/roles.test.mjs, migrate.test.mjs) sang app
+// [2026-12-26 04:33 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * open-ketoan tự giữ preset vai / quyền (authz-ke-toan.ts) và hook migration cũ (migrate-hooks.ts) — bản sao NGUYÊN của lõi v0.8.0-beta.5.
  * Lõi 0.8.0-beta.6 xoá tệp gốc cùng các test này ⇒ app giữ:
@@ -34,16 +35,15 @@ const COPY = path.resolve(__dirname, '../../../packages/ketoan-legacy/src');
 const body = (f: string) => readFileSync(f, 'utf8').split('\n').filter((l) => !l.startsWith('//') && !l.startsWith('import ')).join('\n').trim();
 
 describe('preset vai / quyền kế toán (bản sao authz-ke-toan.ts)', () => {
-  it('tái tạo đúng bảng vai / phạm vi khoá cũ', () => {
+  it('bảng vai chỉ còn staff (vai đời đầu đã bỏ — vị trí là vai trò nền); phạm vi khoá như cũ', () => {
     ketoanAuthzPreset(); // setup.ts đã gọi qua installKetoanLegacy(); gọi lại vô hại
-    const OLD_ACC = ['catalog:read', 'catalog:write', 'documents:read', 'documents:write', 'ledger:read', 'reports:read', 'conformance:read', 'conformance:run', 'review:read'];
-    const OLD_CHIEF = [...OLD_ACC, 'documents:edit-all', 'documents:bypass-date-lock', 'payments:approve', 'periods:lock', 'settings:write', 'conformance:approve'];
-    expect(sorted(auth.rolePermissions('accountant'))).toEqual(sorted(OLD_ACC));
-    expect(sorted(auth.rolePermissions('chief_accountant'))).toEqual(sorted(OLD_CHIEF));
+    // Vai đời đầu (Kế toán, Kế toán trưởng, Chỉ xem…) không còn quyền nào: vị trí giao bằng vai trò nền (modules/phan-quyen/vai-tro-nen.json).
+    for (const cu of ['accountant', 'chief_accountant', 'viewer', 'auditor', 'developer']) expect(sorted(auth.rolePermissions(cu as never)), cu).toEqual([]);
     expect(sorted(auth.rolePermissions('staff'))).toEqual(['catalog:read']);
     expect(sorted(auth.scopePermissions(['reports:read']))).toEqual(['catalog:read', 'conformance:read', 'ledger:read', 'reports:read']);
     // [2026-12-11 11:24 AM Võ Hoàng] NGHIEM-THU — NT-BH-110 / NT-BH-111: khoá documents:write (website) ghi được kết quả phát hành hoá đơn chờ — pos:einvoice-result (đóng góp)
-    expect(sorted(auth.scopePermissions(['documents:write']))).toEqual(['catalog:read', 'documents:edit-all', 'documents:read', 'documents:write', 'phieu-ban:einvoice-result', 'pos:einvoice-result']);
+    // [2026-12-23 11:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-139: khoá documents:write đọc cài đặt bán hàng an toàn cho cầu nối — pos:settings-read (đóng góp)
+    expect(sorted(auth.scopePermissions(['documents:write']))).toEqual(['catalog:read', 'documents:edit-all', 'documents:read', 'documents:write', 'phieu-ban:einvoice-result', 'pos:einvoice-result', 'pos:settings-read']);
     expect(auth.isHighRiskPermission('periods:lock')).toBe(true);
   });
 
@@ -73,7 +73,8 @@ describe('hook migration kế toán (bản sao migrate-hooks.ts)', () => {
     }
     expect(ketoanLegacyHooks.coveredBy!('0012_platform_giao_ban_cai_khac.sql', 'platform')).toBeNull();
     expect(ketoanLegacyHooks.deferred!('0012_platform_giao_ban_cai_khac.sql', 'platform')).toBeNull();
-    expect(ketoanLegacyHooks.deferred!('0005_platform_truc_chung_tu.sql', 'platform')).toBeTruthy();
+    // [2026-12-27 09:00 PM Johnny Chu - Chu Hoàng Anh] BL-27 — lõi 0005 (trục chứng từ) "chạy" ⇒ áp sau migration app tạo business_documents, trước 0009
+    expect(ketoanLegacyHooks.deferred!('0005_platform_truc_chung_tu.sql', 'platform')).toBeNull();
     expect(ketoanLegacyHooks.coveredBy!('0186_doc_bao_cao_pos.sql', 'app')).toBeNull();
   });
 
@@ -109,13 +110,15 @@ describe('hook migration kế toán trên CSDL tạm', () => {
     // tệp nào chạy lại sẽ lỗi (bảng đã có)
     const ketoan = dir({ '0001_goc_nen_tang.sql': 'CREATE TABLE tenants (id bigint PRIMARY KEY);', '0031_thue_kkkn.sql': 'CREATE TABLE kkkn (id int);', '0190_moi.sql': 'CREATE TABLE moi (id int);' });
     await c.query("CREATE TABLE users (id bigint PRIMARY KEY, tenant_id bigint, created_at timestamptz NOT NULL DEFAULT now()); CREATE TABLE user_role_assignments (id bigint PRIMARY KEY, valid_to date); CREATE FUNCTION bizcity_tenant_visible(bigint) RETURNS boolean LANGUAGE sql AS 'SELECT true';"); // [2026-12-09 10:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-1
-    await c.query('CREATE TABLE tenants (id bigint PRIMARY KEY); CREATE TABLE kkkn (id int); CREATE TABLE event_deliveries (id bigint PRIMARY KEY); CREATE TABLE schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
+    await c.query('CREATE TABLE tenants (id bigint PRIMARY KEY); CREATE TABLE kkkn (id int); CREATE TABLE event_deliveries (id bigint PRIMARY KEY); CREATE TABLE business_documents (tenant_id bigint, doc_type text); CREATE TABLE schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
     await c.query("INSERT INTO schema_migrations (name) VALUES ('0067_danh_muc_hang_chuan.sql'), ('0028_thue_kkkn.sql')");
     const opts = { connectionString: url, sources: [{ name: 'platform', dir: PLATFORM_MIGRATIONS_DIR }, { name: 'app', dir: ketoan }], hooks: ketoanLegacyHooks };
     // [2026-12-10 10:40 AM Johnny Chu - Chu Hoàng Anh] NANG-LOI-BETA15 — lõi 0025 (Item Serial, beta.15) "chạy" ⇒ áp sau migration app, sau 0022
     // [2026-12-11 07:39 PM Johnny Chu - Chu Hoàng Anh] NANG-LOI-BETA20 — lõi 0026 (user_sessions.granted_perms, beta.20) "chạy" ⇒ áp sau, sau 0025
     // [2026-12-21 07:40 PM Johnny Chu - Chu Hoàng Anh] L1-12 / L1-10 — lõi 0017 (tuỳ chọn cá nhân) và 0027 (làm mới thống kê) "chạy" ⇒ áp sau migration app
-    expect(await runMigrations(() => {}, opts)).toEqual(['0190_moi.sql', '0012_platform_giao_ban_cai_khac.sql', '0017_platform_tuy_chon_ca_nhan.sql', '0021_platform_nguoi_dung_phien.sql', '0022_platform_ma_mot_lan_bo_ham.sql', '0025_platform_item_serials.sql', '0026_platform_phien_quyen_cap_ngoai.sql', '0027_platform_lam_moi_thong_ke.sql', '0028_platform_lan_gan_theo_gio.sql', '0029_platform_han_muc_lan_gan.sql', '0032_platform_phieu_lam_do.sql']);
+    // [2026-12-27 03:53 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.16 — lõi 0036 (SSO-HAN) "chạy" ⇒ áp sau 0035
+    // [2026-12-27 09:00 PM Johnny Chu - Chu Hoàng Anh] BL-27 — lõi 0005 (trục chứng từ) "chạy" ⇒ áp sau migration app tạo business_documents, trước 0009
+    expect(await runMigrations(() => {}, opts)).toEqual(['0190_moi.sql', '0005_platform_truc_chung_tu.sql', '0009_platform_hoat_dong_thuc_the.sql', '0010_platform_viec_co_han.sql', '0012_platform_giao_ban_cai_khac.sql', '0017_platform_tuy_chon_ca_nhan.sql', '0021_platform_nguoi_dung_phien.sql', '0022_platform_ma_mot_lan_bo_ham.sql', '0025_platform_item_serials.sql', '0026_platform_phien_quyen_cap_ngoai.sql', '0027_platform_lam_moi_thong_ke.sql', '0028_platform_lan_gan_theo_gio.sql', '0029_platform_han_muc_lan_gan.sql', '0030_platform_viec_cho_ngoi.sql', '0031_platform_viec_leo_thang.sql', '0032_platform_phieu_lam_do.sql', '0033_platform_ban_lam_viec.sql', '0034_platform_chuyen_tiep.sql', '0035_platform_khoa_thuc_the_gach_ngang.sql', '0036_platform_han_ho_phien.sql']);
     for (const t of ['user_sessions', 'user_tokens', 'auth_throttle']) expect((await c.query(`SELECT to_regclass('${t}')::text AS t`)).rows[0].t, `${t} của lõi 0021 / 0022`).toBe(t);
     expect((await c.query("SELECT to_regclass('event_inbox')::text AS t")).rows[0].t, '0023 hoãn, 0013 hoãn').toBeNull();
     expect((await c.query(EVENT_COLS)).rows[0].n).toBe(3);
@@ -124,15 +127,19 @@ describe('hook migration kế toán trên CSDL tạm', () => {
     expect(names.has('0001_goc_nen_tang.sql') && names.has('0031_thue_kkkn.sql')).toBe(true);
     expect(await pendingMigrations(c, opts)).toEqual([]);
     expect(await runMigrations(() => {}, opts)).toEqual([]);
-    expect((await c.query("SELECT to_regclass('document_activities')::text AS t")).rows[0].t, '0005 hoãn — chưa chạm CSDL kế toán').toBeNull();
+    expect((await c.query("SELECT to_regclass('document_activities')::text AS t")).rows[0].t, '0005 chạy — có bảng hoạt động chứng từ của lõi (BL-27)').toBe('document_activities');
   }, 120_000);
 
   it('CSDL kế toán MỚI: 0012 lõi áp sau migration app tạo event_deliveries — không lỗi, có cột', async () => {
     await c.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
-    const ketoan = dir({ '0001_goc_nen_tang.sql': 'CREATE TABLE tenants (id bigint PRIMARY KEY);', '0050_su_kien.sql': 'CREATE TABLE event_deliveries (id bigint PRIMARY KEY);', '0060_nguoi_dung.sql': "CREATE TABLE users (id bigint PRIMARY KEY, tenant_id bigint, created_at timestamptz NOT NULL DEFAULT now()); CREATE TABLE user_role_assignments (id bigint PRIMARY KEY, valid_to date); CREATE FUNCTION bizcity_tenant_visible(bigint) RETURNS boolean LANGUAGE sql AS 'SELECT true';" }); // [2026-12-09 10:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-1: users + hàm RLS do app tạo, lõi 0021 áp sau
+    const ketoan = dir({ '0001_goc_nen_tang.sql': 'CREATE TABLE tenants (id bigint PRIMARY KEY);', '0050_su_kien.sql': 'CREATE TABLE event_deliveries (id bigint PRIMARY KEY); CREATE TABLE business_documents (tenant_id bigint, doc_type text);', '0060_nguoi_dung.sql': "CREATE TABLE users (id bigint PRIMARY KEY, tenant_id bigint, created_at timestamptz NOT NULL DEFAULT now()); CREATE TABLE user_role_assignments (id bigint PRIMARY KEY, valid_to date); CREATE FUNCTION bizcity_tenant_visible(bigint) RETURNS boolean LANGUAGE sql AS 'SELECT true';" }); // [2026-12-09 10:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-1: users + hàm RLS do app tạo, lõi 0021 áp sau
     const applied = await runMigrations(() => {}, { connectionString: url, sources: [{ name: 'platform', dir: PLATFORM_MIGRATIONS_DIR }, { name: 'app', dir: ketoan }], hooks: ketoanLegacyHooks });
     // [2026-12-11 07:39 PM Johnny Chu - Chu Hoàng Anh] NANG-LOI-BETA20 — lõi 0026 "chạy" ⇒ áp sau cùng nhóm, sau 0025
-    expect(applied).toEqual(['0001_goc_nen_tang.sql', '0050_su_kien.sql', '0060_nguoi_dung.sql', '0012_platform_giao_ban_cai_khac.sql', '0017_platform_tuy_chon_ca_nhan.sql', '0021_platform_nguoi_dung_phien.sql', '0022_platform_ma_mot_lan_bo_ham.sql', '0025_platform_item_serials.sql', '0026_platform_phien_quyen_cap_ngoai.sql', '0027_platform_lam_moi_thong_ke.sql', '0028_platform_lan_gan_theo_gio.sql', '0029_platform_han_muc_lan_gan.sql', '0032_platform_phieu_lam_do.sql']);
+    // [2026-12-24 09:40 PM Johnny Chu - Chu Hoàng Anh] BL-30-HOITU-L1 — lõi 0010, 0030, 0031, 0033, 0034 (việc có hạn + bàn làm việc) "chạy" ⇒ áp sau cùng nhóm, theo số tệp
+    // [2026-12-25 11:05 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.15 — lõi 0035 (L-250) có thật từ 0.9.15 ⇒ áp sau 0034
+    // [2026-12-27 03:53 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.16 — lõi 0036 (SSO-HAN, user_sessions do 0021 tạo) "chạy" ⇒ áp sau 0035
+    // [2026-12-27 09:00 PM Johnny Chu - Chu Hoàng Anh] BL-27 — lõi 0005 (trục chứng từ) "chạy" ⇒ áp sau migration app tạo business_documents, trước 0009
+    expect(applied).toEqual(['0001_goc_nen_tang.sql', '0050_su_kien.sql', '0060_nguoi_dung.sql', '0005_platform_truc_chung_tu.sql', '0009_platform_hoat_dong_thuc_the.sql', '0010_platform_viec_co_han.sql', '0012_platform_giao_ban_cai_khac.sql', '0017_platform_tuy_chon_ca_nhan.sql', '0021_platform_nguoi_dung_phien.sql', '0022_platform_ma_mot_lan_bo_ham.sql', '0025_platform_item_serials.sql', '0026_platform_phien_quyen_cap_ngoai.sql', '0027_platform_lam_moi_thong_ke.sql', '0028_platform_lan_gan_theo_gio.sql', '0029_platform_han_muc_lan_gan.sql', '0030_platform_viec_cho_ngoi.sql', '0031_platform_viec_leo_thang.sql', '0032_platform_phieu_lam_do.sql', '0033_platform_ban_lam_viec.sql', '0034_platform_chuyen_tiep.sql', '0035_platform_khoa_thuc_the_gach_ngang.sql', '0036_platform_han_ho_phien.sql']);
     expect((await c.query(EVENT_COLS)).rows[0].n).toBe(3);
   }, 120_000);
 });

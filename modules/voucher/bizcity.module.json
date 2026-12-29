@@ -12,9 +12,9 @@
     "capabilities": ["data.tenant-tx", "data.read-views", "data.migrations.module", "actions.runtime", "actions.idempotency", "evidence.receipt", "events.subscribe", "documents.versions", "documents.links"]
   },
   "permissions": [
-    { "key": "voucher:read", "label": "Xem voucher: đợt phát, mã, tra cứu mã đã dùng ở đơn nào, báo cáo", "roles": ["owner", "chief_accountant", "accountant", "viewer"], "risk": "low" },
-    { "key": "voucher:write", "label": "Lập / sửa / ngừng đợt phát voucher, sinh / nạp mã gắn khách, thu hồi mã", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
-    { "key": "voucher:use", "label": "Dùng voucher của khách khi bán (máy bán, BH10): xem voucher còn hạn của khách, kiểm mã — vé thu ngân cần quyền này", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" }
+    { "key": "voucher:read", "label": "Xem voucher: đợt phát, mã, tra cứu mã đã dùng ở đơn nào, báo cáo", "risk": "low" },
+    { "key": "voucher:write", "label": "Lập / sửa / ngừng đợt phát voucher, sinh / nạp mã gắn khách, thu hồi mã", "risk": "low" },
+    { "key": "voucher:use", "label": "Dùng voucher của khách khi bán (máy bán, BH10): xem voucher còn hạn của khách, kiểm mã — vé thu ngân cần quyền này", "risk": "low" }
   ],
   "data": {
     "schema": "mod_voucher",

@@ -130,7 +130,7 @@ describe('NT-DM-028 — giá bán tự động theo chi nhánh (API)', () => {
     expect(w.length, JSON.stringify(r.warnings)).toBe(1);
     // Mã lý do ổn định + số chênh để màn gom nhóm (không so bằng chữ) — góp ý 16/12
     expect(w[0]).toMatchObject({ code: 'chenh-ncc', branchCode: 'HN28', name: 'Hàng D28-A', spread: { pct: 20, min: 250000, max: 300000, level: 'chi nhánh' } });
-    expect(w[0]!.reason).toContain('CN HN28');
+    expect(w[0]!.reason).toContain('Chi nhánh HN28'); // NT-DM-030: nhãn theo tên cấp DM16
     expect(w[0]!.reason).toContain('chênh 20%');
     expect(r.national.code).toBe('TU-DONG');
     expect(r.lists.find((l) => l.branchCode === 'HN28')?.name).toBe('Đơn vị HN28');

@@ -1,3 +1,4 @@
+// [2026-12-26 05:05 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * PHASE-014 W1 — chỗ nạp module SDK (modules/<key>/, BIZCITY-EXTENSION §3). Module thử: test/fixtures/sdk-modules/ghi-chu.
  *   T014-1  module có trong registry (sync), API nạp: route /api/v1/m/ghi-chu/notes sinh từ action, ghi đọc bảng mod_ghi_chu.notes
@@ -75,8 +76,14 @@ describe('Chỗ nạp module SDK', () => {
     expect(r.json().data.items).toEqual([{ id, body: 'Gọi lại khách ngày 5' }]);
   });
 
-  it('T014-2: quyền theo manifest — viewer đọc được, không ghi được', async () => {
-    expect((await req('POST', '/api/v1/users', a.token, { email: 'xem@ketoan.local', fullName: 'Người xem', role: 'viewer', password: 'Xem@12345' })).statusCode).toBe(201);
+  it('T014-2: quyền theo manifest — người chỉ có quyền đọc: đọc được, không ghi được', async () => {
+    const u = await req('POST', '/api/v1/users', a.token, { email: 'xem@ketoan.local', fullName: 'Người xem', role: 'staff', password: 'Xem@12345' });
+    expect(u.statusCode).toBe(201);
+    // Bỏ vai hệ thống cũ (viewer): quản trị lập vai "Xem ghi chú" chỉ Cho ghi-chu:read rồi giao — người xem đọc được, không ghi được.
+    const vai = await req('POST', '/api/v1/roles', a.token, { code: 'xem_ghi_chu', label: 'Xem ghi chú', kind: 'job', baseRole: 'staff', reason: 'T014-2' });
+    expect(vai.statusCode, vai.body).toBe(201);
+    expect((await req('POST', `/api/v1/roles/${vai.json().data.id}/rules`, a.token, { permission: 'ghi-chu:read', effect: 'allow', reason: 'T014-2' })).statusCode).toBe(201);
+    expect((await req('POST', `/api/v1/users/${u.json().data.id}/roles`, a.token, { tenantRoleId: vai.json().data.id, reason: 'T014-2' })).statusCode).toBe(201);
     const v = await login('xem@ketoan.local', 'Xem@12345');
     expect((await req('GET', '/api/v1/m/ghi-chu/notes', v)).statusCode).toBe(200);
     expect((await req('POST', '/api/v1/m/ghi-chu/notes', v, { body: 'x' })).statusCode).toBe(403);

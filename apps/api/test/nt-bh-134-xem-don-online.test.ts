@@ -72,7 +72,6 @@ describe.skipIf(!HAS)('NT-BH-134 — BH30 Đơn online ở kế toán', () => {
     const role = (await call(ctx, 'POST', '/api/v1/roles', { code: 'ql_pt_134', label: 'Quản lý chi nhánh PT', kind: 'job', baseRole: 'staff', reason: 'NT-BH-134' })).body.data;
     expect((await call(ctx, 'POST', `/api/v1/roles/${role.id}/rules`, { permission: 'pos:report', effect: 'allow', reason: 'NT-BH-134' })).status).toBeLessThan(300);
     expect((await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { tenantRoleId: role.id, scopeType: 'org_unit', scopeId: nid.PT, reason: 'Gán tại PT' })).status).toBeLessThan(300);
-    expect((await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn (NT-BH-134)' })).status).toBeLessThan(300);
     tokPt = (await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'qlpt@nt-bh-134.local', password: 'Pt134@12345' } })).json().data.token;
   }, 120_000);
   afterAll(async () => { await app?.close(); });

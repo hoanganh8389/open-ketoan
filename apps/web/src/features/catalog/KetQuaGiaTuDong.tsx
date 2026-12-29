@@ -17,9 +17,9 @@ export interface CanhBaoGia {
 }
 /** Kết quả POST auto-refresh / PUT auto-scope (gia-ty-le-lai.ts capNhatGiaTuDong). */
 export interface KetQuaGia {
-  saved: number; removed: number; scope?: PhamViGia; warnings?: CanhBaoGia[];
+  saved: number; removed: number; scope?: PhamViGia; /** NT-DM-030: cấp có bảng riêng (scope branch). */ levels?: string[]; warnings?: CanhBaoGia[];
   national?: { code: string; saved: number; removed: number };
-  lists?: { code: string; branchCode: string; name: string; saved: number; removed: number }[];
+  lists?: { code: string; branchCode: string; name: string; level?: string; saved: number; removed: number }[];
 }
 /** Thứ tự nhóm cảnh báo: chặn ghi trước, nhắc kiểm sau. */
 export const MA_CANH_BAO: MaCanhBaoGia[] = ['thieu-goc', 'goc-0', 'thieu-lai', 'lai-am', 'he-so', 'chenh-ncc'];
@@ -45,7 +45,7 @@ export function KetQuaGiaTuDong({ ketQua, tieuDe, onClose }: { ketQua: KetQuaGia
   const bang: DongBang[] = [
     ...(ketQua.national ? [{ key: ketQua.national.code || 'national', list: ketQua.national.code, branch: t('ketoan:price.result.national'), saved: ketQua.national.saved, removed: ketQua.national.removed,
       warns: warnings.filter((w) => !w.branchCode).length }] : []),
-    ...(ketQua.lists ?? []).map((l) => ({ key: l.code, list: l.code, branch: `${l.branchCode} · ${l.name}`, saved: l.saved, removed: l.removed, warns: warnings.filter((w) => w.branchCode === l.branchCode).length })),
+    ...(ketQua.lists ?? []).map((l) => ({ key: l.code, list: l.code, branch: `${l.level ? `${l.level} ` : ''}${l.branchCode} · ${l.name}`, saved: l.saved, removed: l.removed, warns: warnings.filter((w) => w.branchCode === l.branchCode).length })),
   ];
   const cotBang: Column<DongBang>[] = [
     { key: 'branch', header: t('ketoan:org.branch'), width: 240 },
@@ -78,9 +78,10 @@ export function KetQuaGiaTuDong({ ketQua, tieuDe, onClose }: { ketQua: KetQuaGia
         {warnings.length > 0 && <button type="button" className="btn" onClick={() => xuat.current?.()}>{t('grid.export')}</button>}
         <button type="button" className="btn btn-primary" autoFocus onClick={onClose}>{t('ui.close')}</button>
       </>}>
-      <div className="ket-qua-gia" style={{ display: 'grid', gap: 12 }}>
+      {/* [2026-12-23 11:12 AM Võ Hoàng] NGHIEM-THU — NT-DM-030 (góp ý 23/12): thân Modal wide là lưới 4 cột → nội dung bị dồn vào cột đầu; .full chiếm cả hàng (đóng góp) */}
+      <div className="ket-qua-gia full" style={{ display: 'grid', gap: 12, minWidth: 0 }}>
         <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
-          {ketQua.scope && <div><div className="muted">{t('ketoan:field.scope')}</div><b>{t(`ketoan:price.scope.${ketQua.scope}`)}</b></div>}
+          {ketQua.scope && <div><div className="muted">{t('ketoan:field.scope')}</div><b>{t(`ketoan:price.scope.${ketQua.scope}`)}{ketQua.scope === 'branch' && ketQua.levels?.length ? ` — ${ketQua.levels.join(', ')}` : ''}</b></div>}
           <div><div className="muted">{t('ketoan:price.result.changed')}</div><b className="num">{ketQua.saved}</b></div>
           <div><div className="muted">{t('ketoan:price.result.removed')}</div><b className="num">{ketQua.removed}</b></div>
           <div><div className="muted">{t('ketoan:status.warning')}</div><b className={`num${warnings.length ? ' text-warning' : ''}`}>{warnings.length}</b></div>

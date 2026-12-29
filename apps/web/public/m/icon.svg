@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- [2026-12-24 10:55 AM kiennt] NT-HT-007 — biểu tượng app cửa hàng; hình nằm trong vùng an toàn 80% (maskable) (đóng góp) -->
+  <rect width="512" height="512" fill="#1d4fa8"/>
+  <g fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M150 196 L170 136 H342 L362 196"/>
+    <path d="M150 196 Q150 236 190 236 Q230 236 230 196 Q230 236 256 236 Q282 236 282 196 Q282 236 322 236 Q362 236 362 196 Z"/>
+    <path d="M170 236 V366 H342 V236"/>
+    <path d="M226 366 V300 H286 V366"/>
+  </g>
+</svg>

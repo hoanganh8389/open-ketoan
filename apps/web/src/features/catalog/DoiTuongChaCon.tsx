@@ -13,6 +13,7 @@ import { PartnerPicker } from '@/components/pickers';
 import './co-cau.css';
 import { BangNho } from '@/components/khung';
 import { useT } from '@bizcity/web-shell/i18n';
+import { dateTime } from '@/lib/format';
 
 export interface PartnerNode {
   code: string; name: string; kind: string; taxCode: string | null; isActive: boolean; alsoKinds?: string[];
@@ -208,7 +209,7 @@ interface HistoryLine { at: string; by: string; action: string; changes: string[
 /** Lịch sử thay đổi của đối tượng: ai, lúc nào, đổi ô nào từ gì sang gì. */
 export function LichSuDoiTuong({ code }: { code: string }) {
   const q = useQuery({ queryKey: ['co-cau-history', 'partner', code], queryFn: () => api.get<HistoryLine[]>('/api/v1/co-cau/history', { type: 'partner', code }), enabled: Boolean(code) });
-  const t = (iso: string) => new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour12: false });
+  const t = (iso: string) => dateTime(iso);
   const rows = q.data ?? [];
   return (
     <fieldset className="fgroup full" data-view-ok>

@@ -15,6 +15,7 @@
  *   Ô ngày giờ   NgayInput · GioInput · NgayGioInput — dd/mm/yyyy, 24 giờ, lịch tiếng Việt; thay ô gốc type="date|time|datetime-local"
  *                (1.6.0-draft, §3d; chữ ký ở src/o-ngay.tsx)
  *   Nhập Excel   NhapExcel — trình nhập 4 bước cho một ImportKind của module (1.10.0-draft, §3h; chữ ký ở src/nhap-excel.ts)
+ *   Mã vạch      Barcode — mã vạch SVG cho tem in (1.12.0-draft, §3j; chữ ký ở src/barcode.ts)
  *   Bảng dòng    BangDong — bảng nhập dòng nhỏ trong form / hộp thoại, không lọc / sắp xếp (1.11.0-draft, §3i; chữ ký ở src/bang-dong.ts)
  *   Lớp CSS      `btn` `btn-primary` `btn-xs` · `card` `card-body` · `grid` (bảng) · `input` · `badge` `badge-ok|warn|bad|info|gray` · `muted`
  *
@@ -33,6 +34,8 @@ import type { OThoiGianProps, UiKitONgayImpl } from './o-ngay';
 import type { NhapExcelProps, UiKitNhapExcelImpl } from './nhap-excel';
 // [2026-12-20 10:23 AM Võ Hoàng] PHASE-047 — 1.11.0-draft §3i: kiểu của bảng nhập dòng BangDong (đóng góp)
 import type { BangDongProps, UiKitBangDongImpl } from './bang-dong';
+// [2026-12-27 08:10 PM khanhtd] NGHIEM-THU — NT-KHO-019: 1.12.0-draft §3j: kiểu của mã vạch (đóng góp)
+import type { BarcodeProps, UiKitBarcodeImpl } from './barcode';
 // [2026-12-15 04:05 AM Võ Hoàng] PHASE-047 — S047-34: 1.8.0-draft §3f — thanh danh sách chung (đóng góp)
 // [2026-12-22 11:40 AM Võ Hoàng] S047-46 — kiểu kết quả của ba hook do khung cung cấp (đóng góp)
 import type { BoLocNhap, ChonDongKetQua, ChonDongTuyChon, ListToolbarProps, NutBang, TheDanhSachProps, UiKitListImpl } from './thanh-ds';
@@ -63,7 +66,7 @@ export interface MoneyProps { value: number | null | undefined; blankZero?: bool
 // [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — 1.6.0-draft §3d: bản thật phải cung cấp NgayInput / GioInput / NgayGioInput (đóng góp)
 // [2026-12-16 10:37 PM khanhtd] PHASE-044 — 1.10.0-draft §3h: ô tuỳ chọn NhapExcel (trình nhập Excel 4 bước) (đóng góp)
 // [2026-12-20 10:23 AM Võ Hoàng] PHASE-047 — 1.11.0-draft §3i: ô tuỳ chọn BangDong (bảng nhập dòng) (đóng góp)
-export interface UiKitImpl extends UiKitGridImpl, UiKitDocSheetImpl, UiKitONgayImpl, UiKitListImpl, UiKitNhapExcelImpl, UiKitBangDongImpl {
+export interface UiKitImpl extends UiKitGridImpl, UiKitDocSheetImpl, UiKitONgayImpl, UiKitListImpl, UiKitNhapExcelImpl, UiKitBangDongImpl, UiKitBarcodeImpl {
   PageHeader: ComponentType<PageHeaderProps>;
   Loading: ComponentType<{ text?: string }>;
   ErrorBox: ComponentType<{ error: string | null | undefined }>;
@@ -216,6 +219,13 @@ export function BangDong<T>(p: BangDongProps<T>): ReactElement {
     coCong ? createElement('tfoot', null, createElement('tr', null, cot.map((c, j) => createElement('td', { key: c.key, className: lop(c.so && 'num') }, c.cong ?? (j === 0 ? p.nhanCong ?? null : null))))) : null);
 }
 export type { BangDongProps, CotDong } from './bang-dong';
+
+// [2026-12-27 08:10 PM khanhtd] NGHIEM-THU — NT-KHO-019: 1.12.0-draft §3j: hàm chuyển tới mã vạch của khung; khung cũ → chỉ hiện mã bằng chữ (đóng góp)
+export const Barcode = (p: BarcodeProps): ReactElement => {
+  const C = kit().Barcode;
+  return C ? createElement(C, p) : createElement('div', { style: { textAlign: 'center' } }, p.value);
+};
+export type { BarcodeProps } from './barcode';
 
 /** Client API có phiên đăng nhập. Đường dẫn module: `/api/v1/m/<key>/…`. */
 export function useApi(): UiKitApi {

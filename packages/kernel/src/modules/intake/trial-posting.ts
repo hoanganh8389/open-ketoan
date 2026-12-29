@@ -55,7 +55,7 @@ export async function trialPosting(trx: Db, auth: AuthContext, doc: IngestDocume
   await sql`SAVEPOINT intake_l5`.execute(trx);
   try {
     await sql`SET LOCAL statement_timeout = '3s'`.execute(trx);
-    await postDocumentIn(trx, auth, doc, { post: true, force: true });
+    await postDocumentIn(trx, auth, doc, { post: true, force: true, preview: true }); // [2026-12-24 02:40 PM Johnny Chu - Chu Hoàng Anh] BL-30 — định khoản thử (SAVEPOINT huỷ) không qua cổng Store Day
     return [];
   } catch (err) {
     if (err instanceof AppError) return postingFindings(err, doc);

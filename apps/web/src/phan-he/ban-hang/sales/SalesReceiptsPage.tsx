@@ -15,6 +15,7 @@ import { DocumentDetail } from '../../../features/documents/DocumentDetail';
 import { PrintButton } from '@/components/print';
 import { RECEIPTS_TEMPLATES } from './mauIn/baoCaoBanHang';
 import { useT } from '@bizcity/web-shell/i18n';
+// [2026-12-23 10:08 AM Võ Hoàng] S047-20 — PR hai: chữ còn lại qua t() (vùng banhang + khoá ketoan có sẵn), màn vi không đổi chữ (đóng góp)
 
 interface Row {
   id: string; payId: string; payNo: string; payDate: string; invNo: string; invDate: string; invTotal: number; paid: number;
@@ -32,7 +33,7 @@ export function SalesReceiptsPage() {
 
   return (
     <>
-      <PageHeader title="Báo cáo thu tiền bán hàng" code="BH05" subtitle="Từng phiếu thu tiền khách hàng và phiếu bán được thanh toán" />
+      <PageHeader title={t('banhang:bh05.title')} code="BH05" subtitle={t('banhang:bh05.subtitle')} />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
         print={<PrintButton screen="BH05" templates={RECEIPTS_TEMPLATES} disabled={!d} title={!d ? t("bang:khoa.no_data") : undefined} getDocs={() => (d ? [{ ...f, rows: d.rows }] : [])} />}
         filters={
@@ -44,28 +45,28 @@ export function SalesReceiptsPage() {
       >
         <div className="card">
           <ErrorBox error={q.error ? errorText(q.error) : null} />
-          {q.isLoading ? <Loading /> : !d || d.rows.length === 0 ? <Empty text="Không tìm thấy bản ghi nào thỏa mãn điều kiện" /> : (
+          {q.isLoading ? <Loading /> : !d || d.rows.length === 0 ? <Empty text={t('banhang:bh05.empty')} /> : (
             <DataGrid
               storageKey="bh05"
               rows={d.rows}
               rowKey={(r) => r.id}
               onRowClick={(r) => setDocId(r.payId)}
               columns={[
-                { key: 'payNo', header: 'Số phiếu thu tiền', type: 'code' },
-                { key: 'payDate', header: 'Ngày thu tiền', type: 'date' },
-                { key: 'invNo', header: 'Số phiếu bán hàng', type: 'code' },
-                { key: 'invDate', header: 'Ngày phiếu bán hàng', type: 'date' },
-                { key: 'invTotal', header: 'Tổng tiền', type: 'money' },
-                { key: 'paid', header: 'Số tiền đã thanh toán', type: 'money', sum: true },
-                { key: 'partnerCode', header: 'Mã khách hàng', type: 'code' },
-                { key: 'partnerName', header: 'Tên khách hàng' },
-                { key: 'branchName', header: 'Chi nhánh' },
-                { key: 'bank', header: 'Ngân hàng', type: 'code' },
-                { key: 'method', header: 'Hình thức TT' },
-                { key: 'invBranchName', header: 'Mã CN phiếu bán' },
-                { key: 'reasonCode', header: 'Lý do thu', type: 'code' },
-                { key: 'note', header: 'Ghi chú phiếu thu' },
-                { key: 'kind', header: 'Loại phiếu' },
+                { key: 'payNo', header: t('banhang:bh05.receipt_no'), type: 'code' },
+                { key: 'payDate', header: t('banhang:bh05.receipt_date'), type: 'date' },
+                { key: 'invNo', header: t('banhang:bh05.sale_no'), type: 'code' },
+                { key: 'invDate', header: t('banhang:bh05.sale_date'), type: 'date' },
+                { key: 'invTotal', header: t('ketoan:amount.total'), type: 'money' },
+                { key: 'paid', header: t('banhang:bh05.paid_amount'), type: 'money', sum: true },
+                { key: 'partnerCode', header: t('banhang:col.customer_code'), type: 'code' },
+                { key: 'partnerName', header: t('banhang:col.customer_name') },
+                { key: 'branchName', header: t('ketoan:org.branch') },
+                { key: 'bank', header: t('ketoan:account.bank_name'), type: 'code' },
+                { key: 'method', header: t('banhang:col.payment_method_short') },
+                { key: 'invBranchName', header: t('banhang:bh05.sale_branch') },
+                { key: 'reasonCode', header: t('banhang:bh05.reason'), type: 'code' },
+                { key: 'note', header: t('banhang:bh05.note') },
+                { key: 'kind', header: t('ketoan:voucher.slip_type') },
               ] satisfies Column<Row>[]}
             />
           )}

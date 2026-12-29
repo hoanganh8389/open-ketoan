@@ -15,6 +15,8 @@ import { useAuth } from '@/lib/auth';
 import { useEnabledModules } from '../../../layout/useAppMenu';
 import { SDK_WEB } from '../../sdk-modules';
 import { BieuDoBanHangPage } from './BieuDoBanHangPage';
+import { useT } from '@bizcity/web-shell/i18n';
+// [2026-12-23 10:08 AM Võ Hoàng] S047-20 — PR hai: chữ còn lại qua t() (vùng banhang), màn vi không đổi chữ (đóng góp)
 
 const BH16_PATH = '/app/pos/tong-quan';
 
@@ -28,6 +30,7 @@ function banLeTaiQuay(): { component: ComponentType<BanLeProps>; permission?: st
 }
 
 export function BieuDoBanHangTabs() {
+  const { t } = useT();
   const [sp, setSp] = useSearchParams();
   const { can } = useAuth();
   const enabled = useEnabledModules();
@@ -38,15 +41,15 @@ export function BieuDoBanHangTabs() {
   const BanLe = banLe?.component;
   return (
     <div>
-      <PageHeader helpKey={the === 'ban-le' ? 'pos-tong-quan' : 'bieu-do-ban-hang'} title="Biểu đồ bán hàng" code="BH29"
-        subtitle="Tốc độ bán hàng: theo sổ kế toán (doanh thu thuần trước thuế, giá vốn, tồn, nhãn, vùng). Bán lẻ tại quầy: theo đơn máy bán (gồm thuế, theo giờ, hình thức thanh toán, kênh, bill thiếu số)." />
+      <PageHeader helpKey={the === 'ban-le' ? 'pos-tong-quan' : 'bieu-do-ban-hang'} title={t('banhang:bd.title')} code="BH29"
+        subtitle={t('banhang:bd.subtitle')} />
       {coBanLe && (
         <div className="tabs" role="tablist">
           {/* [2026-12-19 10:45 PM Võ Hoàng] PHASE-047 — rà soát đợt 3: một kiểu thẻ chung (như TheDanhSach), bỏ tabs-chinh (đóng góp) */}
           <button type="button" role="tab" aria-selected={the === 'toc-do'} className={`tab ${the === 'toc-do' ? 'active' : ''}`} onClick={() => chon('toc-do')}
-            title="Theo sổ kế toán: doanh thu thuần (trước thuế, đã trừ trả lại), giá vốn, lợi nhuận gộp, vòng quay tồn, nhãn, vùng">Tốc độ bán hàng</button>
+            title={t('banhang:bd.tab_speed_tip')}>{t('banhang:bd.tab_speed')}</button>
           <button type="button" role="tab" aria-selected={the === 'ban-le'} className={`tab ${the === 'ban-le' ? 'active' : ''}`} onClick={() => chon('ban-le')}
-            title="Theo đơn máy bán: doanh thu gồm thuế, theo giờ, hình thức thanh toán, chi nhánh, mặt hàng, kênh, bill thiếu số — cùng số với Tổng quan trên máy bán">Bán lẻ tại quầy</button>
+            title={t('banhang:bd.tab_retail_tip')}>{t('banhang:bd.tab_retail')}</button>
         </div>
       )}
       <div className="bd bd-trong">{the === 'ban-le' && BanLe ? <BanLe nhung /> : <BieuDoBanHangPage />}</div>

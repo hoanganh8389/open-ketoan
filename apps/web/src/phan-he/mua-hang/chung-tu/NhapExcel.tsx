@@ -11,7 +11,7 @@ import { maThueMoi } from '@/lib/thueGtgt';
 import { useRef, useState } from 'react';
 import { FileUp } from 'lucide-react';
 import { TAX_RATE, docsFromImport, importRows, type ImportResult, type PDoc } from '@bizcity/mua-hang-domain';
-import { roundPrice } from '@/lib/format';
+import { roundPrice, num } from '@/lib/format';
 import { Modal } from '@/components/ui';
 import { BangDong } from '@/components/khung';
 import { useT } from '@bizcity/web-shell/i18n';
@@ -147,7 +147,7 @@ export function NhapExcel({ data, partnerCode = '', onClose, onDone }: { data: M
               { key: 'sku', ten: t('ketoan:item.code'), oClass: () => 'mono', o: (r) => r.sku },
               { key: 'name', ten: t('ketoan:item.name'), o: (r) => cat.get(r.sku)?.name ?? r.name ?? '' },
               { key: 'unit', ten: t('ketoan:item.unit_short'), o: (r) => cat.get(r.sku)?.unit ?? r.unit },
-              { key: 'qty', ten: t('ketoan:item.quantity_short'), so: true, o: (r) => r.qty.toLocaleString('vi-VN') },
+              { key: 'qty', ten: t('ketoan:item.quantity_short'), so: true, o: (r) => num(r.qty) },
               { key: 'price', ten: t('ketoan:amount.unit_price'), so: true, o: (r) => (r.price ? vnd(r.price) : <span className="badge badge-ok">tặng</span>) },
               { key: 'ck', ten: `${t('ketoan:amount.discount')} %`, so: true, o: (r) => r.discountPct ?? '' },
               { key: 'inv', ten: t('ketoan:invoice.number_short'), oClass: () => 'mono', o: (r) => r.invoiceNo },

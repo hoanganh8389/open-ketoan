@@ -16,6 +16,11 @@ import type { DiemPhieu } from '../diem.js';
 export type Kind = 'sale' | 'sale_return';
 export const KINDS = ['sale', 'sale_return'] as const;
 export const PREFIX: Record<Kind, string> = { sale: 'BH', sale_return: 'TL' };
+// [2026-12-24 09:30 PM Nguyễn Văn Thủy] BAN-BUON — phiếu Bán buôn (BH32) cấp số dải riêng BB + yyMM + 6 số, bộ đếm riêng theo cửa hàng × tháng (đóng góp)
+/** Đầu số của phiếu bán Bán buôn (BH32) — dải riêng, không chung bộ đếm với phiếu bán lẻ BH. */
+export const PREFIX_BAN_BUON = 'BB';
+/** Khoá bộ đếm số của phiếu Bán buôn (cột kind của code_counters). */
+export const COUNTER_BAN_BUON = 'wholesale';
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
 const vnd = z.number().finite().min(0);
@@ -50,6 +55,9 @@ export const lineInput = z.object({
   manualReason: z.string().trim().max(200).optional(),
   /** [2026-12-16 10:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-130 P2: dòng quà đổi điểm — mã phần thưởng (index) của chính sách tích điểm. */
   loyaltyReward: z.string().trim().max(120).optional(),
+  // [2026-12-24 10:20 PM Nguyễn Văn Thủy] BAN-BUON — TK trên dòng chứng từ Bán buôn (BH32): điền sẵn từ ACC41 theo lý do, kế toán sửa từng dòng; sổ theo TK trên dòng (đóng góp)
+  /** TK trên dòng: phải thu (Nợ), doanh thu (Có), giá vốn (Nợ) — trống = TK ngầm định (lý do ở ACC41, rồi TK chung). */
+  accounts: z.object({ debit: z.string().trim().max(20).optional(), revenue: z.string().trim().max(20).optional(), cogs: z.string().trim().max(20).optional() }).optional(),
 }).passthrough();
 export const docInput = z.object({
   docNo: z.string().trim().max(32).optional(),
@@ -76,6 +84,9 @@ export const docInput = z.object({
   saleChannel: z.string().trim().max(100).optional(),
   /** NT-BH-079: Loại bán — retail (mặc định) / wholesale (Bán buôn: khuyến mại "chỉ đơn bán sỉ", lý do xuất bán buôn, ký hiệu HĐĐT bán buôn). */
   saleType: saleTypeInput,
+  // [2026-12-24 09:30 PM Nguyễn Văn Thủy] BAN-BUON — mã lý do xuất của phiếu Bán buôn (BH32, chọn trên phiếu): Bán buôn cho khách hàng, Xuất bán chi nhánh khác MST, Trả hàng nội bộ… (đóng góp)
+  /** Lý do xuất (Cấu hình hạch toán, lý do có cờ wholesale) — chỉ giữ khi Loại bán = Bán buôn; trống = lý do bán buôn mặc định (cài đặt). */
+  reasonCode: z.string().trim().max(32).optional(),
   // [2026-12-16 08:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-130 P1 (chốt 16/12)
   /** Nhân viên bán (mã + tên, danh mục DM04 / tài khoản người dùng); trống = người lập phiếu. Gửi sổ → báo cáo theo nhân viên. */
   employee: z.object({ code: z.string().trim().min(1).max(64), name: z.string().trim().max(255).optional() }).optional(),
@@ -109,7 +120,17 @@ export type Line = {
   manualReason?: string;
   /** NT-BH-130 P2: dòng quà đổi điểm (index phần thưởng). */
   loyaltyReward?: string;
+  /** BAN-BUON: TK sửa trên dòng (phải thu / doanh thu / giá vốn). */
+  accounts?: LineAccounts;
 };
+export type LineAccounts = { debit?: string; revenue?: string; cogs?: string };
+/** BAN-BUON: chỉ giữ ô TK có giá trị; không còn ô nào → undefined. */
+export function tkDong(a: LineAccounts | undefined): LineAccounts | undefined {
+  if (!a) return undefined;
+  const o: LineAccounts = {};
+  for (const k of ['debit', 'revenue', 'cogs'] as const) if (a[k]?.trim()) o[k] = a[k]!.trim();
+  return Object.keys(o).length ? o : undefined;
+}
 
 /** TACHZ / NT-BH-124: phiếu số đuôi Z — phiếu không hoá đơn, mọi dòng `xuatVat: false`. */
 export const laPhieuZ = (docNo: string | null | undefined) => Boolean(docNo && docNo.endsWith('Z'));
@@ -144,6 +165,8 @@ export type Body = {
   saleChannelName?: string;
   /** NT-BH-079: Bán buôn; vắng = Bán lẻ (phiếu cũ không có ô). */
   saleType?: 'wholesale';
+  /** BAN-BUON: mã lý do xuất của phiếu Bán buôn (chữ hoa); vắng = lý do bán buôn mặc định (cài đặt). */
+  reasonCode?: string;
   /** NT-BH-130 P1: nhân viên bán. */
   employee?: { code: string; name: string };
   /** NT-BH-130 P1: người mua hoá đơn điện tử. */
@@ -242,6 +265,7 @@ export function computeDoc(input: DocInput, ctx: {
       ...(gomThue ? { giaGomThue: true } : {}),
       ...(l.manualReason && !isGift && !policyRef ? { manualReason: l.manualReason } : {}),
       ...(isGift && l.loyaltyReward ? { loyaltyReward: l.loyaltyReward } : {}),
+      ...(tkDong(l.accounts) ? { accounts: tkDong(l.accounts) } : {}),
     };
   });
   // Dòng mang chương trình phải có căn cứ: chương trình + bản ở dòng và ở policyRefs của phiếu (kèm băm) — như máy bán (NT-BH-003).
@@ -288,6 +312,7 @@ export function computeDoc(input: DocInput, ctx: {
     // NT-BH-031: kênh đã kiểm ở máy chủ (service.withChannel) — tên đi kèm mã; duyệt lại giữ nguyên kênh của nháp.
     ...(input.saleChannel ? { saleChannel: input.saleChannel, ...((input as { saleChannelName?: string }).saleChannelName ? { saleChannelName: (input as { saleChannelName?: string }).saleChannelName } : {}) } : {}),
     ...saleTypeField(input.saleType),
+    ...(lyDoBanBuon(input) ? { reasonCode: lyDoBanBuon(input) } : {}),
     ...(input.employee ? { employee: { code: input.employee.code, name: input.employee.name ?? '' } } : {}),
     ...(buyer ? { buyer } : {}),
     ...(ship ? { shipCollect: ship } : {}),
@@ -296,12 +321,18 @@ export function computeDoc(input: DocInput, ctx: {
   return { body, problems };
 }
 
+// [2026-12-24 09:30 PM Nguyễn Văn Thủy] BAN-BUON — lý do chỉ đi theo phiếu Bán buôn (đóng góp)
+/** Mã lý do xuất trên phiếu (chữ hoa) khi Loại bán = Bán buôn; phiếu bán lẻ bỏ qua ô này. */
+export function lyDoBanBuon(input: { saleType?: string | undefined; reasonCode?: string | undefined }): string | undefined {
+  return input.saleType === 'wholesale' && input.reasonCode?.trim() ? input.reasonCode.trim().toUpperCase() : undefined;
+}
+
 /** Tháng cấp số (yyMM) theo ngày chứng từ. */
 export const periodOf = (docDate: string) => `${docDate.slice(2, 4)}${docDate.slice(5, 7)}`;
 /** Số phiếu tự cấp: BH / TL + yyMM + 6 số (theo cửa hàng × loại × tháng). */
-export function formatNo(kind: Kind, period: string, n: number): string {
+export function formatNo(kind: Kind, period: string, n: number, prefix: string = PREFIX[kind]): string {
   if (!Number.isInteger(n) || n < 1 || n > 999_999) throw new RangeError(`Số phiếu ngoài khoảng: ${n}`);
-  return `${PREFIX[kind]}${period}${String(n).padStart(6, '0')}`;
+  return `${prefix}${period}${String(n).padStart(6, '0')}`;
 }
 
 /** Số còn trả được theo mã hàng: đã bán (phiếu gốc, trừ quà) − đã trả ở các phiếu trả đã duyệt. */
@@ -395,7 +426,9 @@ export function toLedgerDoc(d: { docId: string; kind: Kind; branchCode: string; 
   /** NT-BH-133: TK hạch toán thủ công theo chương trình (BH18 `accounts`) → extra.lineAccounts. */
   policyAccounts?: PolicyAccounts }) {
   const b = d.body;
-  const lineAccounts = d.kind === 'sale' ? lineAccountsOf(b.lines, d.policyAccounts) : {};
+  const lineAccounts: Record<string, Record<string, unknown>> = d.kind === 'sale' ? lineAccountsOf(b.lines, d.policyAccounts) : {};
+  // BAN-BUON: TK sửa trên dòng đè TK của chương trình / ngầm định (lõi: TK trên dòng → TK của lý do → TK chung).
+  if (d.kind === 'sale') for (const l of b.lines) if (l.accounts) lineAccounts[l.lineKey] = { ...(lineAccounts[l.lineKey] ?? {}), ...l.accounts };
   return {
     docType: d.kind,
     docKey: docKeyOf(d.docId),

@@ -59,6 +59,8 @@ export const postingPackSchema = z.object({
     flags: z.object({
       default: z.string().regex(/^[a-z_]+(:[a-z_]+)?$/).optional(), postToLedger: z.boolean().optional(), returnAtOpeningCost: z.boolean().optional(),
       excludeFromCost: z.boolean().optional(), costAtSalePrice: z.boolean().optional(), giftCostToPromotion: z.boolean().optional(), costItem: z.string().optional(),
+      // [2026-12-24 10:05 PM Nguyễn Văn Thủy] BAN-BUON — lý do của chứng từ Bán buôn (BH32): TK phải thu / doanh thu / giá vốn lấy trên chính lý do (đóng góp; Thủy được giao sửa lõi)
+      wholesale: z.boolean().optional(),
     }).strict().optional(),
     ai: z.object({ keywords: z.array(z.string()).optional(), examples: z.array(z.string()).optional(), askIf: z.array(z.string()).optional(), notFor: z.array(z.string()).optional() }).strict().optional(),
   }).strict()).min(1),

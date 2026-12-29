@@ -22,11 +22,11 @@ const login = (email: string, password: string, body: Record<string, unknown> = 
 describe('S046-5d-2b — người dùng theo lõi', () => {
   it('tạo theo lõi: thiếu xác thực lại ⇒ 403; có ⇒ mật khẩu tạm một lần, id phẳng cho bản cũ', async () => {
     const email = `tam-${Date.now()}@ketoan.local`;
-    const no = await send('POST', '/api/v1/users', { email, fullName: 'Người tạm', role: 'viewer' });
+    const no = await send('POST', '/api/v1/users', { email, fullName: 'Người tạm', role: 'staff' });
     expect(no.statusCode, no.body).toBe(403);
     expect(no.json().error.details.reason).toBe('AUTH_STEP_UP_REQUIRED');
 
-    const cr = await send('POST', '/api/v1/users', { email, fullName: 'Người tạm', role: 'viewer', confirmPassword: PASS });
+    const cr = await send('POST', '/api/v1/users', { email, fullName: 'Người tạm', role: 'staff', confirmPassword: PASS });
     expect(cr.statusCode, cr.body).toBe(201);
     expect(cr.headers.deprecation).toBeUndefined();
     const d = cr.json().data;
@@ -55,7 +55,7 @@ describe('S046-5d-2b — người dùng theo lõi', () => {
 
   it('khuôn cũ: POST có password, PATCH có isActive vẫn chạy và có Deprecation', async () => {
     const email = `cu-${Date.now()}@ketoan.local`;
-    const cr = await send('POST', '/api/v1/users', { email, fullName: 'Người cũ', role: 'viewer', password: 'Nguoi@Cu-2026' });
+    const cr = await send('POST', '/api/v1/users', { email, fullName: 'Người cũ', role: 'staff', password: 'Nguoi@Cu-2026' });
     expect(cr.statusCode, cr.body).toBe(201);
     expect(cr.headers.deprecation).toBe('true');
     const id = cr.json().data.id;
@@ -67,7 +67,7 @@ describe('S046-5d-2b — người dùng theo lõi', () => {
 
   it('sửa theo lõi, khoá / mở khoá, đặt lại mật khẩu tạm', async () => {
     const email = `sua-${Date.now()}@ketoan.local`;
-    const id = (await send('POST', '/api/v1/users', { email, fullName: 'Người sửa', role: 'viewer', password: 'Nguoi@Sua-2026' })).json().data.id;
+    const id = (await send('POST', '/api/v1/users', { email, fullName: 'Người sửa', role: 'staff', password: 'Nguoi@Sua-2026' })).json().data.id;
 
     const up = await send('PATCH', `/api/v1/users/${id}`, { fullName: 'Tên mới' });
     expect(up.statusCode, up.body).toBe(200);

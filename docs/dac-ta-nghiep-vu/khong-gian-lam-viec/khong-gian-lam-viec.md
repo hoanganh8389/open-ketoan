@@ -447,7 +447,7 @@ Cột cuối để trống cho người nghiệm thu điền trên **phần mề
 | UAT64 | Số việc trên bàn bằng số việc ở màn Việc của tôi. Việc thuộc ghế khác có nút đổi ghế rồi mở. | FR64 | W01 | |
 | UAT65 | Mai thấy bốn số bằng đúng M01 lọc CN Phú Thọ. Lan không thấy khối nào có tiền. | FR65 | W01 | |
 | UAT66 | Ghế hết hạn và ghế chưa tới ngày vẫn hiện, có lý do, không chọn được. Gọi thẳng API với ghế đó bị từ chối. | FR66 | W02 | |
-| UAT67 | Trước khi chuyển, danh sách nêu từng thẻ: dùng tiếp, cần ghế khác, chỉ xem hay khoá. Sau khi chuyển, trạng thái đúng như đã báo. | FR67 | W02 | |
+| UAT67 | Đổi chi nhánh / ghế: mỗi thẻ đang mở tự xét lại quyền theo nơi làm việc mới (dùng tiếp, chỉ xem hay khoá); quyền máy chủ trả về khớp tình trạng đó: dùng tiếp thì đọc và ghi được, chỉ xem thì ghi bị từ chối, khoá thì đọc bị từ chối, không trả số liệu. | FR67 | W02 | Đề cũ: "Trước khi chuyển, danh sách nêu từng thẻ: dùng tiếp, cần ghế khác, chỉ xem hay khoá. Sau khi chuyển, trạng thái đúng như đã báo." <!-- [2026-12-26 12:10 AM Võ Hoàng] BL-23 — viết lại đề UAT67 theo hành vi hiện có: hộp "Đổi nơi làm việc" và bảng báo trước từng thẻ đã gỡ ở commit 53d2fd376 (HT12-CHUAN, 22/12); người dùng chọn 26/12; phần "xem trước" của FR67 chưa có màn (đóng góp) --> |
 | UAT68 | Đổi ghế rồi mở lại phiếu dở: đơn vị, kho, kỳ không đổi. Không phiếu dở nào mất. | FR68 | W02 | |
 | UAT69 | Bình chuyển sang kho 109 ngày 20/12: thẻ của kho 106 khoá, nêu lý do, không hiện số liệu. | FR69 | W03 | |
 | UAT70 | Đăng nhập người khác trên cùng máy: không thấy tên, không thấy nội dung phiếu dở của người trước, kể cả trong bộ nhớ trình duyệt. | FR70 | W03 | |

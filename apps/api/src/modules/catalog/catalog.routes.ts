@@ -15,6 +15,8 @@
  *   PUT    /api/v1/catalog/price-lists/:code/branches gán chi nhánh
  *   GET    /api/v1/catalog/price-lists/:code/rows     lưới giá: mọi mặt hàng × ĐVT, giá bảng này + giá công ty
  *   PUT    /api/v1/catalog/price-lists/:code/prices   ghi nhiều ô giá (price null = bỏ giá)
+ *   GET    /api/v1/catalog/price-lists/:code/history  lịch sử giá (NT-DM-031): giá cũ → giá mới từng ô, người làm, nguồn
+ *   GET    /api/v1/catalog/price-lists/:code/cost-refs?skus= mốc giá nhập (NT-DM-032): giá vốn BQ kỳ gần nhất + giá mua lần cuối theo ĐVT, để cảnh báo giá bán thấp hơn
  *   GET    /api/v1/catalog/feed/meta?since=           luồng thay đổi: nhóm hàng, bảng giá, gán chi nhánh, mục đã xoá
  *   GET    /api/v1/catalog/feed/products?after=&limit= luồng thay đổi mặt hàng (kèm đơn vị tính)
  *   GET    /api/v1/catalog/feed/prices?after=&limit=   luồng thay đổi dòng giá
@@ -24,6 +26,8 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { lichSuGia } from './lich-su-gia.js'; // [2026-12-23 02:23 PM Võ Hoàng] NGHIEM-THU — NT-DM-031 (đóng góp)
+import { mocGiaNhap } from './canh-bao-gia.js'; // [2026-12-23 11:00 PM Võ Hoàng] NT-DM-032 — mốc giá nhập cảnh báo giá bán (đóng góp)
 import { db, type Db } from '../../db/client.js';
 import { sql } from 'kysely';
 import { authOf, requirePermission } from '../../core/auth.js';
@@ -136,6 +140,24 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
     preHandler: requirePermission('catalog:read'),
     schema: { tags, summary: 'Lưới giá của bảng giá: mọi mặt hàng × ĐVT (kể cả ô chưa khai), kèm giá bảng giá công ty', params: z.object({ code: code.min(1) }) },
     handler: async (req) => ok(await listPriceRows(db, authOf(req).tenantId, req.params.code)),
+  });
+
+  // [2026-12-23 02:23 PM Võ Hoàng] NGHIEM-THU — NT-DM-031 (chốt 23/12): lịch sử giá của bảng giá — đọc nhật ký bằng chứng của các lần Ghi giá (sửa tay / Excel) (đóng góp)
+  r.get('/api/v1/catalog/price-lists/:code/history', {
+    preHandler: requirePermission('catalog:read'),
+    schema: { tags, summary: 'Lịch sử giá của bảng giá: mỗi ô đổi giá một dòng (thời gian, người làm, mã, ĐVT, giá cũ → giá mới, nguồn sửa tay / Excel); tối đa 500 lần ghi gần nhất',
+      params: z.object({ code: code.min(1) }),
+      querystring: z.object({ sku: sku.optional(), from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }) },
+    handler: async (req) => ok(await lichSuGia(db, authOf(req).tenantId, req.params.code, req.query)),
+  });
+
+  // [2026-12-23 11:00 PM Võ Hoàng] NT-DM-032 — mốc giá nhập (giá vốn BQ + giá mua lần cuối) theo ĐVT để DM14 cảnh báo giá bán thấp hơn; chỉ đọc (đóng góp)
+  r.get('/api/v1/catalog/price-lists/:code/cost-refs', {
+    preHandler: requirePermission('catalog:read'),
+    schema: { tags, summary: 'Mốc giá nhập của từng mã × ĐVT (chưa thuế, quy theo ĐVT): giá vốn bình quân kỳ đã tính gần nhất + giá mua lần cuối (ngày); null = chưa có. skus trống = mọi mã có mốc',
+      params: z.object({ code: code.min(1) }),
+      querystring: z.object({ skus: z.string().max(200_000).optional().transform((v) => (v === undefined ? undefined : v.split(',').map((x) => x.trim()).filter(Boolean))) }) },
+    handler: async (req) => ok(await mocGiaNhap(db, authOf(req).tenantId, req.params.code, req.query.skus)),
   });
 
   // [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN — #20b tỷ lệ lãi theo nhóm hàng + xem trước giá đề xuất của một bảng giá (chỉ đọc) (đóng góp)
@@ -295,12 +317,13 @@ export const catalogMoreWriteActions: AnyActionDef[] = [
   // [2026-12-15 03:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-028: cài đặt chung phạm vi giá bán tự động — một giá toàn quốc / theo chi nhánh (ô chọn ở DM14);
   // đổi xong ghi lại giá tự động ngay trong cùng giao dịch (đóng góp)
   defineAction({
-    id: 'core.price-list.auto-scope', title: 'Đổi phạm vi giá bán tự động: một giá toàn quốc / theo chi nhánh', tags,
+    // [2026-12-23 10:36 AM Võ Hoàng] NGHIEM-THU — NT-DM-030: scope branch = theo đơn vị ở các cấp đã tích (levels: tên cấp DM16; không gửi = giữ cấp đang lưu) (đóng góp)
+    id: 'core.price-list.auto-scope', title: 'Đổi phạm vi giá bán tự động: một giá toàn quốc / theo đơn vị ở các cấp tổ chức đã chọn', tags,
     permission: 'settings:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
-    input: z.object({ scope: z.enum(['company', 'branch']) }), output: anyOut,
+    input: z.object({ scope: z.enum(['company', 'branch']), levels: z.array(z.string().trim().min(1).max(60)).max(20).optional() }), output: anyOut,
     expose: { http: { method: 'PUT', path: '/api/v1/catalog/price-lists/auto-scope' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'price_list' },
-    handler: async (ctx, input) => sameTx(ctx.data.tx, (trx) => datPhamViGia(trx, ctx.legacyAuth.tenantId, ctx.legacyAuth.actor, input.scope)),
+    handler: async (ctx, input) => sameTx(ctx.data.tx, (trx) => datPhamViGia(trx, ctx.legacyAuth.tenantId, ctx.legacyAuth.actor, input.scope, input.levels)),
   }),
   defineAction({
     id: 'core.catalog-product.save', title: 'Lưu trọn một mặt hàng (units = thay cả bộ đơn vị tính; giá bán khai ở DM14, không ghi qua lệnh này)', tags,

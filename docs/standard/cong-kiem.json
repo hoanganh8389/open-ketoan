@@ -1504,6 +1504,14 @@
         "selftest": true
       },
       {
+        "id": "SC-ACT-3",
+        "title": "Action ghi mới khai seat (ghế đang chọn quyết nơi ghi — YC-L1-BL23-1 D8)",
+        "enforce": "ratchet",
+        "lane": "selfcheck",
+        "file": "tests/conformance/checks/action/seat-declared.check.mjs",
+        "selftest": true
+      },
+      {
         "id": "SC-API-1",
         "title": "Lỗi ném Errors.*, không tự reply.status(4xx/5xx)",
         "enforce": "ratchet",

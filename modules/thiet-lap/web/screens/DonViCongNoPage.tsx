@@ -9,14 +9,17 @@ import { NGAY_BAT_DAU, datDong, dienDeXuat, hieuLuc, khacDeXuat, locDong, luaCho
 const API = '/api/v1/co-cau/internal-units';
 const KHONG_THUOC = '-';   // không trùng được với mã đơn vị đang chọn: giá trị của <option>, đổi ra null trước khi gửi
 const ngayVN = (s: string) => s.split('-').reverse().join('/');
+// [2026-12-27 12:15 PM Johnny Chu - Chu Hoàng Anh] BL-15 lát 2 — mở thẳng từ hồ sơ đơn vị DM16: ?loc=chua-khai&date=YYYY-MM-DD (FR27)
+const LOC_HOP_LE: readonly Loc[] = ['tat-ca', 'chua-khai', 'khac-de-xuat', 'phat-hien', 'dang-sua'];
+const thamSo = (k: string) => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get(k));
 
 export function DonViCongNoPage() {
   const api = useApi();
   const { t } = useT();
   const qc = useQueryClient();
-  const [date, setDate] = useState(NGAY_BAT_DAU);
+  const [date, setDate] = useState(() => { const d = thamSo('date'); return d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : NGAY_BAT_DAU; });
   const [nhap, setNhap] = useState<Nhap>({});
-  const [loc, setLoc] = useState<Loc>('tat-ca');
+  const [loc, setLoc] = useState<Loc>(() => { const l = thamSo('loc') as Loc | null; return l && LOC_HOP_LE.includes(l) ? l : 'tat-ca'; });
   const [hoi, setHoi] = useState(false);
   const [lyDo, setLyDo] = useState('');
   const [xong, setXong] = useState('');

@@ -152,17 +152,24 @@ export function KhuyenMaiPage() {
       ...(cur.data?.items ?? []).filter((p) => p.params).map((p) => [p.policyKey, p.params] as [string, Record<string, unknown> | null]),
       ...(byKey.data ?? []).filter((p): p is PolicyView => Boolean(p)).map((p) => [p.policyKey, p.params] as [string, Record<string, unknown> | null]),
     ]);
-    return (reg.data?.items ?? []).filter((p) => KIND_BY_CONTRACT[p.ruleContract] && hienTrenBh18(p.ruleContract, content.get(p.policyKey), d0)).map((p) => {
+    // [2026-12-24 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-143: khuôn theo BẢN đang đọc nội dung (sổ đăng ký trả khuôn của bản 1) — chương trình pool @2 sửa
+    // thành @3 thì bản mới mang khuôn mới; đọc / sửa / dừng theo khuôn của bản (đóng góp)
+    const contractOf = new Map<string, string>([
+      ...(cur.data?.items ?? []).filter((p) => p.params).map((p) => [p.policyKey, p.ruleContract] as [string, string]),
+      ...(byKey.data ?? []).filter((p): p is PolicyView => Boolean(p)).map((p) => [p.policyKey, p.ruleContract] as [string, string]),
+    ]);
+    const ctOf = (p: { policyKey: string; ruleContract: string }) => contractOf.get(p.policyKey) ?? p.ruleContract;
+    return (reg.data?.items ?? []).filter((p) => KIND_BY_CONTRACT[ctOf(p)] && hienTrenBh18(ctOf(p), content.get(p.policyKey), d0)).map((p) => {
       const last = p.versions[p.versions.length - 1]!;
       // [2026-12-03 11:05 AM Võ Hoàng] NGHIEM-THU — NT-BH-081: trạng thái + tên theo bản đang chạy hôm nay (trước: trạng thái theo bản mới
       // nhất → "Sắp chạy" khi bản sửa áp từ ngày mai; tên luôn của bản 1) (đóng góp)
       const live = liveVersion(p.versions, d0);
       const shown = live ?? p.versions.find((v) => v.version === p.current) ?? last;
       const pr = (params.get(p.policyKey) ?? {}) as { validFrom?: string; validTo?: string };
-      const old = oldFromParams(p.ruleContract, (params.get(p.policyKey) ?? {}) as Record<string, unknown>, { key: p.policyKey, today: d0 });
+      const old = oldFromParams(ctOf(p), (params.get(p.policyKey) ?? {}) as Record<string, unknown>, { key: p.policyKey, today: d0 });
       return {
         ...(old ? { oldLabel: OLD_TYPE[old.type].label } : {}),
-        key: p.policyKey, kind: KIND_BY_CONTRACT[p.ruleContract]!, contract: p.ruleContract, version: last.version,
+        key: p.policyKey, kind: KIND_BY_CONTRACT[ctOf(p)]!, contract: ctOf(p), version: last.version,
         branches: (shown.scope?.branchCodes ?? []).join(', ') || 'Mọi cửa hàng', branchCodes: shown.scope?.branchCodes ?? [], from: pr.validFrom ?? shown.effectiveFrom ?? '', to: pr.validTo ?? last.effectiveTo ?? '',
         status: rowStatus({ live, last, params: pr }, d0),
         applied: p.versions.reduce((s, v) => s + (v.applied ?? 0), 0), note: noteOf(p.versions, shown.version), last, live, versions: p.versions,
@@ -200,7 +207,7 @@ export function KhuyenMaiPage() {
     const p = await loadParams(r);
     // nuot-loi: chưa có bản đã phát hành (chương trình mới) thì lấy nội dung từ dòng đang chọn
     const pub = await lastPublished(r.key).catch(() => undefined);
-    const old = oldFromParams(r.contract, p.params!, { key: r.key, reason: pub?.reason ?? r.note, branchCodes: p.scope?.branchCodes, quota: pub?.quota ?? null, today: d0, effectiveFrom });
+    const old = oldFromParams(p.ruleContract || r.contract, p.params!, { key: r.key, reason: pub?.reason ?? r.note, branchCodes: p.scope?.branchCodes, quota: pub?.quota ?? null, today: d0, effectiveFrom });
     // NT-BH-096 (M3): không chuyển được sang 8 loại cũ thì không mở form nào (danh sách đã ẩn các chương trình này)
     if (!old) throw new Error(`Chương trình ${r.key} không thuộc 8 loại của form — không mở được ở màn`);
     return old;
@@ -214,7 +221,7 @@ export function KhuyenMaiPage() {
   const copy = useMutation({
     mutationFn: async (r: Row): Promise<OldForm> => {
       const p = await loadParams(r);
-      const old = oldFromParams(r.contract, p.params!, { key: '', reason: `${r.note || r.key} (bản sao)`, branchCodes: p.scope?.branchCodes, today: d0, effectiveFrom: d0 });
+      const old = oldFromParams(p.ruleContract || r.contract, p.params!, { key: '', reason: `${r.note || r.key} (bản sao)`, branchCodes: p.scope?.branchCodes, today: d0, effectiveFrom: d0 });
       if (!old) throw new Error(`Chương trình ${r.key} không thuộc 8 loại của form — không nhân bản được ở màn`);
       return { ...old, key: '', validFrom: old.validFrom && old.validFrom < d0 ? d0 : old.validFrom };
     },
@@ -238,7 +245,7 @@ export function KhuyenMaiPage() {
     mutationFn: async ({ r, from }: { r: Row; from: string }) => {
       const p = await loadParams(r);
       return api.post('/api/v1/policies', {
-        key: r.key, ruleContract: r.contract, params: stopParams(p.params!, from), effectiveFrom: from,
+        key: r.key, ruleContract: p.ruleContract || r.contract, params: stopParams(p.params!, from), effectiveFrom: from,
         ...(p.scope?.branchCodes?.length ? { scope: { branchCodes: p.scope.branchCodes } } : {}), reason: `${STOP_REASON} từ ${from}`,
       }).then(() => api.post(`${M}/promo/stopped`, { key: r.key, from }));
     },

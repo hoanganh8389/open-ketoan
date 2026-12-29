@@ -32,14 +32,14 @@
  * Chống trùng: phiếu nhập lập ở Kho mang khoá `key` của form (sinh khi bấm Tạo mới); gửi lại cùng khoá trả phiếu đã ghi, không ghi lần hai.
  * Truy vết theo LÔ (dữ liệu thật): lô không số không chỉ ra nguồn cụ thể — không tự gán nguồn giả định.
  */
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { sql } from 'kysely';
 import { ingestDocumentSchema, type IngestDocument } from '@ketoan/contracts';
 import { zodIssueTexts } from '@bizcity/platform/core/http';
 import { db, toNumber, type Db } from '../../db/client.js';
-import { authOf, requirePermission, type AuthContext } from '../../core/auth.js';
+import { authOf, requireAuthenticated, requirePermission, type AuthContext } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
 import { ok } from '../../core/http.js';
 import { roundMoney } from '@ketoan/contracts';
@@ -50,6 +50,7 @@ import { assertDateRules } from '../../core/date-rules.js';
 import { maskFields } from '@bizcity/platform/core/field-mask';
 import type { Permission } from '@bizcity/platform/core/auth';
 import { perm } from '../../modules/access/permissions.js';
+import { coMotTrong } from '../../modules/access/quyen-chi-nhanh.js';
 
 // [2026-12-24 07:10 AM Nguyễn Văn Thủy] BL-13 — KHO08 / KHO09: người thiếu kho:stock-value-read (thủ kho) thấy phiếu và số lượng, không thấy giá / thành tiền / tổng tiền —
 //   che ở máy chủ bằng maskFields của lõi, trả masked[]; lưu lại phiếu bị che giá thì giữ nguyên giá đã lưu của từng dòng (không ghi đè thành 0) (đóng góp)
@@ -752,24 +753,32 @@ export async function phieuKhoRoutes(app: FastifyInstance) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   // [2026-12-09 kiennt] NT-KHO-011 — xem KHO08 / KHO09 theo quyền chi tiết (documents:read kéo theo) để vai Nhân viên (thủ kho) xem được (đóng góp)
   const read = requirePermission('kho:adjustment-read');
+  // [2026-12-26 06:30 PM Nguyễn Văn Thủy] PHAN-QUYEN — KHO08 / KHO09 / KHO10 gác bằng khoá xem của chính màn (khai là phải dùng) (đóng góp)
+  const docNhap = requirePermission('kho:receipt-read'), docXuat = requirePermission('kho:issue-read');
+  const theoHuong = (lay: (req: FastifyRequest) => string | undefined) => async (req: FastifyRequest, rep: FastifyReply) => {
+    const h = lay(req);
+    return h === 'nhap' ? docNhap(req, rep) : h === 'xuat' ? docXuat(req, rep) : read(req, rep);
+  };
+  const huongQ = theoHuong((req) => (req.query as { huong?: string }).huong);
+  const huongRef = theoHuong((req) => /^kho\.(nhap|xuat):/.exec((req.query as { ref?: string }).ref ?? '')?.[1]);
   const huong = z.enum(['nhap', 'xuat']);
   r.get('/api/v1/kho/phieu', {
-    preHandler: read,
+    preHandler: [requireAuthenticated(), huongQ],
     schema: { tags, summary: 'Phiếu nhập kho / phiếu xuất kho (lập ở Kho + sinh từ mua, bán, chuyển kho, kiểm kê…)', querystring: z.object({ huong, from: day.optional(), to: day.optional(), branchCodes: z.string().max(2000).optional(), search: z.string().max(100).optional() }) },
     handler: async (req) => { const rows = cheGia(req, await dsPhieu(db, authOf(req).tenantId, req.query), LUAT_DS()); return ok(rows.value, { total: rows.value.length, page: 1, pageSize: rows.value.length, masked: rows.masked }); },
   });
   r.get('/api/v1/kho/phieu/chi-tiet', {
-    preHandler: read,
+    preHandler: [requireAuthenticated(), huongRef],
     schema: { tags, summary: 'Một phiếu kho: dòng hàng đọc từ sổ kho, lô, chứng từ cha', querystring: z.object({ ref: z.string().regex(/^kho\.(nhap|xuat):[^\s]{1,190}$/) }) },
     handler: async (req) => { const r = cheGia(req, await chiTietPhieu(db, authOf(req).tenantId, req.query.ref), LUAT_CT()); return ok({ ...r.value, masked: r.masked }); },
   });
   r.get('/api/v1/kho/phieu/ly-do', {
-    preHandler: read,
+    preHandler: [requireAuthenticated(), huongQ],
     schema: { tags, summary: 'Lý do nhập / xuất (danh mục Mục đích nhập xuất)', querystring: z.object({ huong }) },
     handler: async (req) => ok(await lyDo(db, authOf(req).tenantId, req.query.huong)),
   });
   r.get('/api/v1/kho/phieu/chuyen-khong-hoa-don', {
-    preHandler: read,
+    preHandler: coMotTrong(perm('kho:report-pending-stock-move-read'), perm('kho:adjustment-read')),
     schema: { tags, summary: 'Phiếu chuyển kho không hoá đơn còn hàng chờ hoá đơn mua', querystring: z.object({ branchCode: z.string().max(64).optional() }) },
     handler: async (req) => { const rows = await chuyenKhongHoaDon(db, authOf(req).tenantId, req.query); return ok(rows, { total: rows.length, page: 1, pageSize: rows.length }); },
   });

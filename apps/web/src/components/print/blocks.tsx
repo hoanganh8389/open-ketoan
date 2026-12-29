@@ -3,7 +3,7 @@
  * bảng hàng, số tiền bằng chữ, hàng chữ ký. Kiểu chữ, khoảng cách ở styles/theme.css (lớp .pd-*).
  */
 import type { ReactNode } from 'react';
-import { date, money, num } from '@/lib/format';
+import { date, money, num, dateTime, today } from '@/lib/format';
 import { amountInWords } from '@/lib/docso';
 import type { PrintCtx } from './PrintHost';
 import { usePrintOverrides } from './overrides';
@@ -138,7 +138,7 @@ export function Signs({ items, date, keep, periodEnd }: { items: Sign[]; date?: 
   const ov = usePrintOverrides();
   const profile = usePrintProfileCtx();
   // Ngày ký (HT16): báo cáo lấy ngày cuối kỳ (tắt = ngày in); chứng từ lấy ngày chứng từ (tắt = để trống ghi tay).
-  if (periodEnd) date = profile.signDate.reportPeriodEnd ? periodEnd : new Date().toLocaleDateString('sv');
+  if (periodEnd) date = profile.signDate.reportPeriodEnd ? periodEnd : today();
   else if (typeof date === 'string' && !profile.signDate.voucherDate) date = true;
   if (ov.signs?.length && !keep) items = ov.signs.map((s) => ({ ...items.find((x) => x.title === s.title), ...s, name: s.name || items.find((x) => x.title === s.title)?.name }));
   // Chức danh Giám đốc / Kế toán trưởng / Thủ kho / Thủ quỹ / Người lập biểu: tiêu đề + tên theo hồ sơ in (HT16).
@@ -162,5 +162,5 @@ export function Signs({ items, date, keep, periodEnd }: { items: Sign[]; date?: 
 
 /** Dòng chân trang nhỏ: ngày giờ in, người in. */
 export function Foot({ ctx, text }: { ctx: PrintCtx; text?: string }) {
-  return <div className="pd-foot">{text ? `${text} · ` : ''}In lúc {new Date().toLocaleString('vi-VN', { hour12: false })}{ctx.userName ? ` · ${ctx.userName}` : ''}</div>;
+  return <div className="pd-foot">{text ? `${text} · ` : ''}In lúc {dateTime(new Date())}{ctx.userName ? ` · ${ctx.userName}` : ''}</div>;
 }

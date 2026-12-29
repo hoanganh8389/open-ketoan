@@ -4,6 +4,7 @@
  * đăng ký, NV902 đã đăng ký), NV903 chưa có MST cá nhân.
  */
 // [2026-12-18 09:42 AM khanhtd] PHASE-044 — G22 / NT-NS-009: test trạng thái đăng ký NPT (đóng góp)
+// [2026-12-26 04:33 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +15,7 @@ import { sql } from 'kysely';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, type TestCtx, VI_TRI } from './helpers.js';
 
 const DIR = fileURLToPath(new URL('../../../modules/nhan-su/', import.meta.url));
 const HAS = existsSync(path.join(DIR, 'bizcity.module.json'));
@@ -39,9 +40,12 @@ describe.skipIf(!HAS)('PHASE-044 G22 — đăng ký MST, người phụ thuộc'
   const ok = (r: Res) => { expect(r.statusCode, r.body.slice(0, 800)).toBeLessThan(300); return r.json().data as Record<string, any>; };
   const blocks = (r: Res) => (r.json().error?.details?.findings ?? []).filter((f) => f.level === 'block').map((f) => [f.code, f.field]);
 
-  async function user(email: string, role: string): Promise<TestCtx> {
-    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role, password: 'Pass@12345' });
+  /** Người dùng staff + giao vị trí (vai trò nền) toàn đơn vị. */
+  async function user(email: string, viTri: string): Promise<TestCtx> {
+    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role: 'staff', password: 'Pass@12345' });
     expect(u.status, JSON.stringify(u.body)).toBe(201);
+    const g = await ganViTri(ctx, String(u.body.data.id), viTri);
+    expect(g.status, JSON.stringify(g.body)).toBeLessThan(300);
     const login = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email, password: 'Pass@12345', tenantCode: ctx.tenantCode } });
     expect(login.statusCode, login.body.slice(0, 300)).toBe(200);
     return { ...ctx, token: login.json().data.accessToken ?? login.json().data.token };
@@ -68,7 +72,7 @@ describe.skipIf(!HAS)('PHASE-044 G22 — đăng ký MST, người phụ thuộc'
     await runModuleMigrations('nhan-su', path.join(DIR, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nhan-su-g22', trx as never); });
     app = await buildApp();
-    kt = await user('kt-g22@ketoan.local', 'accountant');
+    kt = await user('kt-g22@ketoan.local', VI_TRI.keToanLuong);
     await employee('NV901', { personalTaxCode: '8000009011', dependents: [{ fullName: 'Con NV901', relation: 'Con', fromMonth: '2026-01' }] });
     await employee('NV902', { personalTaxCode: '8000009021', dependents: [{ fullName: 'Con NV902', relation: 'Con', taxCode: '8000009022', fromMonth: '2026-01', regStatus: 'registered', regSubmittedOn: '2026-01-05' }] });
     await employee('NV903');

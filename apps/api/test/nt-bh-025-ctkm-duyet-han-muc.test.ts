@@ -4,6 +4,7 @@
  * khuyến mại đã dùng, nhận nháp hàng loạt (công cụ chuyển chương trình cũ của website).
  */
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-025 (đóng góp)
+// [2026-12-26 04:25 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +16,7 @@ import { dispatchOnce } from '@bizcity/platform/core/events';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 import { khaiGia, nhapTon } from './pos-nhap-ton.js';
 
 const POS = fileURLToPath(new URL('../../../modules/pos/', import.meta.url));
@@ -80,7 +81,10 @@ describe.skipIf(!HAS)('NT-BH-025 — CTKM duyệt, cảnh báo trùng, hạn m�
     await runModuleMigrations('phieu-ban', path.join(PB, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nt-bh-025', trx as never); });
     app = await buildApp();
-    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'ktt025@ketoan.local', fullName: 'Kế toán trưởng', role: 'chief_accountant', password: 'Pass@12345' })).status).toBe(201);
+    // Người duyệt CTKM: duyệt (pos:promo-approve — GĐ chi nhánh) + phát hành bản chính sách (settings:write — KTT) ⇒ giao cả hai vị trí.
+    const u = await call(ctx, 'POST', '/api/v1/users', { email: 'ktt025@ketoan.local', fullName: 'Kế toán trưởng', role: 'staff', password: 'Pass@12345' });
+    expect(u.status, JSON.stringify(u.body)).toBe(201);
+    for (const v of [VI_TRI.keToanTruong, VI_TRI.gdcn]) expect((await ganViTri(ctx, String(u.body.data.id), v)).status).toBeLessThan(300);
     const login = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'ktt025@ketoan.local', password: 'Pass@12345' } });
     ktt = { ...ctx, token: login.json().data.token };
     const products = [['SUA330', 'Sữa 330'], ['SUA900', 'Sữa 900']];

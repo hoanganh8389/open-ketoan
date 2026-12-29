@@ -1,7 +1,7 @@
 // [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: hàm thuần bán buôn đợt 1 — loại đơn gửi Core, điều kiện Loại đơn của khuyến mại, quyền, lý do nộp sổ (đóng góp)
 import { describe, expect, it } from 'vitest';
 import { needsWholesalePermission, orderTypeIssues, orderTypeMessage, orderTypeMismatch, orderTypeOf, saleTypeField, saleTypeOf } from '../api/domain/ban-buon.js';
-import { computeDoc, toLedgerDoc, type CatalogItem, type DocInput } from '../api/domain/doc.js';
+import { computeDoc, formatNo, lyDoBanBuon, PREFIX_BAN_BUON, toLedgerDoc, type CatalogItem, type DocInput } from '../api/domain/doc.js';
 
 describe('NT-BH-079 — bán buôn đợt 1 (hàm thuần)', () => {
   it('§2.2 loại đơn gửi Core: BH10 lẻ → retail, BH10 buôn → wholesale; BH20 lẻ → so, BH20 buôn → wholesale', () => {
@@ -70,5 +70,20 @@ describe('NT-BH-079 — kiểm quyền Lập phiếu bán buôn ở máy chủ',
     expect(err(() => checkWholesale(ctx(false), 'wholesale', undefined))).toMatchObject({ code: 'FORBIDDEN' });
     expect(err(() => checkWholesale(ctx(false), undefined, 'retail'))).toBeNull();
     expect(err(() => checkWholesale(ctx(true), 'wholesale', 'wholesale'))).toBeNull();
+  });
+
+  // [2026-12-24 10:40 PM Nguyễn Văn Thủy] BAN-BUON — chứng từ Bán buôn (BH32): lý do theo phiếu chỉ giữ ở phiếu Bán buôn, số dải BB (đóng góp)
+  it('BH32: lý do trên phiếu chỉ giữ khi Bán buôn (chữ hoa); số dải riêng BB + yyMM + 6 số', () => {
+    expect(lyDoBanBuon({ saleType: 'wholesale', reasonCode: ' xcn ' })).toBe('XCN');
+    expect(lyDoBanBuon({ saleType: 'retail', reasonCode: 'XCN' })).toBeUndefined();
+    expect(lyDoBanBuon({ saleType: 'wholesale', reasonCode: '' })).toBeUndefined();
+    const catalog = new Map<string, CatalogItem>([['SUA79', { sku: 'SUA79', name: 'Sữa 79', unit: 'Hộp', taxCode: 'R08', itemId: 'i-79' }]]);
+    const ctx = { catalog, taxRates: new Map([['R08', 8]]), methods: new Set<string>(), partner: { code: 'KH079', name: 'Đại lý 79', taxCode: null } };
+    const input = { docDate: '2026-12-24', branchCode: 'CN01', partner: { code: 'KH079' }, saleType: 'wholesale', reasonCode: 'xbbuon',
+      lines: [{ lineKey: 'L1', sku: 'SUA79', qty: 1, unitPrice: 100_000 }], payments: [] } as unknown as DocInput;
+    expect(computeDoc(input, ctx).body.reasonCode).toBe('XBBUON');
+    expect(computeDoc({ ...input, saleType: undefined } as DocInput, ctx).body).not.toHaveProperty('reasonCode');
+    expect(formatNo('sale', '2612', 7, PREFIX_BAN_BUON)).toBe('BB2612000007');
+    expect(formatNo('sale', '2612', 7)).toBe('BH2612000007');
   });
 });

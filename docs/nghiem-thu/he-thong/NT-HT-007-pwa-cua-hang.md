@@ -7,7 +7,7 @@
 | Màn hình | Mới: /m (đăng nhập, chọn chi nhánh, trang chủ) và 5 màn điện thoại. Lấy theo: ACC83 / ACC83N / KHO05 (xem tồn), MH11 (nhập mua), KHO01 / KHO04 (điều chuyển), DM14 (giá bán), BH18 (CTKM) |
 | Bộ phận yêu cầu | Vận hành cửa hàng: nhân viên cửa hàng, thủ kho, quản lý cửa hàng |
 | Ngày tạo | 24/12/2026 |
-| Trạng thái | Chờ nghiệm thu — GĐ1 (#2572), GĐ2 (#2578), GĐ3 gộp GĐ3–7 (#2593), sửa nút Gửi duyệt CTKM (#2598), bổ sung trang chủ (#2607), danh sách và chi tiết phiếu (#2617), hướng dẫn cài trên iPhone (#2625) đều vào dev, mã chưa lên main <!-- [2026-12-24 03:48 PM kiennt] NT-HT-007 — hướng dẫn cài trên iPhone vào dev (đóng góp) --> <!-- [2026-12-24 03:13 PM kiennt] NT-HT-007 — danh sách và chi tiết phiếu vào dev (đóng góp) --> <!-- [2026-12-24 02:19 PM kiennt] NT-HT-007 — bổ sung trang chủ vào dev (đóng góp) --> <!-- [2026-12-24 12:02 PM kiennt] NT-HT-007 — GĐ3 vào dev, hết giai đoạn (đóng góp) --> <!-- [2026-12-24 10:24 AM kiennt] NT-HT-007 — GĐ1 vào dev (đóng góp) --> <!-- [2026-12-24 10:05 AM kiennt] NT-HT-007 — bộ phận yêu cầu chốt phiếu (đóng góp) --> |
+| Trạng thái | Chờ nghiệm thu — GĐ1 (#2572), GĐ2 (#2578), GĐ3 gộp GĐ3–7 (#2593), sửa nút Gửi duyệt CTKM (#2598), bổ sung trang chủ (#2607), danh sách và chi tiết phiếu (#2617), hướng dẫn cài trên iPhone (#2625), theo bản vẽ mới (#2654) đều vào dev, mã chưa lên main <!-- [2026-12-24 05:29 PM kiennt] NT-HT-007 — sửa theo bản vẽ mới vào dev (đóng góp) --> <!-- [2026-12-24 03:48 PM kiennt] NT-HT-007 — hướng dẫn cài trên iPhone vào dev (đóng góp) --> <!-- [2026-12-24 03:13 PM kiennt] NT-HT-007 — danh sách và chi tiết phiếu vào dev (đóng góp) --> <!-- [2026-12-24 02:19 PM kiennt] NT-HT-007 — bổ sung trang chủ vào dev (đóng góp) --> <!-- [2026-12-24 12:02 PM kiennt] NT-HT-007 — GĐ3 vào dev, hết giai đoạn (đóng góp) --> <!-- [2026-12-24 10:24 AM kiennt] NT-HT-007 — GĐ1 vào dev (đóng góp) --> <!-- [2026-12-24 10:05 AM kiennt] NT-HT-007 — bộ phận yêu cầu chốt phiếu (đóng góp) --> |
 | Trụ cột / tiêu chí | không |
 | Thiết kế | Canvas "PWA kho – mua – giá: 5 màn trên điện thoại": 19 bảng vẽ (đăng nhập, chọn chi nhánh, trang chủ, 5 màn, thông tin phiếu nhập mua, CTKM 4 bước × 8 loại) |
 
@@ -34,8 +34,9 @@ Nhân viên cửa hàng làm 5 việc hằng ngày ngay trên điện thoại, k
 | Bổ sung (sau GĐ3) | So lại bản vẽ: trang chủ có "Việc cần làm hôm nay" (phiếu chuyển kho chờ nhận, hàng sắp hết hạn), số chờ nhận trên ô Điều chuyển, thanh dưới Trang chủ · Tồn · Phiếu · Tôi · chọn chi nhánh có "Bạn sẽ dùng được" theo quyền · Xem tồn có nút "Xin điều chuyển về shop" (mở đề nghị điền sẵn) · bỏ các dòng chữ giải thích thừa trên mọi màn /m để rộng chỗ hiện số liệu; chỉ gọi API sẵn có, không đổi API / CSDL <!-- [2026-12-24 02:03 PM kiennt] NT-HT-007 — người dùng chọn làm bổ sung sau khi so app với bản vẽ, yêu cầu bỏ chữ giải thích không cần thiết; nhập mua khung camera sẵn và nhập theo đơn đặt hàng chưa làm (đóng góp) --> | `apps/web/src/features/di-dong/**` |
 | Danh sách và chi tiết | Nhập mua mở ra danh sách phiếu trong tháng (lọc Nháp / Chờ duyệt / Đã ghi sổ / Đã huỷ, "+ Phiếu nhập" mở màn nhập), bấm phiếu xem chi tiết, phiếu nháp có "Sửa tiếp" · Điều chuyển: phiếu đã xuất xem chi tiết (xuất / đã nhận / còn chờ, các lần nhận), đề nghị xem chi tiết · CTKM mở ra danh sách chương trình (Đang chạy / Sắp chạy / Nháp / Đã hết), xem chi tiết, nháp "Sửa tiếp" · so lại mọi màn /m đã làm với bản vẽ và sửa cho khớp; chỉ gọi API sẵn có (MH11, KHO01, KHO04, BH18), không đổi API / CSDL <!-- [2026-12-24 02:29 PM kiennt] NT-HT-007 — người dùng duyệt bản vẽ màn 6–8b và yêu cầu làm giao diện đúng bản vẽ 100% (đóng góp) --> | `apps/web/src/features/di-dong/**` |
 | Hướng dẫn cài trên iPhone | iPhone không cho trang web có nút cài như Android, phải tự thêm từ menu Chia sẻ → trang /m/cai-dat hướng dẫn từng bước có hình nút cần bấm (nút Chia sẻ, nút ⋯ của Safari iOS 26, "Thêm vào MH chính", "Thêm"), đúng vị trí theo phiên bản iOS và trình duyệt đang mở; không đổi API / CSDL <!-- [2026-12-24 03:33 PM kiennt] NT-HT-007 — người dùng yêu cầu có hướng dẫn chỗ bấm cho máy iPhone (đóng góp) --> | `apps/web/src/features/di-dong/**` và trang hướng dẫn điện thoại |
+| Theo bản vẽ mới | Góp ý của Phương trên bản vẽ 24/12: (1) màn chọn người dùng trước đăng nhập (Kế toán, Nhân viên cửa hàng, Kiểm soát nội bộ) — chỉ để ghi nhớ trên máy, quyền vẫn theo tài khoản; (2) trang chủ: bỏ ô tìm, chỉ hiện tên chi nhánh, đổi chi nhánh ngay tại đó, "Chờ bạn xử lý" (phiếu nhập chờ ghi sổ, đã ghi sổ thiếu hoá đơn, phiếu chuyển nhận lệch, CTKM chờ duyệt, lô sắp hết hạn), thanh dưới Trang chủ · Nhập mua · Điều chuyển · Tồn kho · Tôi; (3) Tồn kho mở ra tổng quan giá trị + danh sách lọc Sắp hết hạn / Hết hàng, chạm mở chi tiết; (4) chi tiết tồn: tích nơi khác để lập đề nghị chuyển hàng về, mỗi nơi một đề nghị, cần quyền lập đề nghị ở nơi xuất; (5) CTKM một màn cuộn, bỏ thanh bước và nút Tiếp, cách tính mở màn riêng; (6) ô tìm / quét mã ở các bảng CTKM; (7) phiếu nhập và CTKM chờ duyệt có nút Ghi sổ / Duyệt / Từ chối theo quyền; (8) bỏ tên shop và chữ giải thích lặp ở các màn; chỉ gọi API sẵn có, không đổi API / CSDL <!-- [2026-12-24 04:53 PM kiennt] NT-HT-007 — người dùng yêu cầu sửa theo góp ý của Phương (đóng góp) --> | `apps/web/src/features/di-dong/**` |
 
-Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ3 (gộp 3–7) là giai đoạn cuối; phần bổ sung sau GĐ3, phần danh sách / chi tiết và phần hướng dẫn cài trên iPhone giữ chỗ riêng.
+Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ3 (gộp 3–7) là giai đoạn cuối; phần bổ sung sau GĐ3, phần danh sách / chi tiết, phần hướng dẫn cài trên iPhone và phần theo bản vẽ mới giữ chỗ riêng.
 
 ## 4. Các bước thao tác và số liệu
 | # | Màn | Thao tác | Phải thấy |
@@ -73,8 +74,8 @@ Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ3 (g�
 | | |
 |---|---|
 | Ngày chạy | 24/12/2026 (cả ba giai đoạn và các phần bổ sung) |
-| Bản code (commit) | 680f56e5 (#2625 vào dev, gồm GĐ1–3 và các phần bổ sung) |
-| Test tự động | 94/94 ở apps/web/src/features/di-dong (tệp ở dev, chưa lên main) |
+| Bản code (commit) | a76a6715 (#2654 vào dev, gồm GĐ1–3 và các phần bổ sung) |
+| Test tự động | 106/106 ở apps/web/src/features/di-dong (tệp ở dev, chưa lên main) |
 | Tiêu chí lên mức | không đổi mức — giao diện, không đổi nghiệp vụ |
 
 <!-- [2026-12-24 10:24 AM kiennt] NT-HT-007 — kết quả chạy GĐ1 (đóng góp) -->
@@ -155,6 +156,25 @@ Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ3 (g�
 | Tên nút, hình nút | máy tiếng Anh vẫn hiểu | tên tiếng Việt kèm tiếng Anh, hình nút ở bước 1 và 2 | thêm | người dùng yêu cầu 24/12 |
 | Android | như cũ | nút Cài app không đổi; câu hướng dẫn thêm tên tiếng Anh | 0 | chưa bấm lại nút trên máy thật |
 
+<!-- [2026-12-24 05:29 PM kiennt] NT-HT-007 — kết quả chạy phần theo bản vẽ mới (đóng góp) -->
+**Theo bản vẽ mới** — chạy 24/12/2026 trên máy, CSDL demo ketoan_otchuong, chi nhánh 07001, mã a76a6715 (#2654 vào dev). Test tự động 106/106 ở apps/web/src/features/di-dong. Xem trên trình duyệt máy tính khổ 390px; **chưa thử trên điện thoại thật và camera**. Phiếu ghi thử đã huỷ / xoá.
+
+| Mục | Mong đợi | Phần mềm | Chênh | Giải thích |
+|---|---|---|---|---|
+| Chọn hồ sơ, Lưu đăng nhập | chọn hồ sơ rồi mới đăng nhập, quyền vẫn theo tài khoản | chọn hồ sơ mở form đăng nhập đúng tên; nhớ / quên email và hết phiên khi đóng app có test tự động | — | chưa đăng nhập thật bằng form mới |
+| Trang chủ | đổi chi nhánh tại chỗ, "Chờ bạn xử lý" | danh sách chi nhánh mở ngay ở đầu trang; hiện đúng 1 khuyến mại chờ duyệt, 1 lô sắp hết hạn | thêm | có thêm dòng "Phiếu chuyển chờ nhận" ngoài bản vẽ để không mất việc nhận hàng |
+| Tồn kho | tổng quan giá trị, danh sách, lọc | giá trị tồn 126.893.318; 35 mặt hàng, sắp hết hạn 1, hết hàng 0 | — | cùng API với ACC83; lần này chưa mở ACC83 để đối chiếu |
+| Chi tiết tồn OCK-008 | đủ đầu kỳ, nhập, xuất, cuối kỳ | 0 + 94 − 0 = 94 Gói, 2.632.000 đ | 0 | |
+| Đề nghị chuyển hàng về | mỗi nơi một đề nghị, vượt tồn thì chặn | tích 2 nơi: 07002 gửi được DNDC-07002-2612-0002; OC01 báo không chuyển thẳng tới 07001 được; gõ 100 khi còn 75 thì khoá nút gửi | 0 | cần quyền lập đề nghị ở nơi xuất |
+| Phiếu nhập | số ngày nợ ra hạn thanh toán | NM26120003Z nháp, 10.500 đ, 30 ngày từ 24/12/2026 → hạn 25/01/2027 | 0 | 23/01/2027 là thứ Bảy, sang ngày làm việc kế tiếp như bản máy tính |
+| Phiếu nhập chờ duyệt | có Ghi sổ / Sửa phiếu theo quyền | đã có nút | — | chưa bấm Ghi sổ trên phiếu chờ duyệt |
+| Kiểm nhận hàng | dòng đã kiểm lên đầu, đánh dấu đủ phần còn lại | đúng; còn dòng chưa kiểm thì chưa hiện nút Ghi nhận hàng | — | chỉ xem hiển thị với phiếu giả lập trên trình duyệt, chưa ghi nhận thật |
+| CTKM một màn | bỏ 4 bước, thiếu thì báo đúng chỗ | TGS_1226_01 Mua X tặng Y gửi duyệt được, hạn mức 50 quà và 2.000.000 đ lưu đúng | 0 | chưa thử Duyệt và phát hành trong lần này |
+| Lỗi tìm thấy — máy quét bắn mã nhanh | mã được thêm vào bảng | Enter tới trước kết quả tìm thì mã bị bỏ qua → đã sửa | sửa | thử lại bằng gõ mã rồi Enter ngay |
+| Lỗi tìm thấy — nút Từ chối CTKM | người lập không thấy nút | hiện cả với người lập (máy chủ vẫn chặn) → đã sửa | sửa | |
+
+Chưa làm so với bản vẽ: nhập mua theo đơn đặt hàng, thanh toán ngay trên phiếu nhập, nhóm khách hàng của CTKM.
+
 Lưu ý: cài ra màn hình chính chỉ được khi chạy https (bản thật ketoan.otchuong.com); máy local http mở được /m nhưng không cài.
 
 ## 8. Biên bản nghiệm thu
@@ -176,3 +196,5 @@ Lưu ý: cài ra màn hình chính chỉ được khi chạy https (bản thật
 | 24/12/2026 | Danh sách và chi tiết phiếu vào dev (#2617): Nhập mua và CTKM mở ra danh sách, xem chi tiết, nháp sửa tiếp; Điều chuyển xem chi tiết phiếu đã xuất và đề nghị; chỉnh các màn /m theo bản vẽ; sửa lỗi CTKM chọn Chủ nhật và số lẻ khi mở lại nháp |
 | 24/12/2026 | Thêm phần hướng dẫn cài app trên iPhone: chỉ chỗ bấm theo phiên bản iOS |
 | 24/12/2026 | Hướng dẫn cài trên iPhone vào dev (#2625): các bước theo bản Safari, hình nút, tên nút Việt và Anh; chờ thử trên máy thật |
+| 24/12/2026 | Thêm phần sửa theo bản vẽ mới (góp ý của Phương): chọn người dùng, trang chủ, tổng quan tồn kho, CTKM một màn |
+| 24/12/2026 | Sửa theo bản vẽ mới vào dev (#2654): chọn hồ sơ, trang chủ Chờ bạn xử lý, tổng quan tồn kho, đề nghị chuyển hàng từ nhiều nơi, CTKM một màn; sửa lỗi máy quét bắn mã nhanh và nút Từ chối CTKM; chờ thử trên điện thoại thật |

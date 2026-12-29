@@ -49,6 +49,7 @@ Không có sổ riêng. Mỗi phiếu thành **hai chứng từ `transfer` một
 ## Nháp, điều chỉnh, phiếu điện tử (0145)
 
 - `status` thêm `draft`: ghi nháp không trừ tồn, không vào sổ; `POST …/:id/ship` duyệt xuất.
+- Duyệt xuất phiếu nháp <!-- [2026-12-24 04:56 PM kiennt] BL-04 — người lập, người sửa cuối không tự duyệt xuất phiếu nháp (đóng góp) -->: 403 với `created_actor`, `edited_actor`, hoặc khi phiếu thiếu `created_actor`; `PUT` kèm `mode: ship` trên nháp cũng 403. Phiếu trả về có `khongDuyetXuat` (lý do) cho người đang xem. `POST` lập và xuất luôn không đổi; có dòng không xuất VAT thì gửi `tachKhongXuatVat: true` để máy chủ tách và xuất cả hai phiếu.
 - Đã duyệt xuất: `PUT` bị chặn (409) trừ khi đang điều chỉnh. `POST …/:id/adjust {reason}` chụp bản đang có, khoá nhận; phiếu đã nhận thì điều chỉnh hai đầu, cần `POST …/:id/adjust-confirm` (bên nhận). `POST …/:id/adjust-approve {einvoiceReplacement?}` ghi phiên bản mới từng đầu (lõi đảo bút toán cũ); `POST …/:id/adjust-cancel` trả về bản chụp.
 - Đã nhận mà gọi lại `receive` = biên bản chênh lệch, bắt buộc `note` ≥ 5 ký tự.
 - `PUT …/:id/einvoice {no, serial, date}` lưu số phiếu XK-VCNB điện tử; đã có số thì duyệt điều chỉnh phải gửi `einvoiceReplacement`.

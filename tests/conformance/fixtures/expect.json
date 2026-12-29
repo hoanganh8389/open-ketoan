@@ -402,6 +402,16 @@
             "errors:alpha.doc.repost"
           ]
         },
+        "SC-ACT-3": {
+          "findings": 7,
+          "keys": [
+            "seat:alpha.ghe.sai",
+            "seat:alpha.ghe.thieu",
+            "seat:alpha.ghe.trong-than",
+            "seat:`alpha.ghe.mau-",
+            "seat:alpha.doc.post"
+          ]
+        },
         "SC-EVD-2": {
           "findings": 13,
           "keys": [

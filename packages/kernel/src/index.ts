@@ -131,3 +131,7 @@ export { registerAfterCostingHook, type AfterCostingHook } from './modules/inven
 // [2026-12-20 07:09 PM Johnny Chu - Chu Hoàng Anh] UIU-10 — phép kiểm công nợ và sổ chứng từ theo quy tắc Silk
 export { DEBT_DIAGNOSTICS } from './modules/debts/debt.diagnostics.js';
 export { REGISTRY_DIAGNOSTICS } from './modules/ledger/registry.diagnostics.js';
+// [2026-12-24 02:40 PM Johnny Chu - Chu Hoàng Anh] BL-30 — cổng ghi sổ Store Day + lần chuyển sổ (BL-30-CONG-GHI-SO.md)
+export { registerStoreDayScope, storeDayScopeOf, storeDayOnCancel, inScope as storeDayInScope, postsNowByPolicy, lockDay as lockStoreDay, stopTransfers as stopStoreDayTransfers, HOLD_CODE as STORE_DAY_HOLD_CODE, type StoreDayScope, type StoreDayScopeResolver, type GateReason as StoreDayReason } from './modules/store-day/gate.js';
+export { grantTransfer as grantStoreDayTransfer, runTransfer as runStoreDayTransfer, getTransfer as getStoreDayTransfer, transfersOfDay as storeDayTransfers, docsOfDay as storeDayDocs, type TransferView as StoreDayTransferView } from './modules/store-day/transfer.js';
+export { readDay as readStoreDay, saveDay as saveStoreDay, dayWatermark as storeDayWatermark, type DayRecordRow as StoreDayRow } from './modules/store-day/day.js';

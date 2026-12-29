@@ -35,7 +35,8 @@ export function lineTags(biz: string, reasonCode: string | undefined, line: { is
 
 // [2026-12-18 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-133: TK chọn trên dòng phiếu bán — extra.lineAccounts[lineKey] = { discount, discountAmount, cogs } (chương trình khuyến mại hạch toán thủ công);
 //   dòng tách lô của máy bán (khoá "<khoá>~2") / tách hoá đơn ("<khoá>-2") dùng TK của dòng gốc (đóng góp)
-export type SaleLineAccounts = { discount?: string; discountAmount?: number; cogs?: string };
+// [2026-12-24 10:05 PM Nguyễn Văn Thủy] BAN-BUON — chứng từ Bán buôn (BH32): TK trên dòng (phải thu, doanh thu, giá vốn) → TK của lý do bán buôn (ACC41 › Hoá đơn bán buôn) → TK chung; cả nhánh bán nội bộ (đóng góp; Thủy được giao sửa lõi)
+export type SaleLineAccounts = { discount?: string; discountAmount?: number; cogs?: string; debit?: string; revenue?: string };
 export function saleLineAccountsOf(extra: unknown): (lineKey: string | undefined) => SaleLineAccounts {
   const m = (extra && typeof extra === 'object' ? (extra as { lineAccounts?: unknown }).lineAccounts : undefined) as Record<string, Record<string, unknown>> | undefined;
   if (!m || typeof m !== 'object') return () => ({});
@@ -44,7 +45,7 @@ export function saleLineAccountsOf(extra: unknown): (lineKey: string | undefined
     const r = k ? m[k] ?? m[k.replace(/[~-]\d+$/, '')] : undefined;
     if (!r || typeof r !== 'object') return {};
     const amt = Number(r.discountAmount);
-    return { discount: s(r.discount), cogs: s(r.cogs), ...(Number.isFinite(amt) && amt >= 0 ? { discountAmount: amt } : {}) };
+    return { discount: s(r.discount), cogs: s(r.cogs), debit: s(r.debit), revenue: s(r.revenue), ...(Number.isFinite(amt) && amt >= 0 ? { discountAmount: amt } : {}) };
   };
 }
 
@@ -89,7 +90,7 @@ export function buildSaleParts(doc: SaleDocument, ctx: RuleContext): PostingPart
   const reason = resolver.reason(doc.reasonCode, 'sale');
   // [2026-11-15 05:01 PM Nguyễn Văn Thủy] HACH-TOAN — bán nội bộ cho chi nhánh khác (lý do có cờ giá vốn theo giá bán): công nợ / doanh thu / giá vốn nội bộ của quy tắc (đóng góp)
   const internal = Boolean((reason.flags as Record<string, unknown> | null)?.costAtSalePrice);
-  const counter = internal ? resolver.defaultAccount('internal_receivable_goods', 'tài khoản phải thu nội bộ hàng') : resolver.counterAccount(reason);
+  const counter = resolver.reasonAccount(reason, 'counter_account') ?? (internal ? resolver.defaultAccount('internal_receivable_goods', 'tài khoản phải thu nội bộ hàng') : resolver.counterAccount(reason)); // BAN-BUON: TK phải thu của lý do bán buôn trước
   const payReason = resolver.defaultReason('receipt');
   const parts: PostingPart[] = [{ lines: buildSaleGoods(doc, ctx, reason, counter) }];
   for (const pay of doc.payments) {
@@ -135,12 +136,16 @@ function buildSaleGoods(doc: SaleDocument, ctx: RuleContext, reason: ReturnType<
   for (const line of doc.lines) {
     const group = resolver.groupForSku(line.sku);
     const tags = lineTags('sale', doc.reasonCode, line);
-    const revenue = atSalePrice ? resolver.defaultAccount('internal_revenue', 'tài khoản doanh thu bán hàng nội bộ') : resolver.revenueAccount(reason, group);
+    const la = chon(line.lineKey);
+    // BAN-BUON: TK sửa trên dòng → TK của lý do bán buôn → TK chung (nội bộ / thường)
+    const lineCounter = la.debit ? resolver.chosenAccount(la.debit, 'TK phải thu trên dòng') : counter;
+    const revenue = la.revenue ? resolver.chosenAccount(la.revenue, 'TK doanh thu trên dòng') : resolver.reasonAccount(reason, 'revenue_account')
+      ?? (atSalePrice ? resolver.defaultAccount('internal_revenue', 'tài khoản doanh thu bán hàng nội bộ') : resolver.revenueAccount(reason, group));
     b.add({
       tags,
       part: 'goods',
       productSku: line.sku,
-      debitAccount: counter,
+      debitAccount: lineCounter,
       creditAccount: revenue,
       amount: line.amountBeforeTax,
       debitPartnerId: partnerId,
@@ -149,7 +154,6 @@ function buildSaleGoods(doc: SaleDocument, ctx: RuleContext, reason: ReturnType<
     });
     // [2026-12-18 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-133: chương trình khuyến mại hạch toán thủ công (BH18) — phần giảm của chương trình ghi riêng Nợ TK giảm giá đã chọn / Có doanh thu
     //   (doanh thu theo giá trước giảm); phải thu không đổi. Không chọn TK → như cũ, giảm trừ thẳng trong doanh thu (đóng góp)
-    const la = chon(line.lineKey);
     const giam = la.discount && line.discount > 0 ? Math.min(line.discount, la.discountAmount ?? line.discount) : 0;
     if (giam > 0 && !atSalePrice) b.add({
       tags: { ...tags, discount: true },
@@ -165,7 +169,7 @@ function buildSaleGoods(doc: SaleDocument, ctx: RuleContext, reason: ReturnType<
       tags,
       part: 'tax',
       productSku: line.sku,
-      debitAccount: counter,
+      debitAccount: lineCounter,
       creditAccount: resolver.outputTaxAccount(line.taxCode, doc.docDate),
       amount: line.taxAmount,
       debitPartnerId: partnerId,
@@ -182,7 +186,7 @@ function buildSaleGoods(doc: SaleDocument, ctx: RuleContext, reason: ReturnType<
         part: 'cogs',
         productSku: line.sku,
         // NT-BH-133: giá vốn gửi sẵn trên phiếu cũng theo TK giá vốn quà chọn ở chương trình (như phiếu giá vốn tháng)
-        debitAccount: atSalePrice ? resolver.defaultAccount('internal_cogs', 'tài khoản giá vốn hàng bán nội bộ') : la.cogs ? resolver.chosenAccount(la.cogs, 'TK giá vốn quà của chương trình khuyến mại') : resolver.cogsAccount(reason, group, line.isGift),
+        debitAccount: la.cogs ? resolver.chosenAccount(la.cogs, 'TK giá vốn trên dòng') : atSalePrice ? (resolver.reasonAccount(reason, 'expense_account') ?? resolver.defaultAccount('internal_cogs', 'tài khoản giá vốn hàng bán nội bộ')) : resolver.cogsAccount(reason, group, line.isGift),
         creditAccount: wh ?? group.inventory_account,
         amount: cost,
         description: atSalePrice ? 'Giá vốn hàng bán nội bộ (theo giá bán)' : line.isGift ? 'Giá vốn hàng khuyến mãi' : 'Giá vốn hàng bán',

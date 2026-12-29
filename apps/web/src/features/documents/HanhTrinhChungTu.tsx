@@ -10,6 +10,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { Empty, ErrorBox, Loading } from '@/components/ui';
+import { num } from '@/lib/format';
 
 type Status = 'draft' | 'pending' | 'approved' | 'in_progress' | 'done' | 'cancelled';
 interface Doc {
@@ -110,7 +111,7 @@ export function HanhTrinhChungTu({ params, onOpen }: { params: Record<string, st
         </td>
         <td>{d.docDate ?? '—'}</td>
         <td className="htct-dt" title={d.partnerRef}>{d.partnerName || d.partnerRef || ''}</td>
-        <td className="num">{d.total ? d.total.toLocaleString('vi-VN') : ''}</td>
+        <td className="num">{d.total ? num(d.total) : ''}</td>
         <td><span className={STATUS_CLASS[d.status]} title={d.statusRaw}>{STATUS_TEXT[d.status]}</span></td>
         <td className="muted htct-khac">{n.others.map((o) => `${ROLE_TEXT[o.role] ?? o.role} ${docs.get(o.ref)?.docNo ?? ''}`).join(' · ')}</td>
       </tr>,
@@ -188,7 +189,7 @@ export function CayChungTu({ docRef, onOpen }: { docRef: string; onOpen: (ref: s
         {depth > 0 && n.role ? <span className="htct-role">{ROLE_TEXT[n.role] ?? n.role}</span> : null}
         <span>{tenLoai(d)} <span className="mono">{d.docNo || '—'}</span></span>
         <span className="muted">{d.docDate ?? ''}</span>
-        {d.total ? <span className="num">{d.total.toLocaleString('vi-VN')}</span> : null}
+        {d.total ? <span className="num">{num(d.total)}</span> : null}
         <span className={STATUS_CLASS[d.status]}>{STATUS_TEXT[d.status]}</span>
       </div>,
     );

@@ -11,12 +11,62 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const args = process.argv.slice(2);
+// [2026-12-27 10:36 PM Johnny Chu - Chu Hoàng Anh] OBM-G5 — repo lõi đổi tên open-silk → open-backend (chủ 2026-12-27, opensilk-growth docs/OPEN-BACKEND-MIGRATION.md): ghim nhận cả hai tên, cùng luật sha256 / bản kê; repo khác vẫn bị từ chối
+/** Tên repo lõi được nhận trong URL phát hành: cùng một repo (`open-silk` là tên cũ, GitHub chuyển hướng). */
+export const REPO_LOI = Object.freeze(['open-silk', 'open-backend']);
+/** URL tarball phát hành lõi: nhóm 1 = tag, 2 = tên gói ngắn, 3 = bản trong tên tệp. */
+export const RE_PHAT_HANH = /^https:\/\/github\.com\/hoanganh8389\/open-(?:silk|backend)\/releases\/download\/v([^/]+)\/bizcity-([a-z-]+)-([^/]+)\.tgz$/;
+/** Có trỏ bản phát hành lõi (không neo đầu / cuối) — dùng để lọc ghim trong package.json. */
+export const URL_LOI = /github\.com\/hoanganh8389\/open-(?:silk|backend)\/releases\/download\//;
+
+/** Đọc một ghim: { tag, short, ver } khi là tarball phát hành lõi, null khi không. */
+export function docGhim(v) {
+  const m = RE_PHAT_HANH.exec(String(v ?? ''));
+  return m ? { tag: m[1], short: m[2], ver: m[3] } : null;
+}
+
+// [2026-12-27 10:36 PM Johnny Chu - Chu Hoàng Anh] OBM-G5 — trả lại ba hàm thuần NT-UAR-4 (S045-17) mà scripts/kiem-ghim-loi.test.mjs import (G0 ghi đè tệp nên test gãy lúc nạp)
+const NHOM_PHU_THUOC = ['dependencies', 'devDependencies', 'optionalDependencies'];
+const MIEN = [/^templates\//];
+/** Tệp nghiệp vụ theo NT-UAR-4 (B3-UAR-ENTRY, checklist S045-17). */
+export const TEP_NGHIEP_VU = [/^modules\//, /(^|\/)phan-he\//, /^packages\/kernel\//];
+
+/** Bản ghim lõi của một package.json: { '@bizcity/x': url } */
+export function ghimLoi(pkg) {
+  const out = {};
+  for (const g of NHOM_PHU_THUOC) for (const [ten, v] of Object.entries(pkg?.[g] ?? {})) if (typeof v === 'string' && URL_LOI.test(v)) out[ten] = v;
+  return out;
+}
+
+/** Kiểm tĩnh NT-UAR-4. `goi` = [{ tep, pkg }] gồm cả gốc (`package.json`). Trả danh sách lỗi (chuỗi); rỗng là đạt. */
+export function kiemTinh(goi) {
+  const loi = [];
+  const goc = goi.find((g) => g.tep === 'package.json');
+  if (!goc) return ['không thấy package.json gốc'];
+  const ghimGoc = ghimLoi(goc.pkg);
+  for (const { tep, pkg } of goi) {
+    if (tep === 'package.json' || MIEN.some((r) => r.test(tep))) continue;
+    for (const ten of Object.keys(ghimLoi(pkg))) loi.push(`${tep}: ${ten} ghim URL lõi — chuyển sang peerDependencies "*", ghim ở package.json gốc`);
+    for (const ten of Object.keys(pkg.peerDependencies ?? {})) {
+      if (ten.startsWith('@bizcity/') && !ghimGoc[ten] && !goi.some((g) => g.pkg.name === ten)) loi.push(`${tep}: peer ${ten} không có ghim ở package.json gốc`);
+    }
+  }
+  return loi;
+}
+
+/** Cổng PR: ghim gốc đổi ⇒ tệp nghiệp vụ bị chạm. Trả danh sách tệp nghiệp vụ vi phạm (rỗng nếu không phải PR nâng lõi). */
+export function kiemPrNangLoi(ghimTruoc, ghimSau, tepDoi) {
+  if (JSON.stringify(ghimTruoc) === JSON.stringify(ghimSau)) return [];
+  return tepDoi.filter((t) => TEP_NGHIEP_VU.some((r) => r.test(t)));
+}
+
+function main(args) {
 const arg = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const root = resolve(arg('--goc') ?? '.');
 const dir = arg('--ban-ke');
-if (args.includes('--ban-ke') && !dir) { console.error('--ban-ke cần thư mục chứa release-manifest.json'); process.exit(2); }
+if (args.includes('--ban-ke') && !dir) { console.error('--ban-ke cần thư mục chứa release-manifest.json'); return 2; }
 
 const doc = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const pkg = doc(join(root, 'package.json'));
@@ -26,12 +76,11 @@ const add = (muc, ok, chiTiet) => rows.push({ muc, kq: ok === null ? 'BỎ QUA' 
 
 // 1. Ghim: mọi @bizcity/* trỏ tarball phát hành, cùng một bản
 const pins = Object.entries({ ...pkg.dependencies, ...pkg.devDependencies, ...pkg.overrides }).filter(([n, v]) => n.startsWith('@bizcity/') && typeof v === 'string');
-const RE = /^https:\/\/github\.com\/hoanganh8389\/open-silk\/releases\/download\/v([^/]+)\/bizcity-([a-z-]+)-([^/]+)\.tgz$/;
 const vers = new Set();
 for (const [n, v] of pins) {
-  const m = RE.exec(v);
-  if (!m) { add(`ghim ${n}`, false, `không phải tarball phát hành: ${v}`); continue; }
-  const [, tag, short, ver] = m;
+  const g = docGhim(v);
+  if (!g) { add(`ghim ${n}`, false, `không phải tarball phát hành: ${v}`); continue; }
+  const { tag, short, ver } = g;
   vers.add(tag);
   add(`ghim ${n}`, tag === ver && `@bizcity/${short}` === n, `v${tag} · ${short}-${ver}`);
 }
@@ -70,4 +119,7 @@ else {
   for (const r of rows) console.log(`${r.kq === 'ĐẠT' ? '✔' : r.kq === 'BỎ QUA' ? '·' : '✘'} ${r.muc} — ${r.chiTiet}`);
   console.log(fail ? `KHÔNG ĐẠT — ${fail} mục` : `ĐẠT — lõi v${version}, ${pins.length} gói`);
 }
-process.exit(fail ? 1 : 0);
+return fail ? 1 : 0;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = main(process.argv.slice(2));

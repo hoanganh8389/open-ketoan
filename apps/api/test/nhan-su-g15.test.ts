@@ -5,6 +5,7 @@
  */
 // [2026-12-17 09:30 AM khanhtd] PHASE-044 — G15: test tích hợp bảng trích bảo hiểm, danh sách người phụ thuộc (đóng góp)
 // [2026-12-18 11:00 PM khanhtd] PHASE-044 — G15 / NT-NS-016: test tích hợp quỹ lương, biến động lương (đóng góp)
+// [2026-12-26 04:03 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +16,7 @@ import { sql } from 'kysely';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 const DIR = fileURLToPath(new URL('../../../modules/nhan-su/', import.meta.url));
 const HAS = existsSync(path.join(DIR, 'bizcity.module.json'));
@@ -41,9 +42,12 @@ describe.skipIf(!HAS)('PHASE-044 G15 — báo cáo nhân sự – lương', () =
   }) as Promise<Res>;
   const ok = (r: Res) => { expect(r.statusCode, r.body.slice(0, 800)).toBeLessThan(300); return r.json().data as Record<string, any>; };
 
-  async function user(email: string, role: string): Promise<TestCtx> {
-    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role, password: 'Pass@12345' });
+  const uid: Record<string, string> = {};
+  async function user(email: string, ...viTri: string[]): Promise<TestCtx> {
+    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role: 'staff', password: 'Pass@12345' });
     expect(u.status, JSON.stringify(u.body)).toBe(201);
+    uid[email] = String(u.body.data.id);
+    for (const v of viTri) { const g = await ganViTri(ctx, String(u.body.data.id), v); expect(g.status, JSON.stringify(g.body)).toBeLessThan(300); }
     const login = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email, password: 'Pass@12345', tenantCode: ctx.tenantCode } });
     expect(login.statusCode, login.body.slice(0, 300)).toBe(200);
     return { ...ctx, token: login.json().data.accessToken ?? login.json().data.token };
@@ -66,8 +70,13 @@ describe.skipIf(!HAS)('PHASE-044 G15 — báo cáo nhân sự – lương', () =
     await runModuleMigrations('nhan-su', path.join(DIR, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nhan-su-g15', trx as never); });
     app = await buildApp();
-    kt = await user('kt-g15@ketoan.local', 'accountant');
-    ktt = await user('ktt-g15@ketoan.local', 'chief_accountant');
+    kt = await user('kt-g15@ketoan.local', VI_TRI.keToanLuong);
+    { // vị trí kế toán lương mặc định được xem lương bảo mật ⇒ cấm riêng quyền đó để thử che số
+      const cam = (await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code: 'g15_cam_bao_mat', label: 'Cấm xem lương bảo mật', kind: 'restriction', reason: 'Vai trò thử G15' })).body.data.id;
+      expect((await call(ctx, 'POST', `/api/v1/roles/${cam}/rules`, { permission: 'nhan-su:confidential-salary-read', effect: 'deny', reason: 'Luật thử G15' })).status).toBeLessThan(300);
+      expect((await call(ctx, 'POST', `/api/v1/users/${uid['kt-g15@ketoan.local']}/roles`, { tenantRoleId: cam, reason: 'Gán thử' })).status).toBeLessThan(300);
+    }
+    ktt = await user('ktt-g15@ketoan.local', VI_TRI.keToanTruong);
     expect((await call(ctx, 'POST', '/api/v1/branches', { code: 'CN02', name: 'Cửa hàng thử CN02' })).status).toBeLessThan(300);
     for (const code of ['BHXH-G15', 'CDCS-G15', 'CQT-G15']) {
       await db.insertInto('partners').values({ tenant_id: tenantId, code, name: `Cơ quan thử ${code}`, kind: 'other' } as never).execute();

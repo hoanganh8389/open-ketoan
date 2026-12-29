@@ -1,0 +1,43 @@
+// [2026-12-28 10:38 PM Johnny Chu - Chu Hoàng Anh] BL-28-VITRI — tên vị trí nền (modules/phan-quyen/vai-tro-nen.json) theo ngôn ngữ cho ô chọn vai khi chia sẻ bộ lọc (UAT80).
+//   Biến thể do đơn vị đặt (Nhân bản ở HT12) không có ở đây: giữ tên đơn vị đặt.
+/** Tên vị trí nền theo ngôn ngữ, khoá = mã vị trí (`vitri_…`). Tiếng Việt khớp `label` trong vai-tro-nen.json. */
+export const TEN_VI_TRI: { vi: Record<string, string>; en: Record<string, string> } = {
+  vi: {
+    vitri_thu_ngan_nhan_vien_ban_hang: 'Thu ngân / Nhân viên bán hàng',
+    vitri_quan_ly_shop_quan_ly_vung: 'Quản lý shop / Quản lý vùng',
+    vitri_bo_phan_mua_hang: 'Bộ phận Mua hàng',
+    vitri_quan_ly_kho_thu_kho: 'Quản lý kho / Thủ kho',
+    vitri_ke_toan_hang_hoa_nhap_xuat: 'Kế toán hàng hoá (nhập – xuất)',
+    vitri_ke_toan_quy: 'Kế toán quỹ',
+    vitri_ke_toan_cong_no: 'Kế toán công nợ',
+    vitri_ke_toan_thue: 'Kế toán thuế',
+    vitri_ke_toan_tai_san: 'Kế toán tài sản',
+    vitri_ke_toan_luong: 'Kế toán lương',
+    vitri_ke_toan_tong_hop: 'Kế toán tổng hợp',
+    vitri_ke_toan_truong: 'Kế toán trưởng',
+    vitri_marketing: 'Marketing',
+    vitri_giam_doc_kinh_doanh: 'Giám đốc kinh doanh',
+    vitri_kiem_soat_noi_bo: 'Kiểm soát nội bộ',
+    vitri_giam_doc_chi_nhanh: 'Giám đốc chi nhánh',
+    vitri_quan_tri_he_thong: 'Quản trị hệ thống',
+  },
+  en: {
+    vitri_thu_ngan_nhan_vien_ban_hang: 'Cashier / Sales staff',
+    vitri_quan_ly_shop_quan_ly_vung: 'Shop manager / Area manager',
+    vitri_bo_phan_mua_hang: 'Purchasing',
+    vitri_quan_ly_kho_thu_kho: 'Warehouse manager / Storekeeper',
+    vitri_ke_toan_hang_hoa_nhap_xuat: 'Inventory accountant (receipts – issues)',
+    vitri_ke_toan_quy: 'Cash accountant',
+    vitri_ke_toan_cong_no: 'Receivables and payables accountant',
+    vitri_ke_toan_thue: 'Tax accountant',
+    vitri_ke_toan_tai_san: 'Fixed asset accountant',
+    vitri_ke_toan_luong: 'Payroll accountant',
+    vitri_ke_toan_tong_hop: 'General accountant',
+    vitri_ke_toan_truong: 'Chief accountant',
+    vitri_marketing: 'Marketing',
+    vitri_giam_doc_kinh_doanh: 'Sales director',
+    vitri_kiem_soat_noi_bo: 'Internal control',
+    vitri_giam_doc_chi_nhanh: 'Branch director',
+    vitri_quan_tri_he_thong: 'System administrator',
+  },
+};

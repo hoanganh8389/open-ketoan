@@ -37,28 +37,36 @@ import { useScreenActions } from '@/lib/screenActions';
 import { useAuth } from '@/lib/auth';
 // [2026-12-07 05:30 PM Võ Hoàng] NGHIEM-THU — phiếu bán kế toán lập hiện ở Đơn hàng máy bán: cột Nguồn = nguồn thật của phiếu (đóng góp)
 import { nguonPhieuBan, type KenhBan } from '@/lib/nguonChungTu';
+// [2026-12-24 10:00 PM Nguyễn Văn Thủy] BAN-BUON — màn Bán buôn (BH32) dùng chung danh sách phiếu bán: lọc Loại bán = Bán buôn + Lý do, quyền màn ban-hang.ban-buon, phiếu mới điền sẵn lý do (đóng góp)
+import { useLyDoBanBuon } from '@/phan-he/ban-hang/ban-buon/lyDoBanBuon';
 // [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: bấm đúp phiếu đã duyệt mở chứng từ kế toán như BH01 (Chứng từ · Bút toán · Nhật ký định khoản) (đóng góp)
 
 const STATUS: Record<string, string> = { draft: 'Nháp', approved: 'Đã duyệt', cancelled: 'Đã huỷ / đã được điều chỉnh' };
 // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: ô Trạng thái dạng chip trên thanh (thay ô chọn ở bảng lọc trái); nhãn nút Sửa của thanh (đóng góp)
 const NUT_SUA = { ten: 'Sửa', title: 'Sửa dòng đang chọn — mở thẳng chế độ sửa; bấm đúp dòng để xem' };
 
-export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtitle }: { kind: TradeKind; code: string; seed: TradeDoc[]; helpKey?: string; subtitle?: string }) {
+export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtitle, banBuon = false }: { kind: TradeKind; code: string; seed: TradeDoc[]; helpKey?: string; subtitle?: string;
+  /** BAN-BUON: màn Bán buôn (BH32) — chỉ phiếu bán Loại bán = Bán buôn, có Lý do; phiếu mới mặc định Bán buôn + lý do đầu tiên. */
+  banBuon?: boolean }) {
   // [2026-12-15 01:48 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: chữ màn qua t() (SC-UI-5) (đóng góp)
   const { t } = useT();
   // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
   const info = KIND_INFO[kind];
   const tenNguoi = useTenNguoi();
-  const tt = useScreenActions(kind === 'sale_return' ? 'ban-hang.tra-lai' : 'ban-hang.phieu-ban');
+  const tt = useScreenActions(banBuon ? 'ban-hang.ban-buon' : kind === 'sale_return' ? 'ban-hang.tra-lai' : 'ban-hang.phieu-ban');
+  const lyDo = useLyDoBanBuon();
+  const dsLyDo = banBuon ? lyDo.data ?? [] : [];
+  /** Phiếu mới của màn: Bán buôn + lý do đầu tiên (Bán buôn cho khách hàng). */
+  const phieuMoi = (branch: string): TradeDoc => (banBuon ? { ...emptyDoc(kind, branch), saleType: 'wholesale', ...(dsLyDo.find((x) => x.isActive) ? { reasonCode: dsLyDo.find((x) => x.isActive)!.code } : {}) } as TradeDoc : emptyDoc(kind, branch));
   const khoAll = useKho();
   const qc = useQueryClient();
   const svc = useMemo(() => tradeApi(kind, seed), [kind, seed]);
-  const [f, setF] = useState({ from: `${defaultTo().slice(0, 8)}01`, to: defaultTo(), branchCodes: '', status: '', search: '' });
+  const [f, setF] = useState({ from: `${defaultTo().slice(0, 8)}01`, to: defaultTo(), branchCodes: '', status: '', search: '', reasonCode: '' });
   // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Trạng thái + ô tìm là trường của ngăn Bộ lọc (bản nháp, áp khi bấm Lọc) (đóng góp)
-  const bl = useBoLoc({ status: f.status, search: f.search }, (v) => setF((x) => ({ ...x, status: v.status, search: v.search.trim() })), { status: '', search: '' });
+  const bl = useBoLoc({ status: f.status, search: f.search, reasonCode: f.reasonCode }, (v) => setF((x) => ({ ...x, status: v.status, search: v.search.trim(), reasonCode: v.reasonCode })), { status: '', search: '', reasonCode: '' });
   const [editing, setEditing] = useState<TradeDoc | null>(null);
   useThemTuDiaChi((p) => {
-    const d = emptyDoc(kind, workBranch.get() || '');
+    const d = phieuMoi(workBranch.get() || '');
     const kh = p.get('kh');
     if (!kh) return setEditing(d);
     // Mở từ cột Chức năng của danh sách khách hàng: điền sẵn khách (tên, MST lấy từ danh mục).
@@ -71,8 +79,8 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
     queryKey: ['pos-channels'], enabled: kind === 'sale', staleTime: 300_000,
     queryFn: () => api.get<{ items: KenhBan[] }>('/api/v1/m/pos/channels').then((r) => r.items).catch(() => [] as KenhBan[]),
   }).data ?? [];
-  const key = ['trade', kind, svc.source, f];
-  const q = useQuery({ queryKey: key, queryFn: () => svc.list({ ...f, status: f.status || undefined, search: f.search || undefined }) });
+  const key = ['trade', kind, svc.source, banBuon, f];
+  const q = useQuery({ queryKey: key, queryFn: () => svc.list({ ...f, status: f.status || undefined, search: f.search || undefined, ...(banBuon ? { saleType: 'wholesale' } : {}) } as Parameters<typeof svc.list>[0]) });
   const refresh = () => qc.invalidateQueries({ queryKey: ['trade', kind] });
   // Sửa phiếu đã có rồi Ghi: ở lại, mở lại form bằng bản vừa lưu ở chế độ xem (đổi key để form dựng lại).
   const [formKey, setFormKey] = useState(0);
@@ -159,7 +167,8 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
     void open(r);
   };
 
-  const rows = q.data?.data ?? [];
+  // [2026-12-25 12:45 AM Nguyễn Văn Thủy] BAN-BUON — lọc theo lý do làm ở giao diện (API danh sách phiếu đang thuộc dòng giữ chỗ khác) (đóng góp)
+  const rows = (q.data?.data ?? []).filter((r) => !f.reasonCode || (r as TradeDoc & { reasonCode?: string }).reasonCode === f.reasonCode);
   // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: cột ô tích chọn dòng; việc trên dòng (Sửa, In phiếu) ở thanh "Đã chọn N" (đóng góp)
   const ch = useChonDong(rows, (r) => r.id);
   const columns: Column<TradeDoc>[] = [
@@ -171,9 +180,10 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
     ...(info.partner ? [{ key: 'partner', header: info.partnerLabel, width: 220, value: (r: TradeDoc) => (r.partner ? `${r.partner.code} — ${r.partner.name}` : info.partner === 'customer' ? 'Khách lẻ' : '') } as Column<TradeDoc>] : []),
     ...(info.hasInvoice ? [{ key: 'invoice', header: 'Số hoá đơn', type: 'code', width: 110, value: (r: TradeDoc) => r.invoice?.no ?? '' } as Column<TradeDoc>] : []),
     // [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: cột Loại bán của phiếu bán (lọc ở ô lọc cột) (đóng góp)
-    ...(kind === 'sale' ? [{ key: 'saleType', header: 'Loại bán', width: 85, title: 'Bán lẻ / Bán buôn (phiếu cũ = Bán lẻ)', value: (r: TradeDoc) => ((r as TradeDoc & { saleType?: string }).saleType === 'wholesale' ? 'Bán buôn' : 'Bán lẻ') } as Column<TradeDoc>] : []),
+    ...(banBuon ? [{ key: 'reasonCode', header: 'Lý do', width: 200, title: 'Lý do xuất của chứng từ bán buôn', value: (r: TradeDoc) => { const c = (r as TradeDoc & { reasonCode?: string }).reasonCode ?? ''; return dsLyDo.find((x) => x.code === c)?.name ?? c; } } as Column<TradeDoc>] : []),
+    ...(kind === 'sale' && !banBuon ? [{ key: 'saleType', header: 'Loại bán', width: 85, title: 'Bán lẻ / Bán buôn (phiếu cũ = Bán lẻ)', value: (r: TradeDoc) => ((r as TradeDoc & { saleType?: string }).saleType === 'wholesale' ? 'Bán buôn' : 'Bán lẻ') } as Column<TradeDoc>] : []),
     // Nguồn thật: lập ở kế toán → "Kế toán"; kênh online (Website, Shopee…) → tên kênh.
-    ...(kind === 'sale' ? [{ key: 'nguon', header: 'Nguồn', width: 110, title: 'Nguồn thật của phiếu: Kế toán (lập ở kế toán) hoặc tên kênh online (Website, Shopee…)', value: (r: TradeDoc) => nguonPhieuBan(r as TradeDoc & { saleChannel?: string; saleChannelName?: string }, kenh) } as Column<TradeDoc>] : []),
+    ...(kind === 'sale' && !banBuon ? [{ key: 'nguon', header: 'Nguồn', width: 110, title: 'Nguồn thật của phiếu: Kế toán (lập ở kế toán) hoặc tên kênh online (Website, Shopee…)', value: (r: TradeDoc) => nguonPhieuBan(r as TradeDoc & { saleChannel?: string; saleChannelName?: string }, kenh) } as Column<TradeDoc>] : []),
     { key: 'lines', header: 'Số dòng', type: 'number', width: 70, value: (r) => r.lines.length },
     ...(!info.isTransfer ? [
       // DIEUCHINH: phiếu đã huỷ / đã được điều chỉnh không cộng vào dòng Cộng.
@@ -197,7 +207,7 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
 
   return (
     <>
-      <PageHeader title={info.label} code={code} helpKey={helpKey}
+      <PageHeader title={banBuon ? 'Bán buôn' : info.label} code={code} helpKey={helpKey}
         subtitle={subtitle ?? `Thêm, sửa, duyệt ${info.label.toLowerCase()}`} />
       {svc.source === 'mock' && (
         <div className="alert alert-info" style={{ marginBottom: 8 }}>
@@ -215,10 +225,12 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
           chiNhanh={{ value: f.branchCodes, onChange: (v) => setF((x) => ({ ...x, branchCodes: v })) }}
           ky={{ from: f.from, to: f.to, onChange: (from, to) => setF((x) => ({ ...x, from, to })) }}
           /* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Trạng thái / Tìm → Bộ lọc; Sửa (chọn 1) / In phiếu (các dòng đã chọn) → thanh Đã chọn; bỏ nutRieng (đóng góp) */
-          them={tt.create ? { chinh: { key: kind, label: info.label, onClick: () => { save.reset(); setStartEdit(false); setEditing(emptyDoc(kind, workBranch.get() || (f.branchCodes.split(',')[0] ?? ''))); setFormKey((x) => x + 1); } }, luaChon: [] } : undefined}
+          them={tt.create ? { chinh: { key: kind, label: banBuon ? 'Chứng từ bán buôn' : info.label, onClick: () => { save.reset(); setStartEdit(false); setEditing(phieuMoi(workBranch.get() || (f.branchCodes.split(',')[0] ?? ''))); setFormKey((x) => x + 1); } }, luaChon: [] } : undefined}
           boLoc={bl.boLoc(<>
             <div className="field"><label>{t('ketoan:status')}</label>
               <select className="select input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value)}><option value="">{t('ketoan:choice.any_status')}</option>{Object.entries(STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+            {banBuon && <div className="field"><label>Lý do</label>
+              <select className="select input" value={bl.nhap.reasonCode} onChange={(e) => bl.dat('reasonCode', e.target.value)}><option value="">Mọi lý do</option>{dsLyDo.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}</select></div>}
             <div className="field"><label>{t('ketoan:action.search')}</label>
               <input className="input" value={bl.nhap.search} onChange={(e) => bl.dat('search', e.target.value)} placeholder="Tìm: số phiếu, đối tượng, hoá đơn" title="Tìm theo số phiếu, tên / mã đối tượng, số hoá đơn, ghi chú" /></div>
           </>)}
@@ -231,15 +243,15 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
         />
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (
-          <DataGrid gon storageKey={`phieu-${kind}-v1`} exportName={`phieu-${kind}`} exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} rowKey={(r) => r.id}
+          <DataGrid gon storageKey={`phieu-${banBuon ? 'ban-buon' : kind}-v1`} exportName={banBuon ? 'ban-buon' : `phieu-${kind}`} exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} rowKey={(r) => r.id}
             onRowDoubleClick={moDong} rowClassName={(r) => dongChungTu(r.status)} footerLabel="Cộng"
-            emptyText={`Chưa có ${info.label.toLowerCase()} trong khoảng này — bấm "+ Thêm"`} columns={[ch.cot, ...columns]} />
+            emptyText={`Chưa có ${banBuon ? 'chứng từ bán buôn' : info.label.toLowerCase()} trong khoảng này — bấm "+ Thêm"`} columns={[ch.cot, ...columns]} />
         )}
       </div>
-      {editing && <PhieuHangForm key={formKey} khoiPhuc={khoiPhuc} giuKey={`hang:${kind}:${editing.id || 'moi'}`} printScreen={code} helpKey={helpKey} startEdit={startEdit} value={editing} readOnly={editing.status !== 'draft'} saving={save.isPending}
+      {editing && <PhieuHangForm key={formKey} banBuon={banBuon} khoiPhuc={khoiPhuc} giuKey={`hang:${kind}:${editing.id || 'moi'}`} printScreen={code} helpKey={helpKey} startEdit={startEdit} value={editing} readOnly={editing.status !== 'draft'} saving={save.isPending}
         error={save.error ?? status.error ?? huy.error} onSave={(d) => save.mutate(d)} onClose={() => { setEditing(null); setKhoiPhuc(undefined); save.reset(); status.reset(); }}
         canApprove={tt.approve && svc.source === 'api'} approving={status.isPending} onApprove={duyet} onUnapprove={dcBan ? undefined : boDuyet}
-        {...(dcBan ? { onLapDieuChinh: lapDieuChinh, onHuy: () => huy.mutate(editing), onMoPhieu: (id: string) => { void svc.get(id).then((d) => { setStartEdit(false); setEditing(d); setFormKey((x) => x + 1); }); } } : {})}
+        {...(dcBan && (!banBuon || tt.adjust) ? { onLapDieuChinh: lapDieuChinh, onHuy: () => huy.mutate(editing), onMoPhieu: (id: string) => { void svc.get(id).then((d) => { setStartEdit(false); setEditing(d); setFormKey((x) => x + 1); }); } } : {})}
         {...(svc.source === 'api' && editing.id ? { dinhKhoanKey: `phieu-ban:${editing.id}` } : {})} />}
     </>
   );

@@ -200,12 +200,15 @@ export const postingService = {
         };
         const full = entryContentHash(draft);
         const same = takeReuse(full, ctx.reuse, [ctx.reuseBody]);
-        if (same) {
+        // [2026-12-26 09:24 AM Nguyễn Văn Thủy] T07-NAP — bút toán giữ nguyên khi gửi lại phiên bản mới vẫn mang phiên bản cũ → tự kiểm báo EVENT_ENTRIES_STALE; cập nhật phiên bản tại chỗ (đi đường cập nhật thông tin đầu, có ghi vết) (đóng góp)
+        const sameStale = same !== undefined && draft.sourceVersion != null
+          && Number((await trx.selectFrom('ledger_entries').select('event_version').where('id', '=', same).executeTakeFirstOrThrow()).event_version) !== draft.sourceVersion;
+        if (same && !sameStale) {
           ctx.kept?.push(same);
           continue;
         }
         // Chỉ thông tin đầu đổi (ví dụ vừa phát hành hoá đơn): cập nhật tại chỗ, không đảo / ghi lại bút toán.
-        const header = takeReuse(entryBodyHash(draft), ctx.reuseBody, [ctx.reuse]);
+        const header = same ?? takeReuse(entryBodyHash(draft), ctx.reuseBody, [ctx.reuse]);
         if (header) {
           // [2026-11-08 05:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-004 — S004-13 (D004-10, review R1 RV-R1-14): E2 ghi dấu vết trước / sau của các cột thật sự đổi
           const before = await trx.selectFrom('ledger_entries').select([...E2_COLUMNS]).where('id', '=', header).executeTakeFirstOrThrow();

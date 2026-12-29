@@ -45,6 +45,7 @@ import { GOODS_KINDS, KIND_LABEL, P, STATUS_LABEL, TAX_LABEL, lastUsed, nhapNgoa
 import { dmy } from '../chung';
 import { KhungXemNhanh, useCaoBangKeo } from '@/components/BangXemNhanh';
 import { NhapLoi } from './NhapLoi';
+import { DANG_DUYET, KhauDuyet, nhanTrangThaiKhau } from './KhauDuyet'; // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — khâu duyệt QT.KS.02 (đóng góp)
 import { PhieuMuaForm, type GiuPhieuMua } from './PhieuMuaForm';
 import { NhapExcel } from './NhapExcel';
 import { receiptPartsFromInvoice } from '../hoa-don/api';
@@ -264,6 +265,7 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
   const [chon, setChon] = useState<Set<string>>(() => new Set());
   // [2026-12-13 Nguyễn Văn Thủy] UXMH — Trả tiền nhà cung cấp theo hoá đơn (ngăn toàn màn như mẫu); phiếu đã ghi sổ còn nợ: nút chính Trả tiền (đóng góp)
   const [traTien, setTraTien] = useState<{ ncc: string; chon: string[] } | null>(null);
+  const [khau, setKhau] = useState<string | null>(null); // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — hộp Khâu duyệt của một phiếu (đóng góp)
   const [hienXoa, setHienXoa] = useState(false);
   const [dangLam, setDangLam] = useState(false);
   const xemRef = useRef<StoredDoc[]>([]);
@@ -549,10 +551,14 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
           const traDuoc = laCongNo(r);
           const nut = nutChinh({ kind: r.kind, status: r.status, lapNhap, traDuoc }, quyen);
           const phu = nutPhu(r, quyen);
-          const chinh = ({ 'lap-nhap': 'Lập phiếu nhập', 'tra-tien': 'Trả tiền', sua: 'Sửa', xem: 'Xem' } as const)[nut];
+          // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — phiếu đang ở khâu duyệt: nút chính mở hộp Khâu duyệt (đang chờ ai, nút đúng khâu, vết) (đóng góp)
+          const oKhau = DANG_DUYET.has(r.status);
+          const chinh = oKhau ? 'Khâu duyệt' : ({ 'lap-nhap': 'Lập phiếu nhập', 'tra-tien': 'Trả tiền', sua: 'Sửa', xem: 'Xem' } as const)[nut];
           return (
-            <ChucNangDong chinh={chinh} chinhMoMenu={nut === 'lap-nhap' && chonCN} onChinh={() => (nut === 'lap-nhap' ? lap(cnCho[0]!) : nut === 'tra-tien' ? setTraTien({ ncc: r.partnerCode, chon: [r.id] }) : setEditing(r))}
+            <ChucNangDong chinh={chinh} chinhMoMenu={!oKhau && nut === 'lap-nhap' && chonCN} onChinh={() => (oKhau ? setKhau(r.id) : nut === 'lap-nhap' ? lap(cnCho[0]!) : nut === 'tra-tien' ? setTraTien({ ncc: r.partnerCode, chon: [r.id] }) : setEditing(r))}
               phu={<>
+                {oKhau && <button type="button" className="ct-dong-muc" onClick={() => setEditing(r)}>Xem</button>}
+                {r.status === 'pending_approval' && <button type="button" className="ct-dong-muc" onClick={() => setKhau(r.id)}>Khâu duyệt</button>}
                 {nut === 'tra-tien' && <button type="button" className="ct-dong-muc" onClick={() => setEditing(r)}>Xem</button>}
                 {nut === 'lap-nhap' && chonCN && cnCho.map((b) => <button key={b} type="button" className="ct-dong-muc" onClick={() => lap(b)} title={`Lập phiếu nhập phần còn lại của chi nhánh ${b}`}>Lập phiếu nhập {b} · {names.branchName(b)}</button>)}
                 {nut === 'lap-nhap' && <button type="button" className="ct-dong-muc" onClick={() => setEditing(r)}>Xem đơn</button>}
@@ -577,6 +583,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
     if (r.status === 'approved' && r.adjustedBy) return { text: 'Đang điều chỉnh', cls: 'badge-warn', title: `Phiếu điều chỉnh ${r.adjustedBy.docNo} còn nháp — phiếu này vẫn ghi sổ tới khi phiếu điều chỉnh ghi sổ` };
     if (r.status === 'draft') return { text: 'Nháp', cls: 'ct-tt-nhap' };
     if (r.status === 'pending_approval') return { text: 'Chờ duyệt', cls: 'badge-warn' };
+    if (DANG_DUYET.has(r.status)) return { text: nhanTrangThaiKhau(r.status), cls: 'badge-warn', title: 'Đang trong các khâu duyệt — bấm Khâu duyệt để xem đang chờ ai' }; // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN (đóng góp)
     if (r.status === 'cancelled') return { text: 'Đã huỷ', cls: 'badge-gray', title: r.huy ? `${r.huy.reason} — ${r.huy.by}${r.huy.docNos?.length ? ` (đã đảo ${r.huy.docNos.join(', ')})` : ''}` : undefined };
     const l = r.ledger ?? 'not_sent';
     if (l === 'none' || l === 'not_sent') return { text: 'Đã duyệt', cls: 'ct-tt-duyet', title: l === 'none' ? 'Đơn đặt hàng không ghi sổ' : 'Đã duyệt, chưa vào sổ' };
@@ -586,6 +593,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
   return (
     <>
       {/* [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — trả tiền dùng chung luồng Quỹ: một chứng từ UNC / PC, không lập UC (tài liệu 57 bước 5) (đóng góp) */}
+      {khau && <KhauDuyet id={khau} onClose={() => setKhau(null)} onDone={() => void refresh()} />}
       {traTien && data && <TraTienChung ncc={traTien.ncc} chonSan={traTien.chon.map((id) => data.docs.find((d) => d.id === id)?.docNo ?? '').filter(Boolean)} onClose={() => setTraTien(null)} onDone={() => void refresh()} />}
       {!formsOnly && <>
       {/* [2026-12-02 11:06 AM kiennt] NT-MH-039 — MH11 gọn: không dòng tiêu đề (tên màn đã sáng ở thanh chức năng); Hướng dẫn là nút ? trên thanh nút (đóng góp) */}

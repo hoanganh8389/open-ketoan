@@ -1,4 +1,5 @@
 // @bizcity-layer P module-sdk
+// [2026-12-26 12:39 PM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt sửa tệp khung: không gian làm việc (thu hẹp quyền), việc theo khâu duyệt vào hàng việc, phạm vi bàn làm việc gọn (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-21 10:30 AM kiennt] BL-17 — mine thêm việc theo ghế (năm nhóm, số đếm = số dòng; chuyển kho, nộp tiền đúng phía) và tham số branchCodes; action core.queue.unassigned (đóng góp)
 // [2026-11-08 09:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-031 — W2c (S031-22, chữ chốt PHASE-031 · 00 §10): nguồn policy_review, cờ policy, action core.queue.policy-review.ack
 // [2026-11-06 08:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-31: hàng việc — tổng hợp, danh sách, việc của tôi trên khung nhìn bizcity_read.document_queue (chữ chốt: docs/phases/PHASE-030-THU-VIEN-NGHIEP-VU-ERP-VN/23-HANG-VIEC.md)
@@ -226,6 +227,13 @@ type TransferRow = { id: string; doc_no: string; from_branch_code: string; to_br
 type CashRow = { id: string; doc_no: string; to_branch: string; created_by: string | null };
 type QueueRow = { source: Source; source_id: string; doc_no: string; branch_code: string | null; status_raw: string; status_group: string; flag: string | null; created_by: string | null };
 
+// [2026-12-26 11:48 AM Nguyễn Văn Thủy] HT12-CHUAN — nguồn việc thêm của phân hệ (vd khâu duyệt nhiều cấp của Mua hàng): phân hệ tự tính việc + quyền của khâu,
+//   và nêu dòng nào của hàng việc chung nó thay (khoá `source:source_id`) để một phiếu không hiện hai việc (đóng góp)
+export interface NguonViec { thay: ReadonlySet<string>; viec: OpenTask[] }
+const nguonViec: ((tenantId: string) => Promise<NguonViec>)[] = [];
+/** Phân hệ đăng ký nguồn việc thêm cho hàng việc (Việc của tôi, việc chưa ai làm). */
+export function dangKyNguonViec(fn: (tenantId: string) => Promise<NguonViec>): void { nguonViec.push(fn); }
+
 /** Mọi việc đang mở của đơn vị (lọc theo chi nhánh nếu có `branches`). */
 export async function openTasks(tenantId: string, branches?: readonly string[]): Promise<OpenTask[]> {
   const out: OpenTask[] = [];
@@ -264,7 +272,11 @@ export async function openTasks(tenantId: string, branches?: readonly string[]):
   const q = (await sql<QueueRow>`
     SELECT source, source_id, doc_no, branch_code, status_raw, status_group, flag, created_by
       FROM bizcity_read.document_queue WHERE tenant_id = ${tenantId} ORDER BY waiting_since, source, source_id`.execute(db)).rows;
+  const them = await Promise.all(nguonViec.map((fn) => fn(tenantId)));
+  const thay = new Set(them.flatMap((x) => [...x.thay]));
+  for (const x of them) out.push(...x.viec);
   for (const r of q) {
+    if (thay.has(`${r.source}:${r.source_id}`) && !r.flag) continue;
     const base = { key: `${r.source}:${r.source_id}:${r.status_raw}`, source: r.source, docNo: r.doc_no, branchCode: r.branch_code ?? '', path: queuePath(r.source, r.status_raw), dueAt: null, createdBy: r.created_by };
     const s = SOURCE_LABEL[r.source];
     const W = 'documents:write' as Permission;
@@ -444,7 +456,8 @@ const mine = defineAction({
     + '`tasks` / `counts` (BL-17): việc theo ghế của người — quyền tính tại chi nhánh phải làm của từng việc (phiếu chuyển kho: duyệt xuất ở bên xuất, '
     + 'nhận hàng ở bên nhận; phiếu chuyển tiền: xác nhận đã nhận ở bên nhận), năm nhóm Cần làm / Chờ duyệt / Chờ người khác / Bị trả lại / Quá hạn; '
     + 'số đếm = số dòng, Quá hạn là bộ lọc không cộng vào tổng. `branchCodes` (cách nhau dấu phẩy) lọc theo chi nhánh; người bị giới hạn chi nhánh được ép về phạm vi.',
-  permission: 'documents:read', effect: 'read', idempotency: 'none',
+  // [2026-12-26 05:16 PM Nguyễn Văn Thủy] PHAN-QUYEN — việc của tôi mở cho mọi thành viên: việc đã lọc theo quyền của ghế (tasksOf), không đòi documents:read toàn đơn vị (Kế toán hàng hoá, Thủ kho trước bị 403) (đóng góp)
+  permission: 'catalog:read', effect: 'read', idempotency: 'none',
   input: z.object({ branchCodes: z.string().trim().max(500).optional() }),
   output: z.object({
     entries: z.array(z.object({ part: z.enum(['returned', 'drafts', 'waiting', 'toApprove', 'blocked', 'held', 'policy']), source: sourceEnum, statusRaw: z.string(), count: z.number(), amount: z.number(), oldestDays: z.number() })),

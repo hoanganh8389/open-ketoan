@@ -15,6 +15,7 @@ import { soPos } from '../ghi-so.js'; // [2026-12-22 11:00 PM Nguyễn Văn Th�
 import { lockKey } from '../order-service.js';
 import { emitOrderChange, saveOrderChange, type OrderChange } from '../order-update.js';
 import { findOrder } from '../return-service.js';
+import { orderBranchOf } from '../read.js';
 
 type Line = { lineId: string; amount: number; taxAmount: number; sendTax?: boolean } & Record<string, unknown>;
 type Snap = { lines?: Line[]; zBill?: { code: string; lines: Line[] } } & Record<string, unknown>;
@@ -50,6 +51,8 @@ export default defineAction({
   input: z.object({ id: z.string().trim().min(1).max(64), lineId: z.string().trim().min(1).max(64) }).passthrough(),
   output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/orders/:id/lines/:lineId/move-to-z' }, mcp: false, ai: 'deny' },
+  // [2026-12-22 08:15 PM Võ Hoàng] SEC-08 — đơn của chi nhánh ngoài phạm vi phiên → 403 BRANCH_OUT_OF_SCOPE (lõi kiểm trước handler) (đóng góp)
+  branchOf: async (ctx, i) => orderBranchOf(ctx, i.id),
   evidence: { objectType: 'pos.order', objectId: (input) => input.id },
   handler: async (ctx, { id, lineId }) => {
     // Bước 1 (module): kiểm, dựng bản chụp mới + phiên bản chứng từ kế tiếp. Khoá đơn giữ tới hết giao dịch của action.

@@ -16,22 +16,13 @@
           "key": "hoa-don-dien-tu:setting-read",
           "action": "read",
           "label": "Hoá đơn điện tử — xem cài đặt, nhật ký",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "hoa-don-dien-tu:setting-update",
           "action": "update",
           "label": "Hoá đơn điện tử — sửa cài đặt, đặt mật khẩu Viettel, thử kết nối",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         }
       ]
     }

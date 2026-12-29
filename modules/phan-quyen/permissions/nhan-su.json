@@ -16,34 +16,19 @@
           "key": "nhan-su:employee-read",
           "action": "read",
           "label": "Hồ sơ nhân viên — xem",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "nhan-su:employee-create",
           "action": "create",
           "label": "Hồ sơ nhân viên — thêm",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "nhan-su:employee-update",
           "action": "update",
           "label": "Hồ sơ nhân viên — sửa, ngừng dùng",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         }
       ]
     },
@@ -60,11 +45,7 @@
           "key": "nhan-su:bank-account-approve",
           "action": "approve",
           "label": "Số tài khoản nhận lương — duyệt / từ chối yêu cầu đổi",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         }
       ],
       "workflow": {
@@ -141,43 +122,25 @@
           "key": "nhan-su:labor-contract-read",
           "action": "read",
           "label": "Hợp đồng lao động — xem",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "nhan-su:labor-contract-create",
           "action": "create",
           "label": "Hợp đồng lao động — thêm, sửa bản nháp",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "nhan-su:labor-contract-approve",
           "action": "approve",
           "label": "Hợp đồng lao động — duyệt (có hiệu lực)",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         },
         {
           "key": "nhan-su:labor-contract-cancel",
           "action": "cancel",
           "label": "Hợp đồng lao động — huỷ bản nháp, chấm dứt",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         }
       ]
     },
@@ -194,33 +157,19 @@
           "key": "nhan-su:termination-read",
           "action": "read",
           "label": "Nghỉ việc — xem hồ sơ nghỉ việc, bảng quyết toán (số tiền từng người)",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "high"
         },
         {
           "key": "nhan-su:termination-create",
           "action": "create",
           "label": "Nghỉ việc — lập / sửa / huỷ hồ sơ nháp, cập nhật bàn giao, lập / tính / gửi duyệt / huỷ bảng quyết toán nháp",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "nhan-su:termination-approve",
           "action": "approve",
           "label": "Nghỉ việc — duyệt hồ sơ (chấm dứt hợp đồng), đóng hồ sơ; duyệt / trả lại / ghi sổ / bỏ ghi sổ bảng quyết toán",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         }
       ],
       "workflow": {
@@ -352,33 +301,19 @@
           "key": "nhan-su:timesheet-read",
           "action": "read",
           "label": "Chấm công, đơn từ, ca — xem",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "nhan-su:timesheet-create",
           "action": "create",
           "label": "Chấm công — lập bảng công, sửa ngày công, lập / huỷ đơn, khai ca",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "nhan-su:timesheet-approve",
           "action": "approve",
           "label": "Chấm công — duyệt / từ chối đơn, chốt / mở lại / huỷ bảng công",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         }
       ],
       "workflow": {
@@ -520,33 +455,19 @@
           "key": "nhan-su:annual-leave-read",
           "action": "read",
           "label": "Phép năm — xem sổ phép, phiếu điều chỉnh",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "nhan-su:annual-leave-create",
           "action": "create",
           "label": "Phép năm — lập / huỷ phiếu điều chỉnh chờ duyệt",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "nhan-su:annual-leave-approve",
           "action": "approve",
           "label": "Phép năm — duyệt / huỷ phiếu điều chỉnh đã duyệt, chốt / mở lại phép năm",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         }
       ]
     },
@@ -563,10 +484,7 @@
           "key": "nhan-su:confidential-salary-read",
           "action": "confidential-salary-read",
           "label": "Lương nhóm bảo mật — xem số chi tiết",
-          "risk": "high",
-          "roles": [
-            "owner"
-          ]
+          "risk": "high"
         }
       ],
       "workflow": {
@@ -697,33 +615,19 @@
           "key": "nhan-su:productivity-pay-read",
           "action": "read",
           "label": "Lương năng suất — xem quỹ năng suất cửa hàng, doanh thu, số chia từng người",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "high"
         },
         {
           "key": "nhan-su:productivity-pay-create",
           "action": "create",
           "label": "Lương năng suất — lập / sửa / huỷ quỹ nháp (doanh thu, chỉ tiêu, hệ số, công, giờ hỗ trợ)",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "nhan-su:productivity-pay-approve",
           "action": "approve",
           "label": "Lương năng suất — duyệt / bỏ duyệt quỹ năng suất (số chia vào bảng lương tháng)",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         }
       ]
     },
@@ -740,33 +644,19 @@
           "key": "nhan-su:bonus-read",
           "action": "read",
           "label": "Thưởng, lương tháng 13 — xem đợt thưởng, trích trước",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "nhan-su:bonus-create",
           "action": "create",
           "label": "Thưởng — lập / tính / gửi duyệt / huỷ đợt thưởng nháp, lập phiếu trích trước (ghi sổ ngay)",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "high"
         },
         {
           "key": "nhan-su:bonus-approve",
           "action": "approve",
           "label": "Thưởng — duyệt / trả lại / ghi sổ / bỏ ghi sổ đợt thưởng, huỷ phiếu trích trước",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         }
       ],
       "workflow": {
@@ -898,33 +788,19 @@
           "key": "nhan-su:salary-payment-read",
           "action": "read",
           "label": "Chi lương, nộp BH / thuế — xem, đối chiếu",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "nhan-su:salary-payment-create",
           "action": "create",
           "label": "Chi lương, tạm ứng, nộp BH / KPCĐ / thuế — lập phiếu (ghi sổ)",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "high"
         },
         {
           "key": "nhan-su:salary-payment-cancel",
           "action": "cancel",
           "label": "Chi lương, nộp — huỷ phiếu (đảo bút toán)",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         }
       ]
     },
@@ -941,20 +817,13 @@
           "key": "nhan-su:payment-order-approve",
           "action": "approve",
           "label": "Lệnh chi lương — duyệt cấp 1 (kế toán trưởng), trả lại người lập",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         },
         {
           "key": "nhan-su:payment-order-approve-final",
           "action": "approve-final",
           "label": "Lệnh chi lương — duyệt cấp 2 (chủ đơn vị / giám đốc tài chính)",
-          "risk": "high",
-          "roles": [
-            "owner"
-          ]
+          "risk": "high"
         }
       ],
       "workflow": {
@@ -1083,33 +952,19 @@
           "key": "nhan-su:personal-income-tax-read",
           "action": "read",
           "label": "Thuế TNCN — xem bảng kê đã khấu trừ, cam kết / uỷ quyền, quyết toán năm (thu nhập từng người)",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "high"
         },
         {
           "key": "nhan-su:personal-income-tax-create",
           "action": "create",
           "label": "Thuế TNCN — lưu cam kết / uỷ quyền, lập / tính lại / huỷ quyết toán năm nháp",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "nhan-su:personal-income-tax-approve",
           "action": "approve",
           "label": "Thuế TNCN — ghi sổ / bỏ ghi sổ quyết toán năm, ghi nhận / huỷ lần nộp tờ khai 05/KK-TNCN",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         }
       ]
     },
@@ -1126,21 +981,13 @@
           "key": "nhan-su:insurance-unit-update",
           "action": "insurance-unit-update",
           "label": "Đơn vị BHXH — thêm / sửa (mã đơn vị, cơ quan nhận, chi nhánh nộp chung)",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         },
         {
           "key": "nhan-su:setting-update",
           "action": "update",
           "label": "Cài đặt nhân sự – lương — khai danh mục vùng lương (sửa vùng pháp lý đổi vùng của hồ sơ gắn mục), đợt trả lương",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         }
       ]
     },
@@ -1157,53 +1004,31 @@
           "key": "nhan-su:payroll-read",
           "action": "payroll-read",
           "label": "Bảng lương — xem (lương từng người)",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "high"
         },
         {
           "key": "nhan-su:payroll-create",
           "action": "payroll-create",
           "label": "Bảng lương — lập, nhập công, tính lại (tính thử)",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "nhan-su:payroll-approve",
           "action": "payroll-approve",
           "label": "Bảng lương — duyệt, trả lại, ghi sổ",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         },
         {
           "key": "nhan-su:payroll-unapprove",
           "action": "payroll-unapprove",
           "label": "Bảng lương — bỏ ghi sổ (đảo bút toán, về nháp)",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         },
         {
           "key": "nhan-su:payroll-cancel",
           "action": "payroll-cancel",
           "label": "Bảng lương — huỷ bảng nháp",
-          "risk": "high",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ]
+          "risk": "high"
         }
       ],
       "workflow": {

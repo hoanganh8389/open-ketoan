@@ -12,7 +12,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { BangDong } from '@/components/khung';
 import { Loading, Modal } from '@/components/ui';
 import { BranchPicker } from '@/components/filters';
-import { P, useBrands, useNames, vnd } from '../du-lieu';
+import { P, docVnd, useBrands, useNames, vnd } from '../du-lieu';
 import { BrandInput, dmy } from '../chung';
 import { NhapExcelChung, docNgay, xuatExcel } from '../thanh-phan/NhapExcelChung';
 import '../mua-hang.css';
@@ -24,6 +24,7 @@ interface Settings { holidays: string[]; warnDays: number; priceWarnPct?: number
 const ACC_LABEL: Record<string, string> = { stock: 'Hàng hoá (kho)', vatIn: 'Thuế GTGT đầu vào', payable: 'Phải trả nhà cung cấp', bank: 'Tiền gửi ngân hàng (trả chuyển khoản)', cash: 'Tiền mặt', giftIncome: 'Thu nhập từ quà tặng không hoá đơn', giftExpense: 'Chi phí xuất quà tặng khách', finIncome: 'Chiết khấu thanh toán được hưởng', otherIncome: 'Hỗ trợ NCC không gắn hàng (thu nhập khác)' };
 const THU = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
 const LE_CO_DINH: [string, string][] = [['01-01', 'Tết Dương lịch'], ['04-30', 'Giải phóng miền Nam'], ['05-01', 'Quốc tế Lao động'], ['09-02', 'Quốc khánh']];
+/** Số dư đọc từ tệp Excel (chữ do bộ đọc tệp định dạng, không theo ngôn ngữ màn): bỏ mọi dấu nhóm. Ô gõ tay đọc bằng `docVnd`. */
 const num = (s: string) => Number(String(s).replace(/\./g, '').replace(/,/g, '').trim()) || 0;
 
 export function CaiDatMuaPage() {
@@ -108,7 +109,7 @@ export function CaiDatMuaPage() {
                 <span style={{ width: 200 }}><BrandInput value={ob.brand} brands={brands} onChange={(b) => setOb({ ...ob, brand: b })} /></span>
                 <span style={{ width: 200 }}><BranchPicker value={ob.branch} onChange={(b) => setOb({ ...ob, branch: b })} activeOnly /></span>
                 <input className="input num" style={{ width: 130 }} placeholder="Số dư" value={ob.amount} onChange={(e) => setOb({ ...ob, amount: e.target.value })} />
-                <button className="btn btn-sm" disabled={!ob.brand || !ob.branch} onClick={() => { setOpening([{ brand: ob.brand, branch: ob.branch, amount: num(ob.amount) }]); setOb({ brand: '', branch: '', amount: '' }); }}><Plus size={13} /> Thêm / cập nhật</button>
+                <button className="btn btn-sm" disabled={!ob.brand || !ob.branch} onClick={() => { setOpening([{ brand: ob.brand, branch: ob.branch, amount: docVnd(ob.amount) }]); setOb({ brand: '', branch: '', amount: '' }); }}><Plus size={13} /> Thêm / cập nhật</button>
               </div>
               <div className="scroll-box" style={{ maxHeight: 260 }}>
                 <BangDong<(typeof openings)[number]> rows={openings} rowKey={(o) => o.brand + o.branch} dinhCotCuoi trong={find ? 'Không có dòng khớp.' : 'Chưa thiết lập — chọn nhãn, chi nhánh, số dư rồi bấm Thêm; nhiều dòng thì Nhập Excel.'} cot={[

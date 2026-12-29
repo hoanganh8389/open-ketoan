@@ -28,6 +28,7 @@ import { CONTROL_CHECK_CODES, contractTermsAt } from './kiem-soat-hop-dong.js';
 import { ghiKiem } from '@bizcity/platform/core/nhat-ky-kiem';
 import { apXuatVat, xuatVatMacDinhDong } from './xuat-vat-mua.js';
 import { daoChungTuKeToan, lichSuDieuChinh } from './dieu-chinh.js';
+import { buocTiep, caiDatDuyet, coNhieuCap, kiemBuoc, QUYEN_BUOC, TEN_BUOC, type BuocDuyet, type HanhDong } from './duyet-nhieu-cap.js'; // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — duyệt nhiều cấp QT.KS.02 (đóng góp)
 
 // [2026-11-25 12:00 AM Nguyễn Văn Thủy] MH — đơn đặt: kho giao / kho dòng được là kho của chính chi nhánh nhận HOẶC của mọi chi nhánh con cháu bên trong (đệ quy theo cây chi nhánh) (đóng góp)
 /** Kho của đơn đặt: phải đang dùng và thuộc một trong các chi nhánh `goc` hoặc chi nhánh con cháu của chúng. */
@@ -99,6 +100,11 @@ export const purchaseWorkflow = workflowOf('mua-hang.purchase-document');
 const wf = purchaseWorkflow;
 /** Không sửa nội dung được: đã duyệt / hoàn tất / huỷ. Phiếu chờ duyệt vẫn sửa được (như trước khi khai workflow). */
 const LOCKED = new Set([...wf.statesIn('approved'), ...wf.statesIn('done'), ...wf.statesIn('cancelled')]);
+// [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — đã qua khâu kiểm / nhận hàng thì không sửa nội dung: người đang giữ khâu Trả lại để người lập sửa (đóng góp)
+const QUA_KHAU = new Set(['checked', 'pending_final', 'received', 'invoice_checked']);
+/** Vết duyệt nhiều cấp lưu ở data.duyet của phiếu. */
+interface VetDuyet { buoc: BuocDuyet | 'return'; hanhDong: HanhDong | 'return'; tu: string; den: string; by: string; actor: string; at: string; lyDo?: string }
+const vetCua = (data: Record<string, unknown>): VetDuyet[] => (Array.isArray(data.duyet) ? (data.duyet as VetDuyet[]) : []);
 
 function toPDoc(input: DocInput, id = 'new'): PDoc {
   return { ...(input as unknown as PDoc), id, status: 'draft', docNo: input.docNo ?? '', refIds: input.refIds ?? [] };
@@ -167,10 +173,15 @@ export function docChanges(b: StoredDoc, a: StoredDoc): string[] {
 export const purchaseService = {
   list: async (auth: AuthContext, f: Parameters<typeof listDocs>[2] = {}) => withLedgerStatus(db, auth.tenantId, await withDebtStatus(db, auth.tenantId, await withUserLabels(db, auth.tenantId, await listDocs(db, auth.tenantId, f)))),
 
-  async get(auth: AuthContext, id: string): Promise<{ doc: StoredDoc; analysis: Analysis }> {
+  async get(auth: AuthContext, id: string): Promise<{ doc: StoredDoc; analysis: Analysis; duyet: { nhieuCap: boolean; tiep: { buoc: BuocDuyet; hanhDong: HanhDong; ten: string } | null; vet: VetDuyet[] } }> {
     const doc = await getDoc(db, auth.tenantId, id);
     const docs = await listDocsFor(db, auth.tenantId, doc);
-    return { doc, analysis: await analyze(db, auth.tenantId, doc, await loadCtx(db, auth.tenantId, docs)) };
+    // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — khâu duyệt kế tiếp + vết duyệt (giao diện hiện đúng nút của khâu, dải người đã duyệt) (đóng góp)
+    const cdd = caiDatDuyet((await loadSettings(db, auth.tenantId)).approval);
+    const tiep = buocTiep(doc, cdd);
+    const row = await db.selectFrom('purchase_documents').select('data').where('id', '=', id).executeTakeFirst();
+    const duyet = { nhieuCap: coNhieuCap(doc.kind, cdd), tiep: tiep ? { ...tiep, ten: TEN_BUOC[tiep.buoc] } : null, vet: vetCua((row?.data ?? {}) as Record<string, unknown>) };
+    return { doc, analysis: await analyze(db, auth.tenantId, doc, await loadCtx(db, auth.tenantId, docs)), duyet };
   },
 
   /** Chạy bộ máy cho phiếu đang nhập (chưa lưu). */
@@ -221,6 +232,7 @@ export const purchaseService = {
       const cur = id ? docs.find((d) => d.id === id) : undefined;
       if (id && !cur) throw Errors.notFound('chứng từ mua hàng');
       if (cur && LOCKED.has(cur.status)) throw Errors.conflict(cur.status === 'approved' ? (cur.kind === 'order' ? 'Đơn đã duyệt: Mở lại đơn rồi mới sửa được' : 'Phiếu đã ghi sổ: bấm Lập điều chỉnh để sửa') : 'Phiếu đã huỷ');
+      if (cur && QUA_KHAU.has(cur.status)) throw Errors.conflict(`Phiếu ${cur.docNo} đã qua khâu duyệt (${wf.spec.states[cur.status]?.label ?? cur.status}) — người đang giữ khâu bấm Trả lại thì mới sửa được`);
       if (cur && cur.kind !== input.kind) throw Errors.validation('Không đổi được loại chứng từ');
       const doc = toPDoc(input, id ?? 'new');
       // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — PHIẾU NHẬP NHIỀU HOÁ ĐƠN: danh sách invoices là chuẩn (gửi lên kể cả rỗng), invoice = hoá đơn đầu;
@@ -493,6 +505,8 @@ export const purchaseService = {
       const docs = await listDocsFor(trx, auth.tenantId, d0);
       const d = docs.find((x) => x.id === id);
       if (!d) throw Errors.notFound('chứng từ mua hàng');
+      // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — loại phiếu bật duyệt nhiều cấp: chỉ duyệt / ghi sổ ở khâu cuối, người bấm có quyền của khâu (đóng góp)
+      const khauCuoi = kiemBuoc(auth, d, 'approve', caiDatDuyet((await loadSettings(trx, auth.tenantId)).approval));
       // Duyệt ngoại lệ: quyền payments:approve + lý do bắt buộc (khai ở workflow).
       const step = wf.plan(override ? 'override' : 'approve', d, workflowActor(auth), override);
       const ctx = await loadCtx(trx, auth.tenantId, docs);
@@ -518,6 +532,7 @@ export const purchaseService = {
       const rowData = (await trx.selectFrom('purchase_documents').select('data').where('id', '=', id).executeTakeFirstOrThrow()).data as Record<string, unknown>;
       const adjustDone = d.adjust ? { ...d.adjust, snapshot: undefined, approvedBy: auth.actorName, approvedAt: new Date().toISOString(), changes: d.adjust.snapshot?.doc ? docChanges(d.adjust.snapshot.doc as StoredDoc, d) : [] } : undefined;
       if (adjustDone) { delete rowData.adjust; rowData.adjustments = [...(d.adjustments ?? []), adjustDone]; }
+      if (khauCuoi) rowData.duyet = [...vetCua(rowData), { buoc: khauCuoi, hanhDong: 'approve', tu: d.status, den: step.to, by: auth.actorName, actor: auth.actor, at: new Date().toISOString() } satisfies VetDuyet];
       const data = { ...rowData, checks: checksOf(a), policyTrace: a.calc.trace, ...((FREEZE_KINDS as readonly string[]).includes(d.kind) ? { frozen: freezeOf(d, a.calc, ctx.policies) } : {}), override: ov, outsideOrder: outside, approvedActor: auth.actor }; // duyệt thường: không mang dấu duyệt ngoại lệ của lần trước
       await trx.updateTable('purchase_documents').set({
         status: step.to, revision: d.revision + 1, links: JSON.stringify(links), data: JSON.stringify(data), approved_by: auth.actorName, approved_at: new Date(),
@@ -548,6 +563,33 @@ export const purchaseService = {
       ...logRowsFor(out.doc, out.a, user, true),
     ]);
     return out.doc;
+  },
+
+  // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — khâu duyệt trước ghi sổ (QT.KS.02): kiểm đơn, chuyển GĐCN, thủ kho xác nhận nhận hàng, kiểm hoá đơn, trả lại.
+  //   Đúng khâu kế tiếp theo HT12 · Trình duyệt chứng từ; quyền của khâu do workflow kiểm (mua-hang.json); trả lại bắt lý do, về Nháp (đóng góp)
+  /** Bấm một khâu duyệt (không ghi sổ). Ghi vết vào data.duyet + nhật ký. */
+  async stepIn(trx: ActionTx, auth: AuthContext, id: string, action: HanhDong | 'return', reason?: string): Promise<StoredDoc> {
+    const out = await sameTx(trx, async (trx: Db) => {
+      const d = await getDoc(trx, auth.tenantId, id, true);
+      const cdd = caiDatDuyet((await loadSettings(trx, auth.tenantId)).approval);
+      if (action === 'approve') throw Errors.validation('Duyệt / ghi sổ dùng nút Duyệt');
+      const buoc = action === 'return' ? null : kiemBuoc(auth, d, action, cdd);
+      if (action === 'return' && !reason?.trim()) throw Errors.validation('Trả lại: nhập lý do để người lập biết cần sửa gì');
+      if (action === 'return') {
+        // Trả lại do người đang giữ khâu: cần quyền của khâu đang chờ (không bật khâu ⇒ quyền Duyệt).
+        const t = buocTiep(d, cdd);
+        const can = t ? QUYEN_BUOC[t.buoc] : 'mua-hang:document-approve';
+        if (!auth.permissions.has(can as never)) throw Errors.forbidden(`Trả lại ở khâu "${t ? TEN_BUOC[t.buoc] : 'Duyệt'}" cần quyền ${can} — bạn chưa được giao`);
+      }
+      const step = wf.plan(action, d, workflowActor(auth), action === 'return' ? { reason: reason!.trim() } : undefined);
+      const row = (await trx.selectFrom('purchase_documents').select('data').where('id', '=', id).executeTakeFirstOrThrow()).data as Record<string, unknown>;
+      const vet: VetDuyet = { buoc: buoc ?? 'return', hanhDong: action, tu: d.status, den: step.to, by: auth.actorName, actor: auth.actor, at: new Date().toISOString(), ...(reason?.trim() ? { lyDo: reason.trim() } : {}) };
+      await trx.updateTable('purchase_documents').set({ status: step.to, data: JSON.stringify({ ...row, duyet: [...vetCua(row), vet] }), updated_at: new Date() }).where('id', '=', id).execute();
+      await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: `purchase.step_${action}`, objectType: 'purchase_document', objectId: id, before: { status: d.status }, after: { status: step.to, ...(vet.lyDo ? { reason: vet.lyDo } : {}) } });
+      return getDoc(trx, auth.tenantId, id);
+    });
+    await logEvents(auth.tenantId, [{ event: action === 'return' ? 'doc_returned' : 'doc_step', docNo: out.docNo, user: auth.actorName, data: { action, status: out.status, ...(reason?.trim() ? { reason: reason.trim() } : {}) } }]);
+    return out;
   },
 
   /** Kế toán rà soát phiếu nhập ngoài đơn đã duyệt (xử lý riêng): ghi người, lúc, ghi chú; bỏ khỏi việc cần làm. */

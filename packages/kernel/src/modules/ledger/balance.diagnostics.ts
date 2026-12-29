@@ -20,7 +20,7 @@ const TRANSIT_DAYS = 30;
 const asOf = (s: DiagScope): RawBuilder<unknown> => (s.to ? sql`${s.to}::date` : sql`current_date`);
 const branchCond = (s: DiagScope, t: string): RawBuilder<unknown> => (s.branchId ? sql`AND ${sql.ref(`${t}.branch_id`)} = ${s.branchId}` : sql``);
 /** Tài khoản của các khoá ngầm định + tài khoản con của chúng. */
-// [2026-11-15 Nguyễn Văn Thủy] tài khoản tiền mặt lấy từ hình thức thanh toán (nguồn TK tiền của Quy tắc hạch toán), không từ khoá 'cash' đã bỏ (đóng góp)
+// [2026-11-15 05:01 PM Nguyễn Văn Thủy] HACH-TOAN — tài khoản tiền mặt lấy từ hình thức thanh toán (nguồn TK tiền của Quy tắc hạch toán), không từ khoá 'cash' đã bỏ (đóng góp)
 /** Tài khoản tiền mặt của đơn vị: TK (đầu 111) của các hình thức thanh toán đang dùng, không phải ghi nợ. */
 const cashAccounts = (tenantId: string) => sql`
   SELECT DISTINCT pm.account_code FROM payment_methods pm WHERE pm.tenant_id = ${tenantId} AND pm.is_active AND NOT pm.is_receivable AND pm.account_code LIKE '111%'`;
@@ -35,10 +35,10 @@ export const BALANCE_DIAGNOSTICS: DiagCheck[] = [
     remedy: {
       steps: [
         { text: 'Mở Sổ quỹ tiền mặt tại ngày âm đầu tiên trong mẫu', screen: SCREENS.ACC55 },
-        { text: 'Tìm phiếu thu thiếu / nhập trễ, hoặc phiếu chi ghi nhầm ngày', role: 'accountant' },
-        { text: 'Sửa ở nguồn hoặc lập phiếu thu đúng ngày', role: 'accountant' },
+        { text: 'Tìm phiếu thu thiếu / nhập trễ, hoặc phiếu chi ghi nhầm ngày', role: 'vitri_ke_toan_tong_hop' },
+        { text: 'Sửa ở nguồn hoặc lập phiếu thu đúng ngày', role: 'vitri_ke_toan_tong_hop' },
       ],
-      owner: 'accountant', verify: { code: 'CASH_NEGATIVE' }, forbid: ['Không lập phiếu thu khống cho "đủ quỹ"'],
+      owner: 'vitri_ke_toan_tong_hop', verify: { code: 'CASH_NEGATIVE' }, forbid: ['Không lập phiếu thu khống cho "đủ quỹ"'],
     },
     title: 'Quỹ tiền mặt không âm cuối ngày (theo chi nhánh, tài khoản tiền mặt của đơn vị)',
     fix: 'Quỹ âm nghĩa là chi khi sổ chưa có tiền: thiếu phiếu thu, nhập trễ, hoặc chi ghi nhầm ngày — dấu hiệu bị hỏi khi thanh tra. Mẫu: <chi nhánh>:<tài khoản>@<ngày âm đầu tiên>.',
@@ -61,10 +61,10 @@ export const BALANCE_DIAGNOSTICS: DiagCheck[] = [
     remedy: {
       steps: [
         { text: 'Mở Sổ chi tiết tài khoản trong mẫu, xem từ ngày số dư đổi bên', screen: SCREENS.ACC12 },
-        { text: 'Tìm chứng từ thiếu (phiếu thu, phiếu nhập) hoặc ghi nhầm tài khoản', role: 'accountant' },
-        { text: 'Sửa ở nguồn, hoặc lập chứng từ điều chỉnh có căn cứ', role: 'chief_accountant' },
+        { text: 'Tìm chứng từ thiếu (phiếu thu, phiếu nhập) hoặc ghi nhầm tài khoản', role: 'vitri_ke_toan_tong_hop' },
+        { text: 'Sửa ở nguồn, hoặc lập chứng từ điều chỉnh có căn cứ', role: 'vitri_ke_toan_truong' },
       ],
-      owner: 'accountant', verify: { code: 'ACCOUNT_WRONG_SIDE' },
+      owner: 'vitri_ke_toan_tong_hop', verify: { code: 'ACCOUNT_WRONG_SIDE' },
     },
     title: 'Tài khoản chỉ dư một bên không có số dư ở bên ngược lại cuối kỳ (theo tính chất tài khoản)',
     fix: 'Tài khoản tiền, hàng tồn dư Có, hoặc tài khoản chỉ dư Có lại dư Nợ: thường là thiếu chứng từ hoặc ghi nhầm tài khoản. Mẫu: <tài khoản>:<bên đang dư>. Tài khoản lưỡng tính (công nợ) không xét.',
@@ -84,10 +84,10 @@ export const BALANCE_DIAGNOSTICS: DiagCheck[] = [
     remedy: {
       steps: [
         { text: 'Mở Sổ chi tiết tài khoản trung gian trong mẫu, theo chi nhánh', screen: SCREENS.ACC12 },
-        { text: 'Chi nhánh nhận chưa nhập: nhập phiếu chuyển đến / xác nhận đã nhận tiền', role: 'accountant' },
-        { text: 'Lệch đơn giá giữa hai nhóm tính giá: tính lại giá vốn nhóm gửi trước, rồi nhóm nhận', screen: SCREENS.ACC49, role: 'chief_accountant' },
+        { text: 'Chi nhánh nhận chưa nhập: nhập phiếu chuyển đến / xác nhận đã nhận tiền', role: 'vitri_ke_toan_tong_hop' },
+        { text: 'Lệch đơn giá giữa hai nhóm tính giá: tính lại giá vốn nhóm gửi trước, rồi nhóm nhận', screen: SCREENS.ACC49, role: 'vitri_ke_toan_truong' },
       ],
-      owner: 'accountant', verify: { code: 'TRANSIT_NONZERO' },
+      owner: 'vitri_ke_toan_tong_hop', verify: { code: 'TRANSIT_NONZERO' },
     },
     title: 'Hàng / tiền đang chuyển giữa chi nhánh không treo quá 30 ngày, nơi nhận không ghi nhiều hơn nơi xuất (toàn đơn vị)',
     fix: 'Hàng / tiền đi đường trong 30 ngày là bình thường. Còn treo quá 30 ngày (quy chế nội bộ) là nơi nhận chưa ghi hoặc lệch đơn giá; số dư âm là nơi nhận ghi nhiều hơn nơi xuất. Mẫu: <tài khoản>:còn treo quá 30 ngày | <tài khoản>:nhận nhiều hơn xuất.',
@@ -113,21 +113,22 @@ export const BALANCE_DIAGNOSTICS: DiagCheck[] = [
     remedy: {
       steps: [
         { text: 'Mở Sổ chi tiết công nợ của đối tượng / tài khoản trong mẫu', screen: SCREENS.ACC40 },
-        { text: 'Tìm thanh toán chưa phân bổ / phân bổ sai', screen: SCREENS.CN01, role: 'accountant' },
-        { text: 'Phiếu kế toán tay vào tài khoản công nợ thiếu đối tượng: sửa phiếu, gắn đối tượng', role: 'accountant' },
-        { text: 'Vẫn lệch: báo nhóm Lõi kèm mã tra cứu', role: 'chief_accountant' },
+        { text: 'Tìm thanh toán chưa phân bổ / phân bổ sai', screen: SCREENS.CN01, role: 'vitri_ke_toan_tong_hop' },
+        { text: 'Phiếu kế toán tay vào tài khoản công nợ thiếu đối tượng: sửa phiếu, gắn đối tượng', role: 'vitri_ke_toan_tong_hop' },
+        { text: 'Vẫn lệch: báo nhóm Lõi kèm mã tra cứu', role: 'vitri_ke_toan_truong' },
       ],
-      owner: 'accountant', verify: { code: 'DEBT_MATCH_LEDGER' },
+      owner: 'vitri_ke_toan_tong_hop', verify: { code: 'DEBT_MATCH_LEDGER' },
     },
     title: 'Khoản công nợ còn lại theo đối tượng = số dư tài khoản công nợ của đối tượng trên sổ cái',
     fix: 'Sổ công nợ và sổ cái nói hai số: báo cáo tuổi nợ, đối chiếu công nợ sai. Mẫu: <mã đối tượng>:<tài khoản>.',
     run: (trx, s) => {
       const pairs = sql`
         SELECT partner_id, account_code, sum(ledger) AS ledger, sum(debt) AS debt FROM (
+          -- [2026-12-26 01:25 AM Nguyễn Văn Thủy] T07-NAP — câu con tài khoản công nợ dùng tham số tenant, không bám dòng sổ (bám dòng: chạy lại mỗi dòng, >16 phút; tham số: <1 giây) (đóng góp)
           SELECT l.partner_id, l.account_code, sum(l.debit - l.credit) AS ledger, 0::numeric AS debt
             FROM ledger_lines l
            WHERE l.tenant_id = ${s.tenantId} AND l.partner_id IS NOT NULL
-             AND l.account_code IN (SELECT DISTINCT d2.account_code FROM debt_items d2 WHERE d2.tenant_id = l.tenant_id) AND l.posting_date <= ${asOf(s)} ${branchCond(s, 'l')}
+             AND l.account_code IN (SELECT DISTINCT d2.account_code FROM debt_items d2 WHERE d2.tenant_id = ${s.tenantId}) AND l.posting_date <= ${asOf(s)} ${branchCond(s, 'l')}
            GROUP BY 1, 2
           UNION ALL
           SELECT d.partner_id, d.account_code, 0::numeric, sum(CASE WHEN d.side = 'debit' THEN d.amount - d.settled_amount ELSE d.settled_amount - d.amount END)

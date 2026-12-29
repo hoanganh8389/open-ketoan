@@ -90,7 +90,7 @@ describe('Bảng giá tự động theo tỷ lệ lãi (API)', () => {
     expect((await call(t, 'PUT', '/api/v1/catalog/sale-markups', { rows: [{ kind: 'industry', code: 'TD-SUA', pct: null }] })).status).toBe(200);
     expect(await giaTuDong('TD-P2')).toBe(13000);
     const r = await call<{ data: { warnings: { sku: string; reason: string; keptPrice: number | null }[] } }>(t, 'POST', '/api/v1/catalog/price-lists/auto-refresh', { skus: ['TD-P2'] });
-    expect(r.body.data.warnings).toEqual([{ sku: 'TD-P2', unit: 'Cái', reason: expect.stringContaining('tỷ lệ lãi'), keptPrice: 13000 }]);
+    expect(r.body.data.warnings).toEqual([expect.objectContaining({ sku: 'TD-P2', unit: 'Cái', reason: expect.stringContaining('tỷ lệ lãi'), keptPrice: 13000 })]); // cảnh báo có thêm name / code từ 16/12
     expect(await giaTuDong('TD-P1')).toBe(16500);
   });
 

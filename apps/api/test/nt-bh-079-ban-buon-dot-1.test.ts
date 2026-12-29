@@ -1,4 +1,5 @@
 // [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: test tích hợp bán buôn đợt 1 — Loại bán BH10 / BH20, loại đơn khi tính khuyến mại,
+// [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 // máy chủ kiểm Loại đơn của khuyến mại, lý do xuất bán buôn khi nộp sổ, quyền Lập phiếu bán buôn, ký hiệu hoá đơn bán buôn THUE03 (đóng góp)
 /**
  * Phiếu docs/nghiem-thu/ban-hang/NT-BH-079-ban-buon-dot-1.md §5.
@@ -17,7 +18,7 @@ import { runModuleMigrations } from '@bizcity/platform/db/module-db';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, nguoiViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 import { khaiGia } from './pos-nhap-ton.js';
 
 const POS = fileURLToPath(new URL('../../../modules/pos/', import.meta.url));
@@ -90,10 +91,8 @@ describe.skipIf(!HAS)('NT-BH-079 — bán buôn đợt 1: Loại bán, khuyến 
     }
     const r = await call(ctx, 'PUT', '/api/v1/posting/reasons/XBBUON', { name: 'Xuất bán buôn', kind: 'out', counterAccount: '1311', revenueAccount: '51112' });
     expect(r.status, JSON.stringify(r.body)).toBe(200);
-    // Người dùng vai trò Kế toán: có phieu-ban:write và phieu-ban:wholesale (Hoàng chốt 02/12: mặc định chủ đơn vị + kế toán trưởng + kế toán).
-    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'kt079@test.vn', fullName: 'kt079', role: 'accountant', password: 'Pass@12345' })).status).toBe(201);
-    const login = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'kt079@test.vn', password: 'Pass@12345' } });
-    kt = { ...ctx, token: login.json().data.token };
+    // Người dùng Kế toán trưởng (vị trí nền): có phieu-ban:write và phieu-ban:wholesale (Hoàng chốt 02/12: mặc định chủ đơn vị + kế toán trưởng + kế toán).
+    kt = await nguoiViTri(ctx, VI_TRI.keToanTruong, 'kt079@test.vn');
   });
   afterAll(async () => {
     await app?.close();
@@ -202,7 +201,7 @@ describe.skipIf(!HAS)('NT-BH-079 — bán buôn đợt 1: Loại bán, khuyến 
   });
 
   // [2026-12-02 01:54 PM Võ Hoàng] NGHIEM-THU — NT-BH-079: Hoàng chốt 02/12 — quyền Lập phiếu bán buôn mặc định thêm vai trò Kế toán; ca 403 khi thiếu quyền khoá ở test module (checkWholesale) (đóng góp)
-  it('§2.5 vai trò Kế toán mặc định có phieu-ban:wholesale: ghi phiếu / đơn Bán buôn → được; Bán lẻ → được', async () => {
+  it('§2.5 Kế toán trưởng (vị trí nền) có phieu-ban:wholesale: ghi phiếu / đơn Bán buôn → được; Bán lẻ → được', async () => {
     const me = await ctx.app.inject({ method: 'GET', url: '/api/v1/auth/me', headers: { authorization: `Bearer ${kt.token}` } });
     expect(JSON.stringify(me.json())).toContain('phieu-ban:wholesale');
     const d = await req(kt, 'POST', `${M}/docs`, doc('wholesale', false));

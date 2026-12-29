@@ -17,14 +17,6 @@
           "action": "read",
           "label": "Thu, chi tiền — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -43,14 +35,6 @@
           "action": "read",
           "label": "Sổ quỹ tiền mặt — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -58,14 +42,6 @@
           "action": "print",
           "label": "Sổ quỹ tiền mặt — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -73,14 +49,6 @@
           "action": "export",
           "label": "Sổ quỹ tiền mặt — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -99,14 +67,6 @@
           "action": "read",
           "label": "Sổ kế toán chi tiết quỹ tiền mặt — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -114,14 +74,6 @@
           "action": "print",
           "label": "Sổ kế toán chi tiết quỹ tiền mặt — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -129,14 +81,6 @@
           "action": "export",
           "label": "Sổ kế toán chi tiết quỹ tiền mặt — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -155,14 +99,6 @@
           "action": "read",
           "label": "Sổ nhật ký thu tiền — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -170,14 +106,6 @@
           "action": "print",
           "label": "Sổ nhật ký thu tiền — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -185,14 +113,6 @@
           "action": "export",
           "label": "Sổ nhật ký thu tiền — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -211,14 +131,6 @@
           "action": "read",
           "label": "Sổ nhật ký chi tiền — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -226,14 +138,6 @@
           "action": "print",
           "label": "Sổ nhật ký chi tiền — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -241,14 +145,6 @@
           "action": "export",
           "label": "Sổ nhật ký chi tiền — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -267,14 +163,6 @@
           "action": "read",
           "label": "Bảng kê số dư tiền theo ngày — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -282,14 +170,6 @@
           "action": "print",
           "label": "Bảng kê số dư tiền theo ngày — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -297,14 +177,6 @@
           "action": "export",
           "label": "Bảng kê số dư tiền theo ngày — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -323,14 +195,6 @@
           "action": "read",
           "label": "Dòng tiền — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -338,14 +202,6 @@
           "action": "print",
           "label": "Dòng tiền — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -353,14 +209,6 @@
           "action": "export",
           "label": "Dòng tiền — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -379,14 +227,6 @@
           "action": "read",
           "label": "Thu, chi tiền gửi — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "documents:read"
         }
       ]
@@ -406,14 +246,6 @@
           "action": "read",
           "label": "Chuyển tiền nội bộ — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -421,11 +253,6 @@
           "action": "create",
           "label": "Lập phiếu chuyển tiền nội bộ (cấp vốn, trả nợ nội bộ)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -444,14 +271,6 @@
           "action": "read",
           "label": "Sổ tiền gửi ngân hàng — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -459,14 +278,6 @@
           "action": "print",
           "label": "Sổ tiền gửi ngân hàng — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -474,14 +285,6 @@
           "action": "export",
           "label": "Sổ tiền gửi ngân hàng — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -500,14 +303,6 @@
           "action": "read",
           "label": "Bảng kê số dư ngân hàng — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -515,14 +310,6 @@
           "action": "print",
           "label": "Bảng kê số dư ngân hàng — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -530,14 +317,6 @@
           "action": "export",
           "label": "Bảng kê số dư ngân hàng — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -556,14 +335,6 @@
           "action": "read",
           "label": "Sổ chi tiết chuyển tiền nội bộ — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -571,14 +342,6 @@
           "action": "print",
           "label": "Sổ chi tiết chuyển tiền nội bộ — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -586,14 +349,6 @@
           "action": "export",
           "label": "Sổ chi tiết chuyển tiền nội bộ — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -612,14 +367,6 @@
           "action": "read",
           "label": "Sổ nhật ký chi tiền theo khoản mục — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -627,14 +374,6 @@
           "action": "print",
           "label": "Sổ nhật ký chi tiền theo khoản mục — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -642,14 +381,6 @@
           "action": "export",
           "label": "Sổ nhật ký chi tiền theo khoản mục — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -668,13 +399,6 @@
           "action": "read",
           "label": "Xem phiếu thu",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -682,11 +406,6 @@
           "action": "create",
           "label": "Lập phiếu thu",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -694,11 +413,6 @@
           "action": "update",
           "label": "Sửa phiếu thu",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -706,11 +420,6 @@
           "action": "cancel",
           "label": "Huỷ phiếu thu",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -718,10 +427,6 @@
           "action": "approve",
           "label": "Duyệt / ghi sổ phiếu thu",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -740,13 +445,6 @@
           "action": "read",
           "label": "Xem phiếu chi",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -754,11 +452,6 @@
           "action": "create",
           "label": "Lập phiếu chi",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -766,11 +459,6 @@
           "action": "update",
           "label": "Sửa phiếu chi",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -778,11 +466,6 @@
           "action": "cancel",
           "label": "Huỷ phiếu chi",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -790,10 +473,6 @@
           "action": "approve",
           "label": "Duyệt / ghi sổ phiếu chi",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -812,13 +491,6 @@
           "action": "read",
           "label": "Xem giấy báo có (thu tiền gửi)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -826,11 +498,6 @@
           "action": "create",
           "label": "Lập giấy báo có (thu tiền gửi)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -838,11 +505,6 @@
           "action": "update",
           "label": "Sửa giấy báo có (thu tiền gửi)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -850,11 +512,6 @@
           "action": "cancel",
           "label": "Huỷ giấy báo có (thu tiền gửi)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -862,10 +519,6 @@
           "action": "approve",
           "label": "Duyệt / ghi sổ giấy báo có (thu tiền gửi)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
@@ -884,13 +537,6 @@
           "action": "read",
           "label": "Xem giấy báo nợ (chi tiền gửi)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -898,11 +544,6 @@
           "action": "create",
           "label": "Lập giấy báo nợ (chi tiền gửi)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -910,11 +551,6 @@
           "action": "update",
           "label": "Sửa giấy báo nợ (chi tiền gửi)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -922,11 +558,6 @@
           "action": "cancel",
           "label": "Huỷ giấy báo nợ (chi tiền gửi)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -934,10 +565,6 @@
           "action": "approve",
           "label": "Duyệt / ghi sổ giấy báo nợ (chi tiền gửi)",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]
