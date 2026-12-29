@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-29 09:27 AM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt sửa tệp khung: vai trò hệ thống chỉ owner + staff, gác máy chủ cho quyền chỉ ở màn (P11, screenOnly), chuyển chi nhánh = gán nơi mới + thu hồi lần gán toàn đơn vị (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-23 12:40 AM Johnny Chu - Chu Hoàng Anh] KHUNG-ERP — duyệt tệp khung phân quyền (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-22 06:30 PM Nguyễn Văn Thủy] KHUNG-ERP — khai báo quyền một nơi (modules/phan-quyen/permissions/<module>.json), mã + trường tiếng Anh, nhãn tiếng Việt (đóng góp)
 /**
@@ -41,6 +42,11 @@ export interface PermissionDef {
   apiOnly?: true;
   /** Khai trước cho việc đang làm (mã việc, vd BA-G3-1): cổng chỉ cảnh báo khi chưa route / màn nào dùng. */
   reservedFor?: string;
+  /**
+   * Quyền xem CHỈ gác màn (lý do bắt buộc): dữ liệu màn đọc là dữ liệu tham chiếu / kho dữ liệu dùng chung mà route của nó đã gác bằng quyền riêng,
+   * hoặc màn tĩnh. Cổng P11 không cảnh báo; chỉ nhận cho action read. [2026-12-27 07:45 AM Nguyễn Văn Thủy] HT12-CHUAN (đóng góp)
+   */
+  screenOnly?: string;
 }
 /** Vòng đời chứng từ — khuôn workflow của lõi (bizcity_document@1 §5). */
 export interface WorkflowDef { type: string; label?: string; note?: string[]; states: Record<string, { group: string; label?: string }>; transitions: Record<string, Record<string, unknown>> }

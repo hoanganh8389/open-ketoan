@@ -4,11 +4,12 @@
  * PHẠM VI CHI NHÁNH — mỗi ca khẳng định hành vi AN TOÀN mong muốn (ca 1–15 của biên bản rà soát 17/11, thêm ca 16–25 sau khi vá).
  * Công tắc bizcity.authz.branch_scope = on. Chi nhánh CN01, CN02. Module POS bật.
  *   - Thu ngân: vai trò chính Nhân viên (staff) + "Thu ngân" (Cho pos:sell) gán TẠI CN01.
- *   - Quản lý cửa hàng: Nhân viên + Kiểm soát nội bộ toàn đơn vị (xem) + "Quản lý cửa hàng" (Cho pos:report, pos:sell) TẠI CN01.
+ *   - Quản lý cửa hàng: Nhân viên + Kiểm soát nội bộ (xem) + "Quản lý cửa hàng" (Cho pos:report, pos:sell) — cả hai TẠI CN01.
  *   - Kế toán CN01: Nhân viên + Kế toán tổng hợp TẠI CN01.
  *   - Kế toán bị hạn chế: Kế toán tổng hợp toàn đơn vị; Hạn chế TẠI CN02 (Cấm lập / sửa / huỷ phiếu chi) — phiếu CN02 tự lập TRƯỚC khi bị hạn chế.
- *   - Kế toán điều chuyển: Kế toán tổng hợp toàn đơn vị + TẠI CN01 (phạm vi CN01) — phiếu CN02 tự lập TRƯỚC khi bật giới hạn.
- *   (Lần gán toàn đơn vị cấp quyền nhưng không phải nơi làm việc; phạm vi chi nhánh do lần gán tại chi nhánh / vùng.)
+ *   - Kế toán điều chuyển: Kế toán tổng hợp toàn đơn vị, lập phiếu CN02, rồi điều chuyển: gán TẠI CN01 + thu hồi lần gán toàn đơn vị.
+ *   [2026-12-27 08:09 AM Nguyễn Văn Thủy] HT12-CHUAN — theo mô hình không công tắc: có vị trí toàn đơn vị = làm mọi nơi; người chỉ làm ở CN01 thì
+ *   mọi vị trí đều gán tại CN01, điều chuyển = gán nơi mới + thu hồi lần gán cũ (đóng góp)
  */
 import path from 'node:path';
 import { existsSync } from 'node:fs';
@@ -31,6 +32,7 @@ let ctx: TestCtx;
 let app: FastifyInstance;
 let k = 0;
 const tok: Record<string, string> = {};
+const ganToan: Record<string, string[]> = {}; // lần gán toàn đơn vị của từng người (để thu hồi khi điều chuyển)
 const bid: Record<string, string> = {};
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type R = { status: number; body: any };
@@ -52,7 +54,8 @@ const TB = '/api/v1/reports/trial-balance?from=2026-10-01&to=2026-10-31';
 async function user(key: string, ...viTri: string[]) {
   const email = `${key}@pvcn.local`;
   const u = ok(await req(null, 'POST', '/api/v1/users', { email, fullName: key, role: 'staff', password: 'Pvcn@12345' }));
-  for (const v of viTri) await gan(String(u.id), { role: v, scope: { type: 'tenant' }, confirmPassword: 'Test@123' });
+  ganToan[key] = [];
+  for (const v of viTri) ganToan[key].push(String((await gan(String(u.id), { role: v, scope: { type: 'tenant' }, confirmPassword: 'Test@123' }) as { id: string }).id));
   tok[key] = (await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Pvcn@12345' } })).json().data.token;
   return String(u.id);
 }
@@ -82,7 +85,8 @@ describe.skipIf(!HAS_POS)('Phạm vi chi nhánh — rà soát 17/11', () => {
 
     const thuNgan = await user('thungan');
     await gan(thuNgan, { tenantRoleId: await role('thu_ngan', 'job', [['pos:sell', 'allow']], 'staff'), scopeType: 'branch', scopeId: bid.CN01 });
-    const ql = await user('quanly', VI_TRI.kiemSoat);
+    const ql = await user('quanly');
+    await gan(ql, { role: VI_TRI.kiemSoat, scope: { type: 'branch', id: bid.CN01 }, confirmPassword: 'Test@123' });
     await gan(ql, { tenantRoleId: await role('quan_ly_ch', 'job', [['pos:report', 'allow'], ['pos:sell', 'allow']], 'staff'), scopeType: 'branch', scopeId: bid.CN01 });
     const qlnv = await user('qlnv');
     await gan(qlnv, { tenantRoleId: await role('quan_ly_nv', 'job', [['pos:report', 'allow'], ['reports:read', 'allow'], ['ledger:read', 'allow']], 'staff'), scopeType: 'branch', scopeId: bid.CN01 });
@@ -94,6 +98,7 @@ describe.skipIf(!HAS_POS)('Phạm vi chi nhánh — rà soát 17/11', () => {
     const dc = await user('ktdieu', VI_TRI.keToanTongHop);
     dcPhieu = [ok(await req('ktdieu', 'POST', '/api/v1/vouchers', chi('CN02'))), ok(await req('ktdieu', 'POST', '/api/v1/vouchers', chi('CN02')))];
     await gan(dc, { role: VI_TRI.keToanTongHop, scope: { type: 'branch', id: bid.CN01 }, confirmPassword: 'Test@123' });
+    for (const a of ganToan.ktdieu ?? []) ok(await req(null, 'POST', `/api/v1/users/${dc}/roles/${a}/revoke`, { reason: 'Điều chuyển về CN01' }));
 
     chiCN02 = ok(await req(null, 'POST', '/api/v1/vouchers', chi('CN02')));
     kkCN02 = String(ok(await req(null, 'POST', '/api/v1/kho/kiem-ke', { countDate: '2026-11-30', branchCode: 'CN02', purpose: 'Biên bản CN02' })).id);

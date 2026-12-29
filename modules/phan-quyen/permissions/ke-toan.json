@@ -1690,11 +1690,12 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "ke-toan:report-contract-payment-schedule-read",
+          "screenOnly": "Lịch thanh toán là danh mục hợp đồng dùng ở Hợp đồng mua, Tài sản, Khoản mục (GET /api/v1/contract-schedules, gác catalog:read)",
           "action": "read",
           "label": "Lịch thanh toán hợp đồng — xem",
           "risk": "low",
@@ -2168,11 +2169,12 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "ke-toan:input-scoreboard-read",
+          "screenOnly": "Bảng điểm đọc /api/v1/intake/score của kernel, lệnh đó gác documents:write (người nạp chứng từ)",
           "action": "read",
           "label": "Bảng điểm đầu vào — xem",
           "risk": "low",
@@ -2286,11 +2288,12 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "ke-toan:addin-read",
+          "screenOnly": "Danh sách add-in dùng để dựng menu cho mọi người (GET /api/v1/system/addins); bật / tắt gác ở lệnh ghi",
           "action": "read",
           "label": "Add-in đang bật — xem",
           "risk": "low",
@@ -2444,11 +2447,12 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "ke-toan:finance-requirement-read",
+          "screenOnly": "Màn yêu cầu tài chính kế toán tĩnh, không đọc dữ liệu riêng",
           "action": "read",
           "label": "Yêu cầu nghiệp vụ Tài chính – Kế toán — xem",
           "risk": "low",

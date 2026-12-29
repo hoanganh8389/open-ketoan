@@ -515,6 +515,12 @@
     "bizcity.mua_hang.settings"
   ],
   "actions": [
+    "mua-hang.purchase.documents-step",
+    "mua-hang.purchase.settings.approval",
+    "mua-hang.policy.comment",
+    "mua-hang.policy.lifecycle",
+    "mua-hang.purchase.contract-term-template-save",
+    "mua-hang.transfer-schedule.save",
     "mua-hang.purchase.document-upsert",
     "mua-hang.purchase.ton-sau-ghi",
     "mua-hang.purchase.analyze",

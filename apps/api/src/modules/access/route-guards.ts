@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-29 09:27 AM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt sửa tệp khung: vai trò hệ thống chỉ owner + staff, gác máy chủ cho quyền chỉ ở màn (P11, screenOnly), chuyển chi nhánh = gán nơi mới + thu hồi lần gán toàn đơn vị (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-23 12:40 AM Johnny Chu - Chu Hoàng Anh] KHUNG-ERP — duyệt tệp khung phân quyền (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-22 06:40 PM Nguyễn Văn Thủy] KHUNG-ERP — bảng gác lệnh dùng chung bằng quyền module (thay "lenh" trong sổ màn cũ, man-hinh.ts) (đóng góp)
 /**
@@ -133,6 +134,13 @@ export const ROUTE_GUARDS: readonly RouteGuard[] = [
   { method: 'POST', path: '/api/v1/debt-allocations', permission: 'ke-toan:debt-matching-create', kind: 'write' },
   { method: 'DELETE', path: '/api/v1/debt-allocations/:id', permission: 'ke-toan:debt-matching-undo', kind: 'cancel' },
   { method: 'POST', path: '/api/v1/debt-allocations/auto', permission: 'ke-toan:debt-matching-create', kind: 'write' },
+  // [2026-12-27 07:45 AM Nguyễn Văn Thủy] HT12-CHUAN — quyền xem màn gác ở máy chủ (P11): danh sách công nợ của kernel dùng chung cho CN01–CN04, BT03 (đóng góp)
+  { method: 'GET', path: '/api/v1/debt-items', permission: 'ke-toan:debt-matching-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/debt-items', permission: 'ke-toan:receivable-adjustment-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/debt-items', permission: 'ke-toan:payable-adjustment-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/debt-items', permission: 'ke-toan:debt-deposit-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/debt-items', permission: 'ke-toan:debt-offset-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/documents', permission: 'ke-toan:pending-document-read', kind: 'read' },
   { method: 'GET', path: '/api/v1/documents', permission: 'ke-toan:journal-voucher-read', kind: 'read', docTypes: ['manual'] },
   { method: 'GET', path: '/api/v1/documents', permission: 'ke-toan:opening-balance-read', kind: 'read', docTypes: ['opening'] },
   { method: 'POST', path: '/api/v1/documents/cancel', permission: 'ke-toan:journal-voucher-cancel', kind: 'cancel', docTypes: ['manual'] },
