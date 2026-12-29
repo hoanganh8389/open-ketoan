@@ -57,13 +57,16 @@
     "tables": ["employees", "dependents", "contracts", "payroll_runs", "payroll_lines", "payroll_payments", "shifts", "timesheets", "timesheet_days", "leave_requests", "leave_entries",
       "bonus_accruals", "employee_tax_years", "pit_settlements", "pit_settlement_lines", "terminations",
       "productivity_funds", "productivity_fund_lines", "employee_bank_changes", "payroll_orders", "payroll_order_lines",
-      "insurance_units", "insurance_unit_branches", "insurance_remits", "pit_declarations", "wage_zones", "pay_rounds", "positions"],
+      "insurance_units", "insurance_unit_branches", "insurance_remits", "pit_declarations", "wage_zones", "pay_rounds", "positions", "attendance_punches", "wp_account_requests"],
     "reads": ["bizcity_read.branches", "bizcity_read.dimensions", "bizcity_read.partners", "bizcity_read.ledger_entries", "bizcity_read.ledger_lines"]
   },
   "libraries": [
     { "id": "vn.tham-so-phap-ly", "at": "docDate", "required": true }
   ],
   "actions": [
+    "nhan-su.cham-cong-pos.ghep",
+    "nhan-su.cham-cong-pos.list",
+    "nhan-su.cham-cong-pos.nhan",
     "nhan-su.chuc-vu.dong-bo",
     "nhan-su.chuc-vu.list",
     "nhan-su.chuc-vu.save",
@@ -74,6 +77,11 @@
     "nhan-su.bang-cong.list",
     "nhan-su.bang-cong.mo-lai",
     "nhan-su.bang-cong.ngay",
+    "nhan-su.bang-cong.lay-pos",
+    "nhan-su.nhan-vien.tai-khoan-wp",
+    "nhan-su.nhan-vien.tai-khoan-wp-get",
+    "nhan-su.tai-khoan-wp.yeu-cau",
+    "nhan-su.tai-khoan-wp.ket-qua",
     "nhan-su.bang-cong.sua",
     "nhan-su.bang-luong.bo-ghi-so",
     "nhan-su.bang-luong.duyet",
@@ -173,6 +181,7 @@
     "nhan-su.nhan-vien.quyen",
     "nhan-su.nhan-vien.tai-khoan",
     "nhan-su.nhan-vien.save",
+    "nhan-su.nhap.bang-luong",
     "nhan-su.nhap.c12",
     "nhan-su.nhap.hop-dong",
     "nhan-su.nhap.ngay-cong",
@@ -244,7 +253,7 @@
       { "docType": "manual_journal", "contract": "bizcity_ledger_intake@1" }
     ]
   },
-  "settings": ["bizcity.nhan_su.approval_levels", "bizcity.nhan_su.pit_ot_exempt", "bizcity.nhan_su.remit_insurance", "bizcity.nhan_su.remit_union", "bizcity.nhan_su.remit_tax",
+  "settings": ["bizcity.nhan_su.approval_levels", "bizcity.nhan_su.account_source", "bizcity.nhan_su.holidays", "bizcity.nhan_su.pit_ot_exempt", "bizcity.nhan_su.remit_insurance", "bizcity.nhan_su.remit_union", "bizcity.nhan_su.remit_tax",
     "bizcity.nhan_su.reason_union_fee", "bizcity.nhan_su.reason_recovery", "bizcity.nhan_su.reason_other_deduction", "bizcity.nhan_su.reason_salary_payment",
     "bizcity.nhan_su.reason_pay_bhxh", "bizcity.nhan_su.reason_pay_bhyt", "bizcity.nhan_su.reason_pay_bhtn", "bizcity.nhan_su.reason_pay_kpcd", "bizcity.nhan_su.reason_pay_pit",
     "bizcity.nhan_su.reason_accrual_13", "bizcity.nhan_su.reason_release_13", "bizcity.nhan_su.leave_carry_expiry",

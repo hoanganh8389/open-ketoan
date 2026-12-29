@@ -13,10 +13,11 @@
 import { useEffect, useState } from 'react';
 // [2026-12-12 09:16 PM Nguyễn Văn Thủy] UIKIT-NHAN-SU — đổi gói chuyển tiếp @ketoan/ui-kit sang @ketoan/ui-kit: Dockerfile web không chép packages/ui-kit-chuyen-tiep nên build web hỏng (đóng góp)
 // [2026-12-21 09:04 AM khanhtd] PHASE-044 — SC-UI-4: bảng nhân viên, chi phí chuyển, truy lĩnh / truy thu dùng BangDong của ui-kit (BIZCITY-EXTENSION §3i) thay bảng HTML tự viết (đóng góp)
-import { BangDong, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient, useT, type CotDong } from '@ketoan/ui-kit';
+import { BangDong, ErrorBox, Field, Modal, NhapExcel, errorText, useApi, useCan, useQuery, useQueryClient, useT, type CotDong, type ImportKind } from '@ketoan/ui-kit';
 import { ADJUST_CODES, M, P, QUICK_ITEMS, RUN_STATUS, fieldErrors, focusFirst, money, type DanhMuc, type LineInput, type PayItem, type Policy, type Run } from '../lib';
 // [2026-12-16 04:07 PM khanhtd] PHASE-044 — G06 (S044-19): nút In 02-LĐTL (có ký nhận) và In phiếu lương (in / lưu PDF để nhân sự gửi) (đóng góp)
 import { inBangLuong, inPhieuLuong } from '../in-luong';
+import { nhapBangLuong } from '../nhap-excel';
 
 /** Chữ của dấu ? cạnh nhãn từng ô (rê chuột để xem). */
 const H = {
@@ -106,6 +107,8 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errs, setErrs] = useState<Record<string, string>>({});
+  // [2026-12-22 04:50 PM khanhtd] PHASE-044 — nhập Excel đầu vào bảng lương nháp (đóng góp)
+  const [nhap, setNhap] = useState<ImportKind | null>(null);
   useEffect(() => {
     if (!run) return;
     setRows((run.lines ?? []).map((l) => (l.inputs ? toEdit(l.inputs) : null)));
@@ -261,9 +264,11 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
     { key: 'xoa', ten: '', title: 'Bỏ dòng', an: !editable, o: (x) => <button type="button" className="btn btn-xs" onClick={() => dropAdj(x.k, x.j)} title="Bỏ dòng này (bấm Tính lại để lưu)">×</button> },
   ];
   const title = run ? `Bảng lương ${run.period} — ${run.branchCode} · ${RUN_STATUS[run.status]}` : 'Bảng lương';
-  return (
+  return (<>
     <Modal wide title={title} onClose={onClose} footer={<>
       {editable && <button type="button" className="btn btn-primary" disabled={busy || !run} onClick={recompute} title="Lưu đầu vào và tính lại cả bảng với tham số thư viện, hồ sơ, hợp đồng hiện hành">Tính lại</button>}
+      {editable && run && <button type="button" className="btn" disabled={busy} onClick={() => { setError(null); setNhap(nhapBangLuong(api, run, '/app/nhan-su/bang-luong')); }}
+        title="Nhập công, làm thêm, năng suất, ăn ca, phụ cấp, tạm ứng, khoản trừ từ Excel (tệp mẫu có sẵn số đang có của bảng), rồi tính lại cả bảng">Nhập Excel</button>}
       {editable && <button type="button" className="btn" disabled={busy} title="Gửi duyệt: khoá bảng, không tính lại được cho tới khi bị trả lại"
         onClick={() => step('gui-duyet', 'Đã gửi duyệt', 'Gửi duyệt? Bảng bị khoá; muốn sửa phải nhờ người duyệt trả lại.')}>Gửi duyệt</button>}
       {st === 'submitted' && canDuyet && <button type="button" className="btn btn-primary" disabled={busy} title="Duyệt (người tính và người gửi duyệt không được duyệt)"
@@ -347,5 +352,6 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
         </Field>{errs.reason && <div className="o-loi-chu" role="alert">{errs.reason}</div>}</div>}
       </div>
     </Modal>
-  );
+    {nhap && <NhapExcel loai={nhap} onClose={() => { setNhap(null); void q.refetch(); }} />}
+  </>);
 }

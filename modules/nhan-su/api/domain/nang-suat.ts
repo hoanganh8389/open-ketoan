@@ -1,10 +1,10 @@
 /**
  * Lương năng suất cửa hàng (PHASE-044 B11, S044-13; §4.3 và ví dụ §8 bản mô tả nghiệp vụ) — hàm thuần, không chạm CSDL.
  *
- * - Quỹ năng suất kỳ × cửa hàng = tỷ lệ % × doanh thu thuần được tính, nhân hệ số điều chỉnh hao hụt kiểm kê và điểm khách hàng bí mật.
- *   Chỉ có quỹ khi đạt từ ngưỡng kích hoạt (mặc định 90% chỉ tiêu); doanh thu được tính tối đa trần % chỉ tiêu (mặc định 150%) để tránh chi
- *   đột biến. Ngưỡng, trần, tỷ lệ là đầu vào của từng quỹ theo quy chế (kế toán trưởng chưa trả lời cách hiểu "vượt chỉ tiêu" và trần — mục
- *   Còn chờ của hướng dẫn).
+ * - Quỹ năng suất kỳ × cửa hàng = tỷ lệ % × phần doanh thu vượt chỉ tiêu (doanh thu được tính − chỉ tiêu), nhân hệ số điều chỉnh hao hụt kiểm kê
+ *   và điểm khách hàng bí mật (kế toán chốt F9 ngày 24/12/2026: ví dụ chỉ tiêu 1 tỷ, doanh thu 1,2 tỷ, tỷ lệ 2% → 4.000.000 đ).
+ *   Chỉ có quỹ khi đạt từ ngưỡng kích hoạt (mặc định 90% chỉ tiêu) và doanh thu vượt chỉ tiêu; doanh thu được tính tối đa trần % chỉ tiêu
+ *   (mặc định 150%) để tránh chi đột biến. Ngưỡng, trần, tỷ lệ là đầu vào của từng quỹ theo quy chế.
  * - Chia quỹ: hệ số chức danh × công thực tế; nhân viên hỗ trợ từ cửa hàng khác nhận phần theo giờ hỗ trợ (đổi ra công = giờ / giờ làm việc ngày).
  *   Phần lẻ do làm tròn từng người dồn vào dòng có trọng số lớn nhất để tổng chia = quỹ.
  * - Doanh thu, chỉ tiêu, hao hụt hiện do người lập nhập theo báo cáo POS / kho (ghi nguồn): Core chưa có cửa đọc doanh số theo cửa hàng /
@@ -56,21 +56,25 @@ export function checkFundHead(h: FundHead): Finding[] {
   const r = fundOf(h);
   if (!r.eligible) {
     f.push({ field: 'revenue', code: 'NS_NSU_BELOW_THRESHOLD', level: 'warn', title: `Đạt ${r.attainmentPct}% chỉ tiêu, dưới ngưỡng ${h.thresholdPct}% — không có quỹ năng suất` });
+  } else if (!(r.excessRevenue > 0)) {
+    f.push({ field: 'revenue', code: 'NS_NSU_NO_EXCESS', level: 'warn', title: `Đạt ${r.attainmentPct}% chỉ tiêu, không vượt chỉ tiêu — quỹ năng suất bằng 0 (quỹ tính trên phần vượt)` });
   } else if (r.capped) {
     f.push({ field: 'revenue', code: 'NS_NSU_CAPPED', level: 'warn', title: `Đạt ${r.attainmentPct}% chỉ tiêu — doanh thu được tính tối đa ${h.capPct}% chỉ tiêu` });
   }
   return f;
 }
 
-/** Quỹ năng suất của kỳ × cửa hàng. */
+// [2026-12-24 05:10 PM khanhtd] PHASE-044 — F9 (kế toán chốt 24/12): quỹ = tỷ lệ × phần doanh thu vượt chỉ tiêu, không phải toàn bộ doanh thu (đóng góp)
+/** Quỹ năng suất của kỳ × cửa hàng: tỷ lệ × (doanh thu được tính − chỉ tiêu) × hai hệ số điều chỉnh. */
 export function fundOf(h: FundHead) {
   const attainmentPct = h.target > 0 ? round2((h.revenue / h.target) * 100) : 0;
   const eligible = h.target > 0 && attainmentPct >= h.thresholdPct;
   const capRevenue = roundMoney((h.target * h.capPct) / 100);
   const capped = h.revenue > capRevenue;
   const countedRevenue = Math.min(h.revenue, capRevenue);
-  const fund = eligible ? roundMoney((((countedRevenue * h.ratePct) / 100) * h.shrinkAdjPct / 100) * h.mysteryAdjPct / 100) : 0;
-  return { attainmentPct, eligible, capped, countedRevenue, fund };
+  const excessRevenue = Math.max(0, roundMoney(countedRevenue - h.target));
+  const fund = eligible ? roundMoney((((excessRevenue * h.ratePct) / 100) * h.shrinkAdjPct / 100) * h.mysteryAdjPct / 100) : 0;
+  return { attainmentPct, eligible, capped, countedRevenue, excessRevenue, fund };
 }
 
 export type ProdLineIn = { employeeId: string; role: ProdRole; workDays: number; supportHours: number; note?: string };

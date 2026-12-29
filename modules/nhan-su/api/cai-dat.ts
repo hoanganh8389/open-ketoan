@@ -7,7 +7,8 @@ import type { ActionContext } from '@bizcity/module-sdk';
 import { DEFAULT_SHARE_MIN_HOURS } from './domain/chia-chi-phi.js';
 import { DEFAULT_REMIND_DAYS } from './domain/nhac-han.js';
 import type { PostingSettings } from './domain/so-sach.js';
-import { DEFAULT_ADVANCE_MAX, DEFAULT_HOLD_WORKDAYS } from './domain/tam-ung.js';
+import { DEFAULT_ADVANCE_MAX, DEFAULT_HOLD_WORKDAYS, type BankHold } from './domain/tam-ung.js';
+import { parseHolidays } from './domain/rules.js';
 
 export const KEY = {
   approvalLevels: 'bizcity.nhan_su.approval_levels',
@@ -51,6 +52,10 @@ export const KEY = {
   advanceMax: 'bizcity.nhan_su.advance_max', costSplitMinHours: 'bizcity.nhan_su.cost_split_min_hours',
   reasonCostSplitInsOut: 'bizcity.nhan_su.reason_cost_split_ins_out', reasonCostSplitInsIn: 'bizcity.nhan_su.reason_cost_split_ins_in',
   remitUnionFee: 'bizcity.nhan_su.remit_union_fee', pitAccount: 'bizcity.nhan_su.pit_account',
+  // [2026-12-24 01:40 PM khanhtd] PHASE-044 — B12 §9.4b: tài khoản nhân viên tạo ở open-ketoan (mật khẩu riêng) hay WordPress (POS, qua cầu nối) (đóng góp)
+  accountSource: 'bizcity.nhan_su.account_source',
+  // [2026-12-24 04:30 PM khanhtd] PHASE-044 — E3 (kế toán chốt 24/12): ngày lễ, Tết của đơn vị — bỏ khi đếm ngày làm việc (đóng góp)
+  holidays: 'bizcity.nhan_su.holidays',
 } as const;
 export type SettingName = keyof typeof KEY;
 
@@ -82,6 +87,16 @@ async function settingNumber(ctx: SettingsReader, name: SettingName): Promise<nu
 export async function bankHoldDays(ctx: ActionContext): Promise<number> {
   const n = await settingNumber(ctx, 'bankHoldDays');
   return Number.isInteger(n) && n >= 0 && n <= 30 ? n : DEFAULT_HOLD_WORKDAYS;
+}
+
+/** Ngày lễ, Tết của đơn vị (NSU09, E3): ngày YYYY-MM-DD cách nhau dấu phẩy; ngày sai bị bỏ qua. Nhận ctx của action hoặc subscriber. */
+export async function holidays(ctx: SettingsReader): Promise<string[]> {
+  return parseHolidays(await ctx.settings.get<unknown>(KEY.holidays));
+}
+
+/** Chặn chi chuyển khoản sau khi đổi số tài khoản: số ngày làm việc (G03) + ngày lễ, Tết (E3). */
+export async function bankHold(ctx: ActionContext): Promise<BankHold> {
+  return { days: await bankHoldDays(ctx), holidays: await holidays(ctx) };
 }
 
 /** Trần tạm ứng mỗi người mỗi kỳ, đồng: trống / sai = 5.000.000 (kế toán chốt 21/12/2026); 0 = không giới hạn theo số tiền. */

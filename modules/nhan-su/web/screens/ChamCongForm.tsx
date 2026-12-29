@@ -6,9 +6,10 @@
 // [2026-12-12 02:00 PM khanhtd] PHASE-044 — B6 (S044-8): form lập, chấm, chốt / mở lại / huỷ bảng công (đóng góp)
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 // [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
+// [2026-12-24 11:50 AM khanhtd] PHASE-044 — B12 (S044-38): nút Lấy công từ POS + danh sách ngày cần xem (đóng góp)
 // [2026-12-21 09:21 AM khanhtd] PHASE-044 — dòng cần chú ý dùng lớp chung của khung: ct-loi (sai, lệch) / ct-cho (sắp hạn, chờ); lớp cũ không có kiểu nên không hiện màu (đóng góp)
 import { useEffect, useMemo, useState } from 'react';
-import { DataGrid, ErrorBox, Field, Modal, type GridColumn, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Field, Modal, type GridColumn, errorText, useApi, useCan, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
 import {
   DAY_CODE, HALF_CODES, M, P, TS_STATUS, WEEKDAY, fieldErrors, focusFirst,
   type DanhMuc, type DayCode, type HalfCode, type Shift, type Timesheet, type TsDay, type TsEmployee,
@@ -131,6 +132,8 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
   const [error, setError] = useState<string | null>(null);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [existing, setExisting] = useState<string | null>(null);
+  const { t } = useT();
+  const [pos, setPos] = useState<LayPos | null>(null);
   useEffect(() => {
     if (!ts) return;
     setWeeklyOff(ts.weeklyOff); setHolidays(showHolidays(ts.holidays)); setStd(String(ts.standardDays)); setNote(ts.note); setDirty(new Map());
@@ -217,6 +220,19 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
         otHours: d.otHours, nightHours: d.nightHours, otNightHours: d.otNightHours, note: d.note, supportBranch: isHt(d) ? d.supportBranch || null : null })),
     }), `Đã lưu ${dirty.size} ngày công`);
   }
+  async function layPos() {
+    if (!ts) return;
+    if (dirty.size) { setError(t('nhan-su:ccpos.lay.unsaved')); return; }
+    if (!window.confirm(t('nhan-su:ccpos.lay.ask', { period: ts.period }))) return;
+    setBusy(true); setError(null); setErrs({}); setPos(null);
+    try {
+      const r = await api.post<{ result: LayPos }>(`${M}/bang-cong/${ts.id}/lay-pos`, { version: ts.version });
+      setPos(r.result);
+      await qc.invalidateQueries({ queryKey: ['nhan-su'] });
+      const x = r.result;
+      onChanged(t('nhan-su:ccpos.lay.done', { filled: x.filled, unchanged: x.unchanged, reset: x.reset, skipped: x.skippedEdited }));
+    } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
+  }
   async function step(verb: 'chot' | 'mo-lai' | 'huy', done: string, ask: string) {
     if (!ts) return;
     const needReason = verb !== 'chot';
@@ -286,6 +302,7 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
   return (
     <Modal wide title={title} onClose={onClose} footer={<>
       {canEdit && <button type="button" className="btn btn-primary" disabled={busy || !dirty.size} onClick={saveDays} title="Lưu các ngày công vừa sửa">Lưu ngày công{dirty.size ? ` (${dirty.size})` : ''}</button>}
+      {canEdit && <button type="button" className="btn" disabled={busy} onClick={layPos} title={t('nhan-su:ccpos.lay.hint')}>{t('nhan-su:ccpos.lay.button')}</button>}
       {canEdit && <button type="button" className="btn" disabled={busy} onClick={saveCalendar} title="Lưu lịch (công chuẩn, nghỉ tuần, lễ), thêm / bỏ nhân viên theo hợp đồng hiện hành">Cập nhật lịch, nhân viên</button>}
       {open && canDuyet && <button type="button" className="btn btn-primary" disabled={busy} title="Chốt công: bảng lương lấy công từ đây"
         onClick={() => step('chot', `Đã chốt bảng công ${ts?.period}`, 'Chốt công? Bảng công bị khoá; bảng lương kỳ này phải bấm Tính lại để lấy công.')}>Chốt công</button>}
@@ -303,6 +320,7 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
           {ts.staffChanged ? ' Nhân viên / hợp đồng đã đổi — bấm "Cập nhật lịch, nhân viên".' : ''}
           {open && ts.reopenedReason ? ` Mở lại: ${ts.reopenedReason}.` : ''}
         </div>}
+        {pos && <PosResult r={pos} ts={ts} t={t} />}
         {ts && calendar}
         {ts && <div style={{ minWidth: 0, overflowX: 'auto' }} data-field="employees">
           {/* [2026-12-15 10:40 AM khanhtd] PHASE-044 — SC-UI-4 (R-VF-2): DataGrid của ui-kit thay bảng HTML thô; cột ngày sinh theo kỳ, bấm ô để sửa (đóng góp) */}
@@ -379,5 +397,28 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
         </Field>{box('reason')}</div>}
       </div>
     </Modal>
+  );
+}
+
+type LayPos = {
+  filled: number; unchanged: number; reset: number; skippedEdited: number; unmatched: number;
+  review: { employeeId: string; date: string; reason: string }[]; outside: { employeeId: string; date: string }[];
+};
+
+/** Kết quả "Lấy công từ POS": số lượt chưa ghép, ngày cần xem (theo mã lý do), ngày ngoài hợp đồng. */
+function PosResult({ r, ts, t }: { r: LayPos; ts?: Timesheet; t: ReturnType<typeof useT>['t'] }) {
+  const code = (id: string) => ts?.employees?.find((e) => e.employeeId === id)?.employeeCode ?? id;
+  if (!r.unmatched && !r.review.length && !r.outside.length) return null;
+  return (
+    <div className="alert alert-warn" role="note" data-field="lay-pos">
+      {r.unmatched > 0 && <div>{t('nhan-su:ccpos.lay.unmatched', { n: r.unmatched })}</div>}
+      {r.outside.length > 0 && <div>{t('nhan-su:ccpos.lay.outside', { n: r.outside.length })}</div>}
+      {r.review.length > 0 && <div>
+        <strong>{t('nhan-su:ccpos.lay.review_title', { n: r.review.length })}</strong>
+        <ul style={{ margin: '4px 0 0 18px' }}>
+          {r.review.slice(0, 50).map((x) => <li key={`${x.employeeId}|${x.date}`}>{code(x.employeeId)} · {x.date} — {t(`nhan-su:ccpos.lay.ly.${x.reason}`)}</li>)}
+        </ul>
+      </div>}
+    </div>
   );
 }

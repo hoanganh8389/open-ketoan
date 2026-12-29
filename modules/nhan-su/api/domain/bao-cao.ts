@@ -222,16 +222,17 @@ export type Reg20Row = Reg20In & { part: Reg20Part; missing: string[] };
 /**
  * Người cần kê = đang giảm trừ / sắp hết hạn tại tháng xem và trạng thái Chưa đăng ký (đã nộp, chờ kết quả thì không kê lại).
  * Không có MST người phụ thuộc → mục 3.1; có → mục 3.2. `missing` = ô mẫu bắt buộc mà hồ sơ chưa có (không chặn, để người lập bổ sung):
- * 3.1 cần số định danh (5), ngày sinh (3); cả hai mục cần MST của nhân viên (13 / 14).
+ * cả hai mục cần số định danh, ngày sinh (mục 3.2 ghi đủ — kế toán chốt F12 ngày 24/12/2026) và MST của nhân viên (13 / 14).
  */
+// [2026-12-24 05:30 PM khanhtd] PHASE-044 — F12: mục 3.2 cũng cần ngày sinh, số định danh (đóng góp)
 export function reg20Rows<T extends Reg20In>(list: readonly T[]): (T & { part: Reg20Part; missing: string[] })[] {
   return list
     .filter((d) => d.needsRegistration && (d.regStatus ?? 'none') === 'none')
     .map((d) => {
       const part: Reg20Part = d.taxCode?.trim() ? '3.2' : '3.1';
       const missing = [
-        part === '3.1' && !d.idNumber ? 'Chưa có số định danh' : '',
-        part === '3.1' && !d.birthDate ? 'Chưa có ngày sinh' : '',
+        !d.idNumber ? 'Chưa có số định danh' : '',
+        !d.birthDate ? 'Chưa có ngày sinh' : '',
         !d.employeeTaxCode ? 'Nhân viên chưa có MST' : '',
       ].filter(Boolean);
       return { ...d, part, missing };

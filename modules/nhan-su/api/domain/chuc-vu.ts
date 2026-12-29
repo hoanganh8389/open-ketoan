@@ -90,9 +90,12 @@ export function nextDay(d: string): string {
  * - Chưa có người dùng → none: email nháp không còn được cấp.
  * - Đã khoá → giữ locked.
  * - Còn lại → revoke: chờ người có quyền phân quyền thu hồi vai và khoá người dùng. Người dùng (user_id) không bao giờ bị gỡ khỏi hồ sơ.
+ * - Đơn vị tạo tài khoản ở WordPress (POS): hồ sơ có tài khoản POS (`wpSub`) mà chưa có người dùng open-ketoan vẫn là có tài khoản —
+ *   chưa khoá POS → revoke (nhắc khoá), đã khoá POS → locked.
  */
-export function exitState(a: { userId: string | null; state: AccountState }): AccountState {
-  if (!a.userId) return 'none';
+// [2026-12-24 05:45 PM khanhtd] PHASE-044 — B12 §9.4b: nghỉ việc / ngừng dùng tính cả tài khoản POS (WordPress) của hồ sơ (đóng góp)
+export function exitState(a: { userId: string | null; state: AccountState; wpSub?: string | null; wpState?: string | null }): AccountState {
+  if (!a.userId) return a.wpSub ? (a.wpState === 'locked' ? 'locked' : 'revoke') : 'none';
   return a.state === 'locked' ? 'locked' : 'revoke';
 }
 

@@ -137,7 +137,7 @@ describe.skipIf(!HAS)('PHASE-044 — nhập C12-TS, trợ cấp C70a-HD, bảng 
     const rows = (r.rows as any[]).map((x) => [x.part, x.employeeCode, x.name, x.idNumber, x.birthDate, x.taxCode, x.employeeTaxCode, x.fromMonth, x.toMonth, x.missing]);
     expect(rows).toEqual([
       ['3.1', 'NV701', 'Con NV701', '001226000701', '2018-05-20', null, '8000007011', '2026-01', null, []],
-      ['3.2', 'NV701', 'Mẹ NV701', null, null, '8000007012', '8000007011', '2026-03', '2027-12', []],
+      ['3.2', 'NV701', 'Mẹ NV701', null, null, '8000007012', '8000007011', '2026-03', '2027-12', ['Chưa có số định danh', 'Chưa có ngày sinh']], // F12: mục 3.2 ghi đủ
       ['3.1', 'NV702', 'Con NV702', null, null, null, null, '2027-01', null, ['Chưa có số định danh', 'Chưa có ngày sinh', 'Nhân viên chưa có MST']],
     ]);
     // Tháng trước khi bắt đầu giảm trừ → không kê; đã nộp → rời bảng kê

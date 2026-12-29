@@ -11,6 +11,8 @@ import { DataGrid, ErrorBox, NhapExcel, PageHeader, ThanhDanhSach, errorText, us
 import { M, P, TS_STATUS, WEEKDAY, type DanhMuc, type Shift, type Timesheet } from '../lib';
 import { nhapNgayCong } from '../nhap-excel';
 import { CaForm } from './CaForm';
+// [2026-12-24 10:30 AM khanhtd] PHASE-044 — B12 / NT-NS-018: thẻ Chấm công từ POS (đóng góp)
+import { ChamCongPosCard } from './ChamCongPosCard';
 import { ChamCongForm, type CongMode } from './ChamCongForm';
 
 export function ChamCongPage() {
@@ -81,6 +83,7 @@ export function ChamCongPage() {
         <DataGrid<Shift> gon exportRef={nbCa.xuat} columnsRef={nbCa.cot} rows={shifts.data?.items ?? []} columns={shiftCols} rowKey={(s) => s.id} storageKey="nhan-su-ca" exportName="ca-lam-viec"
           emptyText="Chưa khai ca — chấm công không bắt buộc xếp ca." onRowDoubleClick={(s) => can(P.ccLap) && setShift(s)} />
       </div>
+      {can(P.ccXem) && <ChamCongPosCard onNotice={setNotice} />}
       {mode && <ChamCongForm key={mode.kind === 'open' ? mode.id : 'new'} mode={mode} dm={dm.data} onClose={() => setMode(null)} onChanged={(m) => setNotice(m)}
         onOpen={(id) => setMode({ kind: 'open', id })} />}
       {nhap && <NhapExcel loai={nhap} onClose={() => { setNhap(null); void list.refetch(); }} />}
