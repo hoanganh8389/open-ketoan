@@ -717,6 +717,23 @@
       "affectsPosting": true
     },
     {
+      "key": "bizcity.nhan_su.ot_warn_hours",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.ot_warn_hours",
+      "schema": "mốc cảnh báo đỏ giờ làm thêm trong tháng (ngày thường + nghỉ tuần + lễ) ở bảng công NSU06 và thẻ Chấm công từ POS (chủ đơn vị chốt 29/12/2026): vượt mốc thì tô đỏ, không chặn chốt công; 0 = không cảnh báo; trống / sai = 35",
+      "valueType": "integer[0..200]",
+      "default": "35",
+      "readBy": "modules/nhan-su/api/cham-cong.ts (chi tiết bảng công), modules/nhan-su/api/cham-cong-pos.ts (danh sách lượt chấm)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
       "key": "bizcity.nhan_su.reason_cost_split_ins_out",
       "class": "B",
       "owner": "nhan-su",

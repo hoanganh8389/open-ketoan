@@ -115,7 +115,7 @@ const LY_DO_DOI = [
 ].join('\n');
 
 /** Khoá lưu dạng số nguyên và giá trị khi để trống (lõi không nhận chuỗi rỗng cho khoá số). */
-const SO: Record<string, number> = { bankHoldDays: 1, remindDays: 5, advanceMax: 5_000_000, costSplitMinHours: 4 }; // library-ok: mức tạm ứng tối đa của đơn vị (kế toán chốt 21/12/2026), không phải ngưỡng thanh toán không tiền mặt
+const SO: Record<string, number> = { bankHoldDays: 1, remindDays: 5, advanceMax: 5_000_000, costSplitMinHours: 4, otWarnHours: 35 }; // library-ok: mức tạm ứng tối đa của đơn vị (kế toán chốt 21/12/2026), không phải ngưỡng thanh toán không tiền mặt
 
 export function CaiDatForm() {
   const api = useApi();
@@ -198,7 +198,7 @@ export function CaiDatForm() {
           <div className="form-grid" style={{ maxWidth: 'none' }}>
             {g.items.map((it) => (
               <div key={it.name} data-field={it.name}>
-                <Field label={tx(it.label)} hint={it.kind === 'accountSource' || it.kind === 'holidays' ? tx(it.hint) : hintOf(it)}>
+                <Field label={tx(it.label)} hint={it.kind === 'accountSource' || it.kind === 'holidays' || it.hint.startsWith('nhan-su:') ? tx(it.hint) : hintOf(it)}>
                   {it.kind === 'levels'
                     ? <select className={`input${errs[it.name] ? ' o-loi' : ''}`} value={vals[it.name] || '1'} disabled={!writable}
                         onChange={(e) => setVals((v) => ({ ...v, [it.name]: e.target.value }))} title={it.hint}>

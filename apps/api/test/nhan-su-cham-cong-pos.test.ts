@@ -157,5 +157,33 @@ describe.skipIf(!HAS)('PHASE-044 — chấm công POS: nhận lượt, ghép h�
     const late = await req(ctx, 'POST', `${M}/bang-cong/${ts1.id}/lay-pos`, { version: closed.version });
     expect(late.statusCode).toBe(409);
   });
-});
 
+  // [2026-12-29 02:10 PM khanhtd] PHASE-044 — cảnh báo đỏ giờ làm thêm / tháng ở bảng công và thẻ POS (đóng góp)
+  it('cảnh báo giờ làm thêm tháng: vượt mốc NSU09 thì đỏ ở bảng công và thẻ POS; đúng bằng mốc hoặc mốc 0 thì không', async () => {
+    const dat = async (v: number) => ok(await req(ctx, 'PUT', '/api/v1/settings/values/bizcity.nhan_su.ot_warn_hours', { value: v, reason: 'Thử cảnh báo làm thêm' }));
+    const ts = (ok(await req(ctx, 'GET', `${M}/bang-cong?period=2026-12`)).items as any[]).find((t) => t.branchCode === 'CN01');
+    const detail = async () => ok(await req(ctx, 'GET', `${M}/bang-cong/${ts.id}`));
+    const emp = (d: any, code: string) => d.employees.find((e: any) => e.employeeCode === code);
+    // Chưa khai: mốc 35; NVP1 có 5 giờ làm thêm (ngày nghỉ tuần 06) → không đỏ
+    let d = await detail();
+    expect([d.otWarnHours, emp(d, 'NVP1').otHours, emp(d, 'NVP1').otOver, d.otOverCount]).toEqual([35, 5, false, 0]);
+    await dat(4);
+    d = await detail();
+    expect([emp(d, 'NVP1').otOver, emp(d, 'NVP2').otOver, d.otOverCount]).toEqual([true, false, 1]);
+    await dat(5);
+    expect((await detail()).otOverCount).toBe(0);
+    // Thẻ POS: cộng phút làm thêm cả tháng của người chấm, bỏ lượt đã xoá
+    ok(await byKey(ctx, { punches: [
+      punch({ recordId: 31, workDate: '2026-12-08', overtimeMinutes: 240, updatedAt: '2026-12-08T09:00:00Z' }),
+      punch({ recordId: 32, workDate: '2026-12-09', overtimeMinutes: 90, updatedAt: '2026-12-09T09:00:00Z' }),
+      punch({ recordId: 33, workDate: '2026-12-10', overtimeMinutes: 600, deleted: true, updatedAt: '2026-12-10T09:00:00Z' }),
+    ] }));
+    await dat(5);
+    let l = await list(ctx);
+    const p1 = (l.items as any[]).find((p) => p.recordId === '31');
+    expect([l.otWarnHours, p1.monthOtHours, p1.otOver]).toEqual([5, 5.5, true]);
+    await dat(0);
+    l = await list(ctx);
+    expect((l.items as any[]).some((p) => p.otOver)).toBe(false);
+  });
+});

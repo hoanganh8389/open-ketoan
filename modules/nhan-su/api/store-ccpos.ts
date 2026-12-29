@@ -18,6 +18,8 @@ export type PunchRow = {
   shift_code: string; shift_name: string; check_in_at: Date | null; check_out_at: Date | null; leave_type: string; status: string;
   late_minutes: number; early_minutes: number; overtime_minutes: number; worked_minutes: number; work_value: string; is_deleted: boolean;
   source_updated_at: Date; employee_id: string | null; employee_code: string | null; employee_name: string | null; updated_at: Date;
+  /** Tổng phút làm thêm cả tháng của danh tính (mọi cửa hàng, bỏ lượt đã xoá) — chỉ có ở listPunches. */
+  month_ot_minutes?: number;
 };
 
 const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
@@ -27,6 +29,7 @@ export const toPunch = (r: PunchRow) => ({
   leaveType: r.leave_type, status: r.status, lateMinutes: r.late_minutes, earlyMinutes: r.early_minutes, overtimeMinutes: r.overtime_minutes,
   workedMinutes: r.worked_minutes, workValue: Number(r.work_value), deleted: r.is_deleted, sourceUpdatedAt: iso(r.source_updated_at),
   employeeId: r.employee_id, employeeCode: r.employee_code, employeeName: r.employee_name, receivedAt: iso(r.updated_at),
+  monthOtHours: Math.round(Number(r.month_ot_minutes ?? 0) / 0.6) / 100,
 });
 
 /** Mã chi nhánh có ở danh mục chi nhánh của đơn vị. */
@@ -104,7 +107,10 @@ export async function listPunches(tx: Tx, f: PunchFilter): Promise<PunchRow[]> {
     SELECT p.id::text, p.source_site, p.record_id::text, p.wp_sub, p.person_email, p.person_name, p.branch_code, p.work_date::text,
            p.shift_code, p.shift_name, p.check_in_at, p.check_out_at, p.leave_type, p.status, p.late_minutes, p.early_minutes,
            p.overtime_minutes, p.worked_minutes, p.work_value::text, p.is_deleted, p.source_updated_at, p.employee_id::text,
-           e.code AS employee_code, e.full_name AS employee_name, p.updated_at
+           e.code AS employee_code, e.full_name AS employee_name, p.updated_at,
+           -- [2026-12-29 02:10 PM khanhtd] PHASE-044 — giờ làm thêm cả tháng của người chấm (cảnh báo đỏ ở thẻ POS) (đóng góp)
+           (SELECT COALESCE(SUM(q.overtime_minutes), 0)::int FROM mod_nhan_su.attendance_punches q
+             WHERE q.wp_sub = p.wp_sub AND NOT q.is_deleted AND date_trunc('month', q.work_date) = date_trunc('month', p.work_date)) AS month_ot_minutes
       FROM mod_nhan_su.attendance_punches p
       LEFT JOIN mod_nhan_su.employees e ON e.id = p.employee_id
      WHERE p.work_date BETWEEN ${f.from}::date AND ${f.to}::date

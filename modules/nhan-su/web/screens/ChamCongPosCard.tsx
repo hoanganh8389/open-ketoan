@@ -14,8 +14,10 @@ export type PosPunch = {
   shiftCode: string; shiftName: string; checkInAt: string | null; checkOutAt: string | null; leaveType: '' | 'co_phep' | 'khong_phep'; status: string;
   lateMinutes: number; earlyMinutes: number; overtimeMinutes: number; workedMinutes: number; workValue: number; deleted: boolean;
   employeeId: string | null; employeeCode: string | null; employeeName: string | null; receivedAt: string | null;
+  /** Tổng giờ làm thêm cả tháng của người chấm và cờ vượt mốc cảnh báo (NSU09). */
+  monthOtHours?: number; otOver?: boolean;
 };
-type PunchList = { items: PosPunch[]; count: number; unmatched: number; at: string };
+type PunchList = { items: PosPunch[]; count: number; unmatched: number; otWarnHours?: number; at: string };
 
 const thisMonth = () => {
   const d = new Date();
@@ -58,6 +60,12 @@ export function ChamCongPosCard({ onNotice }: { onNotice: (m: string) => void })
     { key: 'lateMinutes', header: t('nhan-su:ccpos.col_late'), type: 'number', width: 80 },
     { key: 'earlyMinutes', header: t('nhan-su:ccpos.col_early'), type: 'number', width: 80 },
     { key: 'workValue', header: t('nhan-su:ccpos.col_work'), type: 'number', width: 70 },
+    // [2026-12-29 02:10 PM khanhtd] PHASE-044 — giờ làm thêm cả tháng, đỏ khi vượt mốc cảnh báo (đóng góp)
+    {
+      key: 'monthOtHours', header: t('nhan-su:ccpos.col_month_ot'), type: 'number', width: 90, value: (p) => p.monthOtHours ?? 0,
+      render: (p) => <span className={p.otOver ? 'text-danger' : undefined} style={p.otOver ? { color: 'var(--danger, #b91c1c)', fontWeight: 600 } : undefined}
+        title={p.otOver ? t('nhan-su:otw.pos', { ot: p.monthOtHours ?? 0, month: p.workDate.slice(0, 7), h: list.data?.otWarnHours ?? '' }) : undefined}>{p.monthOtHours ?? 0}</span>,
+    },
     {
       key: 'status', header: t('nhan-su:ccpos.col_status'), width: 130,
       value: (p) => (p.deleted ? t('nhan-su:ccpos.deleted') : p.leaveType ? t(`nhan-su:ccpos.leave_${p.leaveType}`) : POS_STATUS.has(p.status) ? t(`nhan-su:ccpos.st_${p.status}`) : p.status),
@@ -70,7 +78,8 @@ export function ChamCongPosCard({ onNotice }: { onNotice: (m: string) => void })
         <b>{t('nhan-su:ccpos.title')}</b>
         <div className="muted">{t('nhan-su:ccpos.hint')}</div>
         {!!list.data?.unmatched && <div className="alert alert-warn" role="status">{t('nhan-su:ccpos.unmatched_note', { n: list.data.unmatched })}</div>}
-        {list.error && <div className="alert alert-error" role="alert">{errorText(list.error)}</div>}
+        {rows.some((p) => p.otOver && !p.deleted) && <div className="alert alert-bad" role="status">{t('nhan-su:otw.pos_banner', { h: list.data?.otWarnHours ?? '' })}</div>}
+        {list.error && <div className="alert alert-bad" role="alert">{errorText(list.error)}</div>}
       </div>
       <ThanhDanhSach thayDauTrang={false} lamMoi={() => void list.refetch()} bang={nb}
         chiNhanh={{ value: branches, onChange: setBranches }}
@@ -87,7 +96,7 @@ export function ChamCongPosCard({ onNotice }: { onNotice: (m: string) => void })
         <label className="muted"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> {t('nhan-su:ccpos.auto')}</label>
         {list.data?.at && <span className="muted"> · {t('nhan-su:ccpos.updated_at', { time: list.data.at.slice(11, 19) })}</span>}
       </div>
-      <DataGrid<PosPunch> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={columns} rowKey={(p) => p.id} storageKey="nhan-su-cham-cong-pos" exportName="cham-cong-pos"
+      <DataGrid<PosPunch> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={columns} rowKey={(p) => p.id} rowClassName={(p) => (p.otOver && !p.deleted ? 'ct-loi' : '')} storageKey="nhan-su-cham-cong-pos" exportName="cham-cong-pos"
         emptyText={t('nhan-su:ccpos.empty')} />
       {link && <GhepForm punch={link} onClose={() => setLink(null)} onDone={(m) => { setLink(null); ch.boChon(); onNotice(m); void list.refetch(); }} />}
     </div>
@@ -122,7 +131,7 @@ function GhepForm({ punch, onClose, onDone }: { punch: PosPunch; onClose: () => 
       <button type="button" className="btn" onClick={onClose}>{t('nhan-su:ccpos.close')}</button>
     </>}>
       <div className="muted">{t('nhan-su:ccpos.link_who', { name: punch.name, email: punch.email })}</div>
-      {error && <div className="alert alert-error" role="alert">{error}</div>}
+      {error && <div className="alert alert-bad" role="alert">{error}</div>}
       <Field label={t('nhan-su:ccpos.link_pick')}>
         <select className="input" value={employeeId} onChange={(e) => setEmployeeId(e.target.value)}>
           <option value="">{t('nhan-su:ccpos.link_choose')}</option>

@@ -253,7 +253,7 @@
       { "docType": "manual_journal", "contract": "bizcity_ledger_intake@1" }
     ]
   },
-  "settings": ["bizcity.nhan_su.approval_levels", "bizcity.nhan_su.account_source", "bizcity.nhan_su.holidays", "bizcity.nhan_su.pit_ot_exempt", "bizcity.nhan_su.remit_insurance", "bizcity.nhan_su.remit_union", "bizcity.nhan_su.remit_tax",
+  "settings": ["bizcity.nhan_su.approval_levels", "bizcity.nhan_su.account_source", "bizcity.nhan_su.holidays", "bizcity.nhan_su.ot_warn_hours", "bizcity.nhan_su.pit_ot_exempt", "bizcity.nhan_su.remit_insurance", "bizcity.nhan_su.remit_union", "bizcity.nhan_su.remit_tax",
     "bizcity.nhan_su.reason_union_fee", "bizcity.nhan_su.reason_recovery", "bizcity.nhan_su.reason_other_deduction", "bizcity.nhan_su.reason_salary_payment",
     "bizcity.nhan_su.reason_pay_bhxh", "bizcity.nhan_su.reason_pay_bhyt", "bizcity.nhan_su.reason_pay_bhtn", "bizcity.nhan_su.reason_pay_kpcd", "bizcity.nhan_su.reason_pay_pit",
     "bizcity.nhan_su.reason_accrual_13", "bizcity.nhan_su.reason_release_13", "bizcity.nhan_su.leave_carry_expiry",
