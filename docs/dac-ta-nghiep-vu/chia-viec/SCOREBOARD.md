@@ -11,7 +11,7 @@
 | [1 · hoanganh8389](lane-1-hoanganh8389.md) | **100** | 19 / 19 | 0 | 26 / 0 / 0 / 0 | — | Hoàn tất |
 | [2 · H-Joyy](lane-2-h-joyy.md) | **88,3** | 11 / 15 | 3 | 11 / 1 / 0 / 0 | L2-02 | Ghi xong nhưng ca chưa đạt: BL-28 |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **100** | 12 / 12 | 0 | 29 / 0 / 0 / 0 | — | Hoàn tất |
-| [4 · TrongKien125](lane-4-trongkien125.md) | **95,4** | 11 / 11 | 0 | 24 / 0 / 0 / 2 | — | Ghi xong nhưng ca chưa đạt: BL-17 |
+| [4 · TrongKien125](lane-4-trongkien125.md) | **100** | 11 / 11 | 0 | 26 / 0 / 0 / 0 | — | Hoàn tất |
 
 ## Việc đang chặn lane khác
 
@@ -110,7 +110,7 @@ Làm trước những việc ở đầu bảng.
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
 | A. Kiểm soát và xử lý ngoại lệ | chưa giao | 100 | 2 / 2 | 6 / 6 |
-| B. Tổ chức, phân quyền, công việc | chưa giao | 88 | 4 / 4 | 8 / 10 |
+| B. Tổ chức, phân quyền, công việc | chưa giao | 100 | 4 / 4 | 10 / 10 |
 | C. Khoá kỳ và BCTC tổng hợp | chưa giao | 100 | 2 / 2 | 7 / 7 |
 | D. Trạng thái dữ liệu và nhật ký | chưa giao | 100 | 3 / 3 | 3 / 3 |
 
@@ -118,7 +118,7 @@ Làm trước những việc ở đầu bảng.
 |---|---|---|---|
 | BL-05 | ✅ | — | UAT35 đạt, UAT36 đạt, UAT37 đạt |
 | BL-14 | ✅ | — | UAT22 đạt, UAT23 đạt, UAT24 đạt |
-| BL-17 | ✅ | — | UAT30 chưa chạy, UAT33 chưa chạy |
+| BL-17 | ✅ | — | UAT30 đạt, UAT33 đạt |
 | BL-15 | ✅ | — | UAT25 đạt, UAT26 đạt, UAT27 đạt |
 | BL-04 | ✅ | — | L4-C01 đạt |
 | BL-16 | ✅ | — | UAT28 đạt, UAT29 đạt, UAT31 đạt, UAT32 đạt |
@@ -139,8 +139,8 @@ Làm trước những việc ở đầu bảng.
 | UAT48 | ĐẠT | apps/api/test/bl-06-hang-treo-theo-lo.test.ts @ 4a45320d7 | 2026-12-26 12:26 PM |
 | UAT47 | ĐẠT | apps/api/test/bl-19-hanh-trinh-chuyen-kho.test.ts @ d90366332 | 2026-12-27 08:11 PM |
 | UAT49 | ĐẠT | apps/api/test/bl-19-hanh-trinh-chuyen-kho.test.ts, apps/api/test/bl-19-nhan-dong-thoi.test.ts @ d90366332 | 2026-12-27 08:11 PM |
-| UAT30 | **CŨ** (đổi sau lần chạy: queue.routes.ts) | apps/api/test/bl-17-viec-dung-ghe.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
-| UAT33 | **CŨ** (đổi sau lần chạy: queue.routes.ts) | apps/api/test/bl-17-viec-dung-ghe.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
+| UAT30 | ĐẠT | apps/api/test/bl-17-viec-dung-ghe.test.ts @ 93157b1a6 | 2026-12-29 10:34 AM |
+| UAT33 | ĐẠT | apps/api/test/bl-17-viec-dung-ghe.test.ts @ 93157b1a6 | 2026-12-29 10:34 AM |
 | UAT21 | ĐẠT | apps/api/test/bl-08-nguon-that.test.ts @ 42d8a2e71 | 2026-12-27 01:09 AM |
 | UAT34 | ĐẠT | apps/api/test/bl-01-uat34-nguon-that.test.ts @ 2885a123c | 2026-12-27 04:23 PM |
 | UAT81 | ĐẠT | apps/api/test/bl-20-uat81-phieu-do-may-chu.test.ts, apps/web/src/layout/bl-20-tach-phieu-do.test.ts @ c39a3a612 | 2026-12-27 07:12 PM |
@@ -230,7 +230,6 @@ Làm trước những việc ở đầu bảng.
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-27 07:12 PM | 100 | 77 | 84,7 | 100 |
 | 2026-12-27 07:14 PM | 100 | 82 | 84,7 | 100 |
 | 2026-12-27 07:55 PM | 100 | 82 | 84,7 | 100 |
 | 2026-12-27 08:12 PM | 100 | 82 | 88,4 | 100 |
@@ -240,3 +239,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-28 06:29 PM | 100 | 87 | 100 | 100 |
 | 2026-12-28 11:42 PM | 100 | 87 | 100 | 100 |
 | 2026-12-29 10:34 AM | 100 | 88,3 | 100 | 95,4 |
+| 2026-12-29 10:37 AM | 100 | 88,3 | 100 | 100 |
