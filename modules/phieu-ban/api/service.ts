@@ -12,6 +12,8 @@ import { findChannel, type ChannelItem } from './domain/doc.js';
 // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067: kiểm điều kiện kênh của khuyến mại trên phiếu (đóng góp)
 import { DEFAULT_CHANNEL, promoChannelIssues, promoChannelMessage, type ChannelCond } from './domain/doc.js';
 import { laPhieuZ } from './domain/doc.js';
+// [2026-12-29 03:23 PM Johnny Chu - Chu Hoàng Anh] S047-49 — NT-BH-136 Q1 (chủ duyệt 29/12): khuyến mại / chính sách / voucher áp theo ngày chứng từ; sổ, kỳ, số phiếu theo ngày hạch toán
+import { ngayCTBan } from './domain/doc.js';
 // [2026-12-15 12:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT trên dòng (thay cột Z) — kế thừa chính sách / Khai thuế, quyền, khoá (đóng góp)
 import {
   MSG_KHONG_CO_HANG_XUAT_HD, MSG_XUAT_VAT_DA_KHOA, MSG_XUAT_VAT_KHONG_QUYEN, XUAT_VAT_PERMISSION, apXuatVat, coXuatVat, daXuatHoaDon, khongCoHangXuatHd,
@@ -336,10 +338,10 @@ export async function saveDraft(ctx: ActionContext, kind: Kind, input0: DocInput
   const input = await withChannel(ctx, input0, id);
   checkWholesale(ctx, await savedSaleType(ctx, id), input.saleType);
   // NT-BH-067 (C3): dòng khuyến mại theo kênh phải khớp kênh của phiếu ngay khi Ghi. NT-BH-079: và khớp Loại bán.
-  const policies = kind === 'sale' ? await checkPromoChannel(ctx, input.docDate, input.saleChannel, input.lines, { source: 'doc', saleType: input.saleType }) : null;
+  const policies = kind === 'sale' ? await checkPromoChannel(ctx, ngayCTBan(input), input.saleChannel, input.lines, { source: 'doc', saleType: input.saleType }) : null;
   // NT-BH-133: chương trình bắt buộc thông tin khách — kiểm ngay khi Ghi.
   if (policies?.length) await checkKhachBatBuoc(ctx, policies, input.lines, input.partner?.code);
-  const xuatVat = kind === 'sale' ? { chinhSach: await chinhSachKhongVatOf(ctx, input.docDate, policyKeysOf(input)), kiemQuyen: true } : undefined;
+  const xuatVat = kind === 'sale' ? { chinhSach: await chinhSachKhongVatOf(ctx, ngayCTBan(input), policyKeysOf(input)), kiemQuyen: true } : undefined;
   // NT-BH-130 P2: điểm — báo trước, dòng quà đổi điểm (phiếu bán).
   const input2 = kind === 'sale' ? await baoTruocDiem(ctx, input, id) : input;
   const giftWarehouse = await giftWarehouseOf(ctx, kind, input2.branchCode, input2.lines);
@@ -554,7 +556,7 @@ export async function checkVouchers(ctx: ActionContext, input0: DocInput & { id?
   const prepared = await ctx.data.module(async (tx) => prepare(tx, 'sale', input));
   if (prepared.problems.length) fail(prepared.problems);
   const before = prepared.body.totals;
-  const body = await applyDocVouchers(ctx, { kind: 'sale', doc_id: id ?? randomUUID(), branch_code: input.branchCode, doc_date: input.docDate }, prepared.body) as VoucherBody;
+  const body = await applyDocVouchers(ctx, { kind: 'sale', doc_id: id ?? randomUUID(), branch_code: input.branchCode, doc_date: ngayCTBan(input) }, prepared.body) as VoucherBody;
   const applied = body.vouchers ?? [];
   const discount = applied.filter((v) => v.kind === 'discount').reduce((s, v) => s + v.amount, 0);
   const payment = applied.filter((v) => v.kind === 'payment').reduce((s, v) => s + v.amount, 0);
@@ -629,17 +631,19 @@ export async function approve(ctx: ActionContext, id: string) {
   // [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — phiếu điều chỉnh: lượt của phiếu trước (vừa đảo) không tính (đóng góp)
   if (prepared.r.kind === 'sale') await checkPromoQuota(ctx, prepared.r.branch_code, prepared.body.lines, id, dcP?.id);
   // NT-BH-067 (C3): phiếu sinh từ đơn đặt hàng (giao) không qua bước Ghi — kiểm kênh lần cuối lúc duyệt.
-  const promoPolicies = prepared.r.kind === 'sale' ? await checkPromoChannel(ctx, prepared.r.doc_date, prepared.body.saleChannel, prepared.body.lines, { source: 'doc', saleType: prepared.body.saleType }) : null;
+  // NT-BH-136 Q1: ngày áp khuyến mại / voucher lúc duyệt = ngày chứng từ của phiếu (vắng = ngày hạch toán).
+  const ngayAp = ngayCTBan({ docDate: prepared.r.doc_date, ngayChungTu: prepared.body.ngayChungTu });
+  const promoPolicies = prepared.r.kind === 'sale' ? await checkPromoChannel(ctx, ngayAp, prepared.body.saleChannel, prepared.body.lines, { source: 'doc', saleType: prepared.body.saleType }) : null;
   // NT-BH-133: thông tin khách bắt buộc của chương trình (phiếu giao từ đơn không qua Ghi) — kiểm lần cuối lúc duyệt.
   if (promoPolicies?.length) await checkKhachBatBuoc(ctx, promoPolicies, prepared.body.lines, prepared.body.partner?.code);
   // NT-BH-100 (D2, D3): kiểm tặng thừa / dòng giá 0 lúc duyệt — chỉ gửi kèm sự kiện cho cảnh báo BH18, không chặn.
   const promoCheck = prepared.r.kind === 'sale' ? await giftCheckOf(ctx, {
-    date: prepared.r.doc_date, branch: prepared.r.branch_code, channel: prepared.body.saleChannel, saleType: prepared.body.saleType, lines: prepared.body.lines,
+    date: ngayAp, branch: prepared.r.branch_code, channel: prepared.body.saleChannel, saleType: prepared.body.saleType, lines: prepared.body.lines,
     policyRefs: prepared.body.policyRefs,
   }) : null;
   // NT-BH-130 P2: điểm áp sau voucher TGS / hãng (như máy bán: khuyến mại → voucher → voucher đổi điểm).
   const version0 = prepared.r.ledger_version + 1;
-  const bodyV = await applyDocVouchers(ctx, prepared.r, prepared.body);
+  const bodyV = await applyDocVouchers(ctx, { ...prepared.r, doc_date: ngayAp }, prepared.body);
   const body = prepared.r.kind === 'sale' ? await apDiemLucDuyet(ctx, prepared.r, version0, bodyV) : bodyV;
   // NT-BH-079 §2.3: phiếu bán Bán buôn nộp sổ kèm lý do xuất bán buôn (bút toán hàng ghi lý do; tài khoản doanh thu theo lý do chờ lõi mở); chưa khai → lý do mặc định.
   // [2026-12-24 09:30 PM Nguyễn Văn Thủy] BAN-BUON — lý do chọn trên phiếu Bán buôn (BH32) trước, không có thì lý do bán buôn mặc định của cài đặt; TK theo ACC41 (lý do có cờ bán nội bộ → nhóm TK nội bộ) (đóng góp)
