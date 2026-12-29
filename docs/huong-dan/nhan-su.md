@@ -185,6 +185,15 @@ Loại làm thêm do lịch quyết định, không do mã: làm thêm ngày l�
 
 Kỳ đã chốt công thì không duyệt hay huỷ đơn được. Mở lại công trước.
 
+### Cảnh báo giờ làm thêm (NSU06)
+
+<!-- [2026-12-29 02:10 PM khanhtd] PHASE-044 — cảnh báo đỏ giờ làm thêm trong tháng (đóng góp) -->
+Nhân viên có tổng giờ làm thêm trong tháng (ngày thường + nghỉ tuần + lễ) **quá 35 giờ** thì dòng của người đó tô đỏ, cột **LT** chữ đỏ, và đầu bảng có dòng báo số người vượt. Rê chuột vào cột LT để xem tổng giờ. Thẻ **Chấm công từ POS** có cột **LT tháng (giờ)**, dòng vượt mốc cũng tô đỏ.
+
+- Mốc 35 đổi được ở **Cài đặt nhân sự – lương (NSU09)**, mục *Cảnh báo giờ làm thêm*. Để trống là 35; nhập 0 là tắt cảnh báo.
+- Đúng bằng mốc chưa tính là vượt.
+- Chỉ là cảnh báo: vẫn chốt công được. Giới hạn 40 giờ / tháng của Bộ luật Lao động vẫn được kiểm khi tính bảng lương.
+
 ### Chốt công (NSU06, kế toán trưởng)
 
 1. Duyệt hoặc từ chối hết đơn chờ duyệt của kỳ.

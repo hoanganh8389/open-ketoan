@@ -12,6 +12,8 @@ import { getEmployee } from './store.js';
 import {
   employeesBySub, knownBranches, linkPunches, listPunches, punchOfSub, setWpSub, toPunch, unmatchedByEmail, upsertPunch, type PunchIn,
 } from './store-ccpos.js';
+import { otWarnHours } from './cai-dat.js';
+import { overOtWarn } from './domain/cham-cong.js';
 
 /** Số lượt tối đa một lần gửi (hợp đồng §9.3). */
 export const MAX_BATCH = 500;
@@ -59,10 +61,11 @@ export async function nhanLuotCham(ctx: ActionContext, i: { punches: PunchIn[] }
 export async function dsLuotCham(ctx: ActionContext, i: { from: string; to: string; branchCodes?: string[]; unmatched?: boolean; employeeId?: string; limit?: number }) {
   if (i.to < i.from) throw oneBlock('to', 'NS_CCPOS_RANGE', 'Đến ngày phải sau từ ngày');
   const branches = scopeOf(ctx, i.branchCodes?.length ? i.branchCodes : null);
+  const warn = await otWarnHours(ctx); // [2026-12-29 02:10 PM khanhtd] PHASE-044 — mốc cảnh báo giờ làm thêm / tháng (NSU09) (đóng góp)
   return ctx.data.module(async (tx) => {
     const rows = await listPunches(tx, { from: i.from, to: i.to, branches, unmatched: !!i.unmatched, employeeId: i.employeeId ?? null, limit: i.limit ?? 500 });
-    const items = rows.map(toPunch);
-    return { items, count: items.length, unmatched: items.filter((x) => !x.employeeId && !x.deleted).length, at: new Date().toISOString() };
+    const items = rows.map((r) => { const x = toPunch(r); return { ...x, otOver: overOtWarn(x.monthOtHours, warn) }; });
+    return { items, count: items.length, unmatched: items.filter((x) => !x.employeeId && !x.deleted).length, otWarnHours: warn, at: new Date().toISOString() };
   });
 }
 

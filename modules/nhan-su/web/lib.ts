@@ -292,6 +292,10 @@ export const SETTING_GROUPS: { title: string; note: string; items: { name: strin
   { title: 'nhan-su:hol.title', note: 'nhan-su:hol.note', items: [
     { name: 'holidays', label: 'nhan-su:hol.label', hint: 'nhan-su:hol.hint', kind: 'holidays' },
   ] },
+  // [2026-12-29 02:10 PM khanhtd] PHASE-044 — mốc cảnh báo đỏ giờ làm thêm trong tháng (đóng góp)
+  { title: 'nhan-su:otw.title', note: 'nhan-su:otw.note', items: [
+    { name: 'otWarnHours', label: 'nhan-su:otw.label', hint: 'nhan-su:otw.hint', kind: 'hours' },
+  ] },
   // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: số ngày chặn chi chuyển khoản sau khi đổi số tài khoản (đóng góp)
   // [2026-12-17 12:05 PM khanhtd] PHASE-044 — G14 / NT-NS-002: số ngày nhắc trước hạn (đóng góp)
   { title: 'Nhắc hạn', note: 'Việc chưa xong (nộp BH, tờ khai 05/KK-TNCN, các đợt trả lương khai bên dưới) hiện ở khối "Việc cần làm" và gửi chuông mỗi sáng khi còn ≤ số ngày này tới hạn, khi quá hạn, và khi trả lương chậm từ 15 ngày (phải trả lãi).', items: [
@@ -416,11 +420,14 @@ export type Attendance = {
 };
 export type TsEmployee = {
   employeeId: string; employeeCode: string; employeeName: string; fromDate: string | null; toDate: string | null; inStaff: boolean; days: TsDay[]; summary: Attendance;
+  /** Tổng giờ làm thêm tháng và cờ vượt mốc cảnh báo (NSU09) — chỉ có ở chi tiết bảng công. */
+  otHours?: number; otOver?: boolean;
 };
 export type Timesheet = {
   id: string; period: string; branchCode: string; standardDays: number; weeklyOff: number[]; holidays: string[]; status: TsStatus; note: string;
   closedBy: string | null; closedAt: string | null; reopenedReason: string | null; cancelledReason: string | null; version: number;
   dates?: string[]; pendingRequests?: number; staffChanged?: boolean; employees?: TsEmployee[];
+  otWarnHours?: number; otOverCount?: number;
 };
 export type Shift = { id: string; code: string; name: string; startTime: string; endTime: string; breakMinutes: number; workHours: number; nightHours: number; isActive: boolean; version: number };
 export type LeaveKind = 'annual' | 'paid' | 'unpaid' | 'sick' | 'maternity' | 'support' | 'ot' | 'forgot_punch';

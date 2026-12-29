@@ -14,7 +14,7 @@
 // [2026-12-12 05:50 PM khanhtd] PHASE-044 — B7: chốt công ghi sổ phép, mở lại công huỷ; đơn phép năm chặn vượt số dư (đóng góp)
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import {
-  checkCalendar, checkDay, checkRequest, datesOf, defaultDayCode, requestEffects, standardDaysOf, summarize,
+  checkCalendar, checkDay, checkRequest, datesOf, defaultDayCode, otMonthHours, overOtWarn, requestEffects, standardDaysOf, summarize,
   type Attendance, type Calendar, type DayCode, type DayIn, type Finding, type HalfCode, type LeaveKind,
 } from './domain/cham-cong.js';
 import { periodEnd, periodStart } from './domain/luong.js';
@@ -22,6 +22,7 @@ import { checkSupportBranch } from './domain/chia-chi-phi.js';
 import { assertLeaveBalance, planPeriod, reopenPeriod, writePeriod } from './phep-nam.js';
 import { posDay, type PosPunch, type PosReview } from './domain/cham-cong-pos.js';
 import { punchesForEmployees, unmatchedCount } from './store-ccpos.js';
+import { otWarnHours } from './cai-dat.js';
 import { assertBranch, oneBlock, scopeOf, throwIfBlocked } from './service.js';
 import { REQUEST_FLOW, TIMESHEET_FLOW, planStep } from './quy-trinh.js';
 import {
@@ -114,11 +115,14 @@ async function detail(tx: Tx, id: string) {
   };
 }
 
+// [2026-12-29 02:10 PM khanhtd] PHASE-044 — mốc cảnh báo giờ làm thêm / tháng (NSU09) đọc ngoài giao dịch; mỗi nhân viên có tổng giờ làm thêm và cờ vượt mốc (đóng góp)
 export async function chiTietBangCong(ctx: ActionContext, id: string) {
+  const warn = await otWarnHours(ctx);
   return ctx.data.module(async (tx) => {
     const d = await detail(tx, id);
     assertBranch(ctx, d.branchCode);
-    return d;
+    const employees = d.employees.map((e) => { const ot = otMonthHours(e.summary); return { ...e, otHours: ot, otOver: overOtWarn(ot, warn) }; });
+    return { ...d, employees, otWarnHours: warn, otOverCount: employees.filter((e) => e.otOver).length };
   });
 }
 

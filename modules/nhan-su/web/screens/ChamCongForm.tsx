@@ -320,6 +320,7 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
           {ts.staffChanged ? ' Nhân viên / hợp đồng đã đổi — bấm "Cập nhật lịch, nhân viên".' : ''}
           {open && ts.reopenedReason ? ` Mở lại: ${ts.reopenedReason}.` : ''}
         </div>}
+        {!!ts?.otOverCount && <div className="alert alert-bad" role="alert" data-field="ot-warn">{t('nhan-su:otw.banner', { n: ts.otOverCount, h: ts.otWarnHours ?? '' })}</div>}
         {pos && <PosResult r={pos} ts={ts} t={t} />}
         {ts && calendar}
         {ts && <div style={{ minWidth: 0, overflowX: 'auto' }} data-field="employees">
@@ -328,7 +329,7 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
             rows={ts.employees ?? []}
             rowKey={(e) => e.employeeId}
             storageKey="nhan-su.cham-cong.luoi"
-            rowClassName={(e) => (!e.inStaff ? 'ct-cho' : '')}
+            rowClassName={(e) => (e.otOver ? 'ct-loi' : !e.inStaff ? 'ct-cho' : '')}
             footerLabel={false}
             exportName={`bang-cong-${ts.period}`}
             columns={[
@@ -356,7 +357,10 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
               { key: 'paid', header: 'Công', title: 'Công hưởng lương (X + X/2 + P + L + R + HT)', type: 'qty', value: (e) => e.summary.paidDays },
               { key: 'unpaid', header: 'KL', title: 'Không làm, không hưởng lương (RO + Ô + TS + V)', type: 'qty', value: (e) => e.summary.unpaidDays },
               { key: 'annual', header: 'P', title: 'Phép năm', type: 'qty', value: (e) => e.summary.annualDays },
-              { key: 'ot', header: 'LT', title: 'Giờ làm thêm: ngày thường / nghỉ tuần / lễ', value: (e) => `${e.summary.otWeekday}/${e.summary.otWeekend}/${e.summary.otHoliday}` },
+              { key: 'ot', header: 'LT', title: 'Giờ làm thêm: ngày thường / nghỉ tuần / lễ', value: (e) => `${e.summary.otWeekday}/${e.summary.otWeekend}/${e.summary.otHoliday}`,
+                // [2026-12-29 02:10 PM khanhtd] PHASE-044 — đỏ khi tổng giờ làm thêm tháng vượt mốc cảnh báo (NSU09) (đóng góp)
+                render: (e) => <span style={e.otOver ? { color: 'var(--danger, #b91c1c)', fontWeight: 600 } : undefined}
+                  title={e.otOver ? t('nhan-su:otw.cell', { ot: e.otHours ?? 0, h: ts.otWarnHours ?? '' }) : undefined}>{`${e.summary.otWeekday}/${e.summary.otWeekend}/${e.summary.otHoliday}`}</span> },
               { key: 'night', header: 'Đêm', title: 'Giờ làm đêm', type: 'qty', value: (e) => e.summary.nightHours },
             ]}
           />

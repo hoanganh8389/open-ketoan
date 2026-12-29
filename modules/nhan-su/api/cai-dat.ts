@@ -6,6 +6,7 @@
 import type { ActionContext } from '@bizcity/module-sdk';
 import { DEFAULT_SHARE_MIN_HOURS } from './domain/chia-chi-phi.js';
 import { DEFAULT_REMIND_DAYS } from './domain/nhac-han.js';
+import { DEFAULT_OT_WARN_HOURS } from './domain/cham-cong.js';
 import type { PostingSettings } from './domain/so-sach.js';
 import { DEFAULT_ADVANCE_MAX, DEFAULT_HOLD_WORKDAYS, type BankHold } from './domain/tam-ung.js';
 import { parseHolidays } from './domain/rules.js';
@@ -56,6 +57,8 @@ export const KEY = {
   accountSource: 'bizcity.nhan_su.account_source',
   // [2026-12-24 04:30 PM khanhtd] PHASE-044 — E3 (kế toán chốt 24/12): ngày lễ, Tết của đơn vị — bỏ khi đếm ngày làm việc (đóng góp)
   holidays: 'bizcity.nhan_su.holidays',
+  // [2026-12-29 02:10 PM khanhtd] PHASE-044 — mốc cảnh báo đỏ giờ làm thêm trong tháng ở bảng công, thẻ chấm công POS (đóng góp)
+  otWarnHours: 'bizcity.nhan_su.ot_warn_hours',
 } as const;
 export type SettingName = keyof typeof KEY;
 
@@ -109,6 +112,12 @@ export async function advanceMax(ctx: ActionContext): Promise<number> {
 export async function costSplitMinHours(ctx: ActionContext): Promise<number> {
   const n = await settingNumber(ctx, 'costSplitMinHours');
   return Number.isFinite(n) && n >= 0 && n <= 200 ? n : DEFAULT_SHARE_MIN_HOURS;
+}
+
+/** Mốc cảnh báo giờ làm thêm / tháng: số nguyên 0..200; trống / sai = 35; 0 = không cảnh báo. Nhận ctx của action hoặc subscriber. */
+export async function otWarnHours(ctx: SettingsReader): Promise<number> {
+  const n = await settingNumber(ctx, 'otWarnHours');
+  return Number.isInteger(n) && n >= 0 && n <= 200 ? n : DEFAULT_OT_WARN_HOURS;
 }
 
 /** Số ngày nhắc trước hạn (G14, NT-NS-002): số nguyên 0..30; trống / sai = 5. Nhận ctx của action hoặc subscriber. */

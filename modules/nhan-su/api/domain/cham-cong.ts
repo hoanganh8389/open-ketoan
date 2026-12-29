@@ -176,3 +176,11 @@ export function checkCalendar(c: { period: string; standardDays: number; weeklyO
   if (bad) f.push({ field: 'holidays', code: 'NS_CC_HOLIDAY', title: `Ngày lễ ${bad} không thuộc kỳ ${c.period}`, level: 'block' });
   return f;
 }
+
+// [2026-12-29 02:10 PM khanhtd] PHASE-044 — cảnh báo đỏ khi giờ làm thêm trong tháng vượt mốc của đơn vị (NSU09, mặc định 35 giờ, trước giới hạn 40 giờ / tháng của BLLĐ) (đóng góp)
+/** Mốc cảnh báo giờ làm thêm / tháng khi chưa khai: 35 giờ (chủ đơn vị chốt 29/12/2026). */
+export const DEFAULT_OT_WARN_HOURS = 35;
+/** Tổng giờ làm thêm của tháng (ngày thường + nghỉ tuần + lễ). */
+export const otMonthHours = (a: Pick<Attendance, 'otWeekday' | 'otWeekend' | 'otHoliday'>): number => Math.round((a.otWeekday + a.otWeekend + a.otHoliday) * 100) / 100;
+/** Vượt mốc cảnh báo: mốc 0 = không cảnh báo; đúng bằng mốc chưa tính là vượt. Chỉ cảnh báo, không chặn chốt công. */
+export const overOtWarn = (hours: number, warn: number): boolean => warn > 0 && hours > warn;
