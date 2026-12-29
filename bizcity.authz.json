@@ -3911,6 +3911,48 @@
       "module": "thue"
     },
     {
+      "key": "tra-cuu:exception-manage",
+      "label": "Hồ sơ ngoại lệ — mở hồ sơ, giao người và hạn, đóng, mở lại",
+      "risk": "low",
+      "module": "tra-cuu"
+    },
+    {
+      "key": "tra-cuu:exception-read",
+      "label": "Hồ sơ ngoại lệ — xem danh sách, chi tiết, lịch sử",
+      "risk": "low",
+      "module": "tra-cuu"
+    },
+    {
+      "key": "tra-cuu:exception-work",
+      "label": "Hồ sơ ngoại lệ — nhận việc, ghi chú, giải trình kèm bằng chứng, kiểm tra lại",
+      "risk": "low",
+      "module": "tra-cuu"
+    },
+    {
+      "key": "trace3:uid-cancel",
+      "label": "VnUid — huỷ",
+      "risk": "high",
+      "module": "trace3"
+    },
+    {
+      "key": "trace3:uid-create",
+      "label": "VnUid — tạo, in tem",
+      "risk": "low",
+      "module": "trace3"
+    },
+    {
+      "key": "trace3:uid-read",
+      "label": "VnUid — tra cứu nguồn gốc, xem lần tạo, đối chiếu",
+      "risk": "low",
+      "module": "trace3"
+    },
+    {
+      "key": "trace3:uid-scan",
+      "label": "VnUid — quét theo phiếu, quét số lượng lẻ, bỏ quét nhầm",
+      "risk": "low",
+      "module": "trace3"
+    },
+    {
       "key": "voucher:read",
       "label": "Xem voucher: đợt phát, mã, tra cứu mã đã dùng ở đơn nào, báo cáo",
       "risk": "low",
