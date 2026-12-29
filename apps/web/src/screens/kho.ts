@@ -63,6 +63,28 @@ export const kho: AreaFile = {
         receiverApprove: { permission: 'de-nghi-dieu-chuyen:request-receiver-approve', label: 'Shop nhận duyệt / từ chối đề nghị chuyển về mình', kind: 'write' },
       },
     },
+    // [2026-12-27 08:13 PM khanhtd] NGHIEM-THU — NT-KHO-019: ba màn Trace 3 (đóng góp)
+    {
+      id: 'trace3.tao-uid', code: 'KHO17', name: 'Tạo VnUid và in tem', i18nKey: 'trace3:menu.create', kind: 'document', area: 'kho', section: 'Truy xuất nguồn gốc', order: 120, module: 'trace3', path: '/app/trace3/tao-uid', status: 'active',
+      actions: {
+        read: { permission: 'trace3:uid-create', label: 'Xem, tạo VnUid, in tem', kind: 'write' },
+        cancel: { permission: 'trace3:uid-cancel', label: 'Huỷ VnUid', kind: 'cancel' },
+      },
+    },
+    {
+      id: 'trace3.quet', code: 'KHO18', name: 'Quét VnUid theo phiếu', i18nKey: 'trace3:menu.scan', kind: 'document', area: 'kho', section: 'Truy xuất nguồn gốc', order: 121, module: 'trace3', path: '/app/trace3/quet', status: 'active',
+      actions: {
+        read: { permission: 'trace3:uid-scan', label: 'Quét, bỏ quét nhầm, mở thùng', kind: 'write' },
+      },
+    },
+    {
+      id: 'trace3.tra-cuu', code: 'KHO19', name: 'Tra cứu nguồn gốc', i18nKey: 'trace3:menu.lookup', kind: 'document', area: 'kho', section: 'Truy xuất nguồn gốc', order: 122, module: 'trace3', path: '/app/trace3/tra-cuu', status: 'active',
+      actions: {
+        read: { permission: 'trace3:uid-read', label: 'Xem', kind: 'read' },
+        print: { permission: 'trace3:uid-create', label: 'In lại tem', kind: 'write' },
+        cancel: { permission: 'trace3:uid-cancel', label: 'Huỷ VnUid', kind: 'cancel' },
+      },
+    },
     {
       id: 'kho.kiem-ke', code: 'KHO02', name: 'Kiểm kê kho', menuKey: 'kiem-ke-kho', kind: 'document', area: 'kho', section: '', order: 106, module: 'kho', path: '/kho/kiem-ke', status: 'active',
       actions: {

@@ -61,3 +61,11 @@
 .kp-sheet.kcc-sheet .ct-link:disabled { color: var(--muted, #98a2b3); cursor: not-allowed; }
 /* [2026-12-23 11:00 AM Võ Hoàng] S047-49 — lát 3: chỗ gắn bàn làm việc của chứng từ (H4) — chỉ có khi chứng từ truyền vungViec (đóng góp) */
 .kcc-vung-viec { flex: none; }
+/* [2026-12-27 10:34 PM Johnny Chu - Chu Hoàng Anh] BL-27 — lát 2: vùng việc (bước tiếp theo, ai làm được, liên quan, trao đổi) */
+.kcc-vv { padding: 6px 12px; border-bottom: 1px solid var(--line, #e5e7eb); font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+.kcc-vv-buoc { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.kcc-vv-toi { margin-left: 6px; }
+.kcc-vv-ref { margin-right: 8px; }
+.kcc-vv-trao-doi ul { margin: 4px 0; padding-left: 16px; max-height: 140px; overflow: auto; }
+.kcc-vv-gui { display: flex; gap: 6px; align-items: flex-start; margin-top: 4px; }
+.kcc-vv-gui textarea { flex: 1; min-height: 34px; }

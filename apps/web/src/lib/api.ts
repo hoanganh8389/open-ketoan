@@ -10,6 +10,7 @@ import { docMaTuPhanHoi, khoMaTraCuu } from './maTraCuu';
 import { ketNoi } from './ketNoi';
 import { workBranch } from './workBranch';
 import { khongGian } from './khongGian';
+import { headerNhatKy } from './may'; // [2026-12-27 06:24 PM Johnny Chu - Chu Hoàng Anh] BL-29 — máy và ghế đang ngồi cho nhật ký lõi
 // [2026-12-23 10:20 AM Võ Hoàng] H2 — H2-2: yêu cầu gắn tín hiệu huỷ của ngữ cảnh làm việc (đổi người / chi nhánh / ghế ⇒ cắt; về muộn thì bỏ) (đóng góp)
 import { thaTinHieu, tinHieuChoYeuCau } from './phien-lam-viec';
 
@@ -75,7 +76,7 @@ export type KetQuaLamMoi = 'ok' | 'het' | 'loi';
 let dangLamMoi: Promise<KetQuaLamMoi> | null = null;
 async function goiLamMoi(): Promise<KetQuaLamMoi> {
   try {
-    const res = await fetch('/api/v1/auth/refresh', { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': newIdempotencyKey() }, body: JSON.stringify({ refreshTransport: 'cookie' }), credentials: 'same-origin' });
+    const res = await fetch('/api/v1/auth/refresh', { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': newIdempotencyKey(), ...headerNhatKy(false) }, body: JSON.stringify({ refreshTransport: 'cookie' }), credentials: 'same-origin' });
     if (res.status >= 500 || res.status === 429) return 'loi';
     // nuot-loi: thân không phải JSON (proxy trả trang lỗi khi máy chủ đang dựng) = lỗi tạm, giữ phiên
     const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: { accessToken?: string } } | null;
@@ -153,6 +154,7 @@ async function guiYeuCau<T>(method: string, path: string, opts: { query?: Query;
       ...(workBranch.get() ? { 'x-chi-nhanh': encodeURIComponent(workBranch.get()) } : {}),
       ...(khongGian.header() ? { 'x-ketoan-khong-gian': khongGian.header()! } : {}), // [2026-12-26 11:54 AM Nguyễn Văn Thủy] HT12-CHUAN — không gian làm việc (đóng góp)
       ...(idem ? { 'idempotency-key': idem } : {}),
+      ...headerNhatKy(method !== 'GET'), // [2026-12-27 06:24 PM Johnny Chu - Chu Hoàng Anh] BL-29 — mã máy mọi yêu cầu; ghế đang ngồi khi ghi (lõi chỉ ghi vào bằng chứng, không thu hẹp quyền)
     },
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     signal,

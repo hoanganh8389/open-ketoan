@@ -68,7 +68,9 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   // [2026-11-28 07:52 PM Johnny Chu - Chu Hoàng Anh] S003-14 — quyết định PHASE-001 R-4: KHÔNG chạy trên CSDL open-ketoan lúc này. business_documents của
   // open-ketoan sinh ở 0156 (sau 0005 theo thứ tự tên) và do trigger đồng bộ; open-ketoan thêm bản tương đương (0187_truc_chung_tu.sql — open-ketoan đã tới 0186; PHASE-004 W1-4) khi lên trục chứng từ
   // qua R-FLOW, rồi đổi giá trị dưới đây thành tên tệp đó. Tới lúc ấy mã document-spine của lõi không dùng được trên CSDL open-ketoan.
-  '0005_platform_truc_chung_tu.sql': 'chờ open-ketoan 0187_truc_chung_tu.sql (sau 0156) — PHASE-004 S004-W1-4, R-FLOW',
+  // [2026-12-27 09:00 PM Johnny Chu - Chu Hoàng Anh] BL-27 — chủ chốt 27/12 (chép đầu phiếu vào sổ lõi): 0005 "chạy" ⇒ runLast, áp sau dãy app (business_documents do app 0158 tạo; RLS cần
+  //   bizcity_tenant_visible của 0041). Chỉ thêm: document_activities (chỉ thêm), cột tiền tệ có mặc định; ràng buộc loại của lõi rộng hơn ràng buộc cũ của app.
+  '0005_platform_truc_chung_tu.sql': 'chạy — trục chứng từ của lõi: document_activities (ghi chú, trao đổi trên chứng từ — BL-27) + cột tiền tệ của business_documents; áp sau migration app vì business_documents do 0158 tạo',
   // [2026-11-28 09:52 PM Johnny Chu - Chu Hoàng Anh] S004-W2-4 — không chạy trên CSDL open-ketoan: ràng buộc cũ của kế toán (liệt kê accounting_unit) vẫn hợp lệ với mọi giá trị nó ghi;
   // kế toán đăng ký bậc accounting_unit bằng registerSettingScopes. Bản cài mới của app khác nhận 0006 bình thường.
   '0006_platform_bac_cai_dat_mo.sql': 'không chạy — ràng buộc cũ của open-ketoan vẫn hợp lệ (PHASE-004 Q-P4-4)',

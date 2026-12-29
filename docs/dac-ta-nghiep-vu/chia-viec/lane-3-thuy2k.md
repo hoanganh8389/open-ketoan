@@ -18,7 +18,7 @@
 |---|---|---|---|---|
 | BL-06 | Hàng treo đầu kỳ, theo lô; tách hàng nhận và hàng mất | — | UAT46, UAT48 | ✅ |
 | BL-13 | Thấy số lượng mà không thấy giá: báo cáo kho, HT18, tệp xuất | L1-06 | L3-C02 | ✅ |
-| BL-19 | Hành trình phân biệt "sinh ra nhau" và "cùng giao dịch"; nhận tiếp ngay trên phiếu | — | UAT47, UAT49 | 🟡 |
+| BL-19 | Hành trình phân biệt "sinh ra nhau" và "cùng giao dịch"; nhận tiếp ngay trên phiếu | — | UAT47, UAT49 | ✅ <!-- [2026-12-27 08:11 PM Johnny Chu - Chu Hoàng Anh] BL-19 — xong (lane 1 làm thay theo lệnh chủ 27/12): thêm ca nhận đồng thời hai phiên KT03-C01 (apps/api/test/bl-19-nhan-dong-thoi.test.ts, 2 ca đạt 4 lượt liền); UAT47, UAT49 đạt --> |
 | BL-09 | So đặt, nhận, hoá đơn, trả tiền khi mua giao thẳng. Cước chia theo thực nhận là đề xuất, Q-03 chưa chốt | BL-13 | UAT38, UAT39, UAT40 | ✅ |
 
 ## B. Công nợ, vốn, chi phí nội bộ
@@ -35,7 +35,7 @@
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
 | BL-07 | Nối ca bán với phiếu nộp, ghi số thực nhận | L1-13 | UAT41, UAT42 | ✅ |
-| BL-18 | Sao kê, ghép và bỏ ghép bill QR. Chính là S048-23 | L1-13, BL-03 | UAT43, UAT44, UAT45 | theo PHASE-048 · S048-23 |
+| BL-18 | Sao kê, ghép và bỏ ghép bill QR. Chính là S048-23 | L1-13, BL-03 | UAT43, UAT44, UAT45 | theo PHASE-048 · S048-23 <!-- [2026-12-27 08:11 PM Johnny Chu - Chu Hoàng Anh] BL-18 — UAT43 hết lỗ (lane 1 làm thay 27/12): phí trên dòng báo có vào chi phí theo khoá bank_fee (chủ chốt 27/12, luật phí L1-13); bill trùng mã thanh toán nhận ra theo collectionId của BL-03, phiếu thu đến sau giữ chờ --> |
 
 ## D. Không gian làm việc: bàn làm việc và khung chứng từ
 
@@ -44,7 +44,8 @@ Hai việc này làm sau phần A tới C, vì còn chờ lane 2 và lane 4.
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
 | BL-25 | Bàn làm việc theo vai, mẫu bàn | BL-01, BL-14, BL-17, BL-23 | UAT64, UAT65, UAT77, UAT78, UAT79 | ✅ |
-| BL-27 | Khung chứng từ chung: bước tiếp theo, ai làm được, trao đổi | S047-49, BL-19 | UAT73, UAT74, UAT75, UAT76 | ☐ |
+<!-- [2026-12-27 11:43 PM Johnny Chu - Chu Hoàng Anh] BL-27 — xong (lane 1 làm thay theo lệnh chủ 27/12): API #2919 #2928, màn #2923 #2926; UAT73–76 đạt qua API thật (UAT73 thêm test màn). Phần S047-49 BL-27 dùng (khung, lát 0–3) đã có; lát 4/5 của S047-49 (NT-BH-136, document-kit) theo PHASE-047, không thuộc BL-27 (thiết kế §6) -->
+| BL-27 | Khung chứng từ chung: bước tiếp theo, ai làm được, trao đổi | S047-49, BL-19 | UAT73, UAT74, UAT75, UAT76 | ✅ |
 
 ## Bàn giao với lane 1 (26/12)
 
