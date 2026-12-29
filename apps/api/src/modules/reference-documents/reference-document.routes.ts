@@ -15,6 +15,7 @@ import { db, toNumber, type Db } from '../../db/client.js';
 import type { Insertable } from 'kysely';
 import type { Database } from '@bizcity/platform/db/types';
 import { authOf, requirePermission } from '../../core/auth.js';
+import { perm } from '../access/permissions.js';
 import { Errors } from '../../core/errors.js';
 import { idParamSchema, ok, pageMeta, pageQuerySchema } from '../../core/http.js';
 import { writeAudit } from '../../core/audit.js';
@@ -54,8 +55,9 @@ export async function ensureReferenceDocument(trx: Db, tenantId: string, v: Omit
 export async function referenceDocumentRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
 
+  // [2026-12-27 07:45 AM Nguyễn Văn Thủy] HT12-CHUAN — màn CN06 gác ở máy chủ: người đọc chứng từ hoặc quyền xem chứng từ nguồn (đóng góp)
   r.get('/api/v1/reference-documents', {
-    preHandler: requirePermission('documents:read'),
+    preHandler: requirePermission(perm('ke-toan:debt-source-document-read')),
     schema: {
       tags,
       summary: 'Danh sách chứng từ nguồn',

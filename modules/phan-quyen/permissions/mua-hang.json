@@ -661,11 +661,12 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "mua-hang:report-purchase-detail-read",
+          "screenOnly": "Đọc kho dữ liệu Mua hàng dùng chung của mọi màn Mua hàng (GET /api/v1/purchase, gác quyền đọc chứng từ); màn chỉ chọn cách trình bày",
           "action": "read",
           "label": "Sổ chi tiết mua hàng — xem",
           "risk": "low",
@@ -693,11 +694,12 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "mua-hang:report-summary-by-item-read",
+          "screenOnly": "Đọc kho dữ liệu Mua hàng dùng chung của mọi màn Mua hàng (GET /api/v1/purchase, gác quyền đọc chứng từ); màn chỉ chọn cách trình bày",
           "action": "read",
           "label": "Tổng hợp mua hàng theo mặt hàng — xem",
           "risk": "low",
@@ -839,11 +841,12 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "mua-hang:report-policy-detail-read",
+          "screenOnly": "Đọc kho dữ liệu Mua hàng dùng chung của mọi màn Mua hàng (GET /api/v1/purchase, gác quyền đọc chứng từ); màn chỉ chọn cách trình bày; thực hiện chính sách gác mua-hang:contract-read",
           "action": "read",
           "label": "Chi tiết chính sách mua hàng — xem",
           "risk": "low",
@@ -991,11 +994,12 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "mua-hang:opening-data-read",
+          "screenOnly": "Màn công cụ nạp dữ liệu khởi đầu: xem trước và ghi đều gác ở lệnh (catalog:write, mua-hang:opening-data-import)",
           "action": "read",
           "label": "Xem màn nhập dữ liệu khởi đầu",
           "risk": "low",
@@ -1096,11 +1100,12 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "mua-hang:report-item-cost-analysis-read",
+          "screenOnly": "Màn hướng dẫn tĩnh (hiểu nghiệp vụ giá vốn theo mã), không đọc dữ liệu riêng",
           "action": "read",
           "label": "Phân tích hàng hoá và giá vốn — xem",
           "risk": "low",
@@ -1128,11 +1133,12 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "mua-hang:overview-read",
+          "screenOnly": "Đọc kho dữ liệu Mua hàng dùng chung của mọi màn Mua hàng (GET /api/v1/purchase, gác quyền đọc chứng từ); màn chỉ chọn cách trình bày",
           "action": "read",
           "label": "Tổng quan và dữ liệu mẫu — xem",
           "risk": "low",

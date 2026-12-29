@@ -41,6 +41,11 @@ export interface PermissionDef {
   apiOnly?: true;
   /** Khai trước cho việc đang làm (mã việc, vd BA-G3-1): cổng chỉ cảnh báo khi chưa route / màn nào dùng. */
   reservedFor?: string;
+  /**
+   * Quyền xem CHỈ gác màn (lý do bắt buộc): dữ liệu màn đọc là dữ liệu tham chiếu / kho dữ liệu dùng chung mà route của nó đã gác bằng quyền riêng,
+   * hoặc màn tĩnh. Cổng P11 không cảnh báo; chỉ nhận cho action read. [2026-12-27 07:45 AM Nguyễn Văn Thủy] HT12-CHUAN (đóng góp)
+   */
+  screenOnly?: string;
 }
 /** Vòng đời chứng từ — khuôn workflow của lõi (bizcity_document@1 §5). */
 export interface WorkflowDef { type: string; label?: string; note?: string[]; states: Record<string, { group: string; label?: string }>; transitions: Record<string, Record<string, unknown>> }

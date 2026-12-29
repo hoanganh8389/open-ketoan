@@ -35,7 +35,8 @@ import { authOf } from '../../core/auth.js';
 
 // [2026-11-17 02:25 PM khanhtd] NT-HT-003 — vai trò staff (Nhân viên, migration 0149)
 // [2026-12-26 02:20 PM Nguyễn Văn Thủy] HT12-CHUAN — giữ các mã đời đầu làm mã cấm đặt (tránh vai trò mới trùng tên vai đã bỏ) (đóng góp)
-const ROLES_SYSTEM = ['owner', 'chief_accountant', 'accountant', 'viewer', 'developer', 'auditor', 'staff'] as const;
+// [2026-12-27 07:10 AM Nguyễn Văn Thủy] HT12-CHUAN — vai trò hệ thống chỉ còn Chủ đơn vị + staff; 5 mã đời đầu đã bỏ ở 0276 (dòng gán cũ giữ nguyên làm lịch sử) (đóng góp)
+const ROLES_SYSTEM = ['owner', 'staff'] as const;
 
 export interface TenantRoleRow { id: string; code: string; label: string; kind: 'job' | 'privilege' | 'restriction'; base_role: Role | null; is_active: boolean; version: number }
 
