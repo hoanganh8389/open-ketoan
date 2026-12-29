@@ -9,7 +9,7 @@
 | Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / mô hình / chưa chạy | Làm được ngay | Đánh giá |
 |---|---:|---:|---:|---:|---|---|
 | [1 · hoanganh8389](lane-1-hoanganh8389.md) | **100** | 19 / 19 | 0 | 26 / 0 / 0 / 0 | — | Hoàn tất |
-| [2 · H-Joyy](lane-2-h-joyy.md) | **88,3** | 11 / 15 | 3 | 11 / 1 / 0 / 0 | L2-02 | Ghi xong nhưng ca chưa đạt: BL-28 |
+| [2 · H-Joyy](lane-2-h-joyy.md) | **89,7** | 11 / 15 | 4 | 11 / 1 / 0 / 0 | — | Ghi xong nhưng ca chưa đạt: BL-28 |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **100** | 12 / 12 | 0 | 29 / 0 / 0 / 0 | — | Hoàn tất |
 | [4 · TrongKien125](lane-4-trongkien125.md) | **100** | 11 / 11 | 0 | 26 / 0 / 0 / 0 | — | Hoàn tất |
 
@@ -61,7 +61,7 @@ Làm trước những việc ở đầu bảng.
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
 | A. VFER, UIF/View | chưa giao | 75 | 3 / 6 | 0 / 0 |
-| B. Không gian làm việc: khung thẻ, ghế, phiếu dở | chưa giao | 90,6 | 8 / 9 | 11 / 12 |
+| B. Không gian làm việc: khung thẻ, ghế, phiếu dở | chưa giao | 92,8 | 8 / 9 | 11 / 12 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
@@ -79,7 +79,7 @@ Làm trước những việc ở đầu bảng.
 | BL-24 | ✅ | — | UAT68 đạt, UAT70 đạt, UAT71 đạt, UAT82 đạt |
 | BL-26 | ✅ | — | UAT69 đạt |
 | BL-28 | ✅ | — | UAT80 **đỏ** |
-| L2-02 | ☐ | — | — |
+| L2-02 | 🟡 | — | — |
 
 ## Lane 3 · Thuy2k: mua hàng, chuyển kho, công nợ nội bộ, bán hàng và dòng tiền, bàn làm việc
 
@@ -230,7 +230,6 @@ Làm trước những việc ở đầu bảng.
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-27 07:14 PM | 100 | 82 | 84,7 | 100 |
 | 2026-12-27 07:55 PM | 100 | 82 | 84,7 | 100 |
 | 2026-12-27 08:12 PM | 100 | 82 | 88,4 | 100 |
 | 2026-12-27 10:30 PM | 100 | 82 | 94,6 | 100 |
@@ -240,3 +239,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-28 11:42 PM | 100 | 87 | 100 | 100 |
 | 2026-12-29 10:34 AM | 100 | 88,3 | 100 | 95,4 |
 | 2026-12-29 10:37 AM | 100 | 88,3 | 100 | 100 |
+| 2026-12-29 03:24 PM | 100 | 89,7 | 100 | 100 |
