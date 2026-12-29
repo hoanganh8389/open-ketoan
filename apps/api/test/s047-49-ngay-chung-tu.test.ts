@@ -109,8 +109,6 @@ describe.skipIf(!HAS)('S047-49 lát 4 — NT-BH-136 Q1: ngày chứng từ của
   });
 
   it('khuyến mại xét theo ngày chứng từ: chương trình chỉ bán sỉ hiệu lực từ hôm qua — không ngày chứng từ thì chặn (lệch loại bán), ngày chứng từ 5 ngày trước thì chương trình chưa hiệu lực, không chặn', async () => {
-    console.log('DEBUG-TRUOC', JSON.stringify((await call(ctx, 'GET', `/api/v1/policies?at=${TRUOC}&domain=sale`)).body).slice(0, 600));
-    console.log('DEBUG-TODAY', JSON.stringify((await call(ctx, 'GET', `/api/v1/policies?at=${TODAY}&domain=sale`)).body).slice(0, 600));
     const lines = [{ lineKey: 'L1', sku: 'SUA49', qty: 2, unitPrice: 300_000, discount: 60_000, policyRef: { key: 'KM49-SI', version: 1, line: 'discount' } }];
     const khongCT = await req('POST', '/docs', sale({ lines, policyRefs: refs }));
     expect(khongCT.statusCode, khongCT.body).toBe(400);
