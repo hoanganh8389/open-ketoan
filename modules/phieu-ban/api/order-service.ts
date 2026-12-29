@@ -23,6 +23,7 @@
 import { randomUUID } from 'node:crypto';
 import { Errors, roundMoney, type ActionContext } from '@bizcity/module-sdk';
 import { computeDoc, type DocInput, type Kind } from './domain/doc.js';
+import { ngayCTBan } from './domain/doc.js';
 import {
   anyDelivered, anyShipping, applyDelivery, checkTransferLines, creditReasons, rankSources, shortSkus, transferText, debtOf, deliveryLines, diffOrder, duplicatesOf, expired, feeBeforeTax, fullyDelivered, mergeProgress,
   normPhone, normShipping, parseCarrierMap, parseHoldMap, r4, rebalanceHolds, reserveShipment, returnDelivery, shipmentDelivered, shipmentReturned, toHoldDoc,
@@ -550,10 +551,11 @@ export async function saveSaleDraft(ctx: ActionContext, kind: Kind, input0: DocI
   checkWholesale(ctx, await savedSaleType(ctx, id), input.saleType);
   // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (C3): khuyến mại theo kênh phải khớp kênh của phiếu khi Ghi (đóng góp)
   // NT-BH-079: và khớp Loại bán (chương trình "chỉ đơn bán sỉ" chỉ ở phiếu Bán buôn).
-  if (kind === 'sale') await checkPromoChannel(ctx, input.docDate, input.saleChannel, input.lines, { source: 'doc', saleType: input.saleType });
+  // [2026-12-29 03:36 PM Johnny Chu - Chu Hoàng Anh] S047-49 — NT-BH-136 Q1 (chủ duyệt 29/12): khuyến mại / chính sách không VAT xét theo ngày chứng từ (vắng = ngày hạch toán)
+  if (kind === 'sale') await checkPromoChannel(ctx, ngayCTBan(input), input.saleChannel, input.lines, { source: 'doc', saleType: input.saleType });
   // [2026-12-15 12:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT (thay cột Z): kế thừa chính sách bán, kiểm quyền / khoá khi đổi; bỏ ràng buộc
   // BH17 "Bill Z nhận = chỉ quà 0đ" ở phiếu bán (cài đặt đó chỉ còn cho quà Z ở máy bán) (đóng góp)
-  const xuatVat = kind === 'sale' ? { chinhSach: await chinhSachKhongVatOf(ctx, input.docDate, policyKeysOf(input)), kiemQuyen: true } : undefined;
+  const xuatVat = kind === 'sale' ? { chinhSach: await chinhSachKhongVatOf(ctx, ngayCTBan(input), policyKeysOf(input)), kiemQuyen: true } : undefined;
   // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-028: dòng quà của phiếu bán tự vào kho quà (KKM) của cửa hàng — hỏi module pos ngoài giao dịch (đóng góp)
   const giftWarehouse = await giftWarehouseOf(ctx, kind, input.branchCode, input.lines);
   return ctx.data.module(async (tx) => saveDraftIn(tx, ctx, kind, input, id, { onLinkedEdit: (t, d) => syncLinkedEdit(t, ctx, d), giftWarehouse, ...(xuatVat ? { xuatVat } : {}) }));
