@@ -69,8 +69,8 @@ Không suy mức trưởng thành từ số PR, số dòng mã, số màn, hay m
 |---|---|---|---|---|---|---|
 | BL-02 | Công nợ nội bộ hai chiều (đọc) | 3 | **M4** (phần đọc) | `bl-02-cong-no-noi-bo-hai-chieu.test.ts`: UAT50, UAT51 ĐẠT | UAT52 chưa chạy (thuộc L3-01) | M5: biên bản kế toán trưởng; phần ghi chờ S048-20 |
 | BL-06 | Treo đầu kỳ theo lô | 3 | **M4** | `bl-06-hang-treo-theo-lo.test.ts`: UAT46, UAT48 ĐẠT | — | M5 |
-| BL-19 | Hành trình, việc trên phiếu | 3 | **M3** | UAT47 ĐẠT; UAT49 ĐẠT (L-233, 24/12) | — | — |
-| BL-18 | Sao kê, ghép bill (S048-23) | 3 | **M2** | #2229 trên `main` (không gồm sao kê) | UAT43–45 chưa chạy | Hợp đồng sao kê L1-13, BL-03 |
+| BL-19 | Hành trình, việc trên phiếu | 3 | **M3** | UAT47 ĐẠT; UAT49 ĐẠT (L-233, 24/12); KT03-C01 nhận đồng thời ĐẠT (27/12) | — | — |
+| BL-18 | Sao kê, ghép bill (S048-23) | 3 | **M3** <!-- [2026-12-27 08:11 PM Johnny Chu - Chu Hoàng Anh] BL-18 — UAT43 hết hai lỗ 27/12 --> | Sao kê, ghép, bỏ ghép; phí vào chi phí (bank_fee); bill trùng theo collectionId | UAT43–45 ĐẠT qua API thật | — |
 | BL-04 | Không tự duyệt chuyển kho | 4 | **M1** | H4 / L4-C01 ĐỎ (`it.fails`) | L4-C01 | Δ2 (L1-03) |
 | Còn lại (24 BL) | — | 1–4 | **M1** | Chỉ có đặc tả và prototype | Mọi ca chưa chạy | Theo checklist lane |
 
@@ -95,7 +95,7 @@ Không suy mức trưởng thành từ số PR, số dòng mã, số màn, hay m
 | Ghi trùng giao dịch tiền | **FAIL** | D10 ghi 800.000 thay 400.000 | KT03-C10 | BL-03 |
 | Ghi trùng nhập kho | PASS (nhận quá trong một phiên) | BL-19 UAT49 phần nhận quá | KT03-C01 | — |
 | Ghi trùng khi gửi lại cùng mã khác nội dung | PASS (L-233) <!-- [2026-12-24 02:28 PM Johnny Chu - Chu Hoàng Anh] L-233 — lõi từ chối 409 VERSION_CONTENT_MISMATCH (BIZCITY-DOCUMENT-v1 §7.3); đỏ trên 49b51a0b9, xanh sau sửa --> | BL-19 ca `[đã sửa L-233]`, UAT49, P-L233 | KT03-C10 | Lõi (lane 1) |
-| Nhận đồng thời hai phiên | NOT_TESTED | — | KT03-C01 | BL-19 |
+| Nhận đồng thời hai phiên | PASS <!-- [2026-12-27 08:11 PM Johnny Chu - Chu Hoàng Anh] BL-19 — KT03-C01 có test 27/12 --> | BL-19 `bl-19-nhan-dong-thoi.test.ts` (vượt số chờ: đúng một lần được; chia đủ: cả hai được, không nhận đôi) | KT03-C01 | BL-19 |
 | Số thuần che sai lệch công nợ | PASS (API đọc) | UAT50, UAT51; D7, D8 đổi đúng | — | BL-02 |
 | Nguồn thiếu nhưng báo đủ | **FAIL** | D9: 403 hiện thành hết việc; M01 không có đơn vị chưa gửi | KT05-C6 | BL-01, BL-08 |
 | Mất phiếu dở | **FAIL** | `do-phieu-do.mjs`: thẻ thứ 21 làm mất phiếu dở | UAT72 | BL-21 |

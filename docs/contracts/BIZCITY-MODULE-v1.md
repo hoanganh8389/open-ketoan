@@ -34,7 +34,7 @@ Một phân hệ hiện khai ở 5 nơi (A-25); quyền, bảng sở hữu, sự
 | `standard` | ✓ | khoảng SemVer của Standard, vd `"^1.0"` | từ chối nếu lệch |
 | `requires.capabilities` | ✓ (có thể rỗng) | năng lực cần ([VERSIONING.md §3](../standard/VERSIONING.md#3-năng-lực-capabilities)) | từ chối `CAPABILITY_MISSING` |
 | `requires.modules` | | `{ "<id>": "<khoảng SemVer>" }` | thứ tự bật, từ chối nếu thiếu. **Chỉ** để nghe sự kiện / gọi action công khai của module đó, không import code |
-| `permissions[]` | | quyền mới: `key` dạng `<key>:<việc>`, `label`, `roles` mặc định, `risk` (`low`/`high`) | đăng ký vào registry quyền; quyền `high` không cấp mặc định cho khoá API và AI |
+| `permissions[]` | | quyền mới: `key` dạng `<key>:<việc>`, `label`, `roles` mặc định, `risk` (`low`/`high`), `operation` tuỳ chọn (thao tác chuẩn của lõi; `approve` ⇒ hạn mức duyệt của lần gán có tác dụng) <!-- [2026-12-27 12:45 PM Johnny Chu - Chu Hoàng Anh] BL-16 — operation --> | đăng ký vào registry quyền; quyền `high` không cấp mặc định cho khoá API và AI |
 | `data` | | `schema`, `tables[]`, `reads[]` (view `bizcity_read.*` cần đọc) | [Data](BIZCITY-DATA-v1.md): cấp GRANT, kiểm migration |
 | `documents[]` | | loại chứng từ: `type`, `label`, `numbering`, `workflow`, `ledger` | [Document](BIZCITY-DOCUMENT-v1.md) |
 | `actions[]` | | mã action công khai (chi tiết khai trong code) | đối chiếu code ↔ manifest; sinh MCP |
@@ -104,6 +104,7 @@ khai báo ──► kiểm (bizcity ketoan module check) ──► cài (migrati
 
 ## 7. Nhật ký
 
+- **1.6.0-draft, bổ sung (2026-12-27):** <!-- [2026-12-27 12:45 PM Johnny Chu - Chu Hoàng Anh] BL-16 --> `permissions[].operation` (tuỳ chọn, tương thích): thao tác chuẩn của lõi (`AUTHZ_OPERATIONS`). Quyền khai `approve` thì hạn mức duyệt của từng lần gán (`amountMax` ở `core.roles.assign`) có tác dụng và người giao không cấp vượt hạn mức của mình. Bộ sinh `npm run sinh:quyen` chép trường này từ tệp quyền. BL-16.
 - **1.6.0-draft (2026-11-17):** thêm `extensions.screens[]` (tuỳ chọn, tương thích) — màn × thao tác của module: `key` `<module>.<màn>`, `operations` mỗi nút một quyền khai ở `permissions[]` (bắt buộc có `xem`; kind xem / ghi / huy / xuat). `defineModule` dừng nạp khi khai sai; Core đăng ký vào sổ màn (HT12, `GET /api/v1/man-hinh`); quyền màn module không được quyền Core kéo theo; action ghi không thuộc thao tác màn nào → cảnh báo lúc nạp. NT-HT-003 GĐ4 (§14), chuẩn [DANG-KY-QUYEN](../standard/DANG-KY-QUYEN.md) H13. <!-- [2026-11-17 05:30 PM khanhtd] NT-HT-003 — GĐ4: 1.6.0-draft extensions.screens[] -->
 - **1.5.0-draft (2026-11-09):** thêm `libraries[]` (tuỳ chọn, tương thích) — PHASE-030 S030-51a; bộ kiểm SC-LIB-2 chỉ xét module có khai hoặc có gọi `ctx.libraries`.
 - **1.4.0-draft (2026-11-02):** thêm `seed[]` (tuỳ chọn, tương thích) — ADR-0015 Q4, PHASES 3.17.

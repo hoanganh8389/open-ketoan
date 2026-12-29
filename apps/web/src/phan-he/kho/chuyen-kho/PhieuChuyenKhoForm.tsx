@@ -18,7 +18,6 @@ import { api, errorText } from '@/lib/api';
 import { BranchPicker, useBranches } from '@/components/filters';
 import { ItemPicker } from '@/components/pickers';
 import { NumInput } from '@/components/ui';
-import { HelpDrawer } from '@/components/HelpDrawer';
 import { PrintButton } from '@/components/print';
 import { TRADE_TEMPLATES } from '@/components/phieu-hang/printTemplates';
 import { ChonKho, khoCodeOf, useKho } from '@/components/phieu-hang/ChonKho';
@@ -27,11 +26,14 @@ import { TepChungTu, docRefOf } from '@/components/dinh-kem/TepChungTu';
 import { ckApi, coSuaChuaLuu, newLineKey, qtyText, statusText, toPrintDoc, viDate, type CkDoc, type CkInput, type CkLine } from './api';
 import { GiaVonUocTinh } from '@/components/GiaVonUocTinh';
 import { NgayInput } from '@/components/NgayInput';
-import { FileUp, HelpCircle } from 'lucide-react';
+import { FileUp } from 'lucide-react';
 import { HopThoaiChung, NutBieuTuong } from '@/components/khung/HopThoaiChung';
 import { KhungThongTin, NhomThongTin, PhanPhieu, ThanhBang } from '@/components/khung/DauPhieu';
 import { BangDong } from '@/components/khung/BangDong';
 import { hoiNhap, hoiXacNhan, thongBao } from '@/components/khung/HopXacNhan';
+import { KhungChungTu } from '@/components/chung-tu/KhungChungTu'; // [2026-12-27 10:38 PM Johnny Chu - Chu Hoàng Anh] BL-27 — lát 2: phiếu vào khung chứng từ chung (chủ chốt 27/12), dữ liệu gửi lên không đổi
+import { VungViec } from '@/components/chung-tu/VungViec';
+import { ThamQuyenXuat } from './ThamQuyenXuat'; // [2026-12-27 01:28 PM Johnny Chu - Chu Hoàng Anh] BL-16 lát 2
 
 interface ItemRow { sku: string; name: string; unit: string }
 
@@ -62,7 +64,6 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
   const doAct = (fn: () => Promise<CkDoc>) => onAction?.(fn);
   const [v, setV] = useState<CkDoc>(value);
   const [receiveNow, setReceiveNow] = useState<boolean | null>(null);
-  const [help, setHelp] = useState(false);
   const [msg, setMsg] = useState('');
   const [paste, setPaste] = useState<string | null>(null);
   const [pickKey, setPickKey] = useState(0);
@@ -214,6 +215,10 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
   const totalRec = round4(v.lines.reduce((s, l) => s + (l.receivedQty ?? l.qty ?? 0), 0));
   const showRec = value.status === 'received' || value.status === 'receiving';
   const coXem = !isNew && !adj && value.status !== 'cancelled' && value.status !== 'rejected' && !(batDauSua && value.status === 'draft');
+  // [2026-12-27 10:38 PM Johnny Chu - Chu Hoàng Anh] BL-27 — khung chung không tự khoá ô như hộp thoại cũ: phiếu tự giữ chế độ xem; đang xem = khoá đầu phiếu + bảng dòng, chân chỉ còn nút xem được + Sửa
+  const [viewing, setViewing] = useState(coXem);
+  const khoa = readOnly || viewing;
+  const nhanHang = !isNew && (value.status === 'shipped' || value.status === 'receiving') && !adj && onReceive;
   const tomTatTrangThai = draftLike ? '' : value.status === 'shipped' ? `Đã xuất ${viDate(value.docDate)}, chờ nhận` : value.status === 'receiving' ? `Đang nhận: ${value.receipts?.filter((x) => x.kind === 'receipt').length ?? 1} lần, lần cuối ${viDate(value.receivedDate)}, còn chờ ${value.pendingQty ?? ''}` : value.status === 'received' ? `Đã nhận ${viDate(value.receivedDate)}${value.receivedBy ? ` · ${value.receivedBy}` : ''}${value.receivedNote ? ` · ${value.receivedNote}` : ''}` : value.receivedNote || '';
   const lapDieuChinh = async () => { const r = await ask(value.status === 'received' ? 'Đề nghị điều chỉnh hai đầu' : 'Lập điều chỉnh'); if (r) doAct(() => ckApi.adjust(value.id, r)); };
   const duyetDieuChinh = async () => {
@@ -224,20 +229,23 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
   const ghiSoDienTu = async () => { const no = await ask('Ghi số phiếu điện tử', 'Số phiếu XK-VCNB điện tử đã phát hành', 1); if (no) doAct(() => ckApi.einvoice(value.id, { no })); };
   type Dg = CkLine;
   return (
-    <HopThoaiChung toanMan onClose={onClose} title={<>Phiếu chuyển kho {v.docNo && <span className="mono">{v.docNo}</span>}</>}
-      xem={{ viewFirst: coXem, viewActions: !isNew && (value.status === 'shipped' || value.status === 'receiving') && !adj && onReceive ? <button className="btn btn-primary" data-view-ok onClick={onReceive} title="Thủ kho nhập xác nhận số thực nhận (cộng tồn bên nhận; nhận được nhiều lần)">{value.status === 'receiving' ? 'Nhận tiếp' : 'Nhận hàng'}</button> : undefined }}
-      chanTrai={<>
-        <NutBieuTuong ten="Hướng dẫn" xemDuoc onClick={() => setHelp(true)}><HelpCircle size={16} /></NutBieuTuong>
+    <KhungChungTu title={`Phiếu chuyển kho${v.docNo ? ` ${v.docNo}` : ' (mới)'}`} badges={!isNew ? <span className={`badge ${value.status === 'received' ? 'badge-ok' : value.status === 'draft' ? 'badge-gray' : value.status === 'cancelled' || value.status === 'rejected' ? 'badge-bad' : 'badge-warn'}`}>{statusText(value)}</span> : undefined}
+      helpKey="kho-phieu-chuyen-kho" viewing={viewing && !readOnly} readOnly={readOnly} onEdit={() => setViewing(false)} onClose={onClose}
+      vungViec={value.id ? <VungViec docRef={`kho.transfer:${value.id}`} /> : undefined}
+      footer={(banner) => <>
+      <span className="hop-chan-trai">
         {!isNew && <span data-view-ok><PrintButton screen="KHO01" templates={TRADE_TEMPLATES.transfer!} title="In phiếu theo nội dung đã ghi (sửa xong bấm Ghi rồi mới in)" getDocs={() => [toPrintDoc(value)]} /></span>}
         {posted && !adj && <>
           {quyen.adjust && <button className="btn" data-view-ok disabled={saving} title={saving ? 'Đang ghi…' : value.status === 'received' ? 'Phiếu đã nhận: sửa phiếu phải điều chỉnh cả hai đầu, bên nhận xác nhận rồi mới duyệt' : 'Phiếu đã duyệt xuất: lập điều chỉnh để sửa — đầu nhận bị khoá nhận tới khi duyệt'} onClick={() => void lapDieuChinh()}>{value.status === 'received' ? 'Đề nghị điều chỉnh hai đầu' : 'Lập điều chỉnh'}</button>}
           {quyen.update && !value.einvoice && <button className="btn" data-view-ok disabled={saving} title={saving ? 'Đang ghi…' : 'Ghi số phiếu xuất kho kiêm vận chuyển nội bộ điện tử đã phát hành'} onClick={() => void ghiSoDienTu()}>Ghi số phiếu điện tử</button>}
         </>}
         {adj && quyen.adjust && <button className="btn" disabled={saving} title={saving ? 'Đang ghi…' : 'Bỏ thay đổi, phiếu về bản đã duyệt; sổ không đổi'} onClick={() => void huyDieuChinh()}>Huỷ điều chỉnh</button>}
-      </>}
-      chanPhai={<>
+      </span>
+      <span className="grow">{banner}</span>
+        {nhanHang && <button className="btn btn-primary" data-view-ok onClick={onReceive} title="Thủ kho nhập xác nhận số thực nhận (cộng tồn bên nhận; nhận được nhiều lần)">{value.status === 'receiving' ? 'Nhận tiếp' : 'Nhận hàng'}</button>}
+        {viewing && !readOnly && <button className="btn" data-view-ok onClick={() => setViewing(false)} title="Sửa phiếu (F2)">Sửa</button>}
         {draftLike && !readOnly && <>
-          <button className={nhapDaGhi ? 'btn btn-primary' : 'btn'} disabled={saving || problems.length > 0} title={saving ? 'Đang ghi…' : problems.join('; ') || 'Lưu nháp: chưa trừ tồn, chưa vào sổ, sửa thoải mái'} onClick={() => void save(false, 'draft')}>Lưu nháp</button>
+          {!viewing && <button className={nhapDaGhi ? 'btn btn-primary' : 'btn'} disabled={saving || problems.length > 0} title={saving ? 'Đang ghi…' : problems.join('; ') || 'Lưu nháp: chưa trừ tồn, chưa vào sổ, sửa thoải mái'} onClick={() => void save(false, 'draft')}>Lưu nháp</button>}
           {quyen.approveIssue && nhapDaGhi && <button className="btn" data-view-ok disabled={saving || Boolean(khongDuyet)} title={saving ? 'Đang ghi…' : khongDuyet || 'Duyệt xuất đúng bản đã ghi: trừ tồn bên chuyển, ghi sổ đầu xuất'} onClick={() => void duyetXuatNhap()}>Duyệt xuất</button>}
           {quyen.approveIssue && isNew && <button className="btn btn-primary" disabled={saving || problems.length > 0 || Boolean(chanMsg)} title={saving ? 'Đang ghi…' : problems.join('; ') || chanMsg || 'Ghi và duyệt xuất: trừ tồn bên chuyển, ghi sổ đầu xuất (Ctrl+S)'} onClick={() => void save(false, 'ship')}>Ghi và duyệt xuất</button>}
         </>}
@@ -246,9 +254,8 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
           {quyen.receive && adj.both && !adj.confirmedBy && <button className="btn" disabled={saving} title={saving ? 'Đang ghi…' : 'Bên nhận đồng ý điều chỉnh hai đầu (phiếu đã nhận)'} onClick={() => doAct(() => ckApi.adjustConfirm(value.id))}>Bên nhận xác nhận</button>}
           {quyen.adjustApprove && <button className="btn btn-primary" disabled={saving || problems.length > 0 || (adj.both && !adj.confirmedBy)} title={saving ? 'Đang ghi…' : problems.join('; ') || (adj.both && !adj.confirmedBy ? 'Chờ bên nhận xác nhận' : 'Đảo bút toán bản đã duyệt, ghi bản điều chỉnh')} onClick={() => void duyetDieuChinh()}>Duyệt điều chỉnh</button>}
         </>}
-        <button className="btn" onClick={onClose}>Đóng</button>
+        <button className="btn" data-view-ok onClick={onClose}>Đóng</button>
       </>}>
-      {help && <HelpDrawer guideKey="kho-phieu-chuyen-kho" onClose={() => setHelp(false)} />}
       <DocumentGateBanner advisories={gate.advisories} />
       {adj && <div className="alert alert-warn" title="Bút toán bản đã duyệt vẫn nằm trong sổ cho tới khi duyệt điều chỉnh">
         <b>{adj.both ? 'Đang điều chỉnh hai đầu' : 'Đang điều chỉnh phiếu đã duyệt xuất'}</b> — sổ vẫn theo bản đã duyệt; đầu nhận bị khoá nhận. Lý do: {adj.reason} · {adj.by}, {new Date(adj.at).toLocaleString('vi-VN')}
@@ -256,6 +263,8 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
         {value.einvoice && <> · Phiếu điện tử {value.einvoice.no} đã phát hành: khi duyệt phải ghi số phiếu thay thế / điều chỉnh</>}
       </div>}
       {nhapDaGhi && quyen.approveIssue && value.khongDuyetXuat && <div className="alert alert-warn">{value.khongDuyetXuat}.</div>}
+      {/* [2026-12-27 01:28 PM Johnny Chu - Chu Hoàng Anh] BL-16 — lát 2: phiếu nháp đã ghi: vì sao được / không, người duyệt được; đã xuất: thẩm quyền chữ ký lúc ký và hôm nay */}
+      {!isNew && !adj && (nhapDaGhi ? quyen.approveIssue : posted || value.status === 'receiving') && <ThamQuyenXuat id={value.id} status={value.status} />}
       {msg && <div className="alert alert-ok ck-msg">{msg}</div>}
       {Boolean(error) && <div className="alert alert-bad">{errorText(error)}</div>}
       {/* [2026-12-10 kiennt] NT-KHO-014 — liên kết phiếu trả phần nhận thiếu ↔ phiếu gốc (đóng góp) */}
@@ -265,7 +274,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
         {value.returns!.map((x) => <span key={x.id}> <button type="button" className="btn btn-xs" data-view-ok title="Mở phiếu chuyển trả" disabled={!onMoPhieu} onClick={() => onMoPhieu?.(x.id)}>{x.docNo} · {x.status === 'draft' ? 'Nháp' : x.status === 'shipped' ? 'Đã xuất, chờ nhận' : 'Đã nhận'}</button></span>)}</div>}
       {chanMsg && draftLike && !readOnly && <div className="alert alert-bad" style={{ fontSize: 12.5 }}>Chưa duyệt xuất được — {chanMsg}. Sửa số lượng, hoặc <b>Lưu nháp</b> rồi nhập / chuyển hàng vào kho xuất trước.</div>}
       <div className="ph-the-gop">
-        <KhungThongTin khoa={readOnly} tomTat={[['Số', v.docNo || 'phiếu mới'], ['Ngày', viDate(v.docDate)], ['Xuất', [v.fromBranchCode, fromWh].filter(Boolean).join(' · ')], ['Nhập', [v.toBranchCode, toWh].filter(Boolean).join(' · ')], ['Trạng thái', isNew ? '' : statusText(value)], ['Diễn giải', v.note]]}>
+        <KhungThongTin khoa={khoa} tomTat={[['Số', v.docNo || 'phiếu mới'], ['Ngày', viDate(v.docDate)], ['Xuất', [v.fromBranchCode, fromWh].filter(Boolean).join(' · ')], ['Nhập', [v.toBranchCode, toWh].filter(Boolean).join(' · ')], ['Trạng thái', isNew ? '' : statusText(value)], ['Diễn giải', v.note]]}>
           <NhomThongTin ten="Chuyển kho" className="nhom-ncc">
             {/* [2026-12-11 Nguyễn Văn Thủy] HOADONZ — chọn ngay đầu phiếu: chuyển hàng có hoá đơn hay hàng Z (không hoá đơn, số phiếu đuôi Z dải riêng — phiếu bill Z của chuyển kho);
                 hàng chưa có chứng từ mua thì phần mềm tự chọn Z (đóng góp) */}
@@ -294,14 +303,14 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
         </KhungThongTin>
         <PhanPhieu ten="Hàng hoá" so={v.lines.length} khongDau>
           <ThanhBang
-            trai={!readOnly && <>
+            trai={!khoa && <>
               <div style={{ width: 300 }} title="Gõ mã / tên / mã vạch rồi Enter để thêm dòng; trùng mã thì cộng số lượng">
                 <ItemPicker key={pickKey} stockBranch={v.fromBranchCode ?? ''} stockWarehouse={fromWh} value="" onChange={(c) => void onPick(c)} placeholder="Thêm hàng: mã / tên / mã vạch" />
               </div>
               <button type="button" className="btn btn-sm" disabled={!v.lines.length || !v.fromBranchCode} title={!v.lines.length ? 'Chưa có dòng hàng' : !v.fromBranchCode ? 'Chọn chi nhánh xuất trước' : 'Điền lô hạn dùng sớm trước ở kho xuất cho các dòng chưa ghi lô tay'} onClick={async () => set({ lines: await suggest(v.lines.map((l) => (l.lotNo && !l.lotAuto ? l : { ...l, lotAuto: true }))) })}>Gợi ý lô</button>
             </>}
-            phai={!readOnly && <NutBieuTuong ten="Nhập từ Excel" onClick={() => setPaste('')}><FileUp size={16} /></NutBieuTuong>} />
-          <BangDong<Dg> rows={v.lines} rowKey={(l) => l.lineKey} khoa={readOnly && (value.status === 'cancelled' ? 'Phiếu đã huỷ — không sửa được' : 'Phiếu đã ghi — bấm Lập điều chỉnh để sửa')} dinhCotCuoi rongToiThieu={1150}
+            phai={!khoa && <NutBieuTuong ten="Nhập từ Excel" onClick={() => setPaste('')}><FileUp size={16} /></NutBieuTuong>} />
+          <BangDong<Dg> rows={v.lines} rowKey={(l) => l.lineKey} khoa={readOnly ? (value.status === 'cancelled' ? 'Phiếu đã huỷ — không sửa được' : 'Phiếu đã ghi — bấm Lập điều chỉnh để sửa') : viewing && 'Đang xem — bấm Sửa để chỉnh'} dinhCotCuoi rongToiThieu={1150}
             trong="Chưa có dòng hàng — gõ mã hàng ở ô Thêm hàng rồi Enter, hoặc Nhập từ Excel" cot={[
             { key: 'stt', ten: '#', o: (_, i) => i + 1, cong: String(v.lines.length) },
             { key: 'whOut', ten: 'Kho xuất', title: 'Phân kho xuất (theo đầu phiếu)', oClass: () => 'mono muted', o: () => fromWh || 'mặc định' },
@@ -329,8 +338,8 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
             { key: 'note', ten: 'Ghi chú', rong: 150, o: (l, i) => <input className="input" value={l.note ?? ''} onChange={(e) => setLine(i, { note: e.target.value || undefined })} /> },
             { key: 'xoa', ten: '', an: readOnly, o: (_, i) => <button type="button" className="btn btn-xs" title="Bỏ dòng" onClick={() => set({ lines: v.lines.filter((_, j) => j !== i) })}>×</button> },
           ]} />
-          {problems.length > 0 && !readOnly && <div className="muted" style={{ fontSize: 12 }}>Chưa ghi được: {problems.join(' · ')}</div>}
-          {!readOnly && <GiaVonUocTinh branchCode={v.fromBranchCode} date={v.docDate} lines={v.lines.map((l) => ({ sku: l.sku, qty: l.qty }))} />}
+          {problems.length > 0 && !khoa && <div className="muted" style={{ fontSize: 12 }}>Chưa ghi được: {problems.join(' · ')}</div>}
+          {!khoa && <GiaVonUocTinh branchCode={v.fromBranchCode} date={v.docDate} lines={v.lines.map((l) => ({ sku: l.sku, qty: l.qty }))} />}
         </PhanPhieu>
       </div>
       {/* [2026-11-12 kiennt] NT-QUY-001 — đính kèm chứng từ gốc (biên bản giao nhận, lệnh điều động…) theo chứng từ đầu xuất; phiếu mới: ghi trước */}
@@ -346,7 +355,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
         ]} />
       </PhanPhieu>}
       {paste !== null && <DanExcel onCancel={() => setPaste(null)} onOk={(t) => void onPaste(t)} />}
-    </HopThoaiChung>
+    </KhungChungTu>
   );
 }
 

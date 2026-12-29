@@ -145,6 +145,8 @@
     "quy:report-cash-book-export",
     "quy:report-cash-book-print",
     "quy:report-cash-book-read",
+    "tra-cuu:exception-read",
+    "tra-cuu:exception-work",
     "voucher:read",
     "voucher:use",
     "voucher:write"
@@ -160,7 +162,8 @@
    "modules": [
     "Hệ thống",
     "Mua hàng",
-    "Đề nghị điều chuyển"
+    "Đề nghị điều chuyển",
+    "Trace 3"
    ],
    "permissions": [
     "catalog:write",
@@ -220,7 +223,10 @@
     "mua-hang:store-transfer-create",
     "mua-hang:store-transfer-read",
     "mua-hang:variant-read",
-    "mua-hang:variant-update"
+    "mua-hang:variant-update",
+    "trace3:uid-create",
+    "trace3:uid-read",
+    "trace3:uid-scan"
    ]
   },
   {
@@ -233,7 +239,8 @@
    "modules": [
     "Kho",
     "Mua hàng",
-    "Phiếu xuất điều chỉnh"
+    "Phiếu xuất điều chỉnh",
+    "Trace 3"
    ],
    "permissions": [
     "kho:adjustment-create",
@@ -266,6 +273,11 @@
     "phieu-ban:delivery-create",
     "phieu-ban:delivery-update",
     "phieu-ban:read",
+    "tra-cuu:exception-read",
+    "tra-cuu:exception-work",
+    "trace3:uid-create",
+    "trace3:uid-read",
+    "trace3:uid-scan",
     "xuat-dieu-chinh:voucher-create",
     "xuat-dieu-chinh:voucher-read"
    ]
@@ -281,7 +293,8 @@
     "Kho",
     "Kế toán",
     "Mua hàng",
-    "Phiếu xuất điều chỉnh"
+    "Phiếu xuất điều chỉnh",
+    "Trace 3"
    ],
    "permissions": [
     "catalog:write",
@@ -356,6 +369,7 @@
     "mua-hang:supplier-return-cancel",
     "mua-hang:supplier-return-create",
     "mua-hang:supplier-return-read",
+    "trace3:uid-read",
     "xuat-dieu-chinh:voucher-cancel",
     "xuat-dieu-chinh:voucher-create",
     "xuat-dieu-chinh:voucher-read"
@@ -686,7 +700,8 @@
     "Mua hàng",
     "Quỹ",
     "Thuế",
-    "Tài sản"
+    "Tài sản",
+    "Trace 3"
    ],
    "permissions": [
     "ban-hang:invoice-export",
@@ -1077,7 +1092,8 @@
     "thue:risky-invoice-read",
     "thue:tax-info-read",
     "thue:taxpayer-read",
-    "thue:vat-return-read"
+    "thue:vat-return-read",
+    "trace3:uid-read"
    ]
   },
   {
@@ -1096,7 +1112,8 @@
     "Nhân sự",
     "Quỹ",
     "Thuế",
-    "Tài sản"
+    "Tài sản",
+    "Trace 3"
    ],
    "permissions": [
     "ban-hang:invoice-approve",
@@ -1597,7 +1614,11 @@
     "thue:vat-return-delete",
     "thue:vat-return-read",
     "thue:vat-return-save",
-    "thue:vat-return-supplement"
+    "thue:vat-return-supplement",
+    "tra-cuu:exception-manage",
+    "tra-cuu:exception-read",
+    "tra-cuu:exception-work",
+    "trace3:uid-read"
    ]
   },
   {
@@ -1652,7 +1673,8 @@
     "Bán hàng",
     "Hệ thống",
     "Kho",
-    "Mua hàng"
+    "Mua hàng",
+    "Trace 3"
    ],
    "permissions": [
     "ban-hang:report-collection-by-method-export",
@@ -1745,7 +1767,8 @@
     "phieu-ban:read",
     "phieu-ban:wholesale",
     "phieu-ban:write",
-    "reports:read"
+    "reports:read",
+    "trace3:uid-read"
    ]
   },
   {
@@ -1762,7 +1785,8 @@
     "Mua hàng",
     "Quỹ",
     "Thuế",
-    "Tài sản"
+    "Tài sản",
+    "Trace 3"
    ],
    "permissions": [
     "ban-hang:invoice-export",
@@ -2115,7 +2139,11 @@
     "thue:risky-invoice-read",
     "thue:tax-info-read",
     "thue:taxpayer-read",
-    "thue:vat-return-read"
+    "thue:vat-return-read",
+    "tra-cuu:exception-manage",
+    "tra-cuu:exception-read",
+    "tra-cuu:exception-work",
+    "trace3:uid-read"
    ]
   },
   {
@@ -2142,7 +2170,8 @@
     "Voucher",
     "Điểm thành viên",
     "Đề nghị điều chuyển",
-    "Đối soát bill QR"
+    "Đối soát bill QR",
+    "Trace 3"
    ],
    "permissions": [
     "ban-hang:invoice-approve",
@@ -2579,6 +2608,8 @@
     "thue:taxpayer-read",
     "thue:vat-return-accept",
     "thue:vat-return-read",
+    "trace3:uid-cancel",
+    "trace3:uid-read",
     "voucher:read",
     "xuat-dieu-chinh:voucher-read"
    ]

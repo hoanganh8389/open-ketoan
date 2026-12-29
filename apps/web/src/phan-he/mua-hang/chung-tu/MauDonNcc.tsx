@@ -10,7 +10,7 @@ import { TAX_RATE, type PDoc, type PLine } from '@bizcity/mua-hang-domain';
 import type { Workbook } from 'exceljs';
 import { useState } from 'react';
 import { Modal } from '@/components/ui';
-import { roundPrice, num } from '@/lib/format';
+import { ngayGioVN, roundPrice, num } from '@/lib/format';
 
 // [2026-11-21 Nguyễn Văn Thủy] khối bên nhận (đơn vị, tên trên HĐ, MST, địa chỉ, điện thoại) + dòng mở rộng tự do (đóng góp)
 /** Bên nhận hàng / nhận hoá đơn — lấy từ cơ cấu tổ chức (DM16): MST kế thừa cấp trên, địa chỉ kho giao (nếu khai) hoặc của đơn vị. */
@@ -37,12 +37,17 @@ function khoiDau(doc: PDoc, info: MauNccInfo): { trai: [string, string][]; phai:
 // [2026-11-21 Nguyễn Văn Thủy] đơn giao nhiều chi nhánh: mỗi chi nhánh nhận một mẫu (tab xem / sheet Excel), dòng + tiền của chi nhánh đó (đóng góp)
 /** Một mẫu gửi NCC: đơn (chỉ dòng của một chi nhánh nhận) + nơi giao. Đơn một nơi nhận = một mẫu. */
 export interface MauNccPart { key: string; label: string; doc: PDoc; info: MauNccInfo }
-interface Row { stt: number; sku: string; barcode: string; name: string; pack: string; unit: string; price: number; buy: number; gift: number; need: number | ''; stock: number | ''; pending: number | ''; analysis: [string, string][]; pct: number | ''; ck: number; after: number; note: string; newItem: boolean }
+interface Row { stt: number; sku: string; barcode: string; name: string; pack: number | ''; unit: string; price: number; buy: number; gift: number; need: number | ''; stock: number | ''; pending: number | ''; analysis: [string, string][]; pct: number | ''; ck: number; after: number; note: string; newItem: boolean }
 
 const fmt = (n: number | '' | undefined) => (n === '' || n === undefined || n === null ? '' : num(Number(n), 2));
 const dmy = (d?: string) => (d ? d.slice(0, 10).split('-').reverse().join('/') : '');
-/** Giờ đặt hàng: giờ lập đơn (đơn chưa ghi thì giờ hiện tại) + ngày đơn. */
-const orderTime = (doc: PDoc) => `${(doc.createdAt ? new Date(doc.createdAt) : new Date()).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${dmy(doc.docDate)}`;
+// [2026-12-27 07:13 PM Võ Hoàng] PHASE-047 — VFER-017 lát 6: giờ lập theo giờ Việt Nam (không theo múi giờ máy), mẫu không đổi theo ngôn ngữ; quy cách giữ số gốc để Excel không đọc ngược chữ đã định dạng (đóng góp)
+/** Giờ đặt hàng: giờ lập đơn (đơn chưa ghi thì giờ hiện tại) theo giờ Việt Nam + ngày đơn — "HH:mm dd/mm/yyyy". */
+export const gioDatHang = (doc: Pick<PDoc, 'docDate'> & { createdAt?: string | null }) => {
+  const p = ngayGioVN(doc.createdAt || new Date());
+  return `${p ? `${String(p.hh).padStart(2, '0')}:${String(p.mi).padStart(2, '0')}` : ''} ${dmy(doc.docDate)}`;
+};
+const orderTime = (doc: PDoc) => gioDatHang(doc);
 
 function rowsOf(doc: PDoc): { rows: Row[]; before: number; ck: number; after: number; qty: number } {
   const gifts = new Map<string, number>();
@@ -57,7 +62,7 @@ function rowsOf(doc: PDoc): { rows: Row[]; before: number; ck: number; after: nu
     const s = l.stockInfo ?? {};
     const a: [string, string][] = l.stockInfo ? [['BH tháng liền kề', fmt(s.banThangTruoc)], ['Doanh số 1 tuần', fmt(s.banShop)], ['Tồn max kho', fmt(s.maxKho)], ['Hàng đang đi đường', fmt(s.diDuong)], ['Tồn max shop', fmt(s.maxShop)], ['Tồn shop', fmt(s.tonShop)]] : [];
     return {
-      stt: i + 1, sku: l.sku || (l.nccSku ? `(NCC: ${l.nccSku})` : 'HÀNG MỚI'), barcode: l.barcode ?? '', name: l.name || l.nccName || '', pack: l.pack ? fmt(l.pack) : '', unit: l.unit, price, buy: l.qty, gift: gifts.get(l.sku || l.name) ?? 0,
+      stt: i + 1, sku: l.sku || (l.nccSku ? `(NCC: ${l.nccSku})` : 'HÀNG MỚI'), barcode: l.barcode ?? '', name: l.name || l.nccName || '', pack: l.pack || '', unit: l.unit, price, buy: l.qty, gift: gifts.get(l.sku || l.name) ?? 0,
       need: s.need ?? '', stock: s.tonKho ?? '', pending: s.dangDat ?? '', analysis: a, pct: l.discountPct ?? '', ck, after: gross - ck, note: l.note ?? '', newItem: !l.sku,
     };
   });
@@ -103,7 +108,7 @@ export function XemMauNcc({ doc: doc0, info: info0, parts, onClose, onExport }: 
             {t.rows.map((r) => (
               <tr key={r.stt}>
                 <td style={{ ...cell, textAlign: 'center' }}>{r.stt}</td><td style={{ ...cell, color: r.newItem ? '#b42318' : undefined }}>{r.sku}</td><td style={cell}>{r.barcode}</td><td style={cell}>{r.name}</td>
-                <td style={{ ...cell, textAlign: 'right' }}>{r.pack}</td><td style={{ ...cell, textAlign: 'center' }}>{r.unit}</td><td style={{ ...cell, textAlign: 'right' }}>{fmt(r.price)}</td>
+                <td style={{ ...cell, textAlign: 'right' }}>{r.pack ? fmt(r.pack) : ''}</td><td style={{ ...cell, textAlign: 'center' }}>{r.unit}</td><td style={{ ...cell, textAlign: 'right' }}>{fmt(r.price)}</td>
                 <td style={{ ...cell, textAlign: 'right' }}>{fmt(r.buy)}</td><td style={{ ...cell, textAlign: 'right' }}>{r.gift ? fmt(r.gift) : ''}</td>
                 <td style={{ ...cell, textAlign: 'right', background: C.need, fontWeight: 700 }}>{fmt(r.need)}</td><td style={{ ...cell, textAlign: 'right', background: C.stock }}>{fmt(r.stock)}</td><td style={{ ...cell, textAlign: 'right' }}>{fmt(r.pending)}</td>
                 <td style={{ ...cell, background: '#F8FBFF', fontFamily: 'Arial', fontSize: 11 }}>{r.analysis.map(([k, v]) => <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><span>{k}</span><b>{v}</b></div>)}</td>
@@ -194,7 +199,7 @@ function veSheet(wb: Workbook, doc: PDoc, info: MauNccInfo, sheetName: string): 
   let r = 12 + O;
   for (const x of t.rows) {
     ws.getRow(r).height = x.analysis.length ? 74 : 22;
-    const vals: unknown[] = [x.stt, x.sku, x.barcode, x.name, x.pack ? Number(String(x.pack).replace(/\./g, '').replace(',', '.')) : '', x.unit, x.price, x.buy, x.gift || '', x.need, x.stock, x.pending, x.analysis.map(([k, v]) => `${k}: ${v}`).join('\n'), x.pct, x.ck || '', x.after, x.note];
+    const vals: unknown[] = [x.stt, x.sku, x.barcode, x.name, x.pack || '', x.unit, x.price, x.buy, x.gift || '', x.need, x.stock, x.pending, x.analysis.map(([k, v]) => `${k}: ${v}`).join('\n'), x.pct, x.ck || '', x.after, x.note];
     vals.forEach((v, i) => { const c = ws.getCell(r, i + 1); c.value = v as never; style(c, data); });
     for (const c of [2, 3, 4, 13, 17]) style(ws.getCell(r, c), left);
     for (const c of [5, 8, 9, 10, 11, 12, 14]) style(ws.getCell(r, c), right);

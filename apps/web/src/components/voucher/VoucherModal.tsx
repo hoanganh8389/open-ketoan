@@ -15,6 +15,7 @@ import { SuaNhanhLoi } from '@/components/SuaNhanhLoi';
 import { useKiemLoi } from '../useKiemLoi';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DockScope, MinimizeButton, useDockWindow } from '@/layout/WindowDock';
+import { ChungTuChan, KhungChungTuVo } from '@/components/chung-tu/KhungChungTu'; // [2026-12-27 11:00 PM Johnny Chu - Chu Hoàng Anh] BL-27 — lát 3
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { Download, Printer, Save, X } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
@@ -40,10 +41,14 @@ export function readOnlyReason(existing: SavedVoucher | undefined, opts: { exter
 
 export interface ToolButton { key: string; label: ReactNode; icon?: ReactNode; onClick: () => void; disabled?: boolean; title?: string; /** Menu con (nút ▾): các lựa chọn của nút. */ menu?: { key: string; label: string; onClick: () => void }[] }
 
-export function VoucherModal({ title, titleExtra, existing, readOnly, saving, onSave, onSaveNew, onPrint, printSlot, onExport, onDelete, onClose, extraButtons, error, readOnlyText, advisories, total, children, giu, chan, chip }: {
+const khongDong = () => undefined;
+
+export function VoucherModal({ title, titleExtra, existing, readOnly, saving, onSave, onSaveNew, onPrint, printSlot, onExport, onDelete, onClose, extraButtons, error, readOnlyText, advisories, total, children, giu, chan, chip, vungViec }: {
   // [2026-12-14 11:05 PM Nguyễn Văn Thủy] CHUNG-TU — chan: chân chứng từ chung (ChanChungTu: Ghi · Ghi sổ · Bỏ ghi sổ · Xoá…) thay chân Hủy · Ghi; chip: trạng thái cạnh tiêu đề (đóng góp)
   chan?: ReactNode;
   chip?: ReactNode;
+  /** [2026-12-27 11:00 PM Johnny Chu - Chu Hoàng Anh] BL-27 — lát 3: vùng việc của chứng từ (bước tiếp theo, ai làm được, trao đổi) — chỉ ở nhánh có chân chứng từ (chan) */
+  vungViec?: ReactNode;
   /** Giữ phiếu đang mở qua tải lại trang / mất điện (bản nháp ở máy — xem WindowDock). */
   giu?: { key: string; kind: string; dirty?: boolean; draft: () => unknown };
   title: string;
@@ -91,32 +96,30 @@ export function VoucherModal({ title, titleExtra, existing, readOnly, saving, on
     return () => window.removeEventListener('keydown', k);
   }, [readOnly, saving, onSave]);
   // [2026-12-15 01:00 AM Nguyễn Văn Thủy] CHUNG-TU — có chân chứng từ chung: dựng khung toàn trang như phiếu mua (vùng .uxc), tổng tiền chữ lớn bên phải tiêu đề (đóng góp)
+  // [2026-12-27 11:00 PM Johnny Chu - Chu Hoàng Anh] BL-27 — lát 3: dựng trên vỏ khung chứng từ chung (KhungChungTuVo) thay vì chép DOM khung; DOM như cũ + chỗ gắn vùng việc. Bấm nền không đóng (như trước)
   if (chan) return (
-    <DockScope>
-    <div ref={mask} className={`kct-sheet mh-sheet${dock.minimized ? ' is-min' : ''}`}>
-      <div className="mh-sheet-box uxc" role="dialog" aria-modal="true">
-        <div className="mh-sheet-head" ref={(el) => { dock.headRef.current = el; }}>
+    <KhungChungTuVo sheetRef={mask} lop="kct-sheet mh-sheet" minimized={dock.minimized} onMaskDown={khongDong}
+      headRef={(el) => { dock.headRef.current = el; }}
+      tieuDe={<>
           <h2>{title} {existing ? existing.docNo : '(mới)'}{chip}</h2>
           {titleExtra}
           <span className="cx-gian" />
           {total !== undefined && <div className="uxc-tong kct-tong"><small>{t('ketoan:amount.total')}</small><b>{num(total, 0)}</b></div>}
           {dock.top && <MinimizeButton onClick={dock.minimize} />}
           <button className="btn btn-sm btn-ghost" title="Đóng (Esc)" aria-label={t('ui.close')} onClick={onClose}><X size={16} /></button>
-        </div>
-        <div className="kct-body" ref={kl.body} {...kl.bodyProps}>
+      </>}
+      vungViec={vungViec}
+      than={<div className="kct-body" ref={kl.body} {...kl.bodyProps}>
           <div className="kct-the">{children}</div>
           {error && <div className="alert alert-bad" style={{ margin: '6px 0 0' }}>{error}<SuaNhanhLoi text={error} /></div>}
           {readOnlyText && !cancelled && <div className="alert alert-warn" style={{ margin: '6px 0 0' }}>{readOnlyText}</div>}
-        </div>
-        <div className="ct-keys">F9 - Thêm nhanh khách hàng, nhà cung cấp (khi đang ở ô chọn) · Ctrl + S - Ghi · Esc - Thoát</div>
-        <div {...kl.footProps}>{kl.banner}{chan}</div>
-      </div>
-    </div>
-    </DockScope>
+        </div>}
+      keys="F9 - Thêm nhanh khách hàng, nhà cung cấp (khi đang ở ô chọn) · Ctrl + S - Ghi · Esc - Thoát"
+      chan={<ChungTuChan className="kcc-chan" {...kl.footProps}>{kl.banner}{chan}</ChungTuChan>} />
   );
   return (
     <DockScope>
-    <div ref={mask} className={`modal-mask${dock.minimized ? ' is-min' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div ref={mask} className={`modal-mask${dock.minimized ? ' is-min' : ''}`} data-bz-dialog={dock.minimized ? 'min' : 'app'} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal wide vf chung-tu" role="dialog" aria-modal="true">
         <div className="modal-head vf-head" ref={(el) => { dock.headRef.current = el; }}>
           <span>{title}{existing ? ` ${existing.docNo}` : ''}{cancelled ? ' (đã huỷ)' : ''}{chip}</span>

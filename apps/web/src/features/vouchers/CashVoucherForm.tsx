@@ -37,6 +37,7 @@ import { VOUCHER_SCREEN, VOUCHER_TEMPLATES, signRolesOf, type PrintSheet } from 
 import { PrintButton } from '@/components/print';
 import { useSignatures } from './Signatures';
 import { VoucherModal, readOnlyReason, useVoucherSave } from '@/components/voucher/VoucherModal';
+import { VungViec } from '@/components/chung-tu/VungViec'; // [2026-12-27 11:00 PM Johnny Chu - Chu Hoàng Anh] BL-27 — lát 3: vùng việc của phiếu tiền (docRef quy.<loại>:<id chứng từ> của sổ chứng từ chung, 0212)
 import { useDimension } from '@/components/voucher/lookups';
 import { guessLoai, pickAccount, useLoaiPhieu } from './loaiPhieu';
 import { NgayInput } from '@/components/NgayInput';
@@ -480,6 +481,7 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onR
     <VoucherModal
       giu={giuKey ? { key: giuKey, kind: 'phieu-tien', dirty, draft: (): GiuPhieuTien => ({ h, rows, loai, dirty, meta: giuMeta }) } : undefined}
       title={title} existing={existing} readOnly={dis} saving={saving} total={total + taxTotal}
+      vungViec={existing ? <VungViec docRef={`quy.${type}:${existing.id}`} /> : undefined}
       titleExtra={theoHoaDon && !existing ? undefined :
         <span className="pt-loai" title="Lý do: chọn để điền sẵn tài khoản đối ứng (vẫn sửa được trên từng dòng)">
           <ListPicker className="input" style={{ width: 340 }} nameFirst items={loaiList.map((l, i) => ({ code: String(i + 1), name: `${i + 1}. ${l.name}` }))} value={String(loai + 1)} disabled={dis} onChange={(v) => v && chooseLoai(Number(v) - 1)} />
@@ -678,7 +680,7 @@ function FindDocuments({ partnerCode, side, taken, onClose, onPick }: { partnerC
   const anDi = conLai.length - items.length;
   const [picked, setPicked] = useState<Set<string>>(new Set());
   return (
-    <div className="modal-mask" style={{ zIndex: 95 }} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="modal-mask" data-bz-dialog="app" style={{ zIndex: 95 }} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal" role="dialog" aria-modal="true" style={{ width: 'min(900px, 100%)' }}>
         <div className="modal-head">Chọn chứng từ chưa thanh toán — {partnerCode}</div>
         <div className="modal-body" style={{ display: 'block' }}>

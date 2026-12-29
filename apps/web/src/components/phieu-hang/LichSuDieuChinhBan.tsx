@@ -2,6 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import type { TradeDoc } from '@/lib/tradeDocs';
+import { num } from '@/lib/format';
 
 export type DieuChinhBan = { id: string; docNo: string; rootId?: string; rootDocNo?: string; reason: string };
 export type PhieuSauBan = { id: string; docNo: string; posted: boolean };
@@ -40,7 +41,7 @@ export function LichSuDieuChinhBan({ id, onOpen }: { id: string; onOpen?: (id: s
         {r.id === id || !onOpen ? <b className="mono">{r.docNo}</b> : <button type="button" className="lk mono" title="Mở phiếu (tham khảo)" onClick={() => onOpen(r.id)}>{r.docNo}</button>}
         {r.goc && <span className="badge badge-gray" style={{ marginLeft: 4 }}>Gốc</span>}
         {' '}<span className={`badge ${TEN[r.trangThai][1]}`}>{TEN[r.trangThai][0]}</span>
-        <span className="muted"> · {dmy(r.docDate)} · {r.total.toLocaleString('vi-VN')}{r.truoc ? ` · điều chỉnh cho ${r.truoc.docNo}` : ''}{r.reason ? ` · ${r.reason}` : ''}{r.huy ? ` · huỷ: ${r.huy.reason}` : ''}</span>
+        <span className="muted"> · {dmy(r.docDate)} · {num(r.total)}{r.truoc ? ` · điều chỉnh cho ${r.truoc.docNo}` : ''}{r.reason ? ` · ${r.reason}` : ''}{r.huy ? ` · huỷ: ${r.huy.reason}` : ''}</span>
       </li>)}
     </ol>
   );

@@ -8,6 +8,12 @@
  * Bỏ qua: ô đang ẩn, ô khoá (disabled / readOnly), ô tự cấp (placeholder "Tự cấp…", "tự sinh"…), ô tích.
  * Ô trống → lớp `o-loi` (viền đỏ) + dòng `.o-loi-chu` "… không được để trống"; gõ / chọn vào ô thì tự hết đỏ.
  */
+// [2026-12-23 11:00 AM Võ Hoàng] S047-48 — đợt 3: Field của app là Field của lõi (`.bz-field`, tên trường ở `data-field`); ô cũ tự dựng `.field` / `data-truong` vẫn nhận (đóng góp)
+/** Ô có nhãn: Field của lõi (`.bz-field`) và khung `.field` cũ / tự dựng. */
+const O_FIELD = '.field, .bz-field';
+/** Ô khai tên trường gửi máy chủ: `data-field` (Field của lõi) hoặc `data-truong` (ô cũ). */
+const oTheoTruong = (root: HTMLElement, ten: string): HTMLElement | null =>
+  root.querySelector<HTMLElement>(`[data-field="${CSS.escape(ten)}"]`) ?? root.querySelector<HTMLElement>(`[data-truong="${CSS.escape(ten)}"]`);
 const TU_CAP = /t[ựu]\s*(c[ấa]p|sinh|đ[ộo]ng|l[ấa]y)/i;
 const sach = (s: string) => s.replace(/\(\*\)|\*/g, '').replace(/\s+/g, ' ').trim();
 const hien = (e: Element) => (e as HTMLElement).offsetParent !== null || (e as HTMLElement).getClientRects().length > 0;
@@ -25,7 +31,7 @@ function oBatBuoc(root: HTMLElement): OBatBuoc[] {
     if (!ctl || ctl.disabled || (ctl as HTMLInputElement).readOnly || TU_CAP.test((ctl as HTMLInputElement).placeholder ?? '')) return;
     if (!out.some((o) => o.ctl === ctl)) out.push({ box: box as HTMLElement, ten: sach(ten), ctl });
   };
-  root.querySelectorAll('.field').forEach((f) => {
+  root.querySelectorAll(O_FIELD).forEach((f) => {
     const lb = f.querySelector(':scope > label');
     const t = lb?.textContent ?? '';
     // Tên ô = chữ trước "(*)" (nhãn có thể kèm chú thích phía sau).
@@ -85,8 +91,8 @@ function oCoNhan(root: HTMLElement): OBatBuoc[] {
     if (!ctl || !kd(ten) || out.some((o) => o.ctl === ctl)) return;
     out.push({ box: box as HTMLElement, ten: sach(ten), ctl });
   };
-  root.querySelectorAll('.field').forEach((f) => { const lb = f.querySelector(':scope > label'); if (lb && !lb.classList.contains('checkbox')) them(f, lb.firstChild?.textContent ?? lb.textContent ?? ''); });
-  root.querySelectorAll('label:not(.checkbox)').forEach((lb) => { if (!lb.closest('.field')) them(lb.nextElementSibling, lb.textContent ?? ''); });
+  root.querySelectorAll(O_FIELD).forEach((f) => { const lb = f.querySelector(':scope > label'); if (lb && !lb.classList.contains('checkbox')) them(f, lb.firstChild?.textContent ?? lb.textContent ?? ''); });
+  root.querySelectorAll('label:not(.checkbox)').forEach((lb) => { if (!lb.closest(O_FIELD)) them(lb.nextElementSibling, lb.textContent ?? ''); });
   root.querySelectorAll('[data-bat-buoc]').forEach((b) => them(b, b.getAttribute('data-bat-buoc') ?? ''));
   return out;
 }
@@ -113,7 +119,7 @@ export function ganLoiMayChu(root: HTMLElement, cau: string[], fields: { path: s
   const conLai = new Set(cau);
   for (const f of fields) {
     const cuoi = f.path.split('.').filter((x) => !/^\d+$/.test(x)).pop() ?? '';
-    const box = root.querySelector<HTMLElement>(`[data-truong="${CSS.escape(f.path)}"]`) ?? (cuoi ? root.querySelector<HTMLElement>(`[data-truong="${CSS.escape(cuoi)}"]`) : null);
+    const box = oTheoTruong(root, f.path) ?? (cuoi ? oTheoTruong(root, cuoi) : null);
     if (!box || !hien(box)) continue;
     to(box, f.message);
     conLai.delete(f.message);

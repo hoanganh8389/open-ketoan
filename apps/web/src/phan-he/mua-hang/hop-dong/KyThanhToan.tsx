@@ -12,6 +12,7 @@ import { NgayInput } from '@/components/NgayInput';
 import { useNavigate } from 'react-router-dom';
 import { BangDong } from '@/components/khung';
 import { useT } from '@bizcity/web-shell/i18n';
+import { date as ngayVN } from '@/lib/format';
 
 interface Recon { revenue: number; fee: number; other: number; net: number; note: string; by: string; at: string }
 interface Ky { id?: string; seq: number; dueDate: string; amount: number; taxAmount: number; description: string; status: 'pending' | 'paid' | 'cancelled'; paidDate: string | null; paidRef: string;
@@ -102,7 +103,7 @@ export function KyThanhToan({ code, value, readOnly, co = {}, hd, batDauSua, hie
           { key: 'tt', ten: 'Tình trạng', o: (k) => <span className={`badge ${k.status === 'paid' ? 'badge-ok' : k.status === 'cancelled' ? 'badge-gray' : k.dueDate < new Date().toISOString().slice(0, 10) ? 'badge-bad' : 'badge-warn'}`}>{k.status === 'pending' && k.dueDate < new Date().toISOString().slice(0, 10) ? 'Quá hạn' : TRANG_THAI[k.status]}</span> },
           { key: 'tra', ten: 'Đã trả ngày / chứng từ', oClass: () => 'muted', o: (k) => <span style={{ fontSize: 12 }}>{k.paidDate ? k.paidDate.split('-').reverse().join('/') : ''} {k.paidRef}</span> },
           { key: 'nt', ten: 'Nghiệm thu', title: 'Kỳ phải nghiệm thu mới lập yêu cầu thanh toán', an: sua || !co.hasAcceptance, o: (k) => <span style={{ fontSize: 12 }}>{k.acceptedAt
-                  ? <><span className="badge badge-ok" title={`${k.acceptanceNote ?? ''} — ${k.acceptedBy ?? ''} ${new Date(k.acceptedAt).toLocaleDateString('vi-VN')}`}>Đã nghiệm thu</span>{!readOnly && k.status === 'pending' && !k.paymentRequestNo && <> <button className="btn btn-xs" onClick={() => void nghiemThu(k, false)}>Bỏ</button></>}</>
+                  ? <><span className="badge badge-ok" title={`${k.acceptanceNote ?? ''} — ${k.acceptedBy ?? ''} ${ngayVN(k.acceptedAt)}`}>Đã nghiệm thu</span>{!readOnly && k.status === 'pending' && !k.paymentRequestNo && <> <button className="btn btn-xs" onClick={() => void nghiemThu(k, false)}>Bỏ</button></>}</>
                   : k.status === 'pending' && !readOnly && k.id ? <button className="btn btn-xs btn-primary" disabled={lam.isPending} onClick={() => void nghiemThu(k, true)}>Nghiệm thu</button> : <span className="muted">—</span>}</span> },
           { key: 'ds', ten: 'Đối soát (còn thu)', title: 'Doanh thu − phí − khấu trừ = còn thu', so: true, an: sua || !co.hasReconcile, o: (k) => <span style={{ fontSize: 12 }}>{k.recon ? <span title={`Doanh thu ${vnd(k.recon.revenue)} − phí ${vnd(k.recon.fee)} − khấu trừ ${vnd(k.recon.other)}${k.recon.note ? ` · ${k.recon.note}` : ''}`}>{vnd(k.recon.net)}</span> : <span className="muted">chưa</span>}
                   {!readOnly && k.status === 'pending' && k.id && <> <button className="btn btn-xs" onClick={() => setDsFor(k)}>{k.recon ? 'Sửa' : 'Đối soát'}</button></>}</span> },

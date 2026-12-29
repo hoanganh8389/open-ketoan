@@ -3,11 +3,11 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { type BoPhan, type CC, type DonVi, type PhanKho, TrangThai, duongCua, duongTen, iconDonVi, laCuaHang, ngung, tenCap, tenDonVi } from './du-lieu';
-import { num } from '@/lib/format';
+import { num, dateTime } from '@/lib/format';
 
 /* ------------------------------------------------------------------ bảng dùng chung (DataGrid: lọc từng cột, ẩn / hiện cột, Xuất Excel, không phân trang) */
 
-export const luc = (d?: string | null) => (d ? new Date(d).toLocaleString('vi-VN', { hour12: false, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
+export const luc = (d?: string | null) => (d ? dateTime(d) : '');
 export type Dau = { createdBy?: string; createdAt?: string | null; updatedBy?: string; updatedAt?: string | null };
 export type Hang = { code: string; name: string; isActive: boolean } & Dau;
 /** Một cột: k = khoá, v = giá trị để lọc / sắp xếp / xuất Excel, gt = cách hiện (bỏ trống thì hiện v). */

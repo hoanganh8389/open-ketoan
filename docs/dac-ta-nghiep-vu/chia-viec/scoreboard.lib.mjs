@@ -63,7 +63,8 @@ export function banLoiGhim(pkg) {
 }
 /** Bản lõi ghi trong nhãn nguồn `--nguon "open-silk v0.9.12 beb33911"` hoặc cột bằng chứng `lõi open-silk v0.9.12 …`; null khi không phải ca lõi. */
 export function banLoiCua(chu) {
-  const m = /open-silk v(\d+\.\d+\.\d+(?:-[\w.]+)?)/.exec(String(chu ?? ''));
+  // [2026-12-27 10:36 PM Johnny Chu - Chu Hoàng Anh] OBM-G5 — nhãn nguồn nhận cả tên mới open-backend (cùng repo lõi, đổi tên 2026-12-27)
+  const m = /open-(?:silk|backend) v(\d+\.\d+\.\d+(?:-[\w.]+)?)/.exec(String(chu ?? ''));
   return m ? m[1] : null;
 }
 /** G6: kết quả lấy từ test của lõi ở bản khác bản đang ghim là CŨ — không tính đạt cho tới khi chạy lại. */

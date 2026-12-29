@@ -36,7 +36,7 @@ import { CanhBaoThayThe } from './HoaDonThayThe';
 import { LapChungTuHoaDon, TuyChonLapChungTuHop, XemChungTuGan, type KieuLap } from './LapChungTuHoaDon';
 // [2026-12-15 01:25 AM Võ Hoàng] PHASE-047 S047-32 — bố cục chung như MH11: thanh ThanhDanhSach (Kỳ · Bộ lọc | Lấy hoá đơn · Thiết lập · Làm mới · Xuất Excel · Cột), bảng gọn (đóng góp)
 import { BangNho, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
-import { num } from '@/lib/format';
+import { num, dateTime } from '@/lib/format';
 
 const gdtOf = (r: InvoiceRow) => (r.data?.gdt ?? {}) as { tthai?: unknown; maTraCuu?: string; linkTraCuu?: string };
 const gdtStatusOf = (r: InvoiceRow) => GDT_STATUS[Number(gdtOf(r).tthai)];
@@ -181,9 +181,9 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
     { key: 'source', header: 'Nguồn', width: 80, hidden: true, value: (r) => SOURCE_LABEL[r.source] },
     { key: 'attachments', header: 'Tệp', type: 'number', width: 55, hidden: true },
     { key: 'createdBy', header: 'Người tạo', width: 160, hidden: true },
-    { key: 'createdAt', header: 'Ngày giờ tạo', width: 140, hidden: true, value: (r) => (r.createdAt ? new Date(r.createdAt).toLocaleString('vi-VN', { hour12: false }) : '') },
+    { key: 'createdAt', header: 'Ngày giờ tạo', width: 140, hidden: true, value: (r) => (r.createdAt ? dateTime(r.createdAt) : '') },
     { key: 'updatedBy', header: 'Người sửa', width: 160, hidden: true },
-    { key: 'updatedAt', header: 'Ngày giờ sửa', width: 140, hidden: true, value: (r) => (r.updatedAt ? new Date(r.updatedAt).toLocaleString('vi-VN', { hour12: false }) : '') },
+    { key: 'updatedAt', header: 'Ngày giờ sửa', width: 140, hidden: true, value: (r) => (r.updatedAt ? dateTime(r.updatedAt) : '') },
   ];
   const chonId = chon && rows.some((r) => r.id === chon) ? chon : null;
   // [2026-12-15 10:22 AM Võ Hoàng] PHASE-047 — S047-38: lọc thêm qua useBoLoc; ô tích chọn dòng (useChonDong) — chọn một hoá đơn thì thanh có Lập chứng từ ▾ của dòng (đóng góp)
@@ -328,7 +328,7 @@ function BangNhanDien({ partnerCode, onClose }: { partnerCode: string; onClose: 
           { key: 'hits', header: 'Số lần gặp', className: 'num' },
           { key: 'source', header: 'Nguồn', value: (a) => (a.source === 'ai' ? 'AI' : a.source === 'auto' ? 'Tự động' : 'Chọn tay') },
           { key: 'updatedBy', header: 'Người dạy', value: (a) => a.updatedBy || a.createdBy },
-          { key: 'lastSeenAt', header: 'Lần gặp gần nhất', value: (a) => (a.lastSeenAt ? new Date(a.lastSeenAt).toLocaleString('vi-VN', { hour12: false }) : '') },
+          { key: 'lastSeenAt', header: 'Lần gặp gần nhất', value: (a) => (a.lastSeenAt ? dateTime(a.lastSeenAt) : '') },
         ]} />
         </>
       )}

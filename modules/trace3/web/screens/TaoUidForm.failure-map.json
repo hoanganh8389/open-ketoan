@@ -1,0 +1,148 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "KHO17",
+    "label": "KHO17 — Tạo VnUid và in tem",
+    "file": "modules/trace3/web/screens/TaoUidForm.tsx",
+    "route": "/app/trace3/tao-uid",
+    "entities": [
+      "trace3/uid-batch"
+    ]
+  },
+  "actions": [
+    "them"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Tạo và in cần trace3:uid-create, huỷ cần trace3:uid-cancel. Không quyền thì menu và nút ẩn; máy chủ vẫn trả 403 FORBIDDEN, kể cả khi chi nhánh ngoài phạm vi được giao."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "VnUid không phải chứng từ ghi sổ. Không sửa VnUid đã tạo; tạo sai thì huỷ có lý do rồi tạo lại (TR-01, TR-07)."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Hai người cùng tạo cho phần tồn cuối: máy chủ khoá theo kho và mặt hàng, người sau bị từ chối vì vượt tồn, form tải lại số còn lại (ca 14)."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Không có ngày chứng từ: VnUid ghi lúc tạo, không liên quan kỳ khoá."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Không sinh hai lần: form gửi requestId cố định theo nội dung, gửi lại thì máy chủ trả lần tạo cũ và màn báo không tạo thêm; nút khoá khi đang gửi."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Kho, mặt hàng hoặc phiếu nhập, dòng, đơn vị, số VnUid nguyên dương. Số tối đa hiện dưới ô, vượt thì tô đỏ và khoá nút trước khi gửi; máy chủ kiểm lại và trả field để tô ô."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Không có nháp. Máy chủ từ chối thì form giữ nguyên dữ liệu."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Chi nhánh và mặt hàng theo ô chọn chung; kho đang dùng của chi nhánh; đơn vị đã khai tỉ lệ ở danh mục Mặt hàng. Không thêm tại chỗ."
+    }
+  ],
+  "rows": [
+    {
+      "id": "KHO17-01",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Số VnUid quy đổi vượt số lượng chưa có VnUid (QTY_OVER_STOCK)",
+      "target": {
+        "kind": "field",
+        "path": "qty"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Giảm số VnUid xuống không quá số tối đa đang hiện",
+      "test": "apps/api/test/nt-kho-019-trace3.test.ts#QTY_OVER_STOCK",
+      "basis": "ca 2, TR-04"
+    },
+    {
+      "id": "KHO17-02",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Đơn vị chưa khai tỉ lệ quy đổi (UNIT_NO_RATIO)",
+      "target": {
+        "kind": "field",
+        "path": "unit"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Khai đơn vị ở danh mục Mặt hàng rồi tạo lại",
+      "test": "apps/api/test/nt-kho-019-trace3.test.ts#UNIT_NO_RATIO",
+      "basis": "ca 3"
+    },
+    {
+      "id": "KHO17-03",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Tạo theo lô cho dòng không có số lô (LOT_REQUIRED)",
+      "target": {
+        "kind": "field",
+        "path": "lotNo"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Tạo theo mặt hàng, hoặc bổ sung số lô ở phân hệ kho",
+      "test": "apps/api/test/nt-kho-019-trace3.test.ts#LOT_REQUIRED",
+      "basis": "ca 4"
+    },
+    {
+      "id": "KHO17-04",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Chọn loại mã theo cổng Trace3 khi chưa mở (VNUID_NOT_AVAILABLE)",
+      "target": {
+        "kind": "field",
+        "path": "kind"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Chọn VnUid nội bộ",
+      "test": "apps/api/test/nt-kho-019-trace3.test.ts#VNUID_NOT_AVAILABLE",
+      "basis": "ca 15, TR-08"
+    },
+    {
+      "id": "KHO17-05",
+      "action": "them",
+      "code": "FORBIDDEN",
+      "level": "block",
+      "when": "Không có quyền tạo, hoặc chi nhánh ngoài phạm vi",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhờ người quản trị cấp quyền trace3:uid-create ở chi nhánh này",
+      "test": "apps/api/test/nt-kho-019-trace3.test.ts#ca 16",
+      "basis": "ca 16"
+    }
+  ]
+}

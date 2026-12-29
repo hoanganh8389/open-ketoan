@@ -86,8 +86,9 @@ async function accessOf(auth: AuthContext, permissions: readonly string[], prima
   };
 }
 const ADMIN = new Set(['owner']);
+// [2026-12-27 09:00 PM Johnny Chu - Chu Hoàng Anh] BL-27 — export để vùng việc của khung chứng từ dùng lại "ai làm được" (không chép luật quyền)
 /** Quyền hiệu lực của một người dùng khác (như GET /permissions/access/:userId); người đã khoá trả null. */
-const accessFor: AccessFn = async (auth, userId) => {
+export const accessFor: AccessFn = async (auth, userId) => {
   const e = await roleAssignmentService.effective(auth, userId);
   if (!e.isActive) return null;
   const target = { ...auth, kind: 'user', actor: `user:${e.userId}`, role: e.primaryRole, roles: e.roles, permissions: new Set(e.permissions) } as AuthContext;

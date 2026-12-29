@@ -145,6 +145,7 @@
           "action": "approve-issue",
           "label": "Duyệt xuất phiếu chuyển kho (trừ tồn, ghi sổ đầu xuất)",
           "risk": "low",
+          "operation": "approve",
           "impliedBy": "documents:write"
         },
         {

@@ -172,6 +172,7 @@ export const LAYER_MAP = [
   ['modules/signatures/', 'P', 'documents/signatures'],
   ['modules/reference-documents/', 'P', 'documents/links'],
   ['modules/doc-refs/', 'P', 'documents'],
+  ['modules/khung-chung-tu/', 'P', 'documents'], // [2026-12-27 09:10 PM Johnny Chu - Chu Hoàng Anh] BL-27 — vùng việc + trao đổi của khung chứng từ chung
   // modules/print-templates/: lên lõi (@bizcity/platform/core/print › mountPrintRoutes) — S046-14
   ['modules/voucher-templates/', 'D', 'modules/ke-toan'],
   ['modules/assets/', 'D', 'modules/tai-san'],

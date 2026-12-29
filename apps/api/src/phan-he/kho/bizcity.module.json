@@ -94,7 +94,8 @@
     {
       "key": "kho:transfer-approve-issue",
       "label": "Duyệt xuất phiếu chuyển kho (trừ tồn, ghi sổ đầu xuất)",
-      "risk": "low"
+      "risk": "low",
+      "operation": "approve"
     },
     {
       "key": "kho:transfer-adjust",

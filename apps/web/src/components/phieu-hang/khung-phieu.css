@@ -4,10 +4,10 @@
    gói trong .kp-sheet — không phụ thuộc mua-hang.css (chỉ nạp khi mở phân hệ Mua hàng), không đè lên phiếu mua. */
 .kp-sheet { position: fixed; inset: 0; z-index: 90; background: rgba(14, 42, 69, 0.35); display: flex; align-items: center; justify-content: center; padding: 26px 10px 10px; }
 .kp-sheet .mh-sheet-box { background: var(--surface); border-radius: 10px; box-shadow: var(--shadow-pop); width: min(1500px, 100%); height: min(940px, calc(100vh - 36px)); height: min(940px, calc(100dvh - 36px)); display: flex; flex-direction: column; overflow: hidden; }
-.kp-sheet .mh-sheet-head, .kp-sheet .mh-sheet-foot, .kp-sheet .ct-keys { flex: none; }
+.kp-sheet .mh-sheet-head, .kp-sheet .mh-sheet-foot, .kp-sheet .ct-keys, .kp-sheet .bz-modal-keys.bz-modal-keys { flex: none; }
 .kp-sheet .mh-sheet-head { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
 .kp-sheet .mh-sheet-head h2 { font-size: 16px; margin: 0; flex: 1; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.kp-sheet .mh-sheet-head .ct-total { margin-left: 0; }
+.kp-sheet .mh-sheet-head .ct-total, .kp-sheet .mh-sheet-head .bz-modal-total.bz-modal-total { margin-left: 0; }
 .kp-sheet .mh-sheet-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 400px; position: relative; }
 .kp-sheet .mh-sheet-body.an-tro-ly { grid-template-columns: minmax(0, 1fr) 26px; }
 /* [2026-11-22 Võ Hoàng] NGHIEM-THU — NT-BH-037: không có cột Trợ lý (DocSheet không truyền side) = thân một cột (đóng góp) */
@@ -23,7 +23,7 @@
 
 /* Khối đầu phiếu: một khung viền (màu viền / nền ở theme.css .mh-head), 6 cột như phiếu mua. */
 .kp-sheet .mh-head { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.8fr) repeat(4, minmax(0, 1.1fr)); gap: 6px 10px; margin-bottom: 8px; }
-.kp-sheet .mh-head .field label { font-size: 11px; }
+.kp-sheet .mh-head .field label, .kp-sheet .mh-head .bz-field.bz-field label { font-size: 11px; }
 .kp-sheet .mh-head .span2 { grid-column: span 2; }
 .kp-sheet .mh-head .span4 { grid-column: 1 / -1; }
 .kp-sheet .mh-head .ct-pay { gap: 12px; flex-wrap: wrap; min-height: 30px; padding: 0; }
@@ -74,12 +74,12 @@
 .kp-sheet.toan-trang .mh-sheet-box { width: 100%; height: 100%; max-height: none; border-radius: 0; box-shadow: none; }
 .kp-sheet.toan-trang .mh-sheet-head { padding: 8px 16px; background: var(--surface); }
 .kp-sheet.toan-trang .mh-sheet-head h2 { font-size: 18px; }
-.kp-sheet.toan-trang .ct-total b { font-size: 26px; }
+.kp-sheet.toan-trang .ct-total b, .kp-sheet.toan-trang .bz-modal-total.bz-modal-total b { font-size: 26px; }
 .kp-sheet.toan-trang .kp-lines-box { max-height: calc(100vh - 260px); max-height: calc(100dvh - 260px); }
 @media screen and (min-width: 901px) {
   .kp-sheet.toan-trang { right: var(--rail-w, 0px); }
   body:has(.kp-sheet.toan-trang:not(.is-min)):not(:has(.modal-mask:not(.is-min))) .rail-icons,
-  body:has(.kp-sheet.toan-trang:not(.is-min)):not(:has(.modal-mask:not(.is-min))) .rail-panel { z-index: 95; }
+  body:has(.kp-sheet.toan-trang:not(.is-min)):not(:has(.modal-mask:not(.is-min))) .rail-panel, body:has(.kp-sheet.toan-trang:not(.is-min)):not(:has(.bz-modal-mask.bz-modal-mask:not(.is-min))) .rail-icons, body:has(.kp-sheet.toan-trang:not(.is-min)):not(:has(.bz-modal-mask.bz-modal-mask:not(.is-min))) .rail-panel { z-index: 95; }
   body:has(.kp-sheet.toan-trang:not(.is-min)) .rail-icons { top: var(--env-h, 0px); }
-  body:has(.kp-sheet.toan-trang:not(.is-min)) .modal-mask { z-index: 100; }
+  body:has(.kp-sheet.toan-trang:not(.is-min)) .modal-mask, body:has(.kp-sheet.toan-trang:not(.is-min)) .bz-modal-mask.bz-modal-mask { z-index: 100; }
 }
