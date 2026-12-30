@@ -185,7 +185,7 @@ quy ước, người duyệt nhắc · **ghi chú** = cần quyết. Thứ tự 
 | RS-18 | Phiếu chưa theo khuôn `_MAU.md`: thiếu bảng đầu (Phân hệ, Màn hình, Bộ phận yêu cầu, Ngày tạo, Trạng thái, **Trụ cột / tiêu chí**); thiếu Mục đích quản trị, Khai báo trước, Số liệu đầu vào, Kết quả mong đợi (bút toán qua KHO02), Trường hợp lệch chuẩn (từ các `*.failure-map.json`), Kết quả chạy, Biên bản; ca nghiệm thu ít số liệu thật; tiêu đề "—" thay "·", dòng chữ ký đặt trên tiêu đề | `docs/nghiem-thu/README.md`, `_MAU.md` | nhắc | Dựng lại theo khuôn, nội dung hiện tại thành phụ lục; mục "Lịch sử thay đổi" đã thêm ở bản này |
 | RS-19 | Commit kèm **70 dòng quyền `nhan-su` + 2 dòng `phieu-ban`** trong `bizcity.authz.json` (tệp được sinh lại) | R-FLOW (một PR một việc) | nhắc | Tách PR riêng hoặc ghi rõ trong mô tả PR |
 | RS-20 | Nhánh sống khoảng 3 ngày (19 → 22/12) | R-FLOW-4 (≤ 1 ngày làm việc) | nhắc | Ghi lý do trong PR |
-| RS-21 | Chữ ký: `scripts/moi-truong-dev.mjs` là tệp khung — cần chữ ký người duyệt; `apps/web/src/layout/ten-man.ts` nối thêm vào dòng chữ ký cũ; `docs/huong-dan/kho-van-hanh.md` đổi tiêu đề không chữ ký | R-SIG-3, R-SIG-7 | nhắc | Chữ ký mới trên dòng riêng; người duyệt thêm chữ ký khi duyệt PR |
+| RS-21 | Chữ ký: `scripts/moi-truong-dev.mjs` là tệp khung — cần chữ ký người duyệt; bảng tên màn (nay là `apps/web/src/i18n/man.ts`) nối thêm vào dòng chữ ký cũ; `docs/huong-dan/kho-van-hanh.md` đổi tiêu đề không chữ ký | R-SIG-3, R-SIG-7 | nhắc | Chữ ký mới trên dòng riêng; người duyệt thêm chữ ký khi duyệt PR |
 
 ### E. Giao diện, thuật ngữ
 

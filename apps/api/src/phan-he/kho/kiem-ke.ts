@@ -32,6 +32,7 @@ import { db, toNumber, type Db } from '../../db/client.js';
 import { authOf, canDocument, documentPermissionOf, requirePermission, type AuthContext } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
 import { idParamSchema, ok } from '../../core/http.js';
+import { workspaceWhere } from '@bizcity/module-sdk';
 import { callAction, defineAction, mountActions, type AnyActionDef } from '../../core/actions.js';
 import { documentNumbers, documentService, documentStatusIn, postDocumentIn } from '../../kernel/public.js';
 import { perm } from '../../modules/access/permissions.js';
@@ -653,10 +654,15 @@ const SINH_CHUNG_TU = new Set(['kho:stock-count-record', 'kho:stock-count-unreco
 const act = (id: string, title: string, method: 'POST' | 'PUT', path: string, input: z.ZodObject, permission: string, fn: (trx: Db, auth: AuthContext, i: never) => Promise<unknown>) =>
   defineAction({
     // [2026-11-13 05:30 PM kiennt] PHAN-QUYEN — bản thử: mỗi lệnh kiểm kê gác theo thao tác của màn KHO02 (đóng góp)
-    id, title, tags, get permission() { return perm(permission); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    // [2026-12-30 08:56 AM kiennt] NT-KHO-020 — khai ghế (SC-ACT-3); chi nhánh ghi do lớp quyền theo chi nhánh giữ: theo biên bản, hoặc branchCode trong thân (đóng góp)
+    id, title, tags, get permission() { return perm(permission); }, effect: 'write', seat: 'optional', sideEffects: ['documents'], idempotency: 'natural',
     input, output: anyOut, expose: { http: { method, path }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'stock_count', objectId: (i: { id?: string | number; docNo?: string }) => String(i.id ?? i.docNo ?? 'new') },
-    handler: (ctx, i) => { if (SINH_CHUNG_TU.has(permission)) countGate(ctx.legacyAuth, permission === 'kho:stock-count-unrecord' || permission === 'kho:stock-count-decide-cancel' ? 'cancel' : 'create'); return fn(ctx.data.tx, ctx.legacyAuth, i as never); },
+    handler: async (ctx, i) => {
+      await workspaceWhere(ctx, perm(permission), { branch: 'branch_id' });
+      if (SINH_CHUNG_TU.has(permission)) countGate(ctx.legacyAuth, permission === 'kho:stock-count-unrecord' || permission === 'kho:stock-count-decide-cancel' ? 'cancel' : 'create');
+      return fn(ctx.data.tx, ctx.legacyAuth, i as never);
+    },
   });
 export const stockCountActions: AnyActionDef[] = [
   act('kho.stock-count.create', 'Lập biên bản kiểm kê (nháp, chưa đụng sổ)', 'POST', '/api/v1/kho/kiem-ke', countInputSchema, 'kho:stock-count-create', (t, a, i) => createCount(t, a, i)),
