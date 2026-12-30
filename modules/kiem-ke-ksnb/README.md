@@ -27,7 +27,7 @@ Module **không ghi sổ**: số liệu điều chỉnh kho đi qua phiếu KHO0
 | Đếm (điện thoại) | `GET /dem`, `GET /dem/:code`, `GET /dem/:code/tra-ma`, `POST /dem/:code/ghi`, `…/ngoai`, `…/nop` | `count-entry-create` |
 | Cảnh báo | `GET /canh-bao`, `GET /canh-bao/:code`, `POST /canh-bao`, `…/:code/nhan`, `…/yeu-cau`, `…/ket-luan`, `…/ghi-chu`, `POST /canh-bao/quet` | `control-read` / `alert-handle` |
 | Giải trình | `GET /canh-bao-cua-toi`, `POST /canh-bao/:code/giai-trinh` | `alert-explain` |
-| Chỉ số KSNB | `GET /ksnb/tong-quan`, `/ksnb/cua-hang/:branch`, `/ksnb/giao-dich`, `/ksnb/chung-tu/:ref` | `control-read` |
+| Chỉ số KSNB | `GET /ksnb/tong-quan`, `/ksnb/cua-hang/:branch`, `/ksnb/giao-dich`, `/ksnb/chung-tu/:ref`, `/ksnb/phieu-dem` | `control-read` |
 
 Người có vai trò gán theo chi nhánh: lệnh đọc màn Đếm nhận `branchCodes` / `branchCode` (phạm vi đọc), lệnh ghi lấy chi nhánh từ nhiệm vụ.
 
@@ -35,4 +35,4 @@ Người có vai trò gán theo chi nhánh: lệnh đọc màn Đếm nhận `br
 
 - `test/rules.test.ts` — luật thuần.
 - `apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts` — tích hợp ca 1–41.
-- `apps/api/test/nt-kho-020-ra-soat-ksnb.test.ts` — ca 42–50, rà soát lô-gic kiểm soát nội bộ.
+- `apps/api/test/nt-kho-020-ra-soat-ksnb.test.ts` — ca 42–51, rà soát lô-gic kiểm soát nội bộ.

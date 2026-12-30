@@ -42,4 +42,12 @@ export const chungTu = defineAction({
   handler: async (ctx, i) => sv.chungTu(ctx, i.ref, i.branchCode),
 });
 
-export default [tongQuan, cuaHang, giaoDich, chungTu];
+// [2026-12-30 02:37 PM kiennt] NT-KHO-020 — tab Phiếu kiểm kê của KSNB01: mọi phiếu và số đếm; không mở cho trợ lý (đóng góp)
+export const phieuDem = defineAction({
+  id: 'kiem-ke-ksnb.ksnb.phieu-dem', title: 'KSNB — phiếu kiểm kê và số đếm của các cửa hàng', tags, ...R,
+  input: z.object({ from: day.optional(), to: day.optional(), branchCodes, branchCode }), output: out,
+  expose: { http: { method: 'GET', path: '/ksnb/phieu-dem' }, mcp: false, ai: 'deny' },
+  handler: async (ctx, i) => sv.phieuDem(ctx, { from: i.from, to: i.to, branches: pickedBranches(i) }),
+});
+
+export default [tongQuan, cuaHang, giaoDich, chungTu, phieuDem];

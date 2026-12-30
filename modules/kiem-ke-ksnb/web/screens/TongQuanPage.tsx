@@ -4,12 +4,14 @@
  * theo cửa hàng, mặt hàng lệch lớn nhất, cảnh báo đang mở. Bấm cửa hàng → KSNB02, mặt hàng → KSNB03, chứng từ → KSNB04 (tối đa 3 lần bấm).
  */
 // [2026-12-19 10:57 AM kiennt] NT-KHO-020 — màn KSNB01 tổng quan và điều hướng KSNB02–04 (đóng góp)
+// [2026-12-30 02:37 PM kiennt] NT-KHO-020 — tab Phiếu kiểm kê: xem lại mọi phiếu và số đếm của các cửa hàng (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, Loading, PageHeader, ThanhDanhSach, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { LEVEL, M, P, kpiBad, kpiText, leftText, moneyText, monthStart, qtyText, today, type Alert, type DiffLine, type KpiDef, type Kpis } from '../lib';
 import { useBranchCodes } from '../useBranchCodes';
 import { CanhBaoForm } from './CanhBaoForm';
 import { KpiGrid, type Nav } from './KpiGrid';
+import { PhieuKiemView } from './PhieuKiemView';
 import { ChungTuView, CuaHangView, GiaoDichView } from './KsnbViews';
 
 type Store = { code: string; name: string; kpis: Kpis; openAlerts: number; openHigh: number; overdue: number };
@@ -20,19 +22,26 @@ export function TongQuanPage() {
   const [to, setTo] = useState(today());
   const [stack, setStack] = useState<Nav[]>([{ v: 'tong' }]);
   const nav = stack[stack.length - 1]!;
+  const goc = stack[0]!.v;
+  const ky = { from, to, onChange: (f: string, t: string) => { setFrom(f); setTo(t); } };
   const go = (n: Nav) => setStack((s) => [...s, n]);
-  const crumb = (n: Nav) => (n.v === 'tong' ? 'Tổng quan' : n.v === 'cua-hang' ? `Cửa hàng ${n.branch}` : n.v === 'giao-dich' ? `${n.sku} @ ${n.branch}` : `Chứng từ ${n.ref}`);
+  const crumb = (n: Nav) => (n.v === 'tong' ? 'Tổng quan' : n.v === 'phieu' ? 'Phiếu kiểm kê' : n.v === 'cua-hang' ? `Cửa hàng ${n.branch}` : n.v === 'giao-dich' ? `${n.sku} @ ${n.branch}` : `Chứng từ ${n.ref}`);
   return (
     <div>
       <PageHeader title="Tổng quan kiểm soát nội bộ" code="KSNB01" subtitle="Chỉ số kiểm soát nội bộ chuỗi cửa hàng: thất thoát, độ chính xác tồn kho, chênh lệch kiểm kê, cận hạn, cảnh báo." />
-      <div className="card">
-        <ThanhDanhSach huongDan="kiem-ke-ksnb" ky={{ from, to, onChange: (f, t) => { setFrom(f); setTo(t); } }} thayDauTrang={false} />
+      <div className="tabs" role="tablist" style={{ margin: '0 0 8px' }}>
+        <button type="button" role="tab" aria-selected={goc === 'tong'} className={`tab${goc === 'tong' ? ' active' : ''}`} onClick={() => setStack([{ v: 'tong' }])}>Chỉ số</button>
+        <button type="button" role="tab" aria-selected={goc === 'phieu'} className={`tab${goc === 'phieu' ? ' active' : ''}`} onClick={() => setStack([{ v: 'phieu' }])}>Phiếu kiểm kê</button>
       </div>
-      <div className="row" style={{ gap: 4, margin: '8px 0', flexWrap: 'wrap' }}>
+      {nav.v !== 'phieu' && <div className="card">
+        <ThanhDanhSach huongDan="kiem-ke-ksnb" ky={ky} thayDauTrang={false} />
+      </div>}
+      {stack.length > 1 && <div className="row" style={{ gap: 4, margin: '8px 0', flexWrap: 'wrap' }}>
         {stack.map((n, i) => (
           <span key={i}>{i > 0 && ' › '}{i < stack.length - 1 ? <button type="button" className="btn btn-xs" onClick={() => setStack((s) => s.slice(0, i + 1))}>{crumb(n)}</button> : <strong>{crumb(n)}</strong>}</span>
         ))}
-      </div>
+      </div>}
+      {nav.v === 'phieu' && <PhieuKiemView ky={ky} go={go} />}
       {nav.v === 'tong' && <TongQuan from={from} to={to} go={go} />}
       {nav.v === 'cua-hang' && <CuaHangView branch={nav.branch} from={from} to={to} go={go} />}
       {nav.v === 'giao-dich' && <GiaoDichView branch={nav.branch} sku={nav.sku} from={from} to={to} go={go} />}

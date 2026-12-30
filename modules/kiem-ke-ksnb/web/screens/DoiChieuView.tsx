@@ -10,6 +10,7 @@
 // [2026-12-22 03:36 PM kiennt] NT-KHO-020 — BR-01: người không lập / không kiểm soát xem nhiệm vụ chưa chốt chỉ thấy tiến độ (RS-01) (đóng góp)
 // [2026-12-22 03:45 PM kiennt] NT-KHO-020 — ảnh hiện thẳng, không mở liên kết data: (RS-02) (đóng góp)
 // [2026-12-23 08:32 AM kiennt] NT-KHO-020 — thẻ Đã đếm lần hai hiện số dòng đã đếm / số dòng phải đếm (đóng góp)
+// [2026-12-30 02:37 PM kiennt] NT-KHO-020 — chế độ chỉ xem cho tab Phiếu kiểm kê của KSNB01 (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, Field, KpiCards, Loading, Modal, errorText, useApi, useCan, useChonDong, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { countersText, KIND, M, P, TASK, dateText, fieldErrors, moneyText, qtyText, timeText, type BlindTask, type FullTask, type Line, type Log, type Person } from '../lib';
@@ -17,7 +18,7 @@ import { BienBanForm } from './BienBanForm';
 
 type Ask = { kind: 'tra-lai' } | { kind: 'dem2' } | { kind: 'huy' } | { kind: 'chot' } | { kind: 'anh'; sku: string } | null;
 
-export function DoiChieuView({ code, branchCode, onClose, onEdit }: { code: string; branchCode: string; onClose: () => void; onEdit: (code: string) => void }) {
+export function DoiChieuView({ code, branchCode, onClose, onEdit }: { code: string; branchCode: string; onClose: () => void; /** Bỏ trống = chỉ xem (mở từ KSNB01): không có nút xử lý. */ onEdit?: (code: string) => void }) {
   const api = useApi();
   const can = useCan();
   const [tab, setTab] = useState<'dong' | 'nhat-ky' | 'ngoai'>('dong');
@@ -43,7 +44,7 @@ export function DoiChieuView({ code, branchCode, onClose, onEdit }: { code: stri
   const people = useQuery({ queryKey: ['kk', 'nguoi-dem', t?.branchCode], enabled: !!t && t.status === 'cho-dem-2', queryFn: () => api.get<{ items: Person[] }>(`${M}/nguoi-dem`, { branchCode: t!.branchCode }) });
   const firsts = new Set([...(t?.counters ?? []).map((c) => c.id), ...(f?.lines ?? []).filter((l) => l.over).map((l) => l.c1By ?? '')]);
   const photos = useQuery({ queryKey: ['kk', 'anh', code, ask?.kind === 'anh' ? ask.sku : ''], enabled: ask?.kind === 'anh', queryFn: () => api.get<{ items: { data: string; at: string }[]; logs: Log[] }>(`${M}/nhiem-vu/${encodeURIComponent(code)}/anh`, { branchCode, sku: (ask as { sku: string }).sku }) });
-  const lap = can(P.kkLap);
+  const lap = can(P.kkLap) && !!onEdit;
 
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setBusy(true); setError(null); setErrs({});
@@ -91,7 +92,7 @@ export function DoiChieuView({ code, branchCode, onClose, onEdit }: { code: stri
     <Modal wide title={t ? `${t.code} — ${TASK[t.status]}` : code} onClose={onClose}
       footer={<>
         <button type="button" className="btn" onClick={onClose}>Đóng</button>
-        {lap && t && (t.status === 'nhap' || (t.status === 'da-giao' && !t.startedAt)) && <button type="button" className="btn" onClick={() => onEdit(code)}>Sửa / giao</button>}
+        {lap && t && (t.status === 'nhap' || (t.status === 'da-giao' && !t.startedAt)) && <button type="button" className="btn" onClick={() => onEdit?.(code)}>Sửa / giao</button>}
         {lap && canHuy && <button type="button" className="btn btn-danger" disabled={busy} title="Huỷ nhiệm vụ (ghi lý do)" onClick={() => setAsk({ kind: 'huy' })}>Huỷ nhiệm vụ</button>}
         {lap && t?.status === 'cho-dem-2' && <button type="button" className="btn" disabled={busy} title="Người đếm lần hai phải khác người đếm lần một" onClick={() => setAsk({ kind: 'dem2' })}>{t.counter2 ? `Đổi người đếm lần hai (${t.counter2.name})` : 'Chọn người đếm lần hai'}</button>}
         {lap && canTraLai && <button type="button" className="btn" disabled={busy || ch.so === 0} title={ch.so ? 'Trả lại dòng đã chọn để đếm bổ sung' : 'Tích các dòng cần đếm lại ở bảng'} onClick={() => setAsk({ kind: 'tra-lai' })}>Trả lại đếm bổ sung{ch.so ? ` (${ch.so})` : ''}</button>}

@@ -112,7 +112,8 @@
     "kiem-ke-ksnb.ksnb.tong-quan",
     "kiem-ke-ksnb.ksnb.cua-hang",
     "kiem-ke-ksnb.ksnb.giao-dich",
-    "kiem-ke-ksnb.ksnb.chung-tu"
+    "kiem-ke-ksnb.ksnb.chung-tu",
+    "kiem-ke-ksnb.ksnb.phieu-dem"
   ],
   "extensions": {},
   "ui": {

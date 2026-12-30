@@ -61,6 +61,12 @@ export type FullTask = {
   summary: { total: number; counted: number; matched: number; over: number; diff: number; plusValue: number; minusValue: number; bookValue: number };
   kho02?: Record<string, unknown> | null; blind?: false;
 };
+// [2026-12-30 02:37 PM kiennt] NT-KHO-020 — dòng đếm của mọi phiếu, tab Phiếu kiểm kê KSNB01 (đóng góp)
+export type CountedLine = {
+  taskCode: string; branchCode: string; warehouseCode: string; countDate: string; status: TaskStatus; outside: boolean; sku: string; name: string; unit: string; book: number | null;
+  c1: number | null; c1By: string; c1At: string | null; c1Device: string; c2: number | null; c2By: string; c2At: string | null; c2Device: string;
+  result: number | null; diff: number | null; diffValue: number | null; over: boolean; notFound: boolean; photos: number; note: string;
+};
 /** Nhiệm vụ khi kiểm kê mù: chỉ tiến độ, không tồn sổ / số đếm / chênh lệch. */
 export type BlindTask = Pick<FullTask, 'task' | 'branchName' | 'outside' | 'logs'> & {
   blind: true; lines: (Pick<Line, 'sku' | 'name' | 'baseUnit' | 'group' | 'photos'> & { done: boolean })[]; summary: { total: number; counted: number };

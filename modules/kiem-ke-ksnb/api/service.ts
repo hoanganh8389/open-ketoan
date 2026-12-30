@@ -98,6 +98,19 @@ export async function listNhiemVu(ctx: ActionContext, f: { from?: string; to?: s
   });
 }
 
+// [2026-12-30 02:37 PM kiennt] NT-KHO-020 — tab Phiếu kiểm kê của KSNB01 (đóng góp)
+/** Trần số dòng đếm trả về một lần; vượt thì `truncated`, màn nhắc thu hẹp kỳ hoặc cửa hàng. */
+const TOI_DA_DONG_DEM = 5000;
+/** Mọi phiếu trong kỳ và số đếm từng dòng. Phiếu người gọi còn đang đếm: có trong danh sách phiếu nhưng không trả số đếm (BR-01). */
+export async function phieuDem(ctx: ActionContext, f: { from?: string; to?: string; branches?: readonly string[] }) {
+  const { items } = await listNhiemVu(ctx, f);
+  const rows = await ctx.data.module((tx) => st.countedLines(tx, items.filter((t) => !t.blind).map((t) => t.id), TOI_DA_DONG_DEM + 1));
+  return {
+    tasks: items, lines: rows.slice(0, TOI_DA_DONG_DEM).map((l) => ({ ...l, diffValue: l.diffValue == null ? null : money(l.diffValue) })),
+    truncated: rows.length > TOI_DA_DONG_DEM || items.length >= st.TOI_DA_NHIEM_VU, limit: TOI_DA_DONG_DEM, hidden: items.filter((t) => t.blind).length,
+  };
+}
+
 /** BR-01: chưa chốt thì chỉ người lập (count-task-manage) và kiểm soát nội bộ (control-read) thấy tồn sổ, số đếm, chênh lệch; người khác chỉ thấy tiến độ. */
 const CLOSED: readonly TaskStatus[] = ['da-chot', 'da-lap-bb', 'hoan-thanh'];
 const isBlind = (ctx: ActionContext, status: TaskStatus) => !CLOSED.includes(status) && !ctx.can(P.kkLap) && !ctx.can(P.ksnbXem);

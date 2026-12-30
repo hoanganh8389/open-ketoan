@@ -196,4 +196,44 @@ describe.skipIf(!existsSync(path.join(DIR, 'bizcity.module.json')))('NT-KHO-020 
     expect(await nop(ctx, code)).toBe('cho-chot');
     expect((await xem(ctx, code)).lines[0]).toMatchObject({ book: 28, c1: 28, diff: 0 });
   });
+
+  // [2026-12-30 02:37 PM kiennt] NT-KHO-020 — ca 51: tab Phiếu kiểm kê (đóng góp)
+  it('ca 51: kiểm soát nội bộ xem lại mọi phiếu và số đếm; phiếu mình đang đếm không có số; ngoài quyền, ngoài phạm vi → 403', async () => {
+    type L = { taskCode: string; branchCode: string; sku: string; outside: boolean; book: number | null; c1: number | null; c1By: string; c1Device: string; c2: number | null; c2By: string; c2Device: string; diff: number | null; photos: number };
+    type P = { tasks: { code: string; blind: boolean }[]; lines: L[]; truncated: boolean; hidden: number };
+    const url = `ksnb/phieu-dem?from=${TODAY}&to=${TODAY}`;
+    const lay = async (who: TestCtx, them = '') => ok<P>(await req(who, 'GET', url + them));
+    const code = await giao(['SP02', 'SP03'], { branchCode: 'CH03', warehouseCode: 'CH03-K1' });
+    await dem(ctx, code, 'SP02', 20, { device: 'iPhone' });
+    ok(await req(ctx, 'POST', `dem/${code}/ngoai`, { clientId: `rs-020-ngoai-${++k}`, barcode: 'LA-01', name: 'Hàng lạ', qty: 3, note: '', photos: [] }));
+    const cua = (p: P) => p.lines.filter((l) => l.taskCode === code);
+    // Người đang đếm: thấy phiếu, không thấy số — kể cả hàng ngoài danh sách.
+    const minh = await lay(ctx);
+    expect(minh.tasks.find((t) => t.code === code)?.blind).toBe(true);
+    expect(cua(minh)).toEqual([]);
+    expect(minh.hidden).toBeGreaterThan(0);
+    // Kiểm soát nội bộ: chỉ dòng đã đếm (SP03 chưa đếm) và hàng ngoài danh sách.
+    expect(cua(await lay(soat))).toMatchObject([
+      { sku: 'SP02', outside: false, book: 50, c1: 20, c1Device: 'iPhone', c2: null, c2By: '', diff: -30 }, { sku: 'LA-01', outside: true, book: null, c1: 3, diff: null }]);
+    // Đếm lần hai: đủ hai lượt, đúng người và thiết bị từng lượt.
+    await dem(ctx, code, 'SP03', 30);
+    expect(await nop(ctx, code)).toBe('cho-dem-2');
+    const nv3 = await nguoiViTri(ctx, VI_TRI.thuNgan, 'nv020rs3@ketoan.local', { type: 'branch', id: await chiNhanh('CH03') });
+    const nv3Id = ok<{ me: { id: string } }>(await req(nv3, 'GET', 'dem?branchCodes=CH03')).me.id;
+    ok(await req(ctx, 'POST', `nhiem-vu/${code}/dem2`, { counter: { id: nv3Id, name: 'Nhân viên CH03' } }));
+    const r2 = await app.inject({ method: 'POST', url: `${M}/dem/${code}/ghi`, headers: { authorization: `Bearer ${nv3.token}`, 'x-chi-nhanh': 'CH03', 'idempotency-key': `rs-020-${++k}-${Date.now()}` },
+      payload: { items: [{ clientId: `rs-020-may-${++k}`, sku: 'SP02', how: 'dem', loose: 49, photos: [PHOTO], device: 'Android' }] } });
+    expect(ok<{ results: { ok: boolean }[] }>(r2).results[0]).toMatchObject({ ok: true });
+    const sau = cua(await lay(soat, '&branchCodes=CH03')).find((l) => l.sku === 'SP02')!;
+    expect(sau).toMatchObject({ c1: 20, c1Device: 'iPhone', c2: 49, c2Device: 'Android', diff: -1, photos: 1 });
+    expect(sau.c1By).not.toBe('');
+    expect(sau.c2By).not.toBe('');
+    expect(sau.c2By).not.toBe(sau.c1By);
+    expect((await lay(soat, '&branchCodes=CH02')).lines.every((l) => l.branchCode === 'CH02')).toBe(true);
+    // Người chỉ đếm, và giám đốc chi nhánh khác.
+    expect((await req(nv3, 'GET', `${url}&branchCodes=CH03`)).statusCode).toBe(403);
+    const gd2 = await nguoiViTri(ctx, VI_TRI.gdcn, 'gd2020rs@ketoan.local', { type: 'branch', id: await chiNhanh('CH02') });
+    expect((await req(gd2, 'GET', `${url}&branchCodes=CH03`)).statusCode).toBe(403);
+    expect(cua(await lay(gd2, '&branchCodes=CH02'))).toEqual([]);
+  });
 });

@@ -49,12 +49,14 @@ export async function taskByProposal(tx: Tx, id: string, exceptCode: string): Pr
 }
 
 export type TaskFilter = { from?: string; to?: string; branches: readonly string[] | null; status?: TaskStatus };
+/** Trần số nhiệm vụ của một lần đọc danh sách. */
+export const TOI_DA_NHIEM_VU = 2000;
 export async function listTasks(tx: Tx, f: TaskFilter): Promise<TaskRow[]> {
   const scope = f.branches ? (f.branches.length ? sql`AND branch_code IN (${sql.join(f.branches)})` : sql`AND false`) : sql``;
   return (await sql<TaskRow>`SELECT ${TASK_COLS} FROM mod_kiem_ke_ksnb.count_tasks WHERE true
     ${f.from ? sql`AND count_date >= ${f.from}::date` : sql``} ${f.to ? sql`AND count_date <= ${f.to}::date` : sql``}
     ${scope} ${f.status ? sql`AND status = ${f.status}` : sql``}
-    ORDER BY count_date DESC, code DESC LIMIT 2000`.execute(tx)).rows;
+    ORDER BY count_date DESC, code DESC LIMIT ${TOI_DA_NHIEM_VU}`.execute(tx)).rows;
 }
 
 // [2026-12-23 09:36 AM kiennt] NT-KHO-020 — nhiệm vụ giao cho cửa hàng (không ghi tên người đếm): cả cửa hàng thấy và đếm được (đóng góp)
@@ -422,6 +424,49 @@ export async function aggAlerts(tx: Tx, p: Period) {
            count(*) FILTER (WHERE status <> 'da-ket-luan' AND level = 'cao') AS open_high,
            count(*) FILTER (WHERE status <> 'da-ket-luan' AND due_at < now()) AS overdue
       FROM mod_kiem_ke_ksnb.alerts WHERE true ${scopeOf('branch_code', p.branches)} GROUP BY branch_code`.execute(tx)).rows;
+}
+// [2026-12-30 02:37 PM kiennt] NT-KHO-020 — số đếm của nhiều phiếu cho kiểm soát nội bộ xem lại (đóng góp)
+export type CountedLine = {
+  taskCode: string; branchCode: string; warehouseCode: string; countDate: string; status: TaskStatus; outside: boolean; sku: string; name: string; unit: string;
+  book: number | null; c1: number | null; c1By: string; c1At: string | null; c1Device: string; c2: number | null; c2By: string; c2At: string | null; c2Device: string;
+  result: number | null; diff: number | null; diffValue: number | null; over: boolean; notFound: boolean; photos: number; note: string;
+};
+/** Mọi dòng đã có số đếm và hàng ngoài danh sách của các nhiệm vụ, nhiệm vụ mới nhất trước. Người, lúc và thiết bị lấy từ lần gửi cuối của mỗi lượt đếm. */
+export async function countedLines(tx: Tx, taskIds: readonly string[], limit: number): Promise<CountedLine[]> {
+  if (!taskIds.length) return [];
+  const ids = sql.join(taskIds.map((id) => sql`${id}::bigint`));
+  const rows = (await sql<{
+    code: string; branch_code: string; warehouse_code: string; count_date: string; status: TaskStatus; outside: boolean; sku: string; name: string; base_unit: string;
+    book: string | null; c1: string | null; c1_name: string | null; c1_time: Date | null; c1_device: string | null; c2: string | null; c2_name: string | null; c2_time: Date | null;
+    c2_device: string | null; diff_value: string | null; is_over: boolean; not_found: boolean; photos: number; note: string;
+  }>`
+    WITH last_log AS (
+      SELECT DISTINCT ON (g.task_id, g.sku, g.action LIKE 'Đếm lần hai%') g.task_id, g.sku, g.action LIKE 'Đếm lần hai%' AS second, g.actor_name, g.at, g.device
+        FROM mod_kiem_ke_ksnb.count_logs g WHERE g.task_id IN (${ids}) AND g.sku IS NOT NULL AND g.client_id IS NOT NULL
+       ORDER BY g.task_id, g.sku, g.action LIKE 'Đếm lần hai%', g.id DESC
+    ), r AS (
+      SELECT d.task_id, d.id, false AS outside, d.sku, d.name, d.base_unit, d.book_qty::text AS book, d.c1::text AS c1, a.actor_name AS c1_name, coalesce(a.at, d.c1_at) AS c1_time,
+             a.device AS c1_device, d.c2::text AS c2, b.actor_name AS c2_name, coalesce(b.at, d.c2_at) AS c2_time, b.device AS c2_device,
+             round((${RESULT} - coalesce(d.book_qty, 0)) * d.unit_cost, 2)::text AS diff_value, d.over AS is_over, d.not_found, d.photos, d.note
+        FROM mod_kiem_ke_ksnb.count_lines d
+        LEFT JOIN last_log a ON a.task_id = d.task_id AND a.sku = d.sku AND NOT a.second
+        LEFT JOIN last_log b ON b.task_id = d.task_id AND b.sku = d.sku AND b.second AND d.c2 IS NOT NULL
+       WHERE d.task_id IN (${ids}) AND ${RESULT} IS NOT NULL
+      UNION ALL
+      SELECT o.task_id, o.id, true, o.code, o.name, '', NULL, o.qty::text, o.by_name, o.at, NULL, NULL, NULL, NULL, NULL, NULL, false, false, o.photos, o.note
+        FROM mod_kiem_ke_ksnb.outside_items o WHERE o.task_id IN (${ids})
+    )
+    SELECT t.code, t.branch_code, t.warehouse_code, t.count_date::text, t.status, r.* FROM r JOIN mod_kiem_ke_ksnb.count_tasks t ON t.id = r.task_id
+     ORDER BY t.count_date DESC, t.code DESC, r.outside, r.id LIMIT ${limit}`.execute(tx)).rows;
+  return rows.map((r) => {
+    const result = n(r.c2 ?? r.c1);
+    return {
+      taskCode: r.code, branchCode: r.branch_code, warehouseCode: r.warehouse_code, countDate: r.count_date, status: r.status, outside: r.outside, sku: r.sku, name: r.name, unit: r.base_unit,
+      book: n(r.book), c1: n(r.c1), c1By: r.c1_name ?? '', c1At: iso(r.c1_time), c1Device: r.c1_device ?? '', c2: n(r.c2), c2By: r.c2_name ?? '', c2At: iso(r.c2_time), c2Device: r.c2_device ?? '',
+      result, diff: r.outside || result == null ? null : Math.round((result - Number(r.book ?? 0)) * 10_000) / 10_000, diffValue: n(r.diff_value),
+      over: r.is_over, notFound: r.not_found, photos: r.photos, note: r.note,
+    };
+  });
 }
 export type NearLot = { branchCode: string; warehouseCode: string; sku: string; lotNo: string; expDate: string; qty: number };
 /** Lô còn tồn, hạn dùng ≤ hôm nay + n ngày (đã quá hạn cũng tính). */

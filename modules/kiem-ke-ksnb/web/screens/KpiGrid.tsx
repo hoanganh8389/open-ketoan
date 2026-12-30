@@ -2,7 +2,7 @@
 // [2026-12-19 10:57 AM kiennt] NT-KHO-020 — ô chỉ số dùng chung KSNB01 / KSNB02 (đóng góp)
 import { kpiBad, kpiText, type KpiDef, type Kpis } from '../lib';
 
-export type Nav = { v: 'tong' } | { v: 'cua-hang'; branch: string } | { v: 'giao-dich'; branch: string; sku: string } | { v: 'chung-tu'; ref: string; branch: string };
+export type Nav = { v: 'tong' } | { v: 'phieu' } | { v: 'cua-hang'; branch: string } | { v: 'giao-dich'; branch: string; sku: string } | { v: 'chung-tu'; ref: string; branch: string };
 
 /** Ô chỉ số: tên, giá trị, ngưỡng; vượt ngưỡng → viền đỏ + chữ "Vượt ngưỡng" (không chỉ dựa vào màu). */
 export function KpiGrid({ defs, kpis }: { defs: KpiDef[]; kpis: Kpis }) {

@@ -26,5 +26,6 @@
 ## Kiểm soát nội bộ (KSNB01, KSNB05, KSNB06)
 
 - Menu Kho, phần báo cáo, nhóm **Kiểm soát nội bộ** → **Tổng quan kiểm soát nội bộ** (KSNB01): chỉ số theo chi nhánh (tỷ lệ khớp, giá trị lệch, đúng hạn…), bấm vào cửa hàng → giao dịch → chứng từ.
+- Tab **Phiếu kiểm kê** của màn này xem lại mọi phiếu các cửa hàng đã đếm trong kỳ. **Theo phiếu**: trạng thái, người đếm, số dòng lệch. **Từng dòng đếm**: ai đếm, lúc nào, loại thiết bị, đếm lần một, lần hai, chênh lệch, hàng ngoài danh sách. Chọn kỳ và cửa hàng ở thanh trên, lọc người đếm ở đầu cột, xuất được. Nhấp đúp để xem ảnh và nhật ký. Phiếu chính bạn đang đếm chưa hiện số. <!-- [2026-12-30 02:37 PM kiennt] NT-KHO-020 — tab Phiếu kiểm kê (đóng góp) -->
 - Cùng nhóm → **Xử lý cảnh báo kiểm soát** (KSNB05): nhận xử lý → yêu cầu cửa hàng giải trình → kết luận (vi phạm / không vi phạm / lỗi quy trình, kèm lý do).
 - Cửa hàng: cùng nhóm → **Giải trình cảnh báo** (KSNB06, quyền *cửa hàng gửi giải trình*): bấm cảnh báo **Chờ giải trình** → đọc yêu cầu của kiểm soát nội bộ → nhập nội dung → **Gửi giải trình**. Cảnh báo đã gửi vẫn nằm trong danh sách để xem lại. <!-- [2026-12-22 04:29 PM kiennt] NT-KHO-020 — KSNB06 (đóng góp) -->
