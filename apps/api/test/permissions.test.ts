@@ -63,7 +63,8 @@ describe('Bàn làm việc trên khung lõi', () => {
     const r = workspaceRegistry();
     const src = new Set(r.sources.map((s) => s.key));
     expect(r.desks.flatMap((d) => d.blocks.filter((b) => b.source && !src.has(b.source)).map((b) => `${d.key}/${b.key}`))).toEqual([]);
-    expect(r.desks.map((d) => d.key)).toEqual(expect.arrayContaining(['ketoan.owner', 'ketoan.chief-accountant', 'ketoan.accountant']));
+    // [2026-12-30 12:31 AM Nguyễn Văn Thủy] VFER-G3B — từ 26/12 vai trò hệ thống chỉ owner + staff (vị trí là vai trò đơn vị): mỗi vai hệ thống có bàn (đóng góp)
+    expect(r.desks.map((d) => d.key)).toEqual(expect.arrayContaining(['ketoan.owner', 'ketoan.staff']));
   });
   it('lõi mở bàn làm việc; đường tự viết đã gỡ', async () => {
     expect(app.hasRoute({ method: 'GET', url: '/api/v1/workspace/blocks/:block' })).toBe(true);

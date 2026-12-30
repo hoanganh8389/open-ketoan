@@ -9,7 +9,8 @@ import { ChevronDown, Plus } from 'lucide-react';
 import { useT } from '@bizcity/web-shell/i18n';
 import { CreateMenu, RowActionMenu, type ActionDef } from '@bizcity/web-shell/list-actions';
 
-export interface LuaChonThem { key: string; label: string; onClick: () => void; /** Quyền cần có để thấy lựa chọn này (hỏi qua `can` của thanh). */ quyen?: string }
+// [2026-12-29 04:45 PM Nguyễn Văn Thủy] THANH-NUT-CHUNG — `nut`: tên nút đã khai ở màn (src/screens), thanh tự lấy mã quyền (đóng góp)
+export interface LuaChonThem { key: string; label: string; onClick: () => void; /** Quyền cần có để thấy lựa chọn này (hỏi qua `can` của thanh). */ quyen?: string; /** Tên nút đã khai ở màn (`create`, `update`…): thanh lấy mã quyền từ khai báo màn. */ nut?: string }
 
 /**
  * Nút thêm chứng từ: phần chính lập `chinh` (loại phiếu của thẻ đang xem); không có `chinh` (thẻ Tất cả) thì phần chính mở danh sách.
@@ -17,9 +18,10 @@ export interface LuaChonThem { key: string; label: string; onClick: () => void; 
  * Vẽ bằng `CreateMenu` của lõi (G3, S047-46): bàn phím (mũi tên, Esc), không chạy hai lần; lớp `ct-them*` / `pbtn-menu` giữ nhìn MH11.
  */
 // [2026-12-23 09:58 AM Võ Hoàng] S047-46 — Đợt 2: Thêm ▾ = CreateMenu của lõi 0.9.11 (lớp MH11 qua className / mainClass / caretClass / menuClass); `moSan` mở sẵn danh sách (test, xem trước) (đóng góp)
-export function NutThemChungTu({ chinh, luaChon, can, moSan }: { chinh?: LuaChonThem; luaChon: LuaChonThem[]; can?: (quyen: string) => boolean; /** Mở sẵn danh sách loại (test / xem trước). */ moSan?: boolean }) {
+// [2026-12-29 07:50 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — thiếu quyền: nút Thêm / lựa chọn vẫn hiện, khoá kèm lý do (`lyDo`), không ẩn (đóng góp)
+export function NutThemChungTu({ chinh, luaChon, can, lyDo, moSan }: { chinh?: LuaChonThem; luaChon: LuaChonThem[]; can?: (quyen: string) => boolean; /** Lý do khoá theo mã quyền. */ lyDo?: (quyen: string) => string | undefined; /** Mở sẵn danh sách loại (test / xem trước). */ moSan?: boolean }) {
   const { t } = useT();
-  const def = (l: LuaChonThem, label = l.label): ActionDef => ({ id: `them:${l.key}`, label, permission: l.quyen, run: () => l.onClick() });
+  const def = (l: LuaChonThem, label = l.label): ActionDef => ({ id: `them:${l.key}`, label, permission: l.quyen, keepWhenDenied: true, deniedReason: l.quyen ? lyDo?.(l.quyen) : undefined, run: () => l.onClick() });
   const coChinh = !!chinh && (!chinh.quyen || !can || can(chinh.quyen));
   return (
     <CreateMenu

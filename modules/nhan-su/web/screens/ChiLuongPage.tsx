@@ -8,7 +8,7 @@
 //   Nạp thành Làm mới; chi tiết theo dòng tích (useChonDong) hoặc bấm đúp; bảng phiếu có thanh riêng, Huỷ phiếu vào "Đã chọn N" (đóng góp)
 // [2026-12-21 09:21 AM khanhtd] PHASE-044 — dòng cần chú ý dùng lớp chung của khung: ct-loi (sai, lệch) / ct-cho (sắp hạn, chờ); lớp cũ không có kiểu nên không hiện màu (đóng góp)
 import { useEffect, useState } from 'react';
-import { DataGrid, ErrorBox, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useKhoaQuyen, useChonDong, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { M, P, PAY_KIND, RUN_STATUS, money, type Due, type Order, type Payment, type RemitKind, type Run } from '../lib';
 import { ChiLuongForm, type ChiMode } from './ChiLuongForm';
 import { LenhChiForm } from './LenhChiForm';
@@ -20,6 +20,7 @@ type Recon = Due & { ledger: Record<string, number> | null; account?: string; ma
 export function ChiLuongPage() {
   const api = useApi();
   const can = useCan();
+  const khoa = useKhoaQuyen(); // [2026-12-29 09:38 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const [branches, setBranches] = useState('');
   const [period, setPeriod] = useState('');
@@ -100,7 +101,7 @@ export function ChiLuongPage() {
       <div className="card">
         <ThanhDanhSach lamMoi={() => void runs.refetch()} bang={nb}
           chiNhanh={{ value: branches, onChange: setBranches }}
-          them={can(P.chiLap) ? { chinh: { key: 'tam-ung', label: '+ Tạm ứng', onClick: () => setMode({ kind: 'advance', branchCode: sel?.branchCode ?? (branches.split(',')[0] || ''), period: period || sel?.period || '' }) }, luaChon: [] } : undefined}
+          them={{ quyen: P.chiLap, chinh: { key: 'tam-ung', label: '+ Tạm ứng', onClick: () => setMode({ kind: 'advance', branchCode: sel?.branchCode ?? (branches.split(',')[0] || ''), period: period || sel?.period || '' }) }, luaChon: [] }}
           boLoc={bl.boLoc(
             <label>Kỳ <input className="input" type="month" value={bl.nhap.period} onChange={(e) => bl.dat('period', e.target.value)} title="Lọc theo kỳ lương" /></label>,
           )}
@@ -111,9 +112,9 @@ export function ChiLuongPage() {
       {d && <div className="card card-body" style={{ marginTop: 12 }}>
         <h3 style={{ marginTop: 0 }}>Bảng {d.period} — {d.branchCode} · {RUN_STATUS[d.status]}</h3>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
-          {can(P.chiLap) && <button type="button" className="btn btn-sm btn-primary" disabled={!d.salary.some((s) => s.due > 0) || !!openOrder}
-            title={openOrder ? `Bảng đang có lệnh chi ${openOrder.docNo} — xử lý ở Duyệt lệnh chi lương (NSU16)` : 'Lập lệnh chi lương (kế toán trưởng duyệt cấp 1, chủ đơn vị duyệt cấp 2)'}
-            onClick={() => setLenh(true)}>Lập lệnh chi</button>}
+          <button type="button" className="btn btn-sm btn-primary" disabled={(!d.salary.some((s) => s.due > 0) || !!openOrder) || !!khoa(P.chiLap)}
+            title={khoa(P.chiLap) ?? (openOrder ? `Bảng đang có lệnh chi ${openOrder.docNo} — xử lý ở Duyệt lệnh chi lương (NSU16)` : 'Lập lệnh chi lương (kế toán trưởng duyệt cấp 1, chủ đơn vị duyệt cấp 2)')}
+            onClick={() => setLenh(true)}>Lập lệnh chi</button>
           {openOrder && <a className="btn btn-sm" href="/app/nhan-su/lenh-chi" title="Mở màn duyệt lệnh chi">Lệnh {openOrder.docNo}: {openOrder.stateLabel.toLowerCase()} — {money(openOrder.total)} đ</a>}
           {can(P.chiLap) && d.remit.map((r) => (
             <button key={r.kind} type="button" className="btn btn-sm" disabled={!(r.due > 0)} title={`${r.label}: còn phải nộp ${money(r.due)}`}
@@ -150,7 +151,7 @@ export function ChiLuongPage() {
         </div>
         <ThanhDanhSach thayDauTrang={false} inDs={false} bang={nbPay}
           chon={{ so: chPay.so, boChon: chPay.boChon, thaoTac: <>
-            {can(P.chiHuy) && <button type="button" className="btn btn-sm" disabled={!selPay || selPay.status !== 'active'} title="Huỷ phiếu đang chọn (đảo bút toán, giữ bản ghi)" onClick={huy}>Huỷ phiếu</button>}
+            <button type="button" className="btn btn-sm" disabled={(!selPay || selPay.status !== 'active') || !!khoa(P.chiHuy)} title={khoa(P.chiHuy) ?? "Huỷ phiếu đang chọn (đảo bút toán, giữ bản ghi)"} onClick={huy}>Huỷ phiếu</button>
           </> }} />
         <DataGrid<Payment> gon exportRef={nbPay.xuat} columnsRef={nbPay.cot} rows={d.payments} columns={[chPay.cot, ...payCols]} rowKey={(p) => p.id} storageKey="nhan-su-chi-luong-phieu" exportName="phieu-chi-luong"
           emptyText="Chưa có phiếu." />

@@ -11,7 +11,7 @@
 // [2026-12-17 02:45 PM khanhtd] PHASE-044 — G11 / NT-NS-005: cột C12-TS ở Phải nộp, nút Đối chiếu C12 (đóng góp)
 // [2026-12-17 03:07 PM khanhtd] PHASE-044 — G12 / NT-NS-006: thẻ Trả thay lương — thêm / sửa / huỷ trợ cấp BHXH trả thay (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, NhapExcel, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient, type GridColumn, type ImportKind } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, NhapExcel, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useKhoaQuyen, useChonDong, useNutBang, useQuery, useQueryClient, type GridColumn, type ImportKind } from '@ketoan/ui-kit';
 import { BENEFIT_KIND, C12_STATUS, D02_KIND, DEADLINE, M, P, money, type Benefit, type D02FormRow, type D02Row, type InsRemit, type InsUnit, type UnitDue } from '../lib';
 import { nhapC12, nhapTraThay } from '../nhap-excel';
 import { C12Form } from './C12Form';
@@ -54,6 +54,7 @@ const MAU_D02: GridColumn<D02FormRow>[] = [
 export function NopBhPage() {
   const api = useApi();
   const can = useCan();
+  const khoa = useKhoaQuyen(); // [2026-12-29 09:38 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const [tab, setTab] = useState<Tab>('phai-nop');
   const [period, setPeriod] = useState(thisMonth());
@@ -136,10 +137,10 @@ export function NopBhPage() {
         ]} />
         <ThanhDanhSach lamMoi={() => void qc.invalidateQueries({ queryKey: ['nhan-su', 'nop-bh'] })} bang={nb}
           // [2026-12-22 09:45 AM khanhtd] PHASE-044 — G11 / G12: nút Nhập Excel số C12-TS (thẻ Phải nộp), trợ cấp C70a-HD (thẻ Trả thay lương) (đóng góp)
-          nhapExcel={!can(P.chiLap) ? undefined
-            : tab === 'phai-nop' ? () => { setNotice(null); setNhap(nhapC12(api, units.data?.items ?? [], period, '/app/nhan-su/nop-bh')); }
+          // [2026-12-29 10:26 PM Nguyễn Văn Thủy] Đ2 — Nhập Excel luôn hiện, khung khoá theo quyền màn (đóng góp)
+          nhapExcel={tab === 'phai-nop' ? () => { setNotice(null); setNhap(nhapC12(api, units.data?.items ?? [], period, '/app/nhan-su/nop-bh')); }
               : tab === 'tra-thay' ? () => { setNotice(null); setNhap(nhapTraThay(api, period, '/app/nhan-su/nop-bh')); } : undefined}
-          them={tab === 'tra-thay' && can(P.chiLap) ? { chinh: { key: 'tra-thay', label: 'Thêm trợ cấp', onClick: () => { setNotice(null); setBenefit('new'); } }, luaChon: [] } : undefined}
+          them={tab === 'tra-thay' ? { quyen: P.chiLap, chinh: { key: 'tra-thay', label: 'Thêm trợ cấp', onClick: () => { setNotice(null); setBenefit('new'); } }, luaChon: [] } : undefined}
           boLoc={bl.boLoc(<>
             <label>Kỳ <input className="input" type="month" value={bl.nhap.period} onChange={(e) => bl.dat('period', e.target.value)} title="Kỳ lương" /></label>
             {laD02 && <label>Đơn vị BHXH <select className="input" value={bl.nhap.unitId} onChange={(e) => bl.dat('unitId', e.target.value)} title="Đơn vị lập D02-LT">
@@ -150,7 +151,7 @@ export function NopBhPage() {
           chon={tab === 'phai-nop'
             ? { so: chDue.so, boChon: chDue.boChon, thaoTac: pick ? <>
               <button type="button" className="btn btn-sm" onClick={() => setC12(pick)} title="Nhập số trên thông báo C12-TS của cơ quan BHXH, so với số trích trên bảng lương">Đối chiếu C12</button>
-              {can(P.chiLap) && pick.due > 0 && <button type="button" className="btn btn-sm btn-primary" onClick={() => setPaying(pick)} title="Lập một phiếu nộp gộp BHXH + BHYT + BHTN cho đơn vị">Nộp BH</button>}
+              {pick.due > 0 && <button type="button" className="btn btn-sm btn-primary" disabled={!!khoa(P.chiLap)} onClick={() => setPaying(pick)} title={khoa(P.chiLap) ?? "Lập một phiếu nộp gộp BHXH + BHYT + BHTN cho đơn vị"}>Nộp BH</button>}
             </> : null }
             : tab === 'phieu'
               ? { so: chRemit.so, boChon: chRemit.boChon, thaoTac: pickRemit && pickRemit.status === 'active' && can(P.chiHuy)

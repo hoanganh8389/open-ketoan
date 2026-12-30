@@ -19,7 +19,7 @@ import { advanceMax, bankHoldDays, settingText, type SettingName } from './cai-d
 import { advanceBasis } from './cong-tam-ung.js';
 import { advanceCap, bankHoldBlocks, bankHoldUntil } from './domain/tam-ung.js';
 import { REMIT_LABEL, buildPaymentDoc, paidByRemit, remitDue, salaryDue, type LineResult, type RemitKind } from './domain/so-sach.js';
-import { assertBranch, oneBlock, scopeOf, vnToday } from './service.js';
+import { assertBranch, oneBlock, scopeOf, vnToday, chiNhanhHoi } from './service.js';
 import { getEmployee, getRun, openRun, postingLines, runLines, setRunState, type EmployeeRow, type RunRow, type Tx } from './store.js';
 import { settlementOf } from './store-qt.js';
 import {
@@ -321,7 +321,7 @@ export async function nopCoQuan(ctx: ActionContext, i: RemitInput) {
 // ── Danh sách, huỷ ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export async function dsPhieuChi(ctx: ActionContext, i: { runId?: string; period?: string; kind?: PaymentKind; employeeId?: string; all?: boolean; branchCodes?: string }) {
-  const asked = i.branchCodes ? i.branchCodes.split(',').map((s) => s.trim()).filter(Boolean) : null;
+  const asked = chiNhanhHoi(i.branchCodes);
   return ctx.data.module(async (tx) => {
     const items = (await listPayments(tx, { ...i, branches: scopeOf(ctx, asked) })).map(toPayment);
     return { items, count: items.length };

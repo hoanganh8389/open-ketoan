@@ -66,7 +66,9 @@ const MAT_HANG: NhapLoai = {
   fields: [
     { key: 'sku', header: 'Mã hàng', required: true, aliases: ['ma', 'ma vthh', 'ma hang hoa', 'ma san pham', 'sku', 'ma hang hoa, dich vu'], example: '100021099', note: 'Mã đã có → cập nhật; chưa có → thêm mới. Hàng hoá: mã mới không có chữ ở đầu hoặc cuối; mã biến thể giữ nguyên mã cha (đã có hoặc có ở dòng khác trong tệp), thêm tối đa 2 ký tự ở CUỐI (NT-DM-018: không thêm ở đầu). Nhóm mã linh động (Dịch vụ, CCDC, Chi phí trả trước, TSCĐ, TSCĐ vô hình…): để TRỐNG thì tự cấp tiền tố + số thứ tự (vd DV000001); mã biến thể = mã cha + "-" + 1–2 ký tự (vd CCDC000001-A).' },
     { key: 'name', header: 'Tên hàng', required: 'moi', aliases: ['ten', 'ten vthh', 'ten hang hoa', 'ten san pham', 'ten hang hoa, dich vu'], example: 'Sữa bột mẫu 400g' },
-    { key: 'unit', header: 'ĐVT', required: 'moi', aliases: ['don vi tinh', 'dvt chinh', 'don vi', 'don vi tinh chinh'], example: 'Hộp', note: 'Mặt hàng đã có: ĐVT không đổi qua Excel (đổi ở form mặt hàng).' },
+    { key: 'unit', header: 'ĐVT', required: 'moi', aliases: ['don vi tinh', 'dvt chinh', 'don vi', 'don vi tinh chinh'], example: 'Hộp', note: 'Mặt hàng đã có: ĐVT không đổi qua Excel (đổi ở form mặt hàng); đang trống thì khai được.' },
+    // [2026-12-29 03:05 PM Nguyễn Văn Thủy] NHAP-DAU-KY — cột Quy đổi ĐVT (đóng góp)
+    { key: 'quyDoi', header: 'Quy đổi ĐVT', aliases: ['quy doi', 'don vi quy doi', 'dvt quy doi'], example: 'Thùng=24; Lốc=6', note: 'ĐVT lớn = số ĐVT chính, cách nhau dấu ;. Thêm hoặc sửa tỉ lệ; ĐVT khác đang có giữ nguyên.' },
     // [2026-11-20 kiennt] NT-DM-014 — ghép nhóm hàng theo cây: Ngành / Nhãn / Nhóm (tên, mã hoặc mã hoá như tệp Xuất DM11); nhãn tra dưới ngành, nhóm dưới nhãn (đóng góp)
     { key: 'industrySku', header: 'Mã ngành', aliases: ['ma hoa nganh'], note: 'Mã hoá ngành (2 số, như tệp Xuất DM11). Dùng cùng / thay cột Ngành hàng.' },
     { key: 'industryCode', header: 'Ngành hàng', aliases: ['nganh', 'ten nganh', 'nganh hang'], note: 'Tên nhóm cấp 1 (ngành hàng, hoặc Dịch vụ / CCDC / TSCĐ…). Có Ngành thì Nhãn / Nhóm chỉ tra trong ngành đó. Nhóm mã linh động: chỉ ghi cột này là đủ.' },
@@ -91,13 +93,21 @@ const MAT_HANG: NhapLoai = {
 };
 
 /* ------------------------------------------------------------------ Khách hàng / Nhà cung cấp */
-const doiTuong = (kind: 'customer' | 'supplier'): NhapLoai => {
+// [2026-12-29 02:17 PM Nguyễn Văn Thủy] NHAP-DAU-KY — thêm loại Nhân viên (đối tượng công nợ 141, 334…) và Đối tượng nội bộ (chi nhánh, công ty cùng hệ thống), cùng khuôn cột NCC (đóng góp)
+type KieuDoiTuong = 'customer' | 'supplier' | 'employee' | 'internal';
+const DT_TEN: Record<KieuDoiTuong, { id: string; title: string; ab: string }> = {
+  customer: { id: 'khach-hang', title: 'Khách hàng', ab: 'khách hàng' },
+  supplier: { id: 'nha-cung-cap', title: 'Nhà cung cấp', ab: 'nhà cung cấp' },
+  employee: { id: 'doi-tuong-nhan-vien', title: 'Nhân viên (đối tượng công nợ)', ab: 'nhân viên' },
+  internal: { id: 'doi-tuong-noi-bo', title: 'Đối tượng nội bộ', ab: 'đối tượng' },
+};
+const doiTuong = (kind: KieuDoiTuong): NhapLoai => {
   const kh = kind === 'customer';
-  const ab = kh ? 'khách hàng' : 'nhà cung cấp';
+  const { ab } = DT_TEN[kind];
   return {
-    id: kh ? 'khach-hang' : 'nha-cung-cap', nhom: 'Danh mục', title: kh ? 'Khách hàng' : 'Nhà cung cấp',
+    id: DT_TEN[kind].id, nhom: 'Danh mục', title: DT_TEN[kind].title,
     desc: `Gần đủ các ô của form ${ab}: mã, tên, nhóm, MST, địa chỉ, điện thoại, thông tin công ty, ngân hàng, hạn nợ, người / chi nhánh quản lý`, keyField: 'code',
-    listPath: kh ? '/danh-muc/khach-hang' : '/danh-muc/nha-cung-cap', invalidate: ['partners'],
+    listPath: kh ? '/danh-muc/khach-hang' : kind === 'supplier' ? '/danh-muc/nha-cung-cap' : '/danh-muc/doi-tuong', invalidate: ['partners'],
     fields: [
       { key: 'code', header: `Mã ${ab}`, aliases: ['ma', 'ma kh', 'ma ncc', 'ma doi tuong', 'ma khach hang', 'ma nha cung cap'], example: '', note: 'Để trống khi thêm mới: phần mềm tự cấp mã nối dãy của nhóm. Mã đã có → cập nhật.' },
       { key: 'name', header: `Tên ${ab}`, required: 'moi', aliases: ['ten', 'ten kh', 'ten ncc', 'ten doi tuong', 'ten khach hang', 'ten nha cung cap'], example: kh ? 'Nguyễn Văn A' : 'Công ty CP Sữa Mẫu' },
@@ -381,9 +391,25 @@ const NHOM_HANG: NhapLoai = {
 /* ------------------------------------------------------------------ Hệ thống tài khoản (cùng bộ cột với tệp Xuất ở ACC1: sửa xong nhập lại được) */
 interface TkRow { code: string; name: string; description?: string; parentCode: string | null; normalSide: string; isActive: boolean }
 const TINH_CHAT_DOC: Record<string, string> = { 'du no': 'debit', 'no': 'debit', 'du co': 'credit', 'co': 'credit', 'luong tinh': 'both', 'debit': 'debit', 'credit': 'credit', 'both': 'both' };
+// [2026-12-29 02:24 PM Nguyễn Văn Thủy] NHAP-DAU-KY — nhập kèm các cờ theo dõi chi tiết của tài khoản (Có / Không) (đóng góp)
+const CO_TK: { key: string; header: string; aliases: string[] }[] = [
+  { key: 'trackDepartment', header: 'Bộ phận', aliases: ['theo doi bo phan'] },
+  { key: 'trackContract', header: 'Hợp đồng', aliases: ['theo doi hop dong'] },
+  { key: 'trackPartner', header: 'Đối tượng', aliases: ['theo doi doi tuong'] },
+  { key: 'trackProduct', header: 'Sản phẩm', aliases: ['theo doi san pham'] },
+  { key: 'trackCostItem', header: 'Khoản mục', aliases: ['theo doi khoan muc'] },
+  { key: 'isForeignCurrency', header: 'Ngoại tệ', aliases: ['tai khoan fc', 'tk ngoai te'] },
+  { key: 'isVat', header: 'Thuế GTGT', aliases: ['acc vat', 'tk thue gtgt'] },
+  { key: 'isDebt', header: 'Công nợ', aliases: ['no'] },
+  { key: 'isLoan', header: 'Vay', aliases: ['tk vay'] },
+  { key: 'alwaysIncrease', header: 'Luôn tăng', aliases: [] },
+  { key: 'isLedger', header: 'Sổ cái', aliases: ['so cai'] },
+  { key: 'isCost', header: 'Chi phí', aliases: ['tk chi phi'] },
+];
+const docCo = (v: string | undefined): boolean | undefined | null => { const t = khongDauNho(v ?? ''); return !t ? undefined : /^(co|x|1|true|v)$/.test(t) ? true : /^(khong|0|false)$/.test(t) ? false : null; };
 const khongDauNho = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
 const TAI_KHOAN: NhapLoai = {
-  id: 'tai-khoan', nhom: 'Danh mục', title: 'Hệ thống tài khoản', desc: 'Số tài khoản, tên, tài khoản tổng hợp, tính chất (Dư Nợ / Dư Có / Lưỡng tính), diễn giải, trạng thái', keyField: 'code',
+  id: 'tai-khoan', nhom: 'Danh mục', title: 'Hệ thống tài khoản', desc: 'Số tài khoản, tên, tài khoản tổng hợp, tính chất (Dư Nợ / Dư Có / Lưỡng tính), diễn giải, trạng thái, các cờ theo dõi (bộ phận, đối tượng, khoản mục…)', keyField: 'code',
   listPath: '/danh-muc/tai-khoan', invalidate: ['accounts'],
   fields: [
     { key: 'code', header: 'Số tài khoản', required: true, aliases: ['so tk', 'tai khoan', 'ma tai khoan', 'so hieu tai khoan'], example: '13111', note: 'Đã có → cập nhật; chưa có → thêm mới. 3–20 chữ / số.' },
@@ -393,6 +419,7 @@ const TAI_KHOAN: NhapLoai = {
     // [2026-11-17 10:20 AM kiennt] NT-DM-001 — bỏ cột Tên tiếng Anh (D023-9): tệp cũ còn cột này thì bỏ qua (đóng góp)
     { key: 'description', header: 'Diễn giải', aliases: ['ghi chu', 'mo ta'] },
     { key: 'isActive', header: 'Trạng thái', aliases: ['theo doi', 'dang su dung'], note: 'Đang sử dụng / Ngừng sử dụng (hoặc Có / Không). Trống = giữ nguyên (mới: đang sử dụng).' },
+    ...CO_TK.map((c, i) => ({ key: c.key, header: c.header, aliases: c.aliases, note: i ? 'Có / Không' : 'Theo dõi chi tiết: Có / Không (các cột cờ dưới cũng vậy). Trống: mới = theo tài khoản tổng hợp; đã có = giữ nguyên.' })),
   ],
   run: async (rows, { dryRun, mode }) => {
     const ds = await api.get<TkRow[]>('/api/v1/accounts', { includeInactive: true });
@@ -425,7 +452,9 @@ const TAI_KHOAN: NhapLoai = {
       const tt = khongDauNho(r.isActive ?? '');
       const isActive = !tt ? undefined : /^(dang su dung|co|x|1|true)$/.test(tt) ? true : /^(ngung su dung|khong|0|false)$/.test(tt) ? false : null;
       if (isActive === null) errors.push('Trạng thái ghi Đang sử dụng / Ngừng sử dụng');
-      return { row, code, before, errors, name, parent, side, isActive, values: { ...r, code, parentCode: parent } as Record<string, string | undefined> };
+      const co: Record<string, boolean> = {};
+      for (const c of CO_TK) { const v = docCo(r[c.key]); if (v === null) errors.push(`Cột ${c.header} ghi Có / Không`); else if (v !== undefined) co[c.key] = v; }
+      return { row, code, before, errors, name, parent, side, isActive, co, values: { ...r, code, parentCode: parent } as Record<string, string | undefined> };
     });
     const out: NhapDong[] = [];
     // Thêm mới: tài khoản tổng hợp trước tài khoản con (số ngắn trước).
@@ -435,7 +464,7 @@ const TAI_KHOAN: NhapLoai = {
       const beforeView = p.before ? { name: p.before.name, description: p.before.description ?? '', normalSide: ({ debit: 'Dư Nợ', credit: 'Dư Có', both: 'Lưỡng tính' } as Record<string, string>)[p.before.normalSide] ?? '', isActive: p.before.isActive ? 'Đang sử dụng' : 'Ngừng sử dụng' } : undefined;
       if (p.errors.length || dryRun) { out.push({ row: p.row, key: p.code, action: p.errors.length ? 'error' : p.before ? 'update' : 'create', errors: p.errors, values: p.values, before: beforeView }); continue; }
       if (!p.before && p.parent && !ghiDuoc.has(p.parent)) { out.push({ row: p.row, key: p.code, action: 'error', errors: [`Tài khoản tổng hợp ${p.parent} chưa ghi được (dòng của nó lỗi)`], values: p.values }); continue; }
-      const opt = { ...(p.side ? { normalSide: p.side } : {}), ...((p.values.description ?? '').trim() ? { description: p.values.description!.trim() } : {}) };
+      const opt = { ...p.co, ...(p.side ? { normalSide: p.side } : {}), ...((p.values.description ?? '').trim() ? { description: p.values.description!.trim() } : {}) };
       try {
         if (p.before) await api.patch(`/api/v1/accounts/${encodeURIComponent(p.code)}`, { ...(p.name ? { name: p.name } : {}), ...opt, ...(p.isActive !== undefined ? { isActive: p.isActive } : {}) });
         else {
@@ -569,7 +598,8 @@ const SO_DU: NhapLoai = {
       api.get<{ docNo: string; branchCode: string; status: string }[]>('/api/v1/documents', { docType: 'opening', pageSize: 1000 }),
     ]);
     const acc = new Map(accounts.map((a) => [a.code, a]));
-    const brs = new Set(branches.map((b) => b.code));
+    // [2026-12-30 01:43 AM Nguyễn Văn Thủy] SO-DU — chi nhánh ngừng sử dụng báo ngay ở bước kiểm (khớp máy chủ chặn khi ghi) (đóng góp)
+    const brs = new Map(branches.map((b) => [b.code, b.isActive]));
     const daCo = new Map(docs.filter((d) => d.status !== 'cancelled').map((d) => [d.branchCode, d.docNo]));
     const codes = [...new Set(rows.map((r) => (r.partnerCode ?? '').trim()).filter(Boolean))];
     const ex = codes.length ? await api.post<{ missing: string[] }>('/api/v1/partners/exists', { codes }) : { missing: [] };
@@ -585,6 +615,7 @@ const SO_DU: NhapLoai = {
       const debit = soTien(r.debit);
       const credit = soTien(r.credit);
       if (!branchCode) errors.push('Thiếu chi nhánh'); else if (!brs.has(branchCode)) errors.push(`Chi nhánh "${branchCode}" chưa có`);
+      else if (brs.get(branchCode) === false) errors.push(`Chi nhánh ${branchCode} đã ngừng sử dụng`);
       if (!date) errors.push(`Ngày chốt số dư "${r.docDate ?? ''}" không đọc được (dd/mm/yyyy)`);
       const info = acc.get(a);
       if (!a) errors.push('Thiếu tài khoản');
@@ -834,7 +865,7 @@ const HOP_DONG_MUA: NhapLoai = {
   },
 };
 
-export const NHAP_LOAI: NhapLoai[] = [HOP_DONG_MUA, doiTuong('customer'), doiTuong('supplier'), MAT_HANG, NHOM_HANG, DON_VI_TINH, CHI_NHANH, KHO, TAI_KHOAN, ...NHAP_DANH_MUC, SO_DU, TON_KHO, TON_MAX, ...(['receipt', 'payment', 'bank_receipt', 'bank_payment', 'manual'] as const).map(phieuTien)];
+export const NHAP_LOAI: NhapLoai[] = [HOP_DONG_MUA, doiTuong('customer'), doiTuong('supplier'), doiTuong('employee'), doiTuong('internal'), MAT_HANG, NHOM_HANG, DON_VI_TINH, CHI_NHANH, KHO, TAI_KHOAN, ...NHAP_DANH_MUC, SO_DU, TON_KHO, TON_MAX, ...(['receipt', 'payment', 'bank_receipt', 'bank_payment', 'manual'] as const).map(phieuTien)];
 /** Loại nhập của một loại phiếu tiền / phiếu kế toán (nút Nhập Excel ở danh sách phiếu). */
 export const nhapPhieu = (docType: string) => NHAP_LOAI.find((l) => l.id === PHIEU[docType as LoaiPhieu]?.id);
 export const nhapLoai = (id: string) => NHAP_LOAI.find((l) => l.id === id);

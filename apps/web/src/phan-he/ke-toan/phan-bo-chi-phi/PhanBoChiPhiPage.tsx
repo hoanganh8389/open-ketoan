@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useT } from '@bizcity/web-shell/i18n';
 import { api, ApiError, errorText } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useQuyenMan } from '@/lib/auth';
 import { dateTime, money, today } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -135,10 +135,10 @@ function TheLanChay({ ky }: { ky: string }) {
     <>
       <ThanhDanhSach huongDan="phan-bo-chi-phi-chung" lamMoi={() => void q.refetch()} bang={nb}
         // [2026-12-15 06:20 PM kiennt] NT-KT-001 — khuôn MH11 §3g: Thêm = chạy thử lần mới, ▾ = ngưỡng biến động (không dùng nutChinh) (đóng góp)
-        them={can(Q_CHAY) || can(Q_DUYET) ? {
-          chinh: can(Q_CHAY) ? { key: 'chay', label: t('ketoan:cost_alloc.btn_run'), onClick: () => setChay(true) } : undefined,
-          luaChon: can(Q_DUYET) ? [{ key: 'nguong', label: t('ketoan:cost_alloc.threshold_menu', { pct: q.data?.nguong ?? 20 }), onClick: () => setCaiDat(true) }] : [],
-        } : undefined} />
+        them={{
+          chinh: { key: 'chay', label: t('ketoan:cost_alloc.btn_run'), onClick: () => setChay(true), quyen: Q_CHAY },
+          luaChon: [{ key: 'nguong', label: t('ketoan:cost_alloc.threshold_menu', { pct: q.data?.nguong ?? 20 }), onClick: () => setCaiDat(true), quyen: Q_DUYET }],
+        }} />
       <ErrorBox error={q.error ? errorText(q.error) : null} />
       {q.isLoading ? <Loading /> : (
         <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="acc11-lan-chay" exportName="phan-bo-chi-phi-lan-chay" rows={q.data?.items ?? []} rowKey={(x) => x.id}
@@ -255,7 +255,8 @@ function HopNguong({ nguong, onClose, onDone }: { nguong: number; onClose: () =>
 
 function ChiTietLanChay({ id, tt, onClose }: { id: string; tt: Record<TrangThai, string>; onClose: () => void }) {
   const { t } = useT();
-  const { can } = useAuth();
+  // [2026-12-29 09:43 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút theo trạng thái luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
+  const { lyDoMa } = useQuyenMan('ke-toan.phan-bo-chi-phi');
   const nb = useNutBang();
   const lamMoi = useLamMoi();
   const q = useQuery({ queryKey: ['pb-chi-tiet', id], queryFn: () => api.get<ChiTiet>(`${P}/${id}`) });
@@ -319,12 +320,12 @@ function ChiTietLanChay({ id, tt, onClose }: { id: string; tt: Record<TrangThai,
   const nut = r && (
     <>
       {/* [2026-12-15 06:00 PM kiennt] NT-KT-001 — chạy thử lại ngay trong hộp, giữ kỳ và số ngày hoạt động của lần trước (đóng góp) */}
-      {r.status === 'draft' && can(Q_CHAY) && <button className={r.nguonDoi ? 'btn btn-primary' : 'btn'} disabled={viec.isPending} title={t('ketoan:cost_alloc.tip_rerun')} onClick={() => viec.mutate({ path: 'chay-thu', body: { ky: r.period, soNgay: r.soNgay, ...(r.tyLe ? { tyLe: r.tyLe } : {}) } })}>{t('ketoan:cost_alloc.btn_rerun')}</button>}
-      {r.status === 'draft' && can(Q_CHAY) && <button className="btn btn-primary" disabled={viec.isPending || r.nguonDoi} title={r.nguonDoi ? t('ketoan:cost_alloc.tip_source_changed') : undefined} onClick={() => viec.mutate({ path: 'gui-duyet', body: { id }, giaiTrinh: gtChuaLuu() })}>{t('ketoan:cost_alloc.btn_submit')}</button>}
-      {r.status === 'pending' && can(Q_DUYET) && <button className="btn btn-primary" disabled={viec.isPending || (r.laNguoiChay && !r.chuSoHuu) || r.nguonDoi} title={r.laNguoiChay && !r.chuSoHuu ? t('ketoan:cost_alloc.tip_self_approve') : r.nguonDoi ? t('ketoan:cost_alloc.tip_source_changed') : undefined} onClick={() => viec.mutate({ path: 'duyet', body: { id } })}>{t('ketoan:action.approve')}</button>}
-      {(r.status === 'pending' || r.status === 'approved') && can(Q_DUYET) && <button className="btn" onClick={() => { viec.reset(); setHoi('tra-lai'); }}>{t('ketoan:cost_alloc.btn_return')}</button>}
-      {r.status === 'approved' && can(Q_DUYET) && <button className="btn btn-primary" disabled={viec.isPending || r.nguonDoi} title={r.nguonDoi ? t('ketoan:cost_alloc.tip_source_changed') : undefined} onClick={() => viec.mutate({ path: 'ghi-so', body: { id } })}>{t('ketoan:action.post')}</button>}
-      {r.status !== 'reversed' && can(Q_CHAY) && <button className="btn" onClick={() => { viec.reset(); setHoi('huy'); }}>{r.status === 'posted' ? t('ketoan:cost_alloc.btn_reverse') : t('ketoan:cost_alloc.btn_cancel_run')}</button>}
+      {r.status === 'draft' && <button className={r.nguonDoi ? 'btn btn-primary' : 'btn'} disabled={(viec.isPending) || !!lyDoMa(Q_CHAY)} title={lyDoMa(Q_CHAY) ?? (t('ketoan:cost_alloc.tip_rerun'))} onClick={() => viec.mutate({ path: 'chay-thu', body: { ky: r.period, soNgay: r.soNgay, ...(r.tyLe ? { tyLe: r.tyLe } : {}) } })}>{t('ketoan:cost_alloc.btn_rerun')}</button>}
+      {r.status === 'draft' && <button className="btn btn-primary" disabled={(viec.isPending || r.nguonDoi) || !!lyDoMa(Q_CHAY)} title={lyDoMa(Q_CHAY) ?? (r.nguonDoi ? t('ketoan:cost_alloc.tip_source_changed') : undefined)} onClick={() => viec.mutate({ path: 'gui-duyet', body: { id }, giaiTrinh: gtChuaLuu() })}>{t('ketoan:cost_alloc.btn_submit')}</button>}
+      {r.status === 'pending' && <button className="btn btn-primary" disabled={(viec.isPending || (r.laNguoiChay && !r.chuSoHuu) || r.nguonDoi) || !!lyDoMa(Q_DUYET)} title={lyDoMa(Q_DUYET) ?? (r.laNguoiChay && !r.chuSoHuu ? t('ketoan:cost_alloc.tip_self_approve') : r.nguonDoi ? t('ketoan:cost_alloc.tip_source_changed') : undefined)} onClick={() => viec.mutate({ path: 'duyet', body: { id } })}>{t('ketoan:action.approve')}</button>}
+      {(r.status === 'pending' || r.status === 'approved') && <button title={lyDoMa(Q_DUYET)} disabled={!!lyDoMa(Q_DUYET)} className="btn" onClick={() => { viec.reset(); setHoi('tra-lai'); }}>{t('ketoan:cost_alloc.btn_return')}</button>}
+      {r.status === 'approved' && <button className="btn btn-primary" disabled={(viec.isPending || r.nguonDoi) || !!lyDoMa(Q_DUYET)} title={lyDoMa(Q_DUYET) ?? (r.nguonDoi ? t('ketoan:cost_alloc.tip_source_changed') : undefined)} onClick={() => viec.mutate({ path: 'ghi-so', body: { id } })}>{t('ketoan:action.post')}</button>}
+      {r.status !== 'reversed' && <button title={lyDoMa(Q_CHAY)} disabled={!!lyDoMa(Q_CHAY)} className="btn" onClick={() => { viec.reset(); setHoi('huy'); }}>{r.status === 'posted' ? t('ketoan:cost_alloc.btn_reverse') : t('ketoan:cost_alloc.btn_cancel_run')}</button>}
       <button className="btn" onClick={onClose}>{t('ketoan:action.back')}</button>
     </>
   );
@@ -343,7 +344,7 @@ function ChiTietLanChay({ id, tt, onClose }: { id: string; tt: Record<TrangThai,
                 <div key={v.shop} className="row" style={{ gap: 8, alignItems: 'center' }}>
                   <span className="mono" style={{ width: 90 }}>{v.shop}</span>
                   <span style={{ width: 260 }}>{t('ketoan:cost_alloc.variance_line', { truoc: so(v.truoc), nay: so(v.nay), pct: v.pct })}</span>
-                  <input className="input" style={{ flex: 1 }} disabled={r.status !== 'draft' || !can(Q_CHAY)} title={r.status !== 'draft' ? t('ketoan:cost_alloc.tip_explain_locked') : !can(Q_CHAY) ? t('ketoan:cost_alloc.tip_explain_no_right') : undefined} placeholder={t('ketoan:cost_alloc.explain_ph')} value={gt[v.shop] ?? v.giaiTrinh}
+                  <input className="input" style={{ flex: 1 }} disabled={r.status !== 'draft' || !!lyDoMa(Q_CHAY)} title={r.status !== 'draft' ? t('ketoan:cost_alloc.tip_explain_locked') : lyDoMa(Q_CHAY)} placeholder={t('ketoan:cost_alloc.explain_ph')} value={gt[v.shop] ?? v.giaiTrinh}
                     onChange={(e) => setGt((x) => ({ ...x, [v.shop]: e.target.value }))}
                     onBlur={() => gt[v.shop] !== undefined && gt[v.shop] !== v.giaiTrinh && luuGt.mutate({ shop: v.shop, text: gt[v.shop]! })} />
                 </div>

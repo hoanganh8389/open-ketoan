@@ -210,6 +210,9 @@ export const CHU_BAN_HANG = {
     'phieu.mock_after': 'và không chuyển sang sổ — lập lại nếu cần.',
     'phieu.got_it': 'Đã hiểu',
     'phieu.sale_subtitle': 'Phiếu bán buôn, bán nợ, bán ngoài quầy: số theo cửa hàng, duyệt là vào sổ, sửa bằng Lập điều chỉnh, huỷ là đảo bút toán (để trống thu tiền = ghi công nợ)',
+    // [2026-12-29 08:25 PM Nguyễn Văn Thủy] POS-VAO-BAN-HANG — thẻ nguồn của BH10 / BH11 (đóng góp)
+    'phieu.nguon_ke_toan': 'Phiếu kế toán', 'phieu.nguon_pos': 'Máy POS',
+    'phieu.nguon_ke_toan_tip': 'Phiếu lập ở phần mềm kế toán (bán buôn, bán nợ, bán ngoài quầy)', 'phieu.nguon_pos_tip': 'Đơn / phiếu trả từ máy bán tại quầy — chỉ xem, lập ở máy bán',
     'phieu.return_subtitle': 'Khách trả lại hàng: ghi số phiếu bán gốc để nối và không trả quá số đã bán; trả tiền khách (để trống = trừ công nợ)',
     // ── Luồng bán hàng ─────────────────────────────────────────────────
     'luong.n_errors': '{n} lỗi',
@@ -416,6 +419,8 @@ export const CHU_BAN_HANG = {
     'phieu.mock_after': 'and are not moved to the books — create them again if needed.',
     'phieu.got_it': 'Got it',
     'phieu.sale_subtitle': 'Wholesale, credit and off-counter sales slips: numbered per store, approving posts to the books, corrections go through an adjustment, cancelling reverses the entry (leave payment blank = record a receivable)',
+    'phieu.nguon_ke_toan': 'Accounting slips', 'phieu.nguon_pos': 'POS terminal',
+    'phieu.nguon_ke_toan_tip': 'Slips entered in accounting (wholesale, credit, off-counter)', 'phieu.nguon_pos_tip': 'Orders / returns from the store POS terminal — view only, entered at the terminal',
     'phieu.return_subtitle': 'Customer returns: enter the original sales slip number to link it and not return more than was sold; refund the customer (leave blank = reduce the receivable)',
     'luong.n_errors': '{n} errors',
     'luong.n_pending': '{n} pending',

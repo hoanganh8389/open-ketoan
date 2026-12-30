@@ -5,7 +5,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, theoPhienLoi, tokenStore, veTu } from './api';
 import { useWorkBranch } from './workBranch';
-import { screenByPath } from '../screens';
+import { screenById, screenByPath } from '../screens';
+import { duocBam } from '../screens/types';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export interface SessionUser {
   id: string;
@@ -36,6 +38,9 @@ interface AuthState {
   reload: () => Promise<void>;
   /** Có quyền không (ví dụ can('catalog:write')). */
   can: (permission: string) => boolean;
+  // [2026-12-29 04:45 PM Nguyễn Văn Thủy] THANH-NUT-CHUNG — quyền tại chi nhánh của chứng từ (không phải chi nhánh đang làm việc), như máy chủ kiểm theo chi nhánh của phiếu (đóng góp)
+  /** Có quyền tại chi nhánh `chiNhanh` không (rỗng = chi nhánh đang làm việc). */
+  canTai: (permission: string, chiNhanh?: string | null) => boolean;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -206,8 +211,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (user?.camTheoChiNhanh?.[wb]?.some((m) => khopMau(m, p))) return false;
     return Boolean(user?.permissions.includes(p) || user?.theoChiNhanh?.[wb]?.includes(p));
   }, [user, wb]);
+  const canTai = useCallback((p: string, cn?: string | null) => {
+    if (!cn) return can(p);
+    if (user?.camTheoChiNhanh?.[cn]?.some((m) => khopMau(m, p))) return false;
+    return Boolean(user?.permissions.includes(p) || user?.theoChiNhanh?.[cn]?.includes(p));
+  }, [user, can]);
 
-  return <AuthContext.Provider value={{ user, loading, login, logout, can, reload: loadMe }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, loading, login, logout, can, canTai, reload: loadMe }}>{children}</AuthContext.Provider>;
 }
 
 // [2026-12-26 03:26 PM Nguyễn Văn Thủy] PHAN-QUYEN — khai là phải dùng: nút In / Xuất Excel của mọi màn theo mã print / export của màn đang mở (đóng góp)
@@ -215,14 +225,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
  * In / Xuất Excel của màn đang mở (theo đường dẫn, src/screens): màn khai nút print / export thì người dùng phải giữ đúng mã đó;
  * màn không khai → được. Ngoài AuthProvider (thử giao diện) → được.
  */
-export function useInXuatMan(): { inDuoc: boolean; xuatDuoc: boolean } {
+// [2026-12-29 09:45 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — kèm lý do khoá: nút In / Xuất luôn hiện, thiếu quyền thì khoá + lý do (không ẩn) (đóng góp)
+export function useInXuatMan(): { inDuoc: boolean; xuatDuoc: boolean; khoaIn?: string; khoaXuat?: string } {
+  const q = useQuyenMan();
+  return useMemo(() => ({ inDuoc: q.co('print'), xuatDuoc: q.co('export'), khoaIn: q.lyDo('print'), khoaXuat: q.lyDo('export') }), [q]);
+}
+
+// [2026-12-29 04:40 PM Nguyễn Văn Thủy] THANH-NUT-CHUNG — mọi nút của màn đang mở theo khai báo màn (src/screens), một chỗ cho thanh nút chung (đóng góp)
+/**
+ * Nút của màn đang mở (theo đường dẫn): `quyen(nut)` = mã quyền màn khai cho nút (`create`, `update`, `import`, `print`, `export`, `approve`…);
+ * `co(nut)` = người dùng được bấm (màn không khai nút đó → được; máy chủ vẫn chặn). `can` = hỏi một mã quyền bất kỳ.
+ * `lyDo(nut)` = câu khoá nút khi thiếu quyền (undefined = được bấm) — mọi màn nói cùng một câu (V3: thao tác có điều kiện khoá sẵn kèm lý do).
+ * Ngoài AuthProvider (thử giao diện) → mọi nút được.
+ */
+// [2026-12-29 05:58 PM Nguyễn Văn Thủy] VFER-G4 — thêm lyDo(nut): một câu lý do chung cho nút bị khoá vì thiếu quyền (đóng góp)
+// [2026-12-29 06:02 PM Nguyễn Văn Thủy] VFER-G4 — manId: thành phần dùng ở nhiều màn (hộp, thẻ) tra theo MÀN CHỦ, không theo trang đang mở (đóng góp)
+/** Nút của một màn: quyen / co / lyDo — hàm thuần (useQuyenMan gọi; kiểm thử gọi thẳng). `can` = hỏi quyền người dùng, `t` = dịch chữ. */
+export type QuyenMan = { quyen: (nut: string) => string | undefined; co: (nut: string) => boolean; can: (p: string) => boolean; lyDo: (nut: string) => string | undefined;
+  /** Theo MÃ quyền (nút không đặt tên): có mã, hoặc có quyền gốc mượn được của thao tác khai mã đó. */ coMa: (p: string) => boolean; lyDoMa: (p: string) => string | undefined };
+export function quyenCuaMan(actions: Record<string, { permission: string; label?: string; base?: string } | undefined>, can: (p: string) => boolean, t: (k: string, v?: Record<string, string>) => string): QuyenMan {
+  const quyen = (nut: string) => actions[nut]?.permission;
+  const co = (nut: string) => duocBam(actions[nut], can);
+  const lyDo = (nut: string) => (co(nut) ? undefined : t('bang:khoa.thieu_quyen', { ten: actions[nut]?.label ?? nut, ma: quyen(nut) ?? '' }));
+  const nutCuaMa = (p: string) => Object.entries(actions).find(([, a]) => a?.permission === p)?.[0];
+  const coMa = (p: string) => { const k = nutCuaMa(p); return k ? co(k) : can(p); };
+  const lyDoMa = (p: string) => { const k = nutCuaMa(p); return k ? lyDo(k) : can(p) ? undefined : t('bang:khoa.thieu_ma', { ma: p }); };
+  return { quyen, can, co, lyDo, coMa, lyDoMa };
+}
+export function useQuyenMan(manId?: string): QuyenMan {
   const ctx = useContext(AuthContext);
+  const { t } = useT();
   const path = typeof window === 'undefined' ? '' : window.location.pathname;
-  return useMemo(() => {
-    const a = screenByPath(path)?.actions ?? {};
-    const ok = (p?: string) => !ctx || !p || ctx.can(p);
-    return { inDuoc: ok(a.print?.permission), xuatDuoc: ok(a.export?.permission) };
-  }, [ctx, path]);
+  return useMemo(() => quyenCuaMan((manId ? screenById(manId) : screenByPath(path))?.actions ?? {}, (p) => !ctx || ctx.can(p), t), [ctx, path, t, manId]);
 }
 
 export function useAuth(): AuthState {

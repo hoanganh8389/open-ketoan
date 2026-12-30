@@ -78,20 +78,21 @@ describe('S047-46 — Thêm ▾ theo quyền, chữ qua t()', () => {
   const po = { key: 'po', label: 'Phiếu mua', onClick: khong };
   const tra = { key: 'tra', label: 'Phiếu trả', onClick: khong, quyen: 'mh:tra-lap' };
   const coQuyen = (q: string) => q !== 'mh:tra-lap';
-  it('lựa chọn không có quyền thì ẩn; còn lựa chọn thì còn mũi tên', () => {
+  // [2026-12-29 07:52 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — thiếu quyền: lựa chọn vẫn hiện, khoá kèm lý do (không ẩn) (đóng góp)
+  it('lựa chọn không có quyền vẫn hiện, khoá kèm lý do', () => {
     const h = ve(<NutThemChungTu chinh={po} luaChon={[po, tra]} can={coQuyen} />);
     expect(h).toContain('title="Lập phiếu mua"');
     expect(h).toContain('aria-label="Chọn loại chứng từ khác"');
-    expect(ve(<NutThemChungTu chinh={po} luaChon={[tra]} can={coQuyen} />)).not.toContain('ct-them-mui');
+    expect(ve(<NutThemChungTu chinh={po} luaChon={[tra]} can={coQuyen} moSan />)).toMatch(/data-act="them:tra"[^>]*disabled/);
   });
-  it('loại chính không có quyền: phần chữ mở danh sách; không còn gì thì không vẽ nút', () => {
-    expect(ve(<NutThemChungTu chinh={tra} luaChon={[po]} can={coQuyen} />)).toContain('title="Chọn loại chứng từ cần lập"');
-    expect(ve(<NutThemChungTu chinh={tra} luaChon={[tra]} can={coQuyen} />)).toBe('');
+  it('loại chính không có quyền: nút Thêm vẫn hiện, khoá kèm lý do; không có loại nào thì không vẽ', () => {
+    expect(ve(<NutThemChungTu chinh={tra} luaChon={[po]} can={coQuyen} lyDo={() => 'Thiếu quyền lập phiếu trả'} />)).toContain('title="Thiếu quyền lập phiếu trả"');
+    expect(ve(<NutThemChungTu chinh={tra} luaChon={[tra]} can={coQuyen} />)).toContain('disabled');
     // Đợt 2 (CreateMenu của lõi): không có loại nào thì không vẽ nút rỗng.
     expect(ve(<NutThemChungTu luaChon={[]} />)).toBe('');
   });
-  it('thanh truyền can xuống Thêm ▾', () => {
-    expect(ve(<ThanhDanhSach inDs={false} can={coQuyen} them={{ chinh: tra, luaChon: [tra] }} />)).not.toContain('ct-them');
+  it('thanh truyền can xuống Thêm ▾ (thiếu quyền: khoá, không ẩn)', () => {
+    expect(ve(<ThanhDanhSach inDs={false} can={coQuyen} them={{ chinh: tra, luaChon: [tra] }} />)).toMatch(/ct-them-chinh[^>]*disabled/);
   });
   it('chữ mới của thanh có đủ vi và en, cùng tham số', () => {
     for (const k of ['toolbar.print_list', 'toolbar.create_kind', 'toolbar.choose_kind', 'toolbar.choose_other_kind', 'toolbar.more_actions'] as const) {

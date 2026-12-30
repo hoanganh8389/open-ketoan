@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { RotateCcw } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useQuyenMan } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Loading, Modal } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -140,7 +140,7 @@ export function RestoreDefaultsButton({ datasetKey, title }: { datasetKey: strin
 const AN_DI = new Set(['posting_defaults', 'posting_groups', 'reasons']);
 
 export function DefaultDataPage() {
-  const { can } = useAuth();
+  const { co } = useQuyenMan('ke-toan.cn-tien-ich-du-lieu-goc');
   const q = useQuery({ queryKey: ['default-data'], queryFn: () => api.get<{ datasets: Dataset[]; seedItems: number; seedsSource?: 'bundled' | 'custom' }>('/api/v1/default-data') });
   const [view, setView] = useState<{ d: Dataset; file: 'main' | 'items' } | null>(null);
   const [allOpen, setAllOpen] = useState(false);
@@ -154,7 +154,7 @@ export function DefaultDataPage() {
       {allOpen && <RestorePreviewModal scope="all" title="toàn bộ danh mục (theo thứ tự trong bảng)" onClose={() => setAllOpen(false)} />}
       <div className="card">
         <ThanhDanhSach huongDan="du-lieu-goc" bang={nb} lamMoi={() => void q.refetch()}
-          them={can('settings:write') ? { luaChon: [{ key: 'tat-ca', label: 'Quay về toàn bộ', onClick: () => setAllOpen(true) }] } : undefined}
+          them={{ nut: 'restore', luaChon: [{ key: 'tat-ca', label: 'Quay về toàn bộ', onClick: () => setAllOpen(true) }] }}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: mot && <>
             {mot.file.endsWith('.jsonl') && <button className="btn btn-sm" onClick={() => setView({ d: mot, file: 'main' })}>Xem tệp</button>}
             {mot.key === 'posting_groups' && <button className="btn btn-sm" onClick={() => setView({ d: mot, file: 'items' })}>Xem mặt hàng</button>}

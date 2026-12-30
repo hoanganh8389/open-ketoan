@@ -20,7 +20,7 @@ import type { Permission } from '@bizcity/platform/core/auth';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { runScenarios, toShelfLife, kiemPhanBoTuan, maTuan, ngayCuaTuan, nhanTuan, layHanMucTuan, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
+import { runScenarios, toShelfLife, kiemPhanBoTuan, maTuan, ngayCuaTuan, nhanTuan, layHanMucTuan, scopeBranches, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
 import { db } from '../../db/client.js';
 import { authOf, requireAuthenticated, requirePermission } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
@@ -47,7 +47,7 @@ import { hieuQuaKhuyenMai, soSanhChinhSach, soSanhKhuyenMai } from './so-sanh-ch
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — chứng từ mua hàng gác theo thao tác màn MH11 (xem / them / sua / gửi duyệt / duyệt / bỏ duyệt / huỷ), báo cáo theo xem của màn; documents:read / write kéo theo (đóng góp)
 import { perm } from '../../modules/access/permissions.js';
-import { coMotTrong } from '../../modules/access/quyen-chi-nhanh.js';
+import { coMotTrong, thamSoChiNhanh } from '../../modules/access/quyen-chi-nhanh.js';
 import { purchaseContractTypes, contractDebts, contractDetail, contractInput, ensureRetailRecord, listContracts, saveContract, transitionContract } from './hop-dong.js';
 import { APPENDIX_FIELDS, APPENDIX_KINDS, appendixInput, listAppendices, saveAppendix, transitionAppendix } from './phu-luc-hop-dong.js';
 import { PURCHASE_PERIODS, applicationInput, generateApplications, listApplications, saveApplication, transitionApplication } from './dang-ky-ap-dung.js';
@@ -69,7 +69,8 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const policyVersionInput = z.object({ effectiveFrom: day.nullish(), reason: z.string().trim().max(500).nullish() });
 
 // [2026-11-03 04:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 3 (SC-ACT-1): trợ giúp dời ra cấp tệp để action dùng chung
-const ctxOf = async (tenantId: string) => loadCtx(db, tenantId, await listDocs(db, tenantId), { full: true });
+// [2026-12-29 05:36 PM Nguyễn Văn Thủy] VFER-G3B — ngữ cảnh tính toán thu theo phạm vi chi nhánh: lệnh đọc khai `branchCodes: thamSoChiNhanh` rồi truyền vào đây (tầng quyền đã ép về phạm vi người xem) (đóng góp)
+const ctxOf = async (tenantId: string, branchCodes?: string[]) => loadCtx(db, tenantId, await listDocs(db, tenantId, branchCodes?.length ? { branchCodes } : {}), { full: true });
 // [2026-12-22 11:30 PM Nguyễn Văn Thủy] KHUNG-ERP — việc cần làm của Mua hàng (lệch giá, nợ đến hạn, lô hết hạn…) đưa lên Bàn làm việc chung (đóng góp)
 // [2026-12-23 12:30 AM Nguyễn Văn Thủy] BL-25 — thành nguồn `mua-hang.purchase-todo` của bàn làm việc lõi; chỉ tính cho cả đơn vị ⇒ ghế một nơi nhận "không xác định", không nhận số sai (đóng góp)
 // [2026-12-26 03:14 PM Nguyễn Văn Thủy] HT12-CHUAN — loại việc → mã quyền của người phải xử lý (Bàn làm việc chỉ giao việc cho người làm được) (đóng góp)
@@ -134,7 +135,9 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
   const xemCT = requirePermission(perm('mua-hang:document-read'));
 
   // ---------------- Chứng từ
-  r.get('/api/v1/purchase/documents', { preHandler: xemCT, schema: { tags, summary: 'Danh sách chứng từ mua hàng', querystring: z.object({ kind: z.string().optional(), status: z.string().optional(), partnerCode: z.string().optional(), from: day.optional(), to: day.optional() }) },
+  // [2026-12-29 04:50 PM Nguyễn Văn Thủy] THANH-NUT-CHUNG — danh sách MH11 nhận branchCodes: người giao theo chi nhánh / vùng mở được danh sách (lớp quyền chi nhánh ép về phạm vi được giao; thiếu tham số này lớp đó bỏ quyền đọc ⇒ 403 cho mọi vị trí chi nhánh) (đóng góp)
+  r.get('/api/v1/purchase/documents', { preHandler: xemCT, schema: { tags, summary: 'Danh sách chứng từ mua hàng', querystring: z.object({ kind: z.string().optional(), status: z.string().optional(), partnerCode: z.string().optional(), from: day.optional(), to: day.optional(),
+    branchCodes: thamSoChiNhanh }) },
     handler: async (req) => {
       const rows = await purchaseService.list(authOf(req), req.query);
       return ok(rows, { total: rows.length, page: 1, pageSize: rows.length });
@@ -167,13 +170,16 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(await chiTietTraTien(db, authOf(req).tenantId, String(req.params.id))) });
   // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — tồn theo phân kho của các mã trên phiếu mua, tách có hoá đơn / Z (cờ dòng sổ kho 0231) (đóng góp)
   r.get('/api/v1/purchase/ton-hoa-don', { preHandler: read, schema: { tags, summary: 'Tồn theo phân kho của các mã tại ngày: tổng và phần Z (chờ / không hoá đơn)',
-    querystring: z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), skus: z.string().max(20000) }) },
+    querystring: z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), skus: z.string().max(20000), branchCodes: thamSoChiNhanh }) },
+    // [2026-12-29 05:36 PM Nguyễn Văn Thủy] VFER-G3B — tồn chỉ tính kho của chi nhánh trong phạm vi người xem (đóng góp)
     handler: async (req) => {
+      const cn = req.query.branchCodes;
       const skus = req.query.skus.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 2000);
       if (!skus.length) return ok([]);
       const r = await sql<{ sku: string; warehouse_code: string; ton: string; z: string }>`
         SELECT m.sku, m.warehouse_code, sum(m.qty)::text AS ton, COALESCE(sum(m.qty) FILTER (WHERE m.hoa_don IN ('cho_hoa_don', 'khong_hoa_don')), 0)::text AS z
           FROM inventory_movements m WHERE m.tenant_id = ${authOf(req).tenantId} AND m.sku = ANY(${skus}::text[]) AND m.doc_date <= ${req.query.date}::date
+           ${cn?.length ? sql`AND m.branch_id IN (SELECT id FROM branches WHERE tenant_id = m.tenant_id AND code = ANY(${cn}::text[]))` : sql``}
          GROUP BY m.sku, m.warehouse_code`.execute(db);
       return ok(r.rows.map((x) => ({ sku: x.sku, warehouseCode: x.warehouse_code, ton: Number(x.ton), tonZ: Number(x.z) })));
     } });
@@ -190,18 +196,20 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
   r.get('/api/v1/purchase/reports/policy-compare', {
     preHandler: read,
     schema: { tags, summary: 'So sánh chính sách mua / bán giữa các chi nhánh tại một ngày, lọc theo nhãn hàng',
-      querystring: z.object({ side: z.enum(['purchase', 'sale']).default('purchase'), brand: z.string().trim().max(64).optional(), at: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }) },
-    handler: async (req) => ok(await soSanhChinhSach(db, authOf(req).tenantId, { side: req.query.side, brand: req.query.brand || undefined, at: req.query.at ?? new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10) })),
+      querystring: z.object({ side: z.enum(['purchase', 'sale']).default('purchase'), brand: z.string().trim().max(64).optional(), at: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), branchCodes: thamSoChiNhanh }) },
+    handler: async (req) => ok(await soSanhChinhSach(db, authOf(req).tenantId, { side: req.query.side, brand: req.query.brand || undefined, at: req.query.at ?? new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10), branchCodes: req.query.branchCodes })),
   });
   r.get('/api/v1/purchase/reports/promo-effect', { preHandler: read, // [2026-12-16 Nguyễn Văn Thủy] SSCS2 — MH39 thẻ Bán hàng (đóng góp)
     schema: { tags, summary: 'Hiệu quả một chương trình khuyến mại theo chi nhánh: doanh thu kỳ khuyến mại, kỳ gốc, chiết khấu đã giảm',
-      querystring: z.object({ key: z.string().trim().min(1).max(200), kFrom: day, kTo: day, bFrom: day, bTo: day }) },
+      querystring: z.object({ key: z.string().trim().min(1).max(200), kFrom: day, kTo: day, bFrom: day, bTo: day, branchCodes: thamSoChiNhanh }) },
     handler: async (req) => ok(await hieuQuaKhuyenMai(db, authOf(req).tenantId, req.query)) });
   r.get('/api/v1/purchase/reports/promo-compare', { preHandler: read, // [2026-12-16 Nguyễn Văn Thủy] SSCS2 — MH39 thẻ Bán hàng: mọi chương trình KM giao kỳ (đóng góp)
     schema: { tags, summary: 'So sánh hiệu quả các chương trình khuyến mại theo chi nhánh',
-      querystring: z.object({ kmFrom: day, kmTo: day, baseFrom: day, baseTo: day, group: z.string().trim().max(4000).optional() }) },
+      querystring: z.object({ kmFrom: day, kmTo: day, baseFrom: day, baseTo: day, group: z.string().trim().max(4000).optional(), branchCodes: thamSoChiNhanh }) },
     handler: async (req) => ok(await soSanhKhuyenMai(db, authOf(req).tenantId, { ...req.query, group: req.query.group || undefined })) });
-  r.get('/api/v1/purchase/policies', { preHandler: read, schema: { tags, summary: 'Danh sách chính sách mua hàng' }, handler: async (req) => ok(await listPolicies(db, authOf(req).tenantId)) });
+  // [2026-12-29 04:55 PM Nguyễn Văn Thủy] THANH-NUT-CHUNG — chính sách lọc theo chi nhánh áp (trống = mọi chi nhánh): người giao theo chi nhánh / vùng mở được MH11 (đóng góp)
+  r.get('/api/v1/purchase/policies', { preHandler: read, schema: { tags, summary: 'Danh sách chính sách mua hàng (branchCodes: chỉ chính sách áp ở các chi nhánh này hoặc áp mọi chi nhánh)', querystring: z.object({ branchCodes: thamSoChiNhanh }) },
+    handler: async (req) => { const ds = await listPolicies(db, authOf(req).tenantId); const cn = req.query.branchCodes; return ok(cn?.length ? ds.filter((p) => { const ap = scopeBranches(p.scope); return !ap.length || ap.some((c) => cn.includes(c)); }) : ds); } });
   // [2026-11-20 khanhtd] TRA-CUU — tra chính sách theo một mã (màn TC01 phân hệ Tra cứu): phiếu nhập giả một dòng, chạy đúng bộ máy phiếu nhập, chỉ đọc (đóng góp)
   r.get('/api/v1/purchase/policy-lookup', { preHandler: requirePermission(perm('mua-hang:policy-read')), schema: { tags,
     summary: 'Tra chính sách theo mã hàng: chính sách nào áp, bị chương trình áp riêng chặn, chưa đủ điều kiện, vì sao — tính bằng phiếu nhập giả một dòng (không lưu)',
@@ -220,11 +228,11 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(await policyVersions(db, authOf(req).tenantId, (req.params as { id: string }).id)) });
 
   // ---------------- Báo cáo
-  r.get('/api/v1/purchase/credit', { preHandler: requirePermission(perm('mua-hang:credit-limit-read')), schema: { tags, summary: 'Hạn mức NCC / nhãn theo chi nhánh, chỉ tiêu cung ứng', querystring: z.object({ asOf: day.optional() }) },
-    handler: async (req) => { const a = authOf(req); return ok(await creditOverview(db, a.tenantId, await ctxOf(a.tenantId), req.query.asOf)); } });
+  r.get('/api/v1/purchase/credit', { preHandler: requirePermission(perm('mua-hang:credit-limit-read')), schema: { tags, summary: 'Hạn mức NCC / nhãn theo chi nhánh, chỉ tiêu cung ứng', querystring: z.object({ asOf: day.optional(), branchCodes: thamSoChiNhanh }) },
+    handler: async (req) => { const a = authOf(req); return ok(await creditOverview(db, a.tenantId, await ctxOf(a.tenantId, req.query.branchCodes), req.query.asOf)); } });
   // [2026-11-21 12:00 AM Nguyễn Văn Thủy] báo cáo chính sách / giá theo hợp đồng (MH32, MH34) (đóng góp)
   const dsMa = z.string().optional().transform((v) => (v ? v.split(',').map((x) => x.trim()).filter(Boolean) : undefined));
-  const kyBc = z.object({ from: day, to: day, partnerCode: z.string().optional(), contractCode: z.string().optional(), branchCodes: dsMa, warehouseCodes: dsMa });
+  const kyBc = z.object({ from: day, to: day, partnerCode: z.string().optional(), contractCode: z.string().optional(), branchCodes: thamSoChiNhanh, warehouseCodes: dsMa });
   r.get('/api/v1/purchase/policy-execution', { preHandler: requirePermission(perm('mua-hang:contract-read')), schema: { tags, summary: 'Tình hình thực hiện chính sách mua hàng: doanh số đủ điều kiện, được hưởng, đã nhận, còn phải nhận (theo NCC / hợp đồng → chính sách → chứng từ). contractCode rỗng = ngoài hợp đồng', querystring: kyBc },
     handler: async (req) => { const a = authOf(req); return ok(await policyExecution(db, a.tenantId, await ctxOf(a.tenantId), req.query)); } });
   r.get('/api/v1/purchase/contract-prices', { preHandler: requirePermission(perm('mua-hang:contract-read')), schema: { tags, summary: 'Đối chiếu giá mua theo hợp đồng: giá thoả thuận ↔ giá trên phiếu nhập đã duyệt (chưa thuế), chênh lệch. contractCode rỗng = ngoài hợp đồng', querystring: kyBc },
@@ -251,14 +259,14 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(await contractPendingList(db, authOf(req).tenantId)) });
   r.get('/api/v1/purchase/contract-execution', { preHandler: requirePermission(perm('mua-hang:contract-read')), schema: { tags, summary: 'Tình hình thực hiện hợp đồng mua: đã đặt (đơn) · đã nhận (phiếu nhập − trả) · đã nhận hoá đơn (hoá đơn NCC đính vào phiếu) · đã thanh toán · còn phải trả (sổ công nợ); dòng không theo hợp đồng theo NCC', querystring: kyBc },
     handler: async (req) => { const a = authOf(req); return ok(await contractExecution(db, a.tenantId, await ctxOf(a.tenantId), req.query)); } });
-  r.get('/api/v1/purchase/due', { preHandler: read, schema: { tags, summary: 'Khoản phải trả NCC đang mở, từng đợt, tuổi nợ', querystring: z.object({ partnerCode: z.string().optional(), asOf: day.optional() }) },
-    handler: async (req) => { const a = authOf(req); return ok(await dueList(db, a.tenantId, await ctxOf(a.tenantId), req.query)); } });
+  r.get('/api/v1/purchase/due', { preHandler: read, schema: { tags, summary: 'Khoản phải trả NCC đang mở, từng đợt, tuổi nợ', querystring: z.object({ partnerCode: z.string().optional(), asOf: day.optional(), branchCodes: thamSoChiNhanh }) },
+    handler: async (req) => { const a = authOf(req); return ok(await dueList(db, a.tenantId, await ctxOf(a.tenantId, req.query.branchCodes), req.query)); } });
   r.get('/api/v1/purchase/price-history/:sku', { preHandler: read, schema: { tags, summary: 'Các lần nhập gần nhất của một mã (đơn giá thực tế sau CK, mọi nguồn nhập)', params: z.object({ sku: z.string().min(1) }), querystring: z.object({ asOf: day.optional(), limit: z.coerce.number().int().min(1).max(50).default(10) }) },
     handler: async (req) => { const a = authOf(req); return ok(await priceHistory(db, a.tenantId, req.params.sku, req.query.asOf ?? '9999-12-31', undefined, req.query.limit)); } });
-  r.get('/api/v1/purchase/lots', { preHandler: requirePermission(perm('mua-hang:lot-expiry-read')), schema: { tags, summary: 'Tồn theo lô / hạn dùng (FEFO)', querystring: z.object({ asOf: day.optional() }) },
-    handler: async (req) => { const a = authOf(req); return ok(await lotStock(db, a.tenantId, await ctxOf(a.tenantId), req.query.asOf)); } });
-  r.get('/api/v1/purchase/gifts', { preHandler: requirePermission(perm('mua-hang:gift-read')), schema: { tags, summary: 'Nhập - xuất - tồn quà theo kỳ, ngân sách chương trình', querystring: z.object({ from: day.optional(), to: day.optional() }) },
-    handler: async (req) => ok(giftLedger(await ctxOf(authOf(req).tenantId), req.query)) });
+  r.get('/api/v1/purchase/lots', { preHandler: requirePermission(perm('mua-hang:lot-expiry-read')), schema: { tags, summary: 'Tồn theo lô / hạn dùng (FEFO)', querystring: z.object({ asOf: day.optional(), branchCodes: thamSoChiNhanh }) },
+    handler: async (req) => { const a = authOf(req); return ok(await lotStock(db, a.tenantId, await ctxOf(a.tenantId, req.query.branchCodes), req.query.asOf)); } });
+  r.get('/api/v1/purchase/gifts', { preHandler: requirePermission(perm('mua-hang:gift-read')), schema: { tags, summary: 'Nhập - xuất - tồn quà theo kỳ, ngân sách chương trình', querystring: z.object({ from: day.optional(), to: day.optional(), branchCodes: thamSoChiNhanh }) },
+    handler: async (req) => ok(giftLedger(await ctxOf(authOf(req).tenantId, req.query.branchCodes), req.query)) });
   r.get('/api/v1/purchase/order-reconcile', { preHandler: requirePermission(perm('mua-hang:order-match-read')), schema: { tags, summary: 'Đối chiếu đơn đặt ↔ phiếu nhập theo mã (đặt / nhận / chờ / chênh / lệch giá / ngoài đơn / đổi mã) + phiếu nhập ngoài đơn', querystring: z.object({ from: day.optional(), to: day.optional(), partnerCode: z.string().max(64).optional(), branchCode: z.string().max(64).optional() }) },
     handler: async (req) => { const a = authOf(req); return ok(await orderReconcileReport(db, a.tenantId, await ctxOf(a.tenantId), req.query)); } });
   // [2026-12-23 11:50 PM Nguyễn Văn Thủy] BL-09 — so bốn bên: đặt / nhận / hoá đơn / trả tiền, phần khớp, phần chờ chốt, nơi ghi tồn; vai kho thấy lượng, không thấy giá (đóng góp)
@@ -271,16 +279,18 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(await stockLedgerBySku(db, authOf(req).tenantId, req.query)) });
   r.get('/api/v1/purchase/stock-on-hand', { preHandler: requirePermission(perm('mua-hang:stock-read')), schema: { tags, summary: 'Tồn kho theo mặt hàng theo kho: số lượng, đơn giá, thành tiền, đi đường, tồn max / min, SL cần nhập', querystring: z.object({ to: day, branchCodes: codes, warehouseCodes: codes, search: z.string().optional() }) },
     handler: async (req) => ok(await stockOnHandBySku(db, authOf(req).tenantId, req.query)) });
-  r.get('/api/v1/purchase/summary', { preHandler: read, schema: { tags, summary: 'Tổng hợp mua hàng theo NCC / nhãn / ngành / nhóm / mã / chi nhánh', querystring: z.object({ from: day, to: day, groupBy: z.enum(['partner', 'brand', 'industry', 'group', 'sku', 'branch']).default('sku') }) },
+  r.get('/api/v1/purchase/summary', { preHandler: read, schema: { tags, summary: 'Tổng hợp mua hàng theo NCC / nhãn / ngành / nhóm / mã / chi nhánh', querystring: z.object({ from: day, to: day, groupBy: z.enum(['partner', 'brand', 'industry', 'group', 'sku', 'branch']).default('sku'), branchCodes: thamSoChiNhanh }) },
     handler: async (req) => { const a = authOf(req); return ok(await purchaseSummary(db, a.tenantId, await ctxOf(a.tenantId), req.query)); } });
-  r.get('/api/v1/purchase/rebates/overview', { preHandler: requirePermission(perm('mua-hang:rebate-read')), schema: { tags, summary: 'Tổng hợp thưởng mọi chính sách trong kỳ', querystring: z.object({ month: z.string().regex(/^\d{4}-\d{2}$/) }) },
-    handler: async (req) => { const a = authOf(req); return ok(await rebateOverview(db, a.tenantId, await ctxOf(a.tenantId), req.query.month)); } });
+  r.get('/api/v1/purchase/rebates/overview', { preHandler: requirePermission(perm('mua-hang:rebate-read')), schema: { tags, summary: 'Tổng hợp thưởng mọi chính sách trong kỳ', querystring: z.object({ month: z.string().regex(/^\d{4}-\d{2}$/), branchCodes: thamSoChiNhanh }) },
+    handler: async (req) => { const a = authOf(req); return ok(await rebateOverview(db, a.tenantId, await ctxOf(a.tenantId, req.query.branchCodes), req.query.month)); } });
   // [2026-12-27 07:45 AM Nguyễn Văn Thủy] HT12-CHUAN — màn MH07 gác ở máy chủ: phân bổ / giá vốn thực tế theo quyền của màn (gồm người đọc chứng từ) (đóng góp)
   r.get('/api/v1/purchase/allocations/:id', { preHandler: requirePermission(perm('mua-hang:cost-allocation-read')), schema: { tags, summary: 'Phân bổ phiếu chi phí vào phiếu nhập', params: idParamSchema, querystring: z.object({ basis: z.enum(['value', 'qty']).optional() }) },
     handler: async (req) => ok(costAllocation(await ctxOf(authOf(req).tenantId), req.params.id, req.query.basis)) });
   r.get('/api/v1/purchase/real-cost/:id', { preHandler: requirePermission(perm('mua-hang:cost-allocation-read')), schema: { tags, summary: 'Giá vốn thực tế từng mã của phiếu nhập', params: idParamSchema }, handler: async (req) => ok(await realCost(db, authOf(req).tenantId, await ctxOf(authOf(req).tenantId), req.params.id)) });
   // [2026-11-25 12:00 AM Nguyễn Văn Thủy] nháp lỗi còn chờ sửa: bản mới nhất của mỗi phiếu, bỏ phiếu đã ghi được / đã bỏ (90 ngày gần nhất) (đóng góp)
-  r.get('/api/v1/purchase/save-failed', { preHandler: read, schema: { tags, summary: 'Nháp lỗi chờ sửa (phiếu không ghi được), mới nhất trước' }, handler: async (req) => {
+  // [2026-12-29 04:55 PM Nguyễn Văn Thủy] THANH-NUT-CHUNG — nháp lỗi lọc theo chi nhánh của phiếu (đóng góp)
+  r.get('/api/v1/purchase/save-failed', { preHandler: read, schema: { tags, summary: 'Nháp lỗi chờ sửa (phiếu không ghi được), mới nhất trước', querystring: z.object({ branchCodes: thamSoChiNhanh }) }, handler: async (req) => {
+    const cn = req.query.branchCodes;
     const from = new Date(Date.now() - 90 * 86_400_000).toISOString().slice(0, 10);
     const rows = await readLog(authOf(req).tenantId, { from });
     const xong = new Map<string, string>();
@@ -290,18 +300,22 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
       if (x.event !== 'luu_loi') continue;
       const k = String(x.data.key ?? '');
       if (out.has(k) || (xong.get(k) ?? '') >= x.ts) continue;
+      if (cn?.length && !cn.includes(String(x.data.branchCode ?? ''))) continue;
       out.set(k, { key: k, ts: x.ts, user: x.user, docNo: x.docNo, action: x.data.action, kind: x.data.kind, partnerCode: x.data.partnerCode, branchCode: x.data.branchCode, error: x.data.error, doc: x.data.doc });
     }
     return ok([...out.values()]);
   } });
-  r.get('/api/v1/purchase/logs', { preHandler: read, schema: { tags, summary: 'Nhật ký mua hàng (JSONL)', querystring: z.object({ event: z.string().optional(), from: z.string().optional(), to: z.string().optional(), docNo: z.string().optional(), partnerCode: z.string().optional(), sku: z.string().optional(), contractCode: z.string().optional().describe('Nhật ký một hợp đồng: ghi hợp đồng, giá mua, chính sách thuộc hợp đồng') }) },
+  r.get('/api/v1/purchase/logs', { preHandler: read, schema: { tags, summary: 'Nhật ký mua hàng (JSONL)', querystring: z.object({ event: z.string().optional(), from: z.string().optional(), to: z.string().optional(), docNo: z.string().optional(), partnerCode: z.string().optional(), sku: z.string().optional(), contractCode: z.string().optional().describe('Nhật ký một hợp đồng: ghi hợp đồng, giá mua, chính sách thuộc hợp đồng'), branchCodes: thamSoChiNhanh }) },
     handler: async (req) => {
       const q = req.query;
       // docNo: số phiếu / mã chính sách (lịch sử một phiếu, một chính sách); partnerCode: mọi việc của một NCC.
       // [2026-11-19 12:00 AM Nguyễn Văn Thủy] contractCode: mọi việc của một hợp đồng (đóng góp)
       const ofContract = (r: { docNo: string; event: string; data: Record<string, unknown> }) => { const d = r.data as { contractCode?: string; contractCodes?: string[]; scope?: { contractCode?: string } };
         return ((r.event === 'contract_saved' || (r.event === 'attachment_added' && (r.data as { ownerType?: string }).ownerType === 'contract')) && r.docNo === q.contractCode) || d.contractCode === q.contractCode || d.scope?.contractCode === q.contractCode || (d.contractCodes ?? []).includes(q.contractCode!); };
-      const rows = (await readLog(authOf(req).tenantId, q)).filter((r) => (!q.contractCode || ofContract(r)) && (!q.docNo || r.docNo === q.docNo) && (!q.partnerCode || (r.data as { partnerCode?: string })?.partnerCode === q.partnerCode)
+      // [2026-12-29 05:36 PM Nguyễn Văn Thủy] VFER-G3B — nhật ký không ghi chi nhánh: ẩn dòng của phiếu ngoài phạm vi người xem; dòng chính sách / hợp đồng (dùng chung) vẫn hiện (đóng góp)
+      const cn = q.branchCodes;
+      const ngoai = cn?.length ? new Set((await db.selectFrom('purchase_documents').select(['doc_no', 'branch_code']).where('tenant_id', '=', authOf(req).tenantId).execute()).filter((x) => !cn.includes(x.branch_code)).map((x) => x.doc_no)) : null;
+      const rows = (await readLog(authOf(req).tenantId, q)).filter((r) => (!ngoai || !ngoai.has(r.docNo)) && (!q.contractCode || ofContract(r)) && (!q.docNo || r.docNo === q.docNo) && (!q.partnerCode || (r.data as { partnerCode?: string })?.partnerCode === q.partnerCode)
         // sku: lịch sử giá NCC của một mã (bản ghi cũ không có skus thì dò theo dòng tóm tắt).
         && (!q.sku || ((r.data as { skus?: string[] }).skus ?? ((r.data as { rows?: string[] }).rows ?? []).map((x) => String(x).split(' ')[0])).includes(q.sku)));
       return ok(rows);
@@ -326,7 +340,7 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
     } });
   r.get('/api/v1/purchase/contracts/appendices', { preHandler: read, schema: { tags, summary: 'Phụ lục / điều chỉnh của một hợp đồng (mới nhất trước) + trường điều chỉnh được', querystring: z.object({ code: z.string().min(1).max(64) }) },
     handler: async (req) => ok({ rows: await listAppendices(db, authOf(req).tenantId, req.query.code), fields: APPENDIX_FIELDS, kinds: APPENDIX_KINDS }) });
-  r.get('/api/v1/purchase/contract-debts', { preHandler: read, schema: { tags, summary: 'Công nợ phải trả theo hợp đồng (sổ TK 331 có mã hợp đồng): tổng hợp đầu kỳ / phát sinh / cuối kỳ; chi tiết từng bút toán, số dư luỹ kế', querystring: z.object({ from: day, to: day, partnerCode: z.string().max(64).optional(), contractCode: z.string().max(64).optional(), detail: z.coerce.boolean().default(false) }) },
+  r.get('/api/v1/purchase/contract-debts', { preHandler: read, schema: { tags, summary: 'Công nợ phải trả theo hợp đồng (sổ TK 331 có mã hợp đồng): tổng hợp đầu kỳ / phát sinh / cuối kỳ; chi tiết từng bút toán, số dư luỹ kế', querystring: z.object({ from: day, to: day, partnerCode: z.string().max(64).optional(), contractCode: z.string().max(64).optional(), detail: z.coerce.boolean().default(false), branchCodes: thamSoChiNhanh }) },
     handler: async (req) => ok(await contractDebts(db, authOf(req).tenantId, req.query)) });
 
   // [2026-12-02 07:00 PM Nguyễn Văn Thủy] HD — tài liệu 33: phiên bản bảng giá mua (sổ chứng từ pricing.price_list, 0198) (đóng góp)
@@ -350,8 +364,9 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(await unitsOf(db, authOf(req).tenantId, req.query.skus.split(',').map((x) => x.trim()))) });
   r.get('/api/v1/purchase/db-schema', { preHandler: read, schema: { tags, summary: 'Cấu trúc CSDL phân hệ Mua hàng đọc thẳng từ PostgreSQL: bảng, cột, chú thích, chỉ mục, trigger, số dòng' },
     handler: async (req) => ok(await purchaseSchema(db, authOf(req).tenantId)) });
-  r.get('/api/v1/purchase/todo', { preHandler: read, schema: { tags, summary: 'Việc cần làm + số chứng từ theo loại (trang Quy trình)', querystring: z.object({ asOf: day.optional() }) },
-    handler: async (req) => { const a = authOf(req); return ok(await purchaseTodo(db, a.tenantId, await ctxOf(a.tenantId), req.query.asOf)); } });
+  r.get('/api/v1/purchase/todo', { preHandler: read, schema: { tags, summary: 'Việc cần làm + số chứng từ theo loại (trang Quy trình)', querystring: z.object({ asOf: day.optional(), branchCodes: thamSoChiNhanh }) },
+    // [2026-12-29 05:21 PM Nguyễn Văn Thủy] VFER G3b — việc cần làm chỉ đếm chứng từ của chi nhánh trong phạm vi người xem (tầng quyền chi nhánh ép branchCodes) (đóng góp)
+    handler: async (req) => { const a = authOf(req); return ok(await purchaseTodo(db, a.tenantId, await ctxOf(a.tenantId, req.query.branchCodes), req.query.asOf)); } });
   r.get('/api/v1/purchase/scenarios', { preHandler: read, schema: { tags, summary: '25 tình huống của tài liệu yêu cầu — phép thử công thức' }, handler: async () => ok(runScenarios().map(({ actual: _a, ...x }) => x)) });
 
   // ---------------- Cài đặt, dữ liệu mẫu

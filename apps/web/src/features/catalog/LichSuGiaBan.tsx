@@ -1,6 +1,8 @@
 // [2026-12-23 02:24 PM Võ Hoàng] NGHIEM-THU — NT-DM-031 (chốt 23/12): hộp Lịch sử giá của một bảng giá (DM14) — mỗi ô đổi giá một dòng:
 //   thời gian, người sửa, mã, tên, ĐVT, giá cũ → giá mới, chênh, nguồn (sửa tay / Excel); lọc mã + khoảng ngày; xuất Excel.
 //   Đọc GET /api/v1/catalog/price-lists/:code/history (nhật ký sẵn có của các lần Ghi giá) (đóng góp)
+// [2026-12-29 10:31 PM Nguyễn Văn Thủy] O-NGAY — ô gốc ngày / giờ → NgayInput / GioInput (dd/mm/yyyy, 24 giờ) theo rào o-ngay-goc (đóng góp)
+import { NgayInput } from '@/components/NgayInput';
 import { useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useT } from '@bizcity/web-shell/i18n';
@@ -50,9 +52,9 @@ export function LichSuGiaBan({ code, name, sku, onClose }: { code: string; name:
           <div className="field"><label>{t('ketoan:item.code')}</label>
             <input className="input" value={ma} onChange={(e) => setMa(e.target.value)} placeholder={t('ketoan:price.history.sku_all')} style={{ width: 180 }} /></div>
           <div className="field"><label>{t('ketoan:price.history.from')}</label>
-            <input className="input" type="date" value={tu} onChange={(e) => setTu(e.target.value)} /></div>
+            <NgayInput className="input" value={tu} onChange={(e) => setTu(e.target.value)} /></div>
           <div className="field"><label>{t('ketoan:price.history.to')}</label>
-            <input className="input" type="date" value={den} onChange={(e) => setDen(e.target.value)} /></div>
+            <NgayInput className="input" value={den} onChange={(e) => setDen(e.target.value)} /></div>
           <span className="muted" style={{ fontSize: 12, marginBottom: 6 }}>{t('ketoan:price.history.note')}</span>
         </div>
         <ErrorBox error={q.error ? errorText(q.error) : null} />

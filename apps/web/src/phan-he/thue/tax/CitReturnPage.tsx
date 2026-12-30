@@ -8,7 +8,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { date, money } from '@/lib/format';
-import { useAuth } from '@/lib/auth';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — lưu tờ khai TNDN theo thao tác màn TNDN03 (đóng góp)
 import { useScreenActions } from '@/lib/screenActions';
 import { PageHeader } from '@/components/PageHeader';
@@ -52,9 +51,8 @@ interface CitData {
 export function CitReturnPage() {
   const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const qc = useQueryClient();
-  const { can: canGoc } = useAuth();
   const tt = useScreenActions('thue.quyet-toan-tndn');
-  const can = (p: string) => canGoc(p) && (p !== 'documents:write' || Boolean(tt.save)); // mọi nút ghi của màn là thao tác lưu
+  const luu = Boolean(tt.save); // mọi nút ghi của màn là thao tác lưu (máy chủ chặn bằng thue:cit-finalization-save)
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear() - (now.getMonth() < 3 ? 1 : 0));
   const q = useQuery({ queryKey: ['cit-return', year], queryFn: () => api.get<CitData>('/api/v1/cit-returns/build', { year }) });
@@ -68,7 +66,7 @@ export function CitReturnPage() {
     mutationFn: (status: 'draft' | 'final') => api.put('/api/v1/cit-returns', { year, status, manual }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['cit-return'] }),
   });
-  const editable = (k: string) => (MANUAL as readonly string[]).includes(k) && can('documents:write') && !final;
+  const editable = (k: string) => (MANUAL as readonly string[]).includes(k) && luu && !final;
   const v = (k: string) => values[k] ?? 0;
   const minPrepaid = Math.round(v('D') * 0.8);
   const shortfall = Math.max(minPrepaid - v('E'), 0);
@@ -89,9 +87,9 @@ export function CitReturnPage() {
       <PageHeader title="Quyết toán thuế TNDN" code="TNDN03" subtitle="Mẫu 03/TNDN — lợi nhuận lấy từ báo cáo kết quả kinh doanh; điều chỉnh, ưu đãi, tạm nộp do kế toán nhập" helpKey="quyet-toan-tndn"
         actions={<>
           <button className="btn" disabled={!d} title={!d ? t("bang:khoa.no_data") : undefined} onClick={() => void exportExcel()}><Download size={16} /> Xuất Excel</button>
-          {can('documents:write') && !final && <button className="btn" disabled={!d || save.isPending} title={!d ? t("bang:khoa.no_data") : save.isPending ? t("bang:busy") : undefined} onClick={() => save.mutate('draft')}>Lưu nháp</button>}
-          {can('documents:write') && !final && <button className="btn btn-primary" disabled={!d || save.isPending} title={!d ? t("bang:khoa.no_data") : save.isPending ? t("bang:busy") : undefined} onClick={() => save.mutate('final')}>Lưu chính thức</button>}
-          {can('documents:write') && final && <button className="btn" disabled={save.isPending} onClick={() => window.confirm('Mở lại tờ khai quyết toán đã lưu chính thức để sửa?') && save.mutate('draft')}>Mở lại để sửa</button>}
+          {luu && !final && <button className="btn" disabled={!d || save.isPending} title={!d ? t("bang:khoa.no_data") : save.isPending ? t("bang:busy") : undefined} onClick={() => save.mutate('draft')}>Lưu nháp</button>}
+          {luu && !final && <button className="btn btn-primary" disabled={!d || save.isPending} title={!d ? t("bang:khoa.no_data") : save.isPending ? t("bang:busy") : undefined} onClick={() => save.mutate('final')}>Lưu chính thức</button>}
+          {luu && final && <button className="btn" disabled={save.isPending} onClick={() => window.confirm('Mở lại tờ khai quyết toán đã lưu chính thức để sửa?') && save.mutate('draft')}>Mở lại để sửa</button>}
         </>} />
       <div className="card">
         <div className="filters">

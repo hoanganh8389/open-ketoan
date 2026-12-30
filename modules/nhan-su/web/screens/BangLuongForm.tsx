@@ -13,7 +13,7 @@
 import { useEffect, useState } from 'react';
 // [2026-12-12 09:16 PM Nguyễn Văn Thủy] UIKIT-NHAN-SU — đổi gói chuyển tiếp @ketoan/ui-kit sang @ketoan/ui-kit: Dockerfile web không chép packages/ui-kit-chuyen-tiep nên build web hỏng (đóng góp)
 // [2026-12-21 09:04 AM khanhtd] PHASE-044 — SC-UI-4: bảng nhân viên, chi phí chuyển, truy lĩnh / truy thu dùng BangDong của ui-kit (BIZCITY-EXTENSION §3i) thay bảng HTML tự viết (đóng góp)
-import { BangDong, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient, useT, type CotDong } from '@ketoan/ui-kit';
+import { BangDong, ErrorBox, Field, Modal, errorText, useApi, useCan, useKhoaQuyen, useQuery, useQueryClient, useT, type CotDong } from '@ketoan/ui-kit';
 import { ADJUST_CODES, M, P, QUICK_ITEMS, RUN_STATUS, fieldErrors, focusFirst, money, type DanhMuc, type LineInput, type PayItem, type Policy, type Run } from '../lib';
 // [2026-12-16 04:07 PM khanhtd] PHASE-044 — G06 (S044-19): nút In 02-LĐTL (có ký nhận) và In phiếu lương (in / lưu PDF để nhân sự gửi) (đóng góp)
 import { inBangLuong, inPhieuLuong } from '../in-luong';
@@ -93,6 +93,7 @@ const toInput = (e: Edit): LineInput => ({
 export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: (msg: string) => void }) {
   const api = useApi();
   const can = useCan();
+  const khoa = useKhoaQuyen(); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const { t } = useT();
   const q = useQuery({ queryKey: ['nhan-su', 'bang-luong', 'mot', id], queryFn: () => api.get<Run>(`${M}/bang-luong/${id}`) });
@@ -272,9 +273,9 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
         onClick={() => step('tra-lai', 'Đã trả lại')}>Trả lại</button>}
       {st === 'approved' && canDuyet && <button type="button" className="btn btn-primary" disabled={busy} title="Gửi chứng từ bảng lương vào sổ (Nợ chi phí / Có 334, 338x, 3335)"
         onClick={() => step('ghi-so', 'Đã ghi sổ', 'Ghi sổ bảng lương? Bút toán vào sổ ngay theo chế độ ghi sổ của đơn vị.')}>Ghi sổ</button>}
-      {st === 'posted' && can(P.blBoDuyet) && <button type="button" className="btn" disabled={busy} title="Huỷ chứng từ trong sổ (đảo bút toán), bảng về nháp — chỉ khi chưa có phiếu chi / nộp"
+      {st === 'posted' && <button type="button" className="btn" disabled={(busy) || !!khoa(P.blBoDuyet)} title={khoa(P.blBoDuyet) ?? "Huỷ chứng từ trong sổ (đảo bút toán), bảng về nháp — chỉ khi chưa có phiếu chi / nộp"}
         onClick={() => step('bo-ghi-so', 'Đã bỏ ghi sổ', 'Bỏ ghi sổ? Bút toán bảng lương bị đảo, bảng về nháp và phải duyệt lại.')}>Bỏ ghi sổ</button>}
-      {draft && can(P.blHuy) && <button type="button" className="btn" disabled={busy} onClick={cancel} title="Huỷ bảng nháp (giữ lại, không xoá)">Huỷ bảng</button>}
+      {draft && <button type="button" className="btn" disabled={(busy) || !!khoa(P.blHuy)} onClick={cancel} title={khoa(P.blHuy) ?? "Huỷ bảng nháp (giữ lại, không xoá)"}>Huỷ bảng</button>}
       {run && (run.lines ?? []).length > 0 && <>
         <button type="button" className="btn" disabled={busy} title="In Bảng thanh toán tiền lương mẫu 02-LĐTL có cột ký nhận (theo số đã lưu; bảng chưa duyệt in kèm dòng BẢN TÍNH THỬ)"
           onClick={() => inBangLuong(run, donVi)}>In 02-LĐTL</button>

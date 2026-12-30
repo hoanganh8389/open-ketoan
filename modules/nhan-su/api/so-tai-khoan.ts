@@ -9,7 +9,7 @@
 // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 (S044-16): yêu cầu đổi số tài khoản, duyệt qua Workflow lõi, chặn chi chuyển khoản sau khi đổi (đóng góp)
 import { Errors, sql, type ActionContext } from '@bizcity/module-sdk';
 import { BANK_FLOW, planStep } from './quy-trinh.js';
-import { assertBranch, oneBlock, scopeOf, vnToday } from './service.js';
+import { assertBranch, oneBlock, scopeOf, vnToday, chiNhanhHoi } from './service.js';
 import type { EmployeeRow, Tx } from './store.js';
 
 export type BankChangeStatus = 'submitted' | 'approved' | 'rejected' | 'cancelled';
@@ -65,7 +65,7 @@ export async function requestBankChange(tx: Tx, tenantId: string, cur: EmployeeR
 }
 
 export async function dsDoiStk(ctx: ActionContext, i: { status?: BankChangeStatus; employeeId?: string; branchCodes?: string }) {
-  const asked = i.branchCodes ? i.branchCodes.split(',').map((s) => s.trim()).filter(Boolean) : null;
+  const asked = chiNhanhHoi(i.branchCodes);
   return ctx.data.module(async (tx) => {
     const branches = scopeOf(ctx, asked);
     if (branches && !branches.length) return { items: [], count: 0 };

@@ -3,12 +3,13 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Empty, ErrorBox, Loading } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useQuyenMan } from '@/lib/auth';
 import { useReviewItems } from './api';
 import { BangNho } from '@/components/khung';
 
 export function ReviewTab({ onOpenLineage }: { onOpenLineage: (docNo: string) => void }) {
   const { can } = useAuth();
+  const { lyDoMa } = useQuyenMan(); // [2026-12-29 08:22 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const r = useReviewItems();
   const [note, setNote] = useState('');
@@ -36,7 +37,7 @@ export function ReviewTab({ onOpenLineage }: { onOpenLineage: (docNo: string) =>
           { key: 'nut', header: '', noFilter: true, noSort: true, noExport: true, render: (i) => (
             <span style={{ display: 'block', textAlign: 'right' }}>
               <button type="button" className="btn btn-sm" onClick={() => onOpenLineage(i.docRef)}>Truy vết</button>{' '}
-              {canAck && <button type="button" className="btn btn-sm" disabled={ack.isPending} title={ack.isPending ? 'Đang ghi lần đánh dấu trước' : undefined} onClick={() => ack.mutate(i.sourceId)}>Đánh dấu đã xem</button>}
+              <button type="button" className="btn btn-sm" disabled={(ack.isPending) || !!lyDoMa('documents:write')} title={lyDoMa('documents:write') ?? (ack.isPending ? 'Đang ghi lần đánh dấu trước' : undefined)} onClick={() => ack.mutate(i.sourceId)}>Đánh dấu đã xem</button>
             </span>
           ) },
         ]} />

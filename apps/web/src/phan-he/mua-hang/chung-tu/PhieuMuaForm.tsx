@@ -54,6 +54,7 @@ import {
 } from '@bizcity/mua-hang-domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText, type ApiError } from '@/lib/api';
+import { useQuyenMan } from '@/lib/auth';
 import { Modal, NumInput, openNextInEdit } from '@/components/ui';
 import { roundPrice } from '@/lib/format';
 import { HelpDrawer } from '@/components/HelpDrawer';
@@ -174,6 +175,7 @@ export interface GiuPhieuMua { v: PDoc; dirty: boolean; viewing: boolean }
 export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, ghepHoaDon: ghepVao }: { value: PDoc; data: MhData; onClose: () => void; onSaved: () => void; onOpen?: (d: PDoc) => void; khoiPhuc?: Omit<GiuPhieuMua, 'v'>;
   /** [2026-12-08 08:00 PM Nguyễn Văn Thủy] MH22 — phiếu lập thẳng từ hoá đơn: ghép mã dòng mã tạm ngay trên phiếu (tự duyệt, kiểm lại ở Hàng NCC chưa ghép mã) (đóng góp) */
   ghepHoaDon?: { id: string; lineNoOf: Record<string, number> } }) {
+  const xuatDuoc = useQuyenMan('mua-hang.chung-tu').co('export'); // [2026-12-29 06:34 PM Nguyễn Văn Thủy] VFER-G4 — nút Xuất dòng hàng theo mã export của màn chủ MH11 (đóng góp)
   const { t } = useT();
   // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — phiếu mới mang chi nhánh đang làm việc của người lập (nơi lập) — có thể khác chi nhánh của phiếu (đóng góp)
   // [2026-12-13 Nguyễn Văn Thủy] UXMH — phiếu cũ còn mã thuế dạng cũ (V08, V10, V13K…) → đổi sang loại đang dùng (8, 10, KCT…) lúc mở; cùng thuế suất nên tiền, bút toán không đổi (đóng góp)
@@ -1715,7 +1717,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
         {coHang && <label title="Cột Mã hàng / Tên hàng hiện theo NCC — chỉ là cách xem, không đổi mã hàng"><input type="checkbox" checked={v.tenHienThi === 'ncc'} onChange={(e) => set({ tenHienThi: e.target.checked ? 'ncc' : undefined })} /> Mã, tên hàng theo NCC</label>}
         <div className="row" style={{ gap: 6, marginTop: 6 }}>
           <button type="button" className="btn btn-xs" onClick={() => { setMoCot(null); setXepMo(true); }}>Sắp xếp cột…</button>
-          {v.lines.some((l) => l.sku) && <button type="button" className="btn btn-xs" onClick={() => { setMoCot(null); void xuatDongHang(`${v.docNo || KIND_LABEL[v.kind]}-hang-hoa.xlsx`, calc.lines, priceLabel, showKho ? v.warehouseCode || defaultWh : ''); }} title="Xuất dòng hàng ra Excel — đúng bộ cột của mẫu nhập">Xuất Excel</button>}
+          {xuatDuoc && v.lines.some((l) => l.sku) && <button type="button" className="btn btn-xs" onClick={() => { setMoCot(null); void xuatDongHang(`${v.docNo || KIND_LABEL[v.kind]}-hang-hoa.xlsx`, calc.lines, priceLabel, showKho ? v.warehouseCode || defaultWh : ''); }} title="Xuất dòng hàng ra Excel — đúng bộ cột của mẫu nhập">Xuất Excel</button>}
           {anCot.length > 0 && <button type="button" className="btn btn-xs" onClick={() => { setAnCot([]); try { localStorage.setItem(`mh.cot-an.${value.kind}`, '[]'); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ máy — chỉ không nhớ cột */ } baoDoiCot(); }}>Hiện tất cả</button>}
         </div>
       </div>}

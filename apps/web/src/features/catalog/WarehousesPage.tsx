@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useQuyenMan } from '@/lib/auth';
 import { useThemTuDiaChi } from '@/lib/themNhanh';
 import { workBranch } from '@/lib/workBranch';
 import { PageHeader } from '@/components/PageHeader';
@@ -39,7 +39,7 @@ export function useWarehouses() {
 
 export function WarehousesPage() {
   const { can } = useAuth();
-  const canWrite = can('catalog:write');
+  const qm_canWrite = useQuyenMan(); const canWrite = qm_canWrite.co('update');
   // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: lọc chi nhánh bằng ô Chi nhánh dạng cây của thanh (danh sách mã cách dấu phẩy; trống = tất cả, "-" = chưa chọn) (đóng góp)
   const [branches, setBranches] = useState('');
   const [editing, setEditing] = useState<(Partial<Warehouse> & { isNew?: boolean }) | null>(null);
@@ -62,15 +62,15 @@ export function WarehousesPage() {
         {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Chi nhánh | Thêm ▾ (Tạo nhanh bộ kho) · Làm mới · Nhập Excel · Xuất Excel · In · Cột · Hướng dẫn (đóng góp) */}
         <ThanhDanhSach huongDan="chi-nhanh"
           chiNhanh={{ value: branches, onChange: setBranches }}
-          them={canWrite ? {
+          them={{
             chinh: { key: 'them', label: 'Thêm kho', onClick: () => setEditing({ isNew: true, isActive: true, branchCode: branch || mot?.branchCode || '' }) },
             luaChon: [{ key: 'tao-nhanh', label: 'Tạo nhanh bộ kho (kho bán, khuyến mại, trả lại, lỗi…)', onClick: () => setQuick(true) }],
-          } : undefined}
+          }}
           lamMoi={() => void q.refetch()}
-          nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+          nhapExcel={() => setNhapExcel(true)}
           bang={nb}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
-            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa'} onClick={() => mot && setEditing(mot)}>Sửa</button>}
+            <button type="button" className="btn btn-sm" disabled={(!mot) || !!qm_canWrite.lyDo('update')} title={qm_canWrite.lyDo('update') ?? (mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa')} onClick={() => mot && setEditing(mot)}>Sửa</button>
           </> }} />
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (

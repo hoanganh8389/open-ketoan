@@ -7,7 +7,7 @@
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 // [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useEffect, useState } from 'react';
-import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useKhoaQuyen, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import {
   BONUS_KIND, EXEMPT_CATEGORY, M, P, RUN_STATUS, fieldErrors, focusFirst, money, type BonusKind, type BonusRun, type DanhMuc, type ExemptCategory,
 } from '../lib';
@@ -151,6 +151,7 @@ export function ThuongLapForm({ dm, onClose, onCreated }: { dm: DanhMuc | undefi
 export function ThuongForm({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: (msg: string) => void }) {
   const api = useApi();
   const can = useCan();
+  const khoa = useKhoaQuyen(); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['nhan-su', 'thuong', 'mot', id], queryFn: () => api.get<BonusRun>(`${M}/thuong/${id}`) });
   const run = q.data;
@@ -242,7 +243,7 @@ export function ThuongForm({ id, onClose, onChanged }: { id: string; onClose: ()
         onClick={() => step('ghi-so', 'Đã ghi sổ', 'Ghi sổ đợt thưởng? Bút toán vào sổ ngay.')}>Ghi sổ</button>}
       {st === 'posted' && canDuyet && <button type="button" className="btn" disabled={busy} title="Đảo chứng từ đợt thưởng và hoàn nhập, đợt về nháp — chỉ khi chưa chi / nộp"
         onClick={() => step('bo-ghi-so', 'Đã bỏ ghi sổ', 'Bỏ ghi sổ? Bút toán đợt thưởng và hoàn nhập bị đảo.')}>Bỏ ghi sổ</button>}
-      {draft && can(P.thLap) && <button type="button" className="btn" disabled={busy} title="Huỷ đợt nháp (giữ lại, không xoá)"
+      {draft && <button type="button" className="btn" disabled={(busy) || !!khoa(P.thLap)} title={khoa(P.thLap) ?? "Huỷ đợt nháp (giữ lại, không xoá)"}
         onClick={() => step('huy', 'Đã huỷ', 'Huỷ đợt thưởng nháp?')}>Huỷ đợt</button>}
       <button type="button" className="btn" onClick={onClose}>Thoát</button>
     </>}>

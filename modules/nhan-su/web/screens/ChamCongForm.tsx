@@ -8,7 +8,7 @@
 // [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 // [2026-12-21 09:21 AM khanhtd] PHASE-044 — dòng cần chú ý dùng lớp chung của khung: ct-loi (sai, lệch) / ct-cho (sắp hạn, chờ); lớp cũ không có kiểu nên không hiện màu (đóng góp)
 import { useEffect, useMemo, useState } from 'react';
-import { DataGrid, ErrorBox, Field, Modal, type GridColumn, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Field, Modal, type GridColumn, errorText, useApi, useCan, useKhoaQuyen, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import {
   DAY_CODE, HALF_CODES, M, P, TS_STATUS, WEEKDAY, fieldErrors, focusFirst,
   type DanhMuc, type DayCode, type HalfCode, type Shift, type Timesheet, type TsDay, type TsEmployee,
@@ -113,6 +113,7 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
 }) {
   const api = useApi();
   const can = useCan();
+  const khoa = useKhoaQuyen(); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['nhan-su', 'bang-cong', 'mot', mode.kind === 'open' ? mode.id : ''], enabled: mode.kind === 'open',
     queryFn: () => api.get<Timesheet>(`${M}/bang-cong/${mode.kind === 'open' ? mode.id : ''}`) });
@@ -138,7 +139,7 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
   const per = ts?.period ?? period;
   const autoStd = stdOf(per, weeklyOff);
   const open = ts?.status === 'open';
-  const canEdit = open && can(P.ccLap);
+  const canEdit = open && can(P.ccLap); const khoaLap = khoa(P.ccLap); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — trạng thái quyết định nút hiện, quyền chỉ khoá kèm lý do (đóng góp)
   const canDuyet = can(P.ccDuyet);
   const key = (e: string, d: string) => `${e}|${d}`;
   const dirtyList = useMemo(() => [...dirty.values()], [dirty]);
@@ -285,13 +286,13 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
   const title = ts ? `Bảng công ${ts.period} — ${ts.branchCode} · ${TS_STATUS[ts.status]}` : 'Bảng công';
   return (
     <Modal wide title={title} onClose={onClose} footer={<>
-      {canEdit && <button type="button" className="btn btn-primary" disabled={busy || !dirty.size} onClick={saveDays} title="Lưu các ngày công vừa sửa">Lưu ngày công{dirty.size ? ` (${dirty.size})` : ''}</button>}
-      {canEdit && <button type="button" className="btn" disabled={busy} onClick={saveCalendar} title="Lưu lịch (công chuẩn, nghỉ tuần, lễ), thêm / bỏ nhân viên theo hợp đồng hiện hành">Cập nhật lịch, nhân viên</button>}
-      {open && canDuyet && <button type="button" className="btn btn-primary" disabled={busy} title="Chốt công: bảng lương lấy công từ đây"
+      {open && <button type="button" className="btn btn-primary" disabled={(busy || !dirty.size) || !!khoaLap} onClick={saveDays} title={khoaLap ?? "Lưu các ngày công vừa sửa"}>Lưu ngày công{dirty.size ? ` (${dirty.size})` : ''}</button>}
+      {open && <button type="button" className="btn" disabled={(busy) || !!khoaLap} onClick={saveCalendar} title={khoaLap ?? "Lưu lịch (công chuẩn, nghỉ tuần, lễ), thêm / bỏ nhân viên theo hợp đồng hiện hành"}>Cập nhật lịch, nhân viên</button>}
+      {open && <button type="button" className="btn btn-primary" disabled={(busy) || !!khoa(P.ccDuyet)} title={khoa(P.ccDuyet) ?? "Chốt công: bảng lương lấy công từ đây"}
         onClick={() => step('chot', `Đã chốt bảng công ${ts?.period}`, 'Chốt công? Bảng công bị khoá; bảng lương kỳ này phải bấm Tính lại để lấy công.')}>Chốt công</button>}
-      {ts?.status === 'closed' && canDuyet && <button type="button" className="btn" disabled={busy} title="Mở lại để sửa (nhập lý do) — chỉ khi bảng lương kỳ này còn nháp"
+      {ts?.status === 'closed' && <button type="button" className="btn" disabled={(busy) || !!khoa(P.ccDuyet)} title={khoa(P.ccDuyet) ?? "Mở lại để sửa (nhập lý do) — chỉ khi bảng lương kỳ này còn nháp"}
         onClick={() => step('mo-lai', `Đã mở lại bảng công ${ts?.period}`, 'Mở lại công? Bảng lương kỳ này phải tính lại sau khi chốt lại.')}>Mở lại công</button>}
-      {open && canDuyet && <button type="button" className="btn" disabled={busy} title="Huỷ bảng công (giữ lại, không xoá)"
+      {open && <button type="button" className="btn" disabled={(busy) || !!khoa(P.ccDuyet)} title={khoa(P.ccDuyet) ?? "Huỷ bảng công (giữ lại, không xoá)"}
         onClick={() => step('huy', `Đã huỷ bảng công ${ts?.period}`, 'Huỷ bảng công này?')}>Huỷ bảng</button>}
       <button type="button" className="btn" onClick={onClose}>Thoát</button>
     </>}>

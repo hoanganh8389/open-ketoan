@@ -19,7 +19,7 @@ import { buildPaymentDoc } from './domain/so-sach.js';
 import {
   buildTaxList, checkSettleHead, checkSettlePosting, periodRange, settleDocKey, settleDocNo, settleEmployee, type SettleLine, type TaxRow,
 } from './domain/thue-tncn.js';
-import { assertBranch, oneBlock, scopeOf, throwIfBlocked } from './service.js';
+import { assertBranch, oneBlock, scopeOf, throwIfBlocked, chiNhanhHoi } from './service.js';
 import { getEmployee, type Tx } from './store.js';
 import {
   authorizedOf, getSettlement, getTaxYear, insertSettlement, insertTaxYear, listSettlements, listTaxYears, openSettlement, patchSettlement,
@@ -31,7 +31,7 @@ const stale = () => Errors.conflict('Bản quyết toán vừa được người
 // ── Dữ liệu thuế theo năm ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export async function dsThueNam(ctx: ActionContext, i: { year: number; branchCodes?: string }) {
-  const asked = i.branchCodes ? i.branchCodes.split(',').map((s) => s.trim()).filter(Boolean) : null;
+  const asked = chiNhanhHoi(i.branchCodes);
   return ctx.data.module(async (tx) => {
     const items = (await listTaxYears(tx, i.year, scopeOf(ctx, asked))).map((r) => ({
       employeeId: r.employee_id, employeeCode: r.code, employeeName: r.full_name, branchCode: r.branch_code, isActive: r.is_active, taxResident: r.tax_resident,
@@ -69,7 +69,7 @@ export async function luuThueNam(ctx: ActionContext, i: ThueNamIn) {
 export async function bangKe(ctx: ActionContext, i: { period: string; branchCodes?: string }) {
   const range = periodRange(i.period);
   if (!range) throw oneBlock('period', 'NS_QT_PERIOD', 'Kỳ bảng kê phải là tháng YYYY-MM hoặc quý YYYY-Q1…Q4');
-  const asked = i.branchCodes ? i.branchCodes.split(',').map((s) => s.trim()).filter(Boolean) : null;
+  const asked = chiNhanhHoi(i.branchCodes);
   return ctx.data.module(async (tx) => {
     const rows = await taxRows(tx, range.from, range.to, scopeOf(ctx, asked));
     return { period: i.period, ...range, ...buildTaxList(rows) };

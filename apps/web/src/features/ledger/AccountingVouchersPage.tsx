@@ -15,7 +15,7 @@ import { FileSpreadsheet, Search, Undo2 } from 'lucide-react';
 import { DOC_TYPE_LABELS, DOC_TYPE_LIST } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
 import { date, today } from '@/lib/format';
-import { useAuth } from '@/lib/auth';
+import { useQuyenMan } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { BranchCheckList, ReportSideLayout, SideField, SideKy, branchesPicked } from '@/components/ReportPanel';
 import { AccountPicker } from '@/components/pickers';
@@ -51,9 +51,11 @@ const STATUS_TEXT: Record<string, string> = { posted: 'đã định khoản', pe
 /** Người lập: "user:12" → mã người dùng; "apikey:3" → hệ thống tích hợp (như cột UserID của HTsoft). */
 const userText = (s: string) => (s.startsWith('apikey:') ? 'Tích hợp' : s.replace(/^user:/, 'ND '));
 
+const MAN: Partial<Record<VoucherMode, string>> = { unlinked: 'ke-toan.cn-tien-ich-ct-mat-lien-ket', unbalanced: 'ke-toan.cn-tien-ich-ct-lech-than-chi-tiet', 'source-diff': 'ke-toan.cn-tien-ich-ct-lech-phieu-goc' };
+
 export function AccountingVouchersPage({ mode = 'all' }: { mode?: VoucherMode }) {
   const screen = SCREEN[mode];
-  const { can } = useAuth();
+  const { co, lyDo } = useQuyenMan(MAN[mode]);
   const qc = useQueryClient();
   const init = { from: today(), to: today(), docNo: '', account: '', docType: '', branchCodes: '' };
   const [f, setF] = useState(init);
@@ -159,11 +161,10 @@ export function AccountingVouchersPage({ mode = 'all' }: { mode?: VoucherMode })
       <div className="rp-actions">
         <button type="button" className="btn btn-primary" onClick={search} disabled={q.isFetching}><Search size={14} /> Tìm</button>
         <div className="rp-actions-row">
-          {can('documents:write') && (
-            <button type="button" className="btn btn-danger" onClick={doDelete} disabled={!checked.size || unpost.isPending} title="Bỏ định khoản các chứng từ đã tích: đảo bút toán, chứng từ về Chờ định khoản (ACC14)">
-              <Undo2 size={14} /> Bỏ định khoản{checked.size ? ` (${checked.size})` : ''}
-            </button>
-          )}
+          {/* [2026-12-30 06:45 AM Nguyễn Văn Thủy] VFER-D2 — nút không giấu: thiếu quyền thì hiện mờ + lý do (đóng góp) */}
+          <button type="button" className="btn btn-danger" onClick={doDelete} disabled={!co('unpost') || !checked.size || unpost.isPending} title={lyDo('unpost') ?? 'Bỏ định khoản các chứng từ đã tích: đảo bút toán, chứng từ về Chờ định khoản (ACC14)'}>
+            <Undo2 size={14} /> Bỏ định khoản{checked.size ? ` (${checked.size})` : ''}
+          </button>
           <button type="button" className="btn" onClick={() => exportRef.current?.()} disabled={!rows.length}><FileSpreadsheet size={14} /> Xuất</button>
         </div>
       </div>

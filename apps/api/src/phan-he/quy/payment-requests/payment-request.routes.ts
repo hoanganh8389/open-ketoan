@@ -26,10 +26,11 @@ import { idSchema } from '../../../core/http.js';
 import { defineAction, mountActions, type ActionContext, type ActionDef, type ActionSideEffect, type AnyActionDef } from '../../../core/actions.js';
 import type { WorkflowStep } from '../../../core/workflow.js';
 import { workflowOf } from '../../../modules/access/workflows.js';
+import { capDuyet } from '../../../modules/access/trinh-duyet.js';
 import { documentNumbers, voucherService } from '../../../kernel/public.js';
 import { CONTRACT_TYPE_DEFAULTS } from '@ketoan/contracts';
 // [2026-12-20 11:34 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-31: lệnh theo mã đề nghị thanh toán tính chi nhánh của bản ghi, không theo header X-Chi-Nhanh
-import { dangKyChiNhanhBanGhi, theoBang } from '../../../modules/access/quyen-chi-nhanh.js';
+import { dangKyChiNhanhBanGhi, theoBang, thamSoChiNhanh } from '../../../modules/access/quyen-chi-nhanh.js';
 dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/payment-requests\/:id(\/.*)?$/, tra: theoBang('payment_requests') });
 
 const tags = ['Yêu cầu thanh toán'];
@@ -123,7 +124,12 @@ async function secondLevelFrom(trx: Db, tenantId: string): Promise<number | null
   const v = Number((await getSetting(trx, tenantId, THRESHOLD_KEY)).value ?? 0);
   return v > 0 ? v : null;
 }
-async function levelsFor(trx: Db, tenantId: string, amount: number): Promise<1 | 2> {
+// [2026-12-29 08:58 PM Nguyễn Văn Thủy] TRINH-DUYET — mẫu của khung trình duyệt chung: chính sách DUYET.QUY.PAYMENT-REQUEST[.<CN>] (HT12 · Trình duyệt) trước,
+// chưa phát hành thì theo ngưỡng cấu hình cũ. Vòng đời CN05 có hai cấp nên số cấp kẹp trong 1..2 (đóng góp)
+// [2026-12-30 01:11 AM Nguyễn Văn Thủy] VFER-D8 — truyền người lập: chính sách có luật nâng cấp theo vị trí người lập (PD-002) thì áp (đóng góp)
+async function levelsFor(trx: Db, tenantId: string, amount: number, branchCode: string, nguoiLap: string): Promise<1 | 2> {
+  const c = await capDuyet(trx, tenantId, 'quy.payment-request', { amount, branchCode, nguoiLap });
+  if (c) return c.count >= 2 ? 2 : 1;
   const s = await secondLevelFrom(trx, tenantId);
   return s !== null && amount >= s ? 2 : 1;
 }
@@ -136,7 +142,7 @@ async function load(trx: Db, tenantId: string, id: string, lock = false) {
   return r;
 }
 
-async function list(trx: Db, tenantId: string, f: { status?: string; partnerCode?: string; from?: string; to?: string; id?: string }) {
+async function list(trx: Db, tenantId: string, f: { status?: string; partnerCode?: string; from?: string; to?: string; id?: string; branchCodes?: string[] }) {
   let q = trx
     .selectFrom('payment_requests as r')
     .innerJoin('partners as p', 'p.id', 'r.partner_id')
@@ -148,6 +154,7 @@ async function list(trx: Db, tenantId: string, f: { status?: string; partnerCode
   if (f.status === 'pending') q = q.where('r.status', 'in', wf.statesIn('pending'));
   else if (f.status) q = q.where('r.status', '=', f.status);
   if (f.partnerCode) q = q.where('p.code', '=', f.partnerCode);
+  if (f.branchCodes?.length) q = q.where('r.branch_code', 'in', f.branchCodes);
   if (f.from) q = q.where('r.request_date', '>=', f.from);
   if (f.to) q = q.where('r.request_date', '<=', f.to);
   const rows = await q.orderBy('r.request_date', 'desc').orderBy('r.id', 'desc').execute();
@@ -210,7 +217,7 @@ function transition<B extends z.ZodObject>(def: {
 export const paymentRequestActions: AnyActionDef[] = [
   defineAction({
     id: 'quy.payment-request.list', title: 'Danh sách yêu cầu thanh toán', tags, permission: 'documents:read', effect: 'read', idempotency: 'none',
-    input: z.object({ status: z.string().optional().describe('draft, submitted, approved1, approved, rejected, paid, cancelled; pending = đang chờ duyệt'), partnerCode: z.string().optional(), from: day.optional(), to: day.optional() }),
+    input: z.object({ status: z.string().optional().describe('draft, submitted, approved1, approved, rejected, paid, cancelled; pending = đang chờ duyệt'), partnerCode: z.string().optional(), from: day.optional(), to: day.optional(), branchCodes: thamSoChiNhanh.describe('Mã chi nhánh, cách nhau dấu phẩy; máy chủ ép theo phạm vi người dùng') }),
     output: z.array(prSchema),
     expose: { http: { method: 'GET', path: '/api/v1/payment-requests' }, mcp: true, ai: 'read' },
     handler: (ctx, input) => list(ctx.data.tx, ctx.tenant.id, input),
@@ -237,7 +244,7 @@ export const paymentRequestActions: AnyActionDef[] = [
       const requestNo = await nextNo(trx, ctx.tenant.id, Number(b.requestDate.slice(0, 4)));
       const row = await trx.insertInto('payment_requests').values({
         tenant_id: ctx.tenant.id, request_no: requestNo, ...values, status: b.submit ? 'submitted' : 'draft', submitted_at: b.submit ? new Date() : null,
-        levels_required: await levelsFor(trx, ctx.tenant.id, values.amount), created_by: ctx.actor.id, created_by_name: ctx.actor.name,
+        levels_required: await levelsFor(trx, ctx.tenant.id, values.amount, values.branch_code, ctx.actor.id), created_by: ctx.actor.id, created_by_name: ctx.actor.name,
       }).returning(['id', 'request_no', 'status']).executeTakeFirstOrThrow();
       return { id: row.id, requestNo: row.request_no, status: row.status };
     },
@@ -255,7 +262,7 @@ export const paymentRequestActions: AnyActionDef[] = [
       if (cur.created_by !== ctx.actor.id && !ctx.can('documents:edit-all')) throw Errors.forbidden('Bạn chỉ sửa được yêu cầu do chính mình lập');
       const values = await resolve(trx, ctx.tenant.id, b, cur.id);
       await trx.updateTable('payment_requests').set({
-        ...values, status: b.submit ? 'submitted' : 'draft', submitted_at: b.submit ? new Date() : null, levels_required: await levelsFor(trx, ctx.tenant.id, values.amount),
+        ...values, status: b.submit ? 'submitted' : 'draft', submitted_at: b.submit ? new Date() : null, levels_required: await levelsFor(trx, ctx.tenant.id, values.amount, values.branch_code, cur.created_by),
         approved1_by: null, approved1_at: null, approved2_by: null, approved2_at: null, rejected_by: null, rejected_reason: '', updated_at: new Date(),
       }).where('id', '=', cur.id).execute();
       return { id: cur.id, requestNo: cur.request_no };
@@ -263,7 +270,7 @@ export const paymentRequestActions: AnyActionDef[] = [
   }),
   transition({
     verb: 'submit',
-    run: async (ctx, cur) => ({ submitted_at: new Date(), levels_required: await levelsFor(ctx.data.tx, ctx.tenant.id, toNumber(cur.amount)), rejected_by: null, rejected_reason: '' }),
+    run: async (ctx, cur) => ({ submitted_at: new Date(), levels_required: await levelsFor(ctx.data.tx, ctx.tenant.id, toNumber(cur.amount), cur.branch_code, cur.created_by), rejected_by: null, rejected_reason: '' }),
   }),
   // Cấp 1 (payments:approve) hay cấp 2 (payments:approve-final) do workflow chọn theo trạng thái; đủ số cấp thì sang "Đã duyệt".
   transition({

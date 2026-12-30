@@ -14,8 +14,9 @@ import type { GridColumn } from './grid';
 export interface NutBang { xuat: { current: (() => void) | null }; cot: { current: (() => void) | null } }
 /** Ngăn Bộ lọc bên phải: ô lọc là `children`, chỉ áp khi bấm Lọc. Dựng bằng `useBoLoc(...).boLoc(<…ô…/>)`. */
 export interface BoLocDanhSach { soLoc: number; onMo: () => void; onLoc: () => void; onMacDinh: () => void; children: ReactNode }
+// [2026-12-29 04:45 PM Nguyễn Văn Thủy] THANH-NUT-CHUNG — `nut`: tên nút đã khai ở màn (src/screens), thanh tự lấy mã quyền (đóng góp)
 /** Một lựa chọn của nút Thêm ▾. */
-export interface LuaChonThem { key: string; label: string; onClick: () => void; /** Quyền cần có để thấy lựa chọn này (hỏi qua `can` của thanh). */ quyen?: string }
+export interface LuaChonThem { key: string; label: string; onClick: () => void; /** Quyền cần có để thấy lựa chọn này (hỏi qua `can` của thanh). */ quyen?: string; /** Tên nút đã khai ở màn (`create`, `update`…): thanh lấy mã quyền từ khai báo màn thay `quyen` viết tay. */ nut?: string }
 /**
  * Việc của màn trên thanh (Đối chiếu, Đồng bộ…) — không phải lập phiếu (`them`), không phải việc trên dòng (`chon`).
  * Cùng nghĩa trường với `ActionDef` của lõi (open-silk `list-actions`): quyền ẩn nút, `keepWhenDenied` thì khoá kèm lý do, `disabledReason` có thì khoá, `confirm` hỏi trước khi chạy.
@@ -25,6 +26,7 @@ export interface ThaoTacThanh {
   /** Chú thích khi rê chuột. */ title?: string;
   /** Có thì vẽ nút biểu tượng (tên hiện khi rê chuột); không thì nút chữ. */ icon?: ReactNode;
   permission?: string; keepWhenDenied?: boolean; deniedReason?: string;
+  /** Tên nút đã khai ở màn (`approve`, `import`…): thanh lấy mã quyền từ khai báo màn thay `permission` viết tay. */ nut?: string;
   /** Có lý do thì nút khoá và nói lý do. */ disabledReason?: string;
   confirm?: { title: string; body?: string; confirmLabel?: string; danger?: boolean };
 }
@@ -39,7 +41,8 @@ export interface ListToolbarProps {
   /** @deprecated §3g: không dùng — việc lập vào `them.luaChon`, việc trên dòng vào `chon`. */
   nutChinh?: ReactNode;
   /** Nút Thêm ▾: `chinh` = bấm phần chữ; `luaChon` = danh sách ở mũi tên (rỗng = không mũi tên). */
-  them?: { chinh?: LuaChonThem; luaChon: LuaChonThem[] };
+  // [2026-12-29 09:41 PM Johnny Chu - Chu Hoàng Anh] NUT-KHONG-GIAU — `quyen` chung của nút Thêm: thiếu quyền thì nút vẫn hiện, khoá kèm lý do (thay `them={can(x) ? … : undefined}` giấu nút) (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+  them?: { chinh?: LuaChonThem; luaChon: LuaChonThem[]; /** Quyền chung cho mọi lựa chọn chưa khai `quyen` riêng. */ quyen?: string; /** Như `quyen` nhưng theo tên nút khai ở màn (`create`, `update`…). */ nut?: string };
   /** @deprecated §3g: không dùng — việc lập vào `them.luaChon`, việc trên dòng vào `chon`, việc của màn vào `thaoTac`. */
   nutRieng?: ReactNode;
   /** Việc của màn, đứng sau nút Thêm (S047-46). */

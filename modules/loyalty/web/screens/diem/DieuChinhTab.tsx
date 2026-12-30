@@ -37,7 +37,7 @@ export function DieuChinhTab() {
     <>
       {/* [2026-11-27 Võ Hoàng] NGHIEM-THU — NT-BH-051: thanh nút catalog-toolbar trong card như màn Core (đóng góp) */}
       <ThanhDanhSach huongDan="loyalty-diem" lamMoi={() => void q.refetch()} bang={nb}
-        them={can(PERM.dcLap) ? { chinh: lapDc, luaChon: [] } : undefined}
+        them={{ quyen: PERM.dcLap, chinh: lapDc, luaChon: [] }}
         trai={can(PERM.dcDuyet) && pending.length > 0 ? <button type="button" className="btn btn-sm" style={{ color: 'var(--warn, #b45309)' }} title="Yêu cầu đang chờ duyệt — bấm để duyệt / từ chối" onClick={() => setDialog('duyet')}>Chờ duyệt ({pending.length})</button> : undefined}
         chon={{ so: ch.so, boChon: ch.boChon, thaoTac: can(PERM.dcDuyet) ? (
           <button type="button" className="btn btn-sm" disabled={!chonCho.length} title={chonCho.length ? 'Duyệt / từ chối các yêu cầu chờ duyệt đã chọn' : 'Trong các dòng đã chọn không có yêu cầu chờ duyệt'} onClick={() => setDialog('duyet-chon')}>Duyệt / từ chối ({chonCho.length})</button>

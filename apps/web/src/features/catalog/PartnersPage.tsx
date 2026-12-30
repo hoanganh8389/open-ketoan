@@ -13,7 +13,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText, ALL_ROWS } from '@/lib/api';
 import { money, date, dateTime, today } from '@/lib/format';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useQuyenMan } from '@/lib/auth';
 import { useMaLoi } from '@/components/QuyTacDanhMuc';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
@@ -29,7 +29,6 @@ import { useEnabledModules } from '../../layout/useAppMenu';
 // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g) — TheDanhSach (Danh sách / Cây cha – con) + ThanhDanhSach + cột tích chọn thay CatalogToolbar; Thùng rác vào Bộ lọc (đóng góp)
 import { TheDanhSach, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
 import { OXemThungRac, useThungRacDanhSach } from './thungRacDanhSach';
-import { KpiDoiTuong } from '@/components/KpiDanhMuc';
 import { NhapExcelWizard } from '@/components/NhapExcelWizard';
 import { nhapLoai } from '@/lib/nhapExcel';
 import { ListPicker } from '@/components/pickers';
@@ -79,7 +78,7 @@ export function PartnersPage({ fixedKind }: { fixedKind?: 'customer' | 'supplier
   const screen = fixedKind ? SCREENS[fixedKind] : undefined;
   const abbr = screen?.abbr ?? 'KH';
   const { can } = useAuth();
-  const canWrite = can('catalog:write');
+  const qm_canWrite = useQuyenMan(); const canWrite = qm_canWrite.co('update');
   const [editing, setEditingRaw] = useState<(Partial<Partner> & { isNew?: boolean }) | null>(null);
   /** Các hồ sơ đã đi qua khi mở đơn vị con / thêm con — nút Quay lại lùi về. */
   const [back, setBack] = useState<(Partial<Partner> & { isNew?: boolean })[]>([]);
@@ -157,22 +156,21 @@ export function PartnersPage({ fixedKind }: { fixedKind?: 'customer' | 'supplier
       <PageHeader title={screen?.title ?? 'Đối tượng'} code={screen?.code ?? 'DM03'} subtitle={screen?.subtitle ?? 'Khách hàng, nhà cung cấp, nhân viên, đơn vị nội bộ'} helpKey="doi-tuong" />
       {maLoi.hop}
       {/* [2026-11-17 10:00 AM kiennt] DANH-MUC — Khách hàng (DM12), Nhà cung cấp (DM13) bỏ thẻ chỉ số nợ; Đối tượng (DM03) giữ nguyên (đóng góp) */}
-      {!fixedKind && <KpiDoiTuong />}
       <div className="card">
         {/* [2026-11-13 12:00 AM Nguyễn Văn Thủy] MH — kiểu xem: danh sách / cây cha – con (đóng góp) */}
         <TheDanhSach ds={[['ds', 'Danh sách'], ['cay', 'Cây cha – con']] as const} chon={xem} onChon={(k) => { setXem(k); ch.boChon(); }} />
         {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (Đang dùng / Đã xoá) · Cột · Hướng dẫn (đóng góp) */}
         <ThanhDanhSach huongDan="doi-tuong"
-          them={{ chinh: canWrite ? { key: 'them', label: `Thêm ${(screen?.title ?? 'đối tượng').toLowerCase()}`, onClick: () => setEditing({ isNew: true, kind: fixedKind ?? mot?.kind ?? 'customer', isActive: true, groupCode: mot?.groupCode ?? null }) } : undefined, luaChon: [maLoi.luaChon] }}
+          them={{ chinh: { key: 'them', label: `Thêm ${(screen?.title ?? 'đối tượng').toLowerCase()}`, onClick: () => setEditing({ isNew: true, kind: fixedKind ?? mot?.kind ?? 'customer', isActive: true, groupCode: mot?.groupCode ?? null }) }, luaChon: [maLoi.luaChon] }}
           lamMoi={() => { void q.refetch(); void tr.refetch(); }}
-          nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+          nhapExcel={() => setNhapExcel(true)}
           bang={xem === 'ds' || tr.dangXoa ? nb : undefined}
           boLoc={bl.boLoc(<OXemThungRac value={bl.nhap.xem} onChange={(v) => bl.dat('xem', v)} so={tr.so} />)}
           chon={tr.dangXoa ? tr.chon : xem === 'cay' ? undefined : { so: ch.so, boChon: ch.boChon, thaoTac: <>
-            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Mở hồ sơ để sửa' : 'Chọn đúng một dòng để sửa'} onClick={() => mot && setEditing(mot)}>Sửa</button>}
+            <button type="button" className="btn btn-sm" disabled={(!mot) || !!qm_canWrite.lyDo('update')} title={qm_canWrite.lyDo('update') ?? (mot ? 'Mở hồ sơ để sửa' : 'Chọn đúng một dòng để sửa')} onClick={() => mot && setEditing(mot)}>Sửa</button>
             {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp) */}
-            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (mã, MST để trống)' : 'Chọn đúng một dòng để nhân bản'}
-              onClick={() => mot && setEditing({ ...mot, code: '', taxCode: '', isNew: true, isActive: true })}>Nhân bản</button>}
+            <button type="button" className="btn btn-sm" disabled={(!mot) || !!qm_canWrite.lyDo('create')} title={qm_canWrite.lyDo('create') ?? (mot ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (mã, MST để trống)' : 'Chọn đúng một dòng để nhân bản')}
+              onClick={() => mot && setEditing({ ...mot, code: '', taxCode: '', isNew: true, isActive: true })}>Nhân bản</button>
             {tr.nutXoa(ch.daChon.map((p) => ({ key: p.code, label: p.name })), ch.so === rows.length, ch.boChon)}
           </> }} />
         <ErrorBox error={q.error ? errorText(q.error) : null} />
@@ -630,7 +628,7 @@ export function PartnerGroupsPage() {
   const maLoi = useMaLoi({ entity: 'partner', logEntity: 'partner-groups', ten: 'nhóm đối tượng' });
   const { can } = useAuth();
   const qc = useQueryClient();
-  const canWrite = can('catalog:write');
+  const qm_canWrite = useQuyenMan('he-thong.nhom-doi-tuong'); const canWrite = qm_canWrite.co('update');
   const groups = useGroups();
   const [editing, setEditing] = useState<(Partial<Group> & { isNew?: boolean }) | null>(null);
   const nb = useNutBang();
@@ -665,17 +663,17 @@ export function PartnerGroupsPage() {
       <div className="card">
         {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (Đang dùng / Đã xoá) · Cột · Hướng dẫn (đóng góp) */}
         <ThanhDanhSach huongDan="doi-tuong"
-          them={{ chinh: canWrite ? { key: 'them', label: 'Thêm nhóm đối tượng', onClick: () => setEditing({ isNew: true, kind: 'any', isActive: true }) } : undefined, luaChon: [maLoi.luaChon] }}
+          them={{ chinh: { key: 'them', label: 'Thêm nhóm đối tượng', onClick: () => setEditing({ isNew: true, kind: 'any', isActive: true }) }, luaChon: [maLoi.luaChon] }}
           lamMoi={() => { void groups.refetch(); void tr.refetch(); }}
           // [2026-11-18 10:40 AM kiennt] NT-DM-005 — nút Nhập Excel (khứ hồi với tệp Xuất) (đóng góp)
-          nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+          nhapExcel={() => setNhapExcel(true)}
           bang={nb}
           boLoc={bl.boLoc(<OXemThungRac value={bl.nhap.xem} onChange={(v) => bl.dat('xem', v)} so={tr.so} />)}
           chon={tr.dangXoa ? tr.chon : { so: ch.so, boChon: ch.boChon, thaoTac: <>
-            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa'} onClick={() => mot && setEditing(mot)}>Sửa</button>}
+            <button type="button" className="btn btn-sm" disabled={(!mot) || !!qm_canWrite.lyDo('update')} title={qm_canWrite.lyDo('update') ?? (mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa')} onClick={() => mot && setEditing(mot)}>Sửa</button>
             {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp) */}
-            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (mã để trống)' : 'Chọn đúng một dòng để nhân bản'}
-              onClick={() => mot && setEditing({ ...mot, code: '', partners: 0, isNew: true, isActive: true })}>Nhân bản</button>}
+            <button type="button" className="btn btn-sm" disabled={(!mot) || !!qm_canWrite.lyDo('update')} title={qm_canWrite.lyDo('update') ?? (mot ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (mã để trống)' : 'Chọn đúng một dòng để nhân bản')}
+              onClick={() => mot && setEditing({ ...mot, code: '', partners: 0, isNew: true, isActive: true })}>Nhân bản</button>
             {tr.nutXoa(ch.daChon.map((g) => ({ key: g.code, label: g.name })), ch.so === dsNhom.length, ch.boChon)}
           </> }} />
         <ErrorBox error={groups.error ? errorText(groups.error) : null} />

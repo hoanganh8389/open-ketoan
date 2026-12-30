@@ -25,7 +25,7 @@ export const nganSach: AreaFile = {
       id: 'ke-toan.dinh-muc', code: 'KH02', name: 'Định mức chi phí', menuKey: 'kh-dinh-muc', kind: 'document', area: 'ngan-sach', section: '', order: 101, module: 'ke-toan', path: '/ke-hoach/dinh-muc', status: 'active',
       actions: {
         read: { permission: 'ke-toan:cost-norm-read', label: 'Xem', kind: 'read' },
-        update: { permission: 'ke-toan:cost-norm-update', label: 'Sửa / sao chép định mức', kind: 'write' },
+        update: { permission: 'ke-toan:cost-norm-update', label: 'Sửa / sao chép định mức', kind: 'write', base: 'catalog:write' },
       },
     },
   ],

@@ -26,7 +26,6 @@ import { LOAI_VAN_BAN, aiApi, tepBase64, type VanBanGan } from '@/lib/ai';
 import { LapTuScan } from './LapTuScan';
 import { hopDongTrong } from './mau';
 import { DanhMucMauDk, DieuKhoanBoSung, loiDieuKhoan } from './DieuKhoanBoSung';
-import { useAuth } from '@/lib/auth';
 import { DanhSachDonViCay } from '@/components/ChonDonViCay';
 import { useMyBranches } from '@/components/ChiNhanhLamViec';
 import { useCayDonVi } from '@/lib/cayDonVi';
@@ -144,7 +143,6 @@ export function HopDongMuaPage({ embedded, partner, allTypes }: { embedded?: boo
   const mot = ch.so === 1 ? ch.daChon[0] : undefined;
   const [moNhap, setMoNhap] = useState(false);
   const [moMauDk, setMoMauDk] = useState(false); // [2026-12-16 Nguyễn Văn Thủy] HD-DK — danh mục mẫu điều khoản (đóng góp)
-  const { can } = useAuth();
   const loaiNhap = base !== DM_BASE ? nhapLoai('hop-dong-mua') : undefined;
   const nb = useNutBang();
   const dsThe: MucTrangThai<typeof the>[] = ([['', 'Tất cả', 'Mọi hợp đồng'], ['draft', 'Nháp', 'Đang soạn, chưa gửi duyệt'], ['pending', 'Chờ duyệt', 'Đã gửi, chờ người có quyền duyệt'], ['active', 'Đang hiệu lực', 'Đã duyệt, còn hạn trên 30 ngày'], ['soon', 'Sắp hết hiệu lực', 'Hết hiệu lực trong 30 ngày tới hoặc đã hết hạn mà chưa thanh lý']] as [typeof the, string, string][])
@@ -155,7 +153,7 @@ export function HopDongMuaPage({ embedded, partner, allTypes }: { embedded?: boo
       <div className={embedded ? '' : 'card'}>
         <ThanhDanhSach huongDan={allTypes ? 'hop-dong' : 'mua-hang-hop-dong'} thayDauTrang={!embedded} inDs={false} bang={nb}
           lamMoi={() => { void q.refetch(); if (theoDv) void qDv.refetch(); }}
-          them={tt.update ? { chinh: themHd, luaChon: can('settings:write') ? [{ key: 'mau-dk', label: 'Mẫu điều khoản bổ sung', onClick: () => setMoMauDk(true) }] : [] } : undefined}
+          them={tt.update ? { chinh: themHd, luaChon: tt.termTemplate ? [{ key: 'mau-dk', label: 'Mẫu điều khoản bổ sung', onClick: () => setMoMauDk(true) }] : [] } : undefined}
           /* [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — nhập hàng loạt hợp đồng mua từ Excel (đóng góp) */
           nhapExcel={tt.update && loaiNhap ? () => setMoNhap(true) : undefined}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: tt.update ? <>
@@ -456,7 +454,7 @@ function ChiTietHopDong() {
           <button type="button" className="btn btn-sm" onClick={() => setLapTay(true)}>Lập thủ công</button>
         </div>}
       </div>}
-      {c && co?.hasSchedule && !kyTrong && <div style={{ marginTop: laMua ? 14 : 0 }}><KyThanhToan batDauSua={lapTay} code={code} value={c.value} readOnly={c.status === 'liquidated' || !tt.update} hieuLuc={!['draft', 'pending', 'cancelled'].includes(c.status)} co={{ hasAcceptance: co?.hasAcceptance, hasReconcile: co?.hasReconcile, hasDeposit: co?.hasDeposit, group: co?.group }} hd={{ partnerCode: c.partnerCode, partnerName: c.partnerName, deposit: c.deposit, startDate: c.startDate, custom: c.custom }} /></div>}
+      {c && co?.hasSchedule && !kyTrong && <div style={{ marginTop: laMua ? 14 : 0 }}><KyThanhToan batDauSua={lapTay} code={code} value={c.value} readOnly={c.status === 'liquidated' || !tt.update || !tt.paymentSchedule} hieuLuc={!['draft', 'pending', 'cancelled'].includes(c.status)} co={{ hasAcceptance: co?.hasAcceptance, hasReconcile: co?.hasReconcile, hasDeposit: co?.hasDeposit, group: co?.group }} hd={{ partnerCode: c.partnerCode, partnerName: c.partnerName, deposit: c.deposit, startDate: c.startDate, custom: c.custom }} /></div>}
       {!c && (laMua || co?.hasSchedule) && canGhi(laMua ? 'Bảng giá mua, chính sách (chiết khấu, thưởng)' : 'Kỳ thanh toán')}
     </>,
   } : null;

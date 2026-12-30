@@ -13,13 +13,14 @@
 import { useMemo } from 'react';
 import { useAuth } from './auth';
 import { screenById } from '../screens';
+import { duocBam } from '../screens/types';
 
 /** Nút người dùng được bấm ở màn `id`: { <tên nút>: boolean }. Nút chưa khai → true. */
 export function useScreenActions(id: string): Record<string, boolean> {
   const { can } = useAuth();
   return useMemo(() => {
     const out: Record<string, boolean> = {};
-    for (const [k, a] of Object.entries(screenById(id)?.actions ?? {})) out[k] = can(a.permission);
+    for (const [k, a] of Object.entries(screenById(id)?.actions ?? {})) out[k] = duocBam(a, can);
     return new Proxy(out, { get: (o, p: string) => (p in o ? o[p] : true) });
   }, [id, can]);
 }

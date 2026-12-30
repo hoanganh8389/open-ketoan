@@ -5,12 +5,13 @@ import { useQuery } from '@tanstack/react-query';
 import { ErrorBox, Hoi, Loading, Modal } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { BangNho } from '@/components/khung';
+import { useAuth } from '@/lib/auth';
 
 type HanhDong = 'check' | 'escalate' | 'confirm' | 'invoice-check' | 'approve';
 interface Vet { buoc: string; hanhDong: string; tu: string; den: string; by: string; at: string; lyDo?: string }
 interface ChiTiet {
   doc: { id: string; docNo: string; kind: string; status: string; branchCode: string; totals: { total: number } };
-  duyet: { nhieuCap: boolean; tiep: { buoc: string; hanhDong: HanhDong; ten: string } | null; vet: Vet[] };
+  duyet: { nhieuCap: boolean; tiep: { buoc: string; hanhDong: HanhDong; ten: string; quyen?: string } | null; vet: Vet[] };
 }
 
 const TRANG_THAI: Record<string, string> = {
@@ -45,6 +46,9 @@ export function KhauDuyet({ id, onClose, onDone }: { id: string; onClose: () => 
     ? api.post(`/api/v1/purchase/documents/${id}/approve`)
     : api.post(`/api/v1/purchase/documents/${id}/step`, { action: t!.hanhDong })));
   const dangKhau = !!d && (d.status === 'pending_approval' || DANG_DUYET.has(d.status));
+  // [2026-12-29 04:45 PM Nguyễn Văn Thủy] THANH-NUT-CHUNG — khâu kế tiếp cần quyền gì tại chi nhánh của phiếu: thiếu thì khoá nút, nói lý do (máy chủ vẫn kiểm) (đóng góp)
+  const { canTai } = useAuth();
+  const thieuQuyen = t?.quyen && d && !canTai(t.quyen, d.branchCode) ? `Khâu "${t.ten}" cần quyền ${t.quyen} tại chi nhánh ${d.branchCode} — bạn chưa được giao` : null;
   return (
     <Modal small title={<>Khâu duyệt {d ? <b>{d.docNo}</b> : null} <Hoi text={'Chứng từ đi qua các khâu bật ở HT12 · Trình duyệt chứng từ rồi mới ghi sổ.\nAi có quyền của khâu tại chi nhánh của phiếu thì bấm được.\nMỗi lần bấm đều ghi vết (ai, lúc nào).'} /></>}
       onClose={onClose} footer={<button type="button" className="btn" onClick={onClose}>Đóng</button>}>
@@ -58,10 +62,11 @@ export function KhauDuyet({ id, onClose, onDone }: { id: string; onClose: () => 
           {loi ? <ErrorBox error={loi} /> : null}
           {t && dangKhau ? (
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-              <button type="button" className="btn btn-primary" disabled={ban} title={ban ? 'Đang gửi — chờ máy chủ trả lời' : undefined} onClick={() => void bam()}>{nhanNut(d.kind, t)}</button>
-              <button type="button" className="btn" disabled={ban} title={ban ? 'Đang gửi — chờ máy chủ trả lời' : undefined} onClick={() => setTraLai((v) => !v)}>Trả lại…</button>
+              <button type="button" className="btn btn-primary" disabled={ban || !!thieuQuyen} title={ban ? 'Đang gửi — chờ máy chủ trả lời' : thieuQuyen ?? undefined} onClick={() => void bam()}>{nhanNut(d.kind, t)}</button>
+              <button type="button" className="btn" disabled={ban || !!thieuQuyen} title={ban ? 'Đang gửi — chờ máy chủ trả lời' : thieuQuyen ?? undefined} onClick={() => setTraLai((v) => !v)}>Trả lại…</button>
             </div>
           ) : null}
+          {t && dangKhau && thieuQuyen ? <div className="muted">{thieuQuyen}</div> : null}
           {traLai ? (
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <input className="input" style={{ flex: 1 }} autoFocus placeholder="Lý do trả lại (người lập sẽ thấy)" value={lyDo} onChange={(e) => setLyDo(e.target.value)} />

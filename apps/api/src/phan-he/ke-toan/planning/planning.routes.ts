@@ -32,6 +32,7 @@ import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/
 import { perm } from '../../../modules/access/permissions.js';
 // [2026-12-20 11:34 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-31: sửa / xoá dòng kế hoạch tính chi nhánh của dòng; dòng không theo chi nhánh (branch_id NULL) giữ như cũ
 import { coMotTrong, dangKyChiNhanhBanGhi, motMa, soId } from '../../../modules/access/quyen-chi-nhanh.js';
+import { resolveScope } from '../reports/report.service.js';
 dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/cash-plans\/:id$/, tra: async (t, p) => { const id = soId(p.id); return id ? motMa((await sql<{ c: string }>`
   SELECT b.code AS c FROM cash_plans x JOIN branches b ON b.id = x.branch_id WHERE x.tenant_id = ${t} AND x.id = ${id}`.execute(db)).rows) : []; } });
 
@@ -185,17 +186,24 @@ export async function planningRoutes(app: FastifyInstance): Promise<void> {
   });
 
   /* ------------------------------------------------------------------ cảnh báo */
+  // [2026-12-30 02:54 AM Nguyễn Văn Thủy] VFER-D1 — công nợ theo chi nhánh hỏi (cổng quyền chi nhánh cấp reports:read đúng các chi nhánh đó); không gửi = toàn đơn vị (đóng góp)
   r.get('/api/v1/alerts', {
     preHandler: requirePermission('reports:read'),
-    schema: { tags, summary: 'Cảnh báo: công nợ quá hạn / sắp đến hạn, kỳ thanh toán hợp đồng, hợp đồng sắp hết hạn, chi phí vượt định mức' },
+    schema: {
+      tags, summary: 'Cảnh báo: công nợ quá hạn / sắp đến hạn, kỳ thanh toán hợp đồng, hợp đồng sắp hết hạn, chi phí vượt định mức',
+      querystring: z.object({ branchCodes: z.string().max(2000).optional().describe('Mã chi nhánh, cách nhau dấu phẩy — công nợ chỉ của các chi nhánh này; trống = toàn đơn vị') }),
+    },
     handler: async (req) => {
       const { tenantId } = authOf(req);
+      const ma = req.query.branchCodes?.split(',').map((x) => x.trim()).filter(Boolean);
+      const { branchIds } = await resolveScope(authOf(req), ma);
+      const loc = branchIds ? sql`AND branch_id = ANY(${branchIds}::bigint[])` : sql``;
       const today = todayVN();
       const debt = await sql<{ kind: string; side: string; n: string; amount: string }>`
         SELECT CASE WHEN due_date < ${today}::date THEN 'overdue' ELSE 'soon' END AS kind, side, COUNT(*) AS n, SUM(amount - settled_amount) AS amount
           FROM debt_items
          WHERE tenant_id = ${tenantId} AND amount > settled_amount AND due_date <= ${addDays(today, 7)}::date
-           AND ((side = 'debit' AND account_code LIKE '13%') OR (side = 'credit' AND account_code LIKE '33%'))
+           AND ((side = 'debit' AND account_code LIKE '13%') OR (side = 'credit' AND account_code LIKE '33%')) ${loc}
          GROUP BY 1, 2`.execute(db);
       const pick = (kind: string, side: string) => debt.rows.find((x) => x.kind === kind && x.side === side);
       const dv = (kind: string, side: string) => ({ count: Number(pick(kind, side)?.n ?? 0), amount: toNumber(pick(kind, side)?.amount ?? 0) });

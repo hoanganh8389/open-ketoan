@@ -67,12 +67,16 @@ interface DanhMuc<T> {
   kiem: (r: Dong, ma: string, before: T | undefined, ctx: { rows: Dong[]; have: Map<string, T>; them: unknown }) => KiemDong;
   /** Thứ tự ghi (vd nhóm cha trước nhóm con). */
   thuTu?: (ds: { ma: string; r: Dong }[], have: Map<string, T>) => { ma: string; r: Dong }[];
+  // [2026-12-29 09:32 PM Nguyễn Văn Thủy] MAU-CHUYEN-DOI — bước Kiểm tra chặn đúng như máy chủ: dòng ghi vào chi nhánh người nhập không làm việc (BRANCH_OUT_OF_SCOPE) báo lỗi ngay, không đợi lúc Nhập mới hỏng cả tệp (đóng góp)
+  /** Chi nhánh dòng ghi vào (máy chủ chỉ cho ghi ở chi nhánh người dùng làm việc). */
+  chiNhanh?: (r: Dong, before: T | undefined) => string;
 }
 function danhMuc<T>(d: DanhMuc<T>): NhapLoai {
   return {
     id: d.id, nhom: 'Danh mục', title: d.title, desc: d.desc, keyField: d.fields[0]!.key, listPath: d.listPath, invalidate: d.invalidate, fields: d.fields, sheet: d.sheet,
     run: async (rows, { dryRun, mode }: { dryRun: boolean; mode: NhapCheDo }) => {
       const [ds, rac] = await Promise.all([d.tai(), d.rac ? d.rac() : Promise.resolve(new Set<string>())]);
+      const lam = d.chiNhanh ? (await api.get<{ branches: string[] | null }>('/api/v1/quyen-chi-nhanh').catch(() => null))?.branches ?? null : null;
       const have = new Map(ds.map((t) => [d.maCua(t).toLowerCase(), t]));
       const them = d.chuan ? await d.chuan(rows, have) : undefined;
       const k0 = d.fields[0]!.key;
@@ -90,6 +94,8 @@ function danhMuc<T>(d: DanhMuc<T>): NhapLoai {
         if (ma && !before && rac.has(ma.toLowerCase())) errors.push(`${d.tenMa} ${ma} đang nằm trong Thùng rác — khôi phục hoặc xoá vĩnh viễn ở Thùng rác rồi nhập lại`);
         const k = ma ? d.kiem(r, ma, before, { rows, have, them }) : { errors: [] };
         errors.push(...k.errors);
+        const cn = lam && d.chiNhanh ? d.chiNhanh(r, before) : '';
+        if (cn && lam && !lam.includes(cn)) errors.push(`Bạn không làm việc ở chi nhánh ${cn} — người làm ở chi nhánh đó (hoặc chi nhánh cha) nhập dòng này`);
         return { row, ma, r, before, errors, ghi: k.ghi, values: { ...r, [k0]: before ? d.maCua(before) : ma } as Record<string, string | undefined> };
       });
       const order = d.thuTu ? d.thuTu(pre.map((p) => ({ ma: p.ma, r: p.r })), have).map((x) => pre.find((p) => p.ma === x.ma && p.r === x.r)!) : pre;
@@ -241,6 +247,50 @@ const NHAN_VIEN = danhMuc<NhanVien>({
     const extra: Record<string, unknown> = { ...(before?.extra ?? {}) };
     for (const k of NV_EXTRA) { const v = k === 'branchCode' ? br : chu(r[k]); if (v) extra[k] = v; }
     return { errors, ghi: () => api.put(`/api/v1/dimensions/employee/${encodeURIComponent(ma)}`, { name, parentCode: before?.parentCode || undefined, note: chu(r.note) || before?.note || '', isActive: tt ?? before?.isActive ?? true, extra }) };
+  },
+});
+
+/* ------------------------------------------------------------------ ACC24 Khoản mục chi phí */
+// [2026-12-29 02:16 PM Nguyễn Văn Thủy] NHAP-DAU-KY — nhập khoản mục (mã, tên, ghi chú, khoản mục cha, TK chi phí, phân bổ); cha ghi trước con (đóng góp)
+interface KhoanMuc { code: string; name: string; parentCode: string | null; note: string; isActive: boolean; extra: Record<string, unknown> }
+const PHAN_BO: Record<string, string> = { 'truc tiep': 'direct', 'truc tiep shop': 'direct', direct: 'direct', 'chi phi chung': 'shared', chung: 'shared', shared: 'shared' };
+const KHOAN_MUC = danhMuc<KhoanMuc>({
+  id: 'khoan-muc', title: 'Khoản mục chi phí', desc: 'Mã, tên, khoản mục cha (cây nhiều cấp), tài khoản chi phí 641 / 642, loại phân bổ, ghi chú, theo dõi', listPath: '/danh-muc/khoan-muc', invalidate: ['dimensions'],
+  tenMa: 'Mã khoản mục', maSai: (m) => (m.length > 64 ? 'Mã khoản mục tối đa 64 ký tự' : ''),
+  fields: [
+    { key: 'code', header: 'Mã khoản mục', required: true, aliases: ['ma', 'ma km'], example: 'CPBH01', note: 'Đã có → cập nhật; chưa có → thêm mới.' },
+    { key: 'name', header: 'Tên khoản mục', required: 'moi', aliases: ['ten', 'ten km'], example: 'Chi phí thuê cửa hàng' },
+    { key: 'parentCode', header: 'Khoản mục cha', aliases: ['ma cha', 'thuoc khoan muc', 'khoan muc me'], example: 'CPBH', note: 'Mã khoản mục cha (đã có hoặc nằm trong tệp). Trống = cấp trên cùng.' },
+    { key: 'account', header: 'Tài khoản chi phí', aliases: ['tai khoan', 'tk chi phi', 'tk'], example: '6417', note: 'Không bắt buộc. Tài khoản chi tiết 641 / 642.' },
+    { key: 'allocation', header: 'Loại phân bổ', aliases: ['phan bo'], example: 'Trực tiếp shop', note: 'Trực tiếp shop / Chi phí chung — chỉ khi có tài khoản chi phí.' },
+    { key: 'note', header: 'Ghi chú', aliases: ['mo ta', 'dien giai'] },
+    TT_TRUONG('Theo dõi'),
+  ],
+  tai: () => api.get<KhoanMuc[]>('/api/v1/dimensions/cost_item'), maCua: (k) => k.code, rac: () => thungRac('dimensions.cost_item'),
+  chuan: async (rows) => ({ trongTep: new Set(rows.map((r) => chu(r.code).toLowerCase()).filter(Boolean)), cotTT: coCot(rows, 'isActive'), cotCha: coCot(rows, 'parentCode') }),
+  xemTruoc: (k) => ({ name: k.name, parentCode: k.parentCode ?? '', note: k.note, account: String(k.extra?.account ?? ''), isActive: k.isActive ? 'x' : '' }),
+  kiem: (r, ma, before, { have, them }) => {
+    const { trongTep, cotTT, cotCha } = them as { trongTep: Set<string>; cotTT: boolean; cotCha: boolean };
+    const errors: string[] = [];
+    const name = chu(r.name) || before?.name || '';
+    if (!name) errors.push('Khoản mục mới phải có tên');
+    const cha = cotCha ? chu(r.parentCode) : before?.parentCode ?? '';
+    if (cha && cha.toLowerCase() === ma.toLowerCase()) errors.push('Khoản mục không thể là cha của chính nó');
+    else if (cha && !have.has(cha.toLowerCase()) && !trongTep.has(cha.toLowerCase())) errors.push(`Khoản mục cha ${cha} chưa có`);
+    const tk = chu(r.account);
+    const pb = chu(r.allocation) ? PHAN_BO[kd(r.allocation ?? '')] : undefined;
+    if (chu(r.allocation) && !pb) errors.push(`Loại phân bổ "${r.allocation}" ghi Trực tiếp shop hoặc Chi phí chung`);
+    if (tk && !/^64[12]/.test(tk)) errors.push('Tài khoản chi phí phải là 641 / 642');
+    const tt = tich(r.isActive, cotTT); if (tt === null) errors.push(loiTich('Theo dõi', r.isActive));
+    if (errors.length) return { errors };
+    const extra: Record<string, unknown> = { ...(before?.extra ?? {}), ...(tk ? { account: tk } : {}), ...(pb ? { allocation: pb } : {}) };
+    return { errors, ghi: () => api.put(`/api/v1/dimensions/cost_item/${encodeURIComponent(ma)}`, { name, parentCode: cha || undefined, note: chu(r.note) || before?.note || '', isActive: tt ?? before?.isActive ?? true, extra }) };
+  },
+  thuTu: (ds) => {
+    const cha = new Map<string, string>();
+    for (const x of ds) if (chu(x.r.parentCode)) cha.set(x.ma.toLowerCase(), chu(x.r.parentCode).toLowerCase());
+    const sau = (m: string) => { let n = 0; let x = cha.get(m.toLowerCase()) ?? ''; const qua = new Set<string>(); while (x && !qua.has(x) && n < 50) { qua.add(x); n++; x = cha.get(x) ?? ''; } return n; };
+    return [...ds].sort((a, b) => sau(a.ma) - sau(b.ma));
   },
 });
 
@@ -605,19 +655,21 @@ const CO_CAU = danhMuc<DonViNhap>({
 
 const coCauCo = async () => new Set((await cayCoCau()).map((n) => n.code.toLowerCase()));
 
+// [2026-12-29 08:33 PM Nguyễn Văn Thủy] MAU-CHUYEN-DOI — nhận tên cột của danh mục bộ phận xuất từ hệ thống cũ (Mã PB, Tên PB, Bộ phận trực thuộc) (đóng góp)
 const PHONG_BAN = danhMuc<BoPhanNhap>({
   id: 'phong-ban', title: 'Cơ cấu tổ chức — Bộ phận', desc: 'Bộ phận của đơn vị: mã, tên, thuộc (mã đơn vị), bộ phận cha (cùng đơn vị), đang hoạt động' + THU_TU_DM16,
   listPath: '/danh-muc/so-do-to-chuc', invalidate: ['co-cau', 'dimensions'],
   sheet: 'Bộ phận', tenMa: 'Mã bộ phận',
   fields: [
-    { key: 'code', header: 'Mã bộ phận', required: true, aliases: ['ma', 'ma phong ban', 'ma bo phan'], example: 'KT-PT', note: 'Đã có → cập nhật; chưa có → thêm mới. Không trùng mã đơn vị, phân kho.' },
-    { key: 'name', header: 'Tên bộ phận', required: 'moi', aliases: ['ten', 'ten phong ban'], example: 'Kế toán' },
+    { key: 'code', header: 'Mã bộ phận', required: true, aliases: ['ma', 'ma phong ban', 'ma bo phan', 'ma pb'], example: 'KT-PT', note: 'Đã có → cập nhật; chưa có → thêm mới. Không trùng mã đơn vị, phân kho.' },
+    { key: 'name', header: 'Tên bộ phận', required: 'moi', aliases: ['ten', 'ten phong ban', 'ten pb'], example: 'Kế toán' },
     { key: 'branchCode', header: 'Thuộc (mã)', required: 'moi', aliases: ['thuoc', 'thuoc co cau (ma)', 'thuoc co cau', 'don vi'], example: 'PT', note: 'Mã đơn vị đã có (nhập sheet Đơn vị trước).' },
-    { key: 'parentCode', header: 'Bộ phận cha (mã)', aliases: ['bo phan cha', 'ma bo phan cha', 'thuoc bo phan'], note: 'Không bắt buộc. Mã bộ phận cha CÙNG đơn vị (đã có hoặc nằm dòng trên trong tệp). Để trống = cấp cao nhất của đơn vị.' },
+    { key: 'parentCode', header: 'Bộ phận cha (mã)', aliases: ['bo phan cha', 'ma bo phan cha', 'thuoc bo phan', 'bo phan truc thuoc'], note: 'Không bắt buộc. Mã bộ phận cha CÙNG đơn vị (đã có hoặc nằm dòng trên trong tệp). Để trống = cấp cao nhất của đơn vị.' },
     { key: 'note', header: 'Ghi chú', aliases: ['mo ta'] },
     TT_TRUONG('Đang hoạt động'),
   ],
   tai: async () => (await coCauAll()).departments, maCua: (d) => d.code,
+  chiNhanh: (r, d) => chu(r.branchCode) || d?.branchCode || '',
   chuan: async (rows) => {
     const k = await maLoaiKhac('bp');
     // Đơn vị của từng bộ phận: trong tệp ưu tiên, không có thì theo dữ liệu đang có.
@@ -711,6 +763,7 @@ const KHO_CO_CAU = danhMuc<KhoDM16>({
     TT_TRUONG('Đang hoạt động'),
   ],
   tai: () => api.get<KhoDM16[]>('/api/v1/warehouses'), maCua: (w) => w.code,
+  chiNhanh: (r, w) => chu(r.branchCode) || w?.branchCode || '',
   chuan: async (rows) => {
     const [k, lk] = await Promise.all([maLoaiKhac('kho'), api.get<{ types: { code: string }[] }>('/api/v1/warehouse-types')]);
     return { khac: k.m, donVi: k.donVi, lk: new Set(lk.types.map((t) => t.code.toUpperCase())), cotTT: coCot(rows, 'isActive'), cotMD: coCot(rows, 'isDefault') };
@@ -824,4 +877,4 @@ export function nhapGiaBan(code: string, ten: string): NhapLoaiChan & { dongSeGh
   };
 }
 
-export const NHAP_DANH_MUC: NhapLoai[] = [LOAI_KHO, NHOM_DOI_TUONG, NHAN_VIEN, TK_NGAN_HANG, HINH_THUC_TT, BANG_GIA, TK_NGAM_DINH, TK_KET_CHUYEN, CO_CAU, PHONG_BAN, CUA_HANG, KHO_CO_CAU];
+export const NHAP_DANH_MUC: NhapLoai[] = [LOAI_KHO, NHOM_DOI_TUONG, NHAN_VIEN, KHOAN_MUC, TK_NGAN_HANG, HINH_THUC_TT, BANG_GIA, TK_NGAM_DINH, TK_KET_CHUYEN, CO_CAU, PHONG_BAN, CUA_HANG, KHO_CO_CAU];

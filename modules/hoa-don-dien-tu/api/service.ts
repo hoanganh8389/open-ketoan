@@ -22,8 +22,12 @@ const who = (ctx: ActionContext) => ({ id: ctx.actor.id, name: ctx.actor.name })
 const stale = (at: string, by: string) =>
   Errors.conflict(`Cài đặt đã được ${by || 'người khác'} sửa lúc ${new Date(at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })} — tải lại rồi sửa tiếp`, { cause: 'stale' });
 
+// [2026-12-30 05:51 AM Nguyễn Văn Thủy] VFER-D1 — mã chi nhánh ngoài khuôn phạm vi bí mật của lõi (chữ, số, . _ -; ≤ 64; vd "Công ty", "ĐN") không thể có bí mật:
+//   coi là chưa đặt thay vì để lõi báo sai khuôn làm hỏng cả màn cài đặt (quét lỗi 30/12: 400 ở mọi màn có thẻ Hoá đơn điện tử) (đóng góp)
+const MA_PHAM_VI_BI_MAT = /^[A-Za-z0-9._-]{1,64}$/;
 /** Trạng thái bí mật cho giao diện — không có giá trị. */
 async function info(ctx: ActionContext, name: string, branchCode?: string) {
+  if (branchCode && !MA_PHAM_VI_BI_MAT.test(branchCode)) return { set: false, updatedAt: null, updatedBy: null };
   return ctx.secrets.has(name, branchCode ? { branchCode } : undefined);
 }
 

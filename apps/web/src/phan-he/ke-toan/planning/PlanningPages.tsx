@@ -13,6 +13,7 @@ import { useAuth } from '@/lib/auth';
 import { useScreenActions } from '@/lib/screenActions';
 import { date, money, today } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
+import { useChiNhanhHoi } from '@/components/ChiNhanhLamViec';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
 import { useBranches, BranchPicker } from '@/components/filters';
@@ -289,7 +290,9 @@ interface Alerts {
 }
 
 export function AlertsPanel() {
-  const q = useQuery({ queryKey: ['alerts'], queryFn: () => api.get<Alerts>('/api/v1/alerts'), staleTime: 60_000 });
+  // [2026-12-30 02:54 AM Nguyễn Văn Thủy] VFER-D1 — theo chi nhánh đang làm / được giao (đóng góp)
+  const branchCodes = useChiNhanhHoi();
+  const q = useQuery({ queryKey: ['alerts', branchCodes], queryFn: () => api.get<Alerts>('/api/v1/alerts', { branchCodes }), staleTime: 60_000 });
   const a = q.data;
   if (!a) return null;
   const items: { text: string; link: string; bad?: boolean }[] = [];

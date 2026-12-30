@@ -207,10 +207,10 @@ export function PriceRowsPanel({ code, name, canWrite, isAuto, sku, onClearSku, 
       {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm ▾ (Tính giá theo tỷ lệ lãi — hộp tự chọn dòng, không theo dòng tích) · Làm mới · Nhập Excel đơn giá · Xuất Excel · In · Bộ lọc (Tất cả / Đã có giá / Còn trống / Đang sửa) · Cột;
           tích dòng → Sửa giá; đang sửa → Điền theo tỉ lệ · Bỏ sửa · Ghi giá (đóng góp) */}
       <ThanhDanhSach thayDauTrang={false}
-        them={canWrite && !dangSua ? { luaChon: [{ key: 'tinh-gia', label: 'Tính giá theo tỷ lệ lãi (giá vốn × (1 + % lãi) × (1 + thuế))', onClick: () => setTinhGia(true) }] } : undefined}
+        them={!dangSua ? { nut: 'update', luaChon: [{ key: 'tinh-gia', label: 'Tính giá theo tỷ lệ lãi (giá vốn × (1 + % lãi) × (1 + thuế))', onClick: () => setTinhGia(true) }] } : undefined}
         thaoTac={thaoTacThanh}
         lamMoi={() => void q.refetch()}
-        nhapExcel={canWrite && !dangSua ? () => setNhapExcel(true) : undefined}
+        nhapExcel={!dangSua ? () => setNhapExcel(true) : undefined}
         bang={nb}
         boLoc={bl.boLoc(<div className="field"><label>Lọc dòng theo giá</label>
           <select className="select input" value={bl.nhap.show} onChange={(e) => bl.dat('show', e.target.value as Show)}>

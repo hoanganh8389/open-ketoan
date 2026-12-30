@@ -7,7 +7,7 @@
 // [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 // [2026-12-21 08:29 PM khanhtd] PHASE-044 — G21 / NT-NS-011: người lập chọn lý do chi phí theo từng bảng (đóng góp)
 import { useEffect, useState } from 'react';
-import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useKhoaQuyen, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
 import { M, P, RUN_STATUS, TAX_METHOD, fieldErrors, focusFirst, money, type CtvRun, type DanhMuc, type TaxMethod } from '../lib';
 
 const dong = (...s: string[]) => s.join('\n');
@@ -95,6 +95,7 @@ export function ChiCtvLapForm({ dm, onClose, onCreated }: { dm: DanhMuc | undefi
 export function ChiCtvForm({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: (msg: string) => void }) {
   const api = useApi();
   const can = useCan();
+  const khoa = useKhoaQuyen(); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const { t } = useT();
   const q = useQuery({ queryKey: ['nhan-su', 'chi-ctv', 'mot', id], queryFn: () => api.get<CtvRun>(`${M}/chi-ctv/${id}`) });
@@ -183,9 +184,9 @@ export function ChiCtvForm({ id, onClose, onChanged }: { id: string; onClose: ()
       {(st === 'submitted' || st === 'approved') && canDuyet && <button type="button" className="btn" disabled={busy} title="Trả về nháp (nhập lý do)" onClick={() => step('tra-lai', 'Đã trả lại')}>Trả lại</button>}
       {st === 'approved' && canDuyet && <button type="button" className="btn btn-primary" disabled={busy} title="Mỗi người một phiếu kế toán: chi phí Nợ 641 / 642 / Có 33411; thuế Nợ 33411 / Có 3335"
         onClick={() => step('ghi-so', 'Đã ghi sổ', 'Ghi sổ bảng chi? Bút toán vào sổ ngay.')}>Ghi sổ</button>}
-      {st === 'posted' && can(P.blBoDuyet) && <button type="button" className="btn" disabled={busy} title="Đảo chứng từ của bảng, bảng về nháp — chỉ khi chưa chi / nộp"
+      {st === 'posted' && <button type="button" className="btn" disabled={(busy) || !!khoa(P.blBoDuyet)} title={khoa(P.blBoDuyet) ?? "Đảo chứng từ của bảng, bảng về nháp — chỉ khi chưa chi / nộp"}
         onClick={() => step('bo-ghi-so', 'Đã bỏ ghi sổ', 'Bỏ ghi sổ? Bút toán của bảng bị đảo.')}>Bỏ ghi sổ</button>}
-      {draft && can(P.blHuy) && <button type="button" className="btn" disabled={busy} title="Huỷ bảng nháp (giữ lại, không xoá)"
+      {draft && <button type="button" className="btn" disabled={(busy) || !!khoa(P.blHuy)} title={khoa(P.blHuy) ?? "Huỷ bảng nháp (giữ lại, không xoá)"}
         onClick={() => step('huy', 'Đã huỷ', 'Huỷ bảng chi nháp?')}>Huỷ bảng</button>}
       <button type="button" className="btn" onClick={onClose}>Thoát</button>
     </>}>

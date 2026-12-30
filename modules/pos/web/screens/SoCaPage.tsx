@@ -5,7 +5,7 @@
  */
 // [2026-11-13 08:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-014: cột phiếu kế toán chênh lệch két ở Sổ ca (đóng góp)
 import { useState } from 'react';
-import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, PageHeader, ThanhDanhSach, errorText, useApi, useCan, useChonDong, useMutation, useNutBang, type GridColumn } from '@ketoan/ui-kit';
+import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, PageHeader, ThanhDanhSach, errorText, useApi, useCan, useKhoaQuyen, useChonDong, useMutation, useNutBang, type GridColumn } from '@ketoan/ui-kit';
 import { M, kyThang, time, useLocThanh, usePage, useRange, vnd } from '../lib';
 import { DoDuDuLieu } from './DoDuDuLieu';
 import { DoiChieuNop } from './DoiChieuNop'; // [2026-12-24 05:06 AM Nguyễn Văn Thủy] BL-07 — nộp tiền của ca chọn (đóng góp) // [2026-12-21 05:40 PM kiennt] BL-08 — dải vàng cửa hàng chưa gửi dữ liệu (đóng góp)
@@ -69,6 +69,7 @@ export function SoCaPage() {
   const q = usePage<Row[]>('shifts', '/admin/shifts', r.applied);
   const api = useApi();
   const can = useCan();
+  const khoa = useKhoaQuyen(); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const redo = useMutation({
     mutationFn: (id: string) => api.post(`${M}/admin/shifts/${encodeURIComponent(id)}/journal`, {}),
     onSuccess: () => { setPick(null); void q.refetch(); },
@@ -97,8 +98,8 @@ export function SoCaPage() {
             <>
               <button type="button" className="btn btn-sm" disabled={!mot?.journal || mot.journal.status === 'not_created'} title={mot ? 'Chứng từ · Bút toán · Nhật ký định khoản của phiếu chênh lệch ca (hoặc bấm đúp dòng)' : 'Chọn một ca'}
                 onClick={() => mot?.journal && mot.journal.status !== 'not_created' && setKeToan(mot.journal.docKey)}>Phiếu kế toán</button>
-              {can('documents:write') && <button type="button" className="btn btn-sm" disabled={!lapLai.length || dangLap || redo.isPending}
-                title="Lập lại phiếu kế toán chênh lệch cho các ca đã chốt có lệch két mà chưa lập được phiếu" onClick={() => void lapLaiHet()}>Lập lại phiếu kế toán ({lapLai.length})</button>}
+              <button type="button" className="btn btn-sm" disabled={(!lapLai.length || dangLap || redo.isPending) || !!khoa('documents:write')}
+                title={khoa('documents:write') ?? "Lập lại phiếu kế toán chênh lệch cho các ca đã chốt có lệch két mà chưa lập được phiếu"} onClick={() => void lapLaiHet()}>Lập lại phiếu kế toán ({lapLai.length})</button>
             </>
           ) }}
           boLoc={t.bl.boLoc(

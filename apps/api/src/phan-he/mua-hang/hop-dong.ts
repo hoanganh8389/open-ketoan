@@ -387,7 +387,9 @@ export function contractChanges(before: Record<string, unknown>, after: Record<s
  * Công nợ phải trả theo hợp đồng (sổ TK 331*, dòng có dims.contract): tổng hợp = mỗi hợp đồng một dòng (đầu kỳ, phát sinh nợ / có,
  * cuối kỳ — dương = còn phải trả); chi tiết = từng bút toán trong kỳ, số dư luỹ kế theo hợp đồng.
  */
-export async function contractDebts(trx: Db, tenantId: string, a: { from: string; to: string; partnerCode?: string; contractCode?: string; detail: boolean }) {
+// [2026-12-29 05:36 PM Nguyễn Văn Thủy] VFER-G3B — branchCodes: chỉ bút toán của chi nhánh trong phạm vi người xem (đóng góp)
+export async function contractDebts(trx: Db, tenantId: string, a: { from: string; to: string; partnerCode?: string; contractCode?: string; detail: boolean; branchCodes?: string[] }) {
+  const locCN = a.branchCodes?.length ? sql`AND l.branch_id IN (SELECT id FROM branches WHERE tenant_id = ${tenantId} AND code = ANY(${a.branchCodes}::text[]))` : sql``;
   const cs = await trx.selectFrom('dimensions').select(['code', 'name', 'extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract')
     .where(sql<boolean>`extra->>'type' = ANY(${(await purchaseContractTypes(trx, tenantId)).all}::text[])`)
     .$if(Boolean(a.partnerCode), (q) => q.where(sql<boolean>`extra->>'partnerCode' = ${a.partnerCode!}`))
@@ -404,7 +406,7 @@ export async function contractDebts(trx: Db, tenantId: string, a: { from: string
            SUM(CASE WHEN l.posting_date >= ${a.from}::date THEN l.debit ELSE 0 END) AS debit,
            SUM(CASE WHEN l.posting_date >= ${a.from}::date THEN l.credit ELSE 0 END) AS credit
       FROM bizcity_read.ledger_lines l
-     WHERE l.tenant_id = ${tenantId} AND l.account_code LIKE '331%' AND l.posting_date <= ${a.to}::date AND l.dims->>'contract' = ANY(${codes}::text[])
+     WHERE l.tenant_id = ${tenantId} AND l.account_code LIKE '331%' AND l.posting_date <= ${a.to}::date AND l.dims->>'contract' = ANY(${codes}::text[]) ${locCN}
      GROUP BY 1`.execute(trx)).rows;
   const by = new Map(sums.map((s) => [s.contract, s]));
   const rows = codes.map((c) => {
@@ -417,7 +419,7 @@ export async function contractDebts(trx: Db, tenantId: string, a: { from: string
     SELECT l.dims->>'contract' AS contract, l.posting_date::text AS posting_date, e.doc_no, e.doc_type, COALESCE(NULLIF(l.description, ''), e.description, '') AS description,
            l.account_code, l.debit, l.credit
       FROM bizcity_read.ledger_lines l JOIN bizcity_read.ledger_entries e ON e.id = l.entry_id
-     WHERE l.tenant_id = ${tenantId} AND l.account_code LIKE '331%' AND l.posting_date BETWEEN ${a.from}::date AND ${a.to}::date
+     WHERE l.tenant_id = ${tenantId} AND l.account_code LIKE '331%' AND l.posting_date BETWEEN ${a.from}::date AND ${a.to}::date ${locCN}
        AND l.dims->>'contract' = ANY(${codes}::text[])
      ORDER BY 1, 2, e.doc_no, l.line_no`.execute(trx)).rows;
   const run = new Map(rows.map((r) => [r.contractCode, r.openCredit - r.openDebit]));

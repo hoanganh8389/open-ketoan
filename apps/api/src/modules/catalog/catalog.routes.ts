@@ -405,6 +405,7 @@ export const catalogBatchActions: AnyActionDef[] = [
           industrySku: cell, brandSku: cell, groupSku: cell, barcode: cell,
           shelfLife: cell, shelfLifeBasis: cell, // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng (đóng góp)
           declareTax: cell, // [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: Khai thuế Có / Không (đóng góp)
+          quyDoi: cell, // [2026-12-29 03:05 PM Nguyễn Văn Thủy] NHAP-DAU-KY — Quy đổi ĐVT "Thùng=24; Lốc=6" (đóng góp)
         })).min(1).max(5000),
       }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/catalog/products/import' }, mcp: false, ai: 'deny' },

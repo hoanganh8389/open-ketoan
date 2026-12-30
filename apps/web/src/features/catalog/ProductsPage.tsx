@@ -10,7 +10,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { SHELF_LIFE_UNITS, type ShelfLife } from '@bizcity/mua-hang-domain';
 import { api, errorText } from '@/lib/api';
 import { VAI_TRO_TAI_SAN } from '@/components/CayNhomHang';
-import { useAuth } from '@/lib/auth';
+import { useQuyenMan } from '@/lib/auth';
 import { useThemTuDiaChi } from '@/lib/themNhanh';
 import { useMaLoi } from '@/components/QuyTacDanhMuc';
 import { PageHeader } from '@/components/PageHeader';
@@ -90,8 +90,9 @@ const TRANG_MAT_HANG = 5000;
 export function ProductsPage() {
   // [2026-12-15 10:21 AM Võ Hoàng] PHASE-047 — S047-38: nút "Mã lỗi" rời dòng tiêu đề (bị ẩn theo §3g) thành mục "Mã lỗi…" của Thêm ▾ (useMaLoi); người chỉ xem vẫn mở được (đóng góp)
   const maLoi = useMaLoi({ entity: 'item', logEntity: 'catalog/products', ten: 'mặt hàng' });
-  const { can } = useAuth();
-  const canWrite = can('catalog:write');
+  // [2026-12-29 04:55 PM Nguyễn Văn Thủy] THANH-NUT-CHUNG — thí điểm: nút Thêm / Sửa / Nhập Excel theo khai báo màn DM10 (update / import), không tự tính catalog:write (đóng góp)
+  const qm = useQuyenMan();
+  const canWrite = qm.co('update');
   const [group, setGroup] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<(Partial<Product> & { isNew?: boolean; khai?: string }) | null>(null);
@@ -196,9 +197,9 @@ export function ProductsPage() {
           {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm ▾ (kiểu khai báo) · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (Nhóm hàng, Đang dùng / Đã xoá) · Cột · Hướng dẫn;
               khung Nhóm hàng kéo giãn bên trái thôi dùng — chọn nhóm trong ngăn Bộ lọc (đóng góp) */}
           <ThanhDanhSach huongDan="mat-hang"
-            them={{ chinh: canWrite ? { key: 'them', label: 'Thêm mặt hàng', onClick: () => setEditing({ isNew: true, groupCode: group }) } : undefined, luaChon: [...(canWrite ? menuThem : []), maLoi.luaChon] }}
+            them={{ chinh: { key: 'them', label: 'Thêm mặt hàng', onClick: () => setEditing({ isNew: true, groupCode: group }) }, luaChon: [...menuThem.map((l) => ({ ...l, nut: 'update' })), maLoi.luaChon] }}
             lamMoi={() => { void q.refetch(); void tr.refetch(); }}
-            nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+            nhapExcel={() => setNhapExcel(true)}
             bang={nb}
             boLoc={bl.boLoc(<>
               <OXemThungRac value={bl.nhap.xem} onChange={(v) => bl.dat('xem', v)} so={tr.so} />
@@ -207,8 +208,8 @@ export function ProductsPage() {
               </div>
             </>)}
             chon={tr.dangXoa ? tr.chon : { so: ch.so, boChon: () => { ch.boChon(); thoatSuaThue(); }, thaoTac: <>
-              {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa'} onClick={() => mot && setEditing(mot)}>Sửa</button>}
-              {canWrite && <button type="button" className={`btn btn-sm${suaThue ? ' btn-primary' : ''}`} onClick={() => { if (suaThue) thoatSuaThue(); else { setKqThue(null); setSuaThue(true); } }} title={suaThue ? 'Thoát chế độ sửa thuế' : 'Đổi thuế suất GTGT một lần cho các mặt hàng đã tích'}>Sửa thuế GTGT</button>}
+              <button type="button" className="btn btn-sm" disabled={(!mot) || !!qm.lyDo('update')} title={qm.lyDo('update') ?? (mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa')} onClick={() => mot && setEditing(mot)}>Sửa</button>
+              <button disabled={!!qm.lyDo('update')} type="button" className={`btn btn-sm${suaThue ? ' btn-primary' : ''}`} onClick={() => { if (suaThue) thoatSuaThue(); else { setKqThue(null); setSuaThue(true); } }} title={qm.lyDo('update') ?? (suaThue ? 'Thoát chế độ sửa thuế' : 'Đổi thuế suất GTGT một lần cho các mặt hàng đã tích')}>Sửa thuế GTGT</button>
               <NutInTem chon={ch.daChon} viewCount={() => viewRef.current.length} scope={labelScope} setScope={setLabelScope} copies={labelCopies} setCopies={setLabelCopies} getDocs={labelDocs} />
               {tr.nutXoa(ch.daChon.map((p) => ({ key: p.sku, label: p.name })), ch.so > 0 && ch.so === tongMH, ch.boChon)}
             </> }} />

@@ -13,11 +13,11 @@
 // [2026-12-16 01:55 PM khanhtd] PHASE-044 — G02 (S044-15): lệnh chi lương duyệt hai cấp, ghi sổ khi đã chuyển (đóng góp)
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import { LEDGER } from '@ketoan/ledger-port';
-import { bankHoldDays, settingText } from './cai-dat.js';
+import { bankHoldDays, settingText, soCapDuyet } from './cai-dat.js';
 import { bankFindings, c, dueOf, isDay, post, postedRun, reasonOf, syncPaid, throwFindings, type Finding, type Pending } from './chi-luong.js';
 import { buildPaymentDoc } from './domain/so-sach.js';
 import { ORDER_FLOW, planStep } from './quy-trinh.js';
-import { assertBranch, oneBlock, scopeOf, vnToday } from './service.js';
+import { assertBranch, oneBlock, scopeOf, vnToday, chiNhanhHoi } from './service.js';
 import { getEmployee, getRun, type EmployeeRow, type RunRow, type Tx } from './store.js';
 import { cancelPayment, getPayment, insertPayment, setLedgerStatus, toPayment, type PayMethod } from './store-chi.js';
 import {
@@ -153,8 +153,9 @@ export async function suaLenhChi(ctx: ActionContext, i: OrderInput & { id: strin
 type VerbIn = { id: string; version: number; reason?: string };
 
 /** Hỏi lõi chuyển `verb` (trạng thái, quyền theo cấp, người lập tự duyệt → NS_LC_SOD). */
-function plan(ctx: ActionContext, o: OrderRow, verb: string, reason?: string) {
-  return planStep(ctx, ORDER_FLOW, verb, { id: o.id, status: stateOf(o), createdBy: o.created_by, levelsRequired: 2 },
+// [2026-12-30 02:24 AM Nguyễn Văn Thủy] TRINH-DUYET — số cấp theo chính sách chung DUYET.NHAN-SU.LENH-CHI (tổng tiền lệnh chi, chi nhánh); chưa phát hành → 2 cấp như trước (đóng góp)
+function plan(ctx: ActionContext, o: OrderRow, verb: string, reason?: string, levels = 2) {
+  return planStep(ctx, ORDER_FLOW, verb, { id: o.id, status: stateOf(o), createdBy: o.created_by, levelsRequired: levels },
     { subject: `Lệnh chi ${o.doc_no}`, reason, sodCode: 'NS_LC_SOD' });
 }
 
@@ -171,12 +172,12 @@ export async function guiDuyetLenhChi(ctx: ActionContext, i: VerbIn) {
   });
 }
 
-/** Duyệt: cấp 1 ghi người duyệt cấp 1 (vẫn chờ duyệt); cấp 2 phải là người khác người duyệt cấp 1 (NS_LC_SOD) → đã duyệt. */
+/** Duyệt: cấp chưa cuối ghi người duyệt cấp 1 (vẫn chờ duyệt); cấp cuối → đã duyệt, người duyệt phải khác người đã duyệt cấp trước (NS_LC_SOD). Số cấp theo chính sách DUYET.NHAN-SU.LENH-CHI. */
 export async function duyetLenhChi(ctx: ActionContext, i: VerbIn) {
   return ctx.data.module(async (tx) => {
     const o = await lockOrder(ctx, tx, i.id, i.version);
-    const step = plan(ctx, o, 'duyet');
-    if (step.level === 1) return apply(ctx, tx, o, ['submitted'], { approved1_by: ctx.actor.id, approved1_at: 'now' });
+    const step = plan(ctx, o, 'duyet', undefined, await soCapDuyet(ctx, ORDER_FLOW.spec.type, { amount: Number(o.total), branchCode: o.branch_code }, 2));
+    if (step.to === 'approved1') return apply(ctx, tx, o, ['submitted'], { approved1_by: ctx.actor.id, approved1_at: 'now' });
     if (o.approved1_by === ctx.actor.id) throw Errors.forbidden(`Bạn đã duyệt cấp 1 lệnh chi ${o.doc_no} — người duyệt cấp 2 phải là người khác [NS_LC_SOD]`);
     return apply(ctx, tx, o, ['submitted'], { status: 'approved', approved_by: ctx.actor.id, approved_at: 'now' });
   });
@@ -314,7 +315,7 @@ export async function traVeLenhChi(ctx: ActionContext, i: VerbIn & { reason: str
 // ── Xem ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export async function dsLenhChi(ctx: ActionContext, i: { period?: string; status?: OrderStatus; runId?: string; branchCodes?: string }) {
-  const asked = i.branchCodes ? i.branchCodes.split(',').map((s) => s.trim()).filter(Boolean) : null;
+  const asked = chiNhanhHoi(i.branchCodes);
   return ctx.data.module(async (tx) => {
     const items = (await listOrders(tx, { ...i, branches: scopeOf(ctx, asked) })).map((o) => toOrder(o, label));
     return { items, count: items.length };
