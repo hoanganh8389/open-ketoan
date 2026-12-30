@@ -559,8 +559,9 @@ const DON_VI_TINH: NhapLoai = {
 export function soTien(v: string | undefined): number {
   let s = (v ?? '').replace(/\s/g, '');
   if (!s) return 0;
-  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
-  else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
+  // [2026-12-30 06:43 PM Nguyễn Văn Thủy] SO-DU — 0.389 / 0,389 là số lẻ, không phải dấu nghìn (nhóm nghìn không bắt đầu bằng 0) (đóng góp)
+  if (/^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
   else s = s.replace(',', '.');
   const n = Number(s);
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN;
