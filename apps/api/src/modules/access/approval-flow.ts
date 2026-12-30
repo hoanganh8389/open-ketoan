@@ -164,7 +164,7 @@ export const approvalFlowActions = [
   defineAction({
     id: 'access.approval-flow.publish', title: 'Bật / tắt quy trình duyệt của một loại chứng từ', tags: ['Phân quyền'],
     description: 'Lưu bật / tắt quy trình và từng cấp của một loại chứng từ (approval.lifecycle@1, mã APPROVAL_FLOW.<LOẠI>). Các cấp khai trong code, không thêm / bớt ở đây.',
-    permission: 'settings:write', effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
+    permission: 'settings:write', effect: 'write', seat: 'optional', sideEffects: ['settings'], idempotency: 'natural',
     input: z.object({ type: z.string().trim().min(1).max(60), on: z.boolean(), levels: z.record(z.string(), z.boolean()).default({}),
       amounts: z.record(z.string(), z.number().int().min(0).max(1e15)).default({}), reason: z.string().trim().min(3, 'Ghi lý do thay đổi').max(500) }),
     output: z.record(z.string(), z.unknown()),

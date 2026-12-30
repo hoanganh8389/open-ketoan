@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ErrorBox, Hoi, Loading, Modal } from '@/components/ui';
 import { errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export type TrangThaiBuoc = 'xong' | 'dang' | 'cho' | 'huy';
 export interface NguoiDuyet { userId: string; name: string; email: string | null; vaiTro: string }
@@ -37,11 +38,13 @@ const HUONG_DAN = 'Chứng từ đi lần lượt từng cấp tới Duyệt cu�
 
 // [2026-12-30 03:06 PM Nguyễn Văn Thủy] APPROVAL-FLOW — không bày sẵn danh sách: nút "Người dùng liên quan", bấm mới hiện người đang có quyền của bước (kèm vai trò họ giữ) (đóng góp)
 function NguoiLienQuan({ ds, branch }: { ds: NguoiDuyet[]; branch: string | null }) {
+  // [2026-12-30 05:20 PM Nguyễn Văn Thủy] APPROVAL-FLOW — chữ hộp Trình duyệt qua t() (SC-UI-5) (đóng góp)
+  const { t } = useT();
   const [mo, setMo] = useState(false);
-  if (!ds.length) return <div className="muted" style={{ fontSize: 12.5 }}>Chưa ai có quyền này tại chi nhánh {branch ?? '—'}</div>;
+  if (!ds.length) return <div className="muted" style={{ fontSize: 12.5 }}>{t('ketoan:approval.nobody', { branch: branch ?? '—' })}</div>;
   return (
     <div style={{ marginTop: 2 }}>
-      <button type="button" style={{ fontSize: 12.5, background: 'none', border: 0, padding: 0, color: 'var(--link, #1a5fb4)', cursor: 'pointer' }} onClick={() => setMo((x) => !x)}>{mo ? '▾' : '▸'} Người dùng liên quan ({ds.length})</button>
+      <button type="button" style={{ fontSize: 12.5, background: 'none', border: 0, padding: 0, color: 'var(--link, #1a5fb4)', cursor: 'pointer' }} onClick={() => setMo((x) => !x)}>{mo ? '▾' : '▸'} {t('ketoan:approval.related_users', { n: ds.length })}</button>
       {mo ? (
         <div style={{ display: 'grid', gap: 2, marginTop: 4 }}>
           {ds.map((n) => (
@@ -67,6 +70,7 @@ export function HopTrinhDuyet({ nguon, onClose, onDone, them }: { nguon: NguonTr
   const [ban, setBan] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const { canTai } = useAuth();
+  const { t } = useT();
   const tt = nguon.nhanTrangThai ?? ((s: string) => s);
   const bam = async (b: BuocTrinh) => {
     setBan(true); setLoi(null);
@@ -76,14 +80,14 @@ export function HopTrinhDuyet({ nguon, onClose, onDone, them }: { nguon: NguonTr
   return (
     // [2026-12-30 03:27 PM Nguyễn Văn Thủy] APPROVAL-FLOW — sự kiện chuột trong hộp không truyền lên form bên dưới (bấm đúp = Sửa phiếu) (đóng góp)
     <div style={{ display: 'contents' }} onDoubleClick={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()}>
-    <Modal title={<>Trình duyệt {d ? <b>{d.docNo}</b> : null} <Hoi text={HUONG_DAN} /></>} onClose={onClose} giuNen footer={<button type="button" className="btn" onClick={onClose}>Đóng</button>}>
+    <Modal title={<>{t('ketoan:approval.submit')} {d ? <b>{d.docNo}</b> : null} <Hoi text={HUONG_DAN} /></>} onClose={onClose} giuNen footer={<button type="button" className="btn" onClick={onClose}>Đóng</button>}>
       <div style={{ gridColumn: '1 / -1', display: 'grid', gap: 10 }}>
         {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : d ? <>
           <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-            <span>Trạng thái: <b>{tt(d.status)}</b></span>
+            <span>{t('ketoan:approval.status')} <b>{tt(d.status)}</b></span>
             <span className="muted">Chi nhánh <b>{d.branchCode ?? '—'}</b></span>
             <span className="muted">Tổng tiền <b>{tien(d.total)}</b></span>
-            {d.createdByName ? <span className="muted">Người lập <b>{d.createdByName}</b></span> : null}
+            {d.createdByName ? <span className="muted">{t('ketoan:approval.created_by')} <b>{d.createdByName}</b></span> : null}
           </div>
           {them}
           {loi ? <ErrorBox error={loi} /> : null}

@@ -126,7 +126,7 @@ function HopDoi({ doi, dang, loi, onDoi, onGhi, onHuy }: { doi: Doi; dang: boole
           <label style={{ display: 'grid', gap: 4 }}>
             <span>Áp khi phiếu từ (đồng) <span className="muted">· 0 = mọi phiếu{cap.defaultMinAmount ? ` · khởi tạo ${tien(cap.defaultMinAmount)}` : ''}</span></span>
             <input className="input" type="number" min={0} step={1000000} value={doi.amounts[cap.key] ?? 0}
-              onChange={(e) => onDoi({ ...doi, amounts: { ...doi.amounts, [cap.key]: Math.max(0, Math.round(Number(e.target.value) || 0)) } })} />
+              onChange={(e) => onDoi({ ...doi, amounts: { ...doi.amounts, [cap.key]: Math.max(0, Number.parseInt(e.target.value, 10) || 0) } })} />
             <span className="muted" style={{ fontSize: 12 }}>{(doi.amounts[cap.key] ?? 0) ? `= ${tien(doi.amounts[cap.key]!)}` : 'Mọi phiếu đều qua cấp này'}</span>
           </label>
         ) : null}

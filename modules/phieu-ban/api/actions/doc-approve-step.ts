@@ -5,7 +5,7 @@ import { approvePendingStep } from '../approval.js';
 
 export default defineAction({
   id: 'phieu-ban.doc.approve-step', title: 'Duyệt cấp đang chờ của phiếu bán / trả (quyền + vai trò của cấp)', tags: ['Phiếu bán nhập tay'],
-  permission: 'phieu-ban:read', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+  permission: 'phieu-ban:read', effect: 'write', seat: 'optional', sideEffects: ['documents'], idempotency: 'natural',
   errors: ['CONFLICT', 'NOT_FOUND', 'FORBIDDEN'],
   input: z.object({ id: z.string().trim().min(1).max(64) }),
   output: z.record(z.string(), z.unknown()),

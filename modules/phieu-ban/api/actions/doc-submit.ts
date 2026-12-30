@@ -5,7 +5,7 @@ import { submitDoc } from '../approval.js';
 
 export default defineAction({
   id: 'phieu-ban.doc.submit', title: 'Trình duyệt phiếu bán / trả nhập tay', tags: ['Phiếu bán nhập tay'],
-  permission: 'phieu-ban:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+  permission: 'phieu-ban:write', effect: 'write', seat: 'optional', sideEffects: ['documents'], idempotency: 'natural',
   errors: ['CONFLICT', 'NOT_FOUND', 'FORBIDDEN'],
   input: z.object({ id: z.string().trim().min(1).max(64) }),
   output: z.record(z.string(), z.unknown()),

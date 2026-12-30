@@ -93,6 +93,9 @@ export const CHU_KETOAN = {
     'erp.my_flow': 'Bạn phụ trách trong luồng ERP',
     'erp.my_flow_title': 'Các bước của luồng ERP mà việc chính thuộc quyền của bạn ở chi nhánh đang làm (vai trò × chi nhánh ở HT12)',
     'erp.open_map': 'Xem Sơ đồ ERP',
+    // [2026-12-30 05:20 PM Nguyễn Văn Thủy] APPROVAL-FLOW — hộp Trình duyệt (đóng góp)
+    'approval.nobody': 'Chưa ai có quyền này tại chi nhánh {branch}', 'approval.related_users': 'Người dùng liên quan ({n})',
+    'approval.submit': 'Trình duyệt', 'approval.status': 'Trạng thái:', 'approval.created_by': 'Người lập',
     'erp.my_flow_none': 'Chưa có bước nào thuộc quyền của bạn ở chi nhánh này — nhờ quản trị phân công ở HT12.',
     'action.click_to_select': 'Bấm để chọn',
     'action.copy': 'Chép',
@@ -868,6 +871,8 @@ export const CHU_KETOAN = {
     'erp.my_flow': 'Your part in the ERP flow',
     'erp.my_flow_title': 'Steps of the ERP flow whose main task is within your permissions at the current branch (role × branch in HT12)',
     'erp.open_map': 'Open ERP map',
+    'approval.nobody': 'Nobody holds this permission at branch {branch}', 'approval.related_users': 'Related users ({n})',
+    'approval.submit': 'Submit for approval', 'approval.status': 'Status:', 'approval.created_by': 'Created by',
     'erp.my_flow_none': 'No step is within your permissions at this branch yet — ask an administrator to assign one in HT12.',
     'action.click_to_select': 'Click to select',
     'action.copy': 'Copy',
