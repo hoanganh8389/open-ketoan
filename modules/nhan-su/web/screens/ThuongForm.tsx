@@ -7,7 +7,7 @@
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 // [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useEffect, useState } from 'react';
-import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useKhoaQuyen, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import {
   BONUS_KIND, EXEMPT_CATEGORY, M, P, RUN_STATUS, fieldErrors, focusFirst, money, type BonusKind, type BonusRun, type DanhMuc, type ExemptCategory,
 } from '../lib';
@@ -151,7 +151,6 @@ export function ThuongLapForm({ dm, onClose, onCreated }: { dm: DanhMuc | undefi
 export function ThuongForm({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: (msg: string) => void }) {
   const api = useApi();
   const can = useCan();
-  const khoa = useKhoaQuyen(); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['nhan-su', 'thuong', 'mot', id], queryFn: () => api.get<BonusRun>(`${M}/thuong/${id}`) });
   const run = q.data;
@@ -243,13 +242,19 @@ export function ThuongForm({ id, onClose, onChanged }: { id: string; onClose: ()
         onClick={() => step('ghi-so', 'Đã ghi sổ', 'Ghi sổ đợt thưởng? Bút toán vào sổ ngay.')}>Ghi sổ</button>}
       {st === 'posted' && canDuyet && <button type="button" className="btn" disabled={busy} title="Đảo chứng từ đợt thưởng và hoàn nhập, đợt về nháp — chỉ khi chưa chi / nộp"
         onClick={() => step('bo-ghi-so', 'Đã bỏ ghi sổ', 'Bỏ ghi sổ? Bút toán đợt thưởng và hoàn nhập bị đảo.')}>Bỏ ghi sổ</button>}
-      {draft && <button type="button" className="btn" disabled={(busy) || !!khoa(P.thLap)} title={khoa(P.thLap) ?? "Huỷ đợt nháp (giữ lại, không xoá)"}
+      {draft && can(P.thLap) && <button type="button" className="btn" disabled={busy} title="Huỷ đợt nháp (giữ lại, không xoá)"
         onClick={() => step('huy', 'Đã huỷ', 'Huỷ đợt thưởng nháp?')}>Huỷ đợt</button>}
       <button type="button" className="btn" onClick={onClose}>Thoát</button>
     </>}>
       <div className="full" style={{ display: 'grid', gap: 10, minWidth: 0 }}>
         <ErrorBox error={q.error ? errorText(q.error) : error} />
-        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
+        {run && <div className="alert alert-warn" role="note">
+          {draft ? 'Nháp — chưa duyệt, chưa ghi sổ.' : st === 'submitted' ? 'Chờ duyệt — đợt đã khoá.' : st === 'approved' ? 'Đã duyệt — chờ ghi sổ.'
+            : st === 'posted' ? `Đã ghi sổ (${run.docNo ?? ''}) — chi thưởng, nộp thuế ở NSU05.` : st === 'paid' ? 'Đã chi đủ.' : ''}{' '}
+          Thuế TNCN tính trên tổng thu nhập của tháng {run.period} (lương + các đợt thưởng đã gửi duyệt), trừ số đã khấu trừ — phần "tăng thêm do thưởng" là cột Thuế.
+          Thưởng không đóng BHXH. {run.exemptCategory ? <b>Không tính thuế: {EXEMPT_CATEGORY[run.exemptCategory]}.</b> : ''}
+          {run.accrual ? ` Trích trước năm ${run.accrual.year}: ${money(run.accrual.accrued)} đ, sẽ hoàn nhập ${money(st === 'posted' || st === 'paid' ? run.releaseAmount ?? 0 : run.accrual.due)} đ khi ghi sổ.` : ''}
+        </div>}
         {run?.status === 'cancelled' && <div className="alert" role="note">Đã huỷ{run.cancelledReason ? `: ${run.cancelledReason}` : ''}.</div>}
         {draft && run?.returnedReason && <div className="alert" role="note">Bị trả lại / bỏ ghi sổ: {run.returnedReason}</div>}
         {head && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px 16px' }}>

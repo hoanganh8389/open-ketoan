@@ -16,7 +16,7 @@ import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import { LEDGER } from '@ketoan/ledger-port';
 import { chiTietBangLuong } from './bang-luong.js';
 import { liveTimesheet } from './store-cc.js';
-import { approvalLevels, postingSettings, settingText, soCapDuyet } from './cai-dat.js';
+import { approvalLevels, postingSettings, settingText } from './cai-dat.js';
 import { buildPaymentDoc, buildPayrollDoc, checkPayrollDoc, checkPostingSettings, payrollDocKey, type LineResult } from './domain/so-sach.js';
 import { BONUS_KINDS, bonusDocNo, bonusLineDocKey, buildBonusDocs, checkBonusPosting, releaseDocKey, releaseDue, sameMonthBasis, type MonthTax } from './domain/thuong.js';
 import { accrualBalance } from './store-th.js';
@@ -124,11 +124,9 @@ async function assertNoDependents(tx: Tx, run: RunRow, what: string) {
 }
 
 export async function guiDuyet(ctx: ActionContext, i: VersionIn) {
-  const macDinh = await approvalLevels(ctx);
+  const levels = await approvalLevels(ctx);
   await ctx.data.module(async (tx) => {
     const { run } = await lockRun(ctx, tx, i, 'gui-duyet');
-    // [2026-12-30 01:50 AM Nguyễn Văn Thủy] TRINH-DUYET — số cấp theo chính sách chung của loại bảng, số tiền = thực lĩnh (đóng góp)
-    const levels = await soCapDuyet(ctx, RUN_FLOW[run.kind].spec.type, { amount: Number((run.totals as { net?: number }).net ?? 0), branchCode: run.branch_code }, macDinh);
     if (!Number((run.totals as { count?: number }).count ?? 0)) throw Errors.validation('Bảng lương không có dòng nào — không gửi duyệt');
     if (run.kind === 'salary') { await assertTimesheetCurrent(tx, run); await assertProdCurrent(tx, run); }
     await assertMonthTaxCurrent(tx, run);

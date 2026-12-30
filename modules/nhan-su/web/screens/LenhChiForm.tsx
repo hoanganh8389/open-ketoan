@@ -146,7 +146,7 @@ export function LenhChiForm({ runId, order, retryOf, onClose, onDone }: { runId:
       <div className="full" style={{ display: 'grid', gap: 10 }}>
         <ErrorBox error={error ?? (sug.error ? errorText(sug.error) : null)} />
         {order?.returnedReason && <div className="alert alert-warn" role="note">Lệnh bị trả lại: {order.returnedReason}</div>}
-        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
+        {retry && <div className="alert alert-warn" role="note">{t('nhan-su:pay_order.retry_scope', { doc: retry.docNo })}</div>}
         {!order && s?.openOrder && <div className="alert alert-warn" role="note">Bảng này đang có lệnh chi {s.openOrder.docNo} ({s.openOrder.stateLabel.toLowerCase()}) — mở lệnh đó ở màn Duyệt lệnh chi lương để sửa / huỷ.</div>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>
           <div data-field="payDate"><Field label="Ngày chi *" hint={hint('payDate')}>

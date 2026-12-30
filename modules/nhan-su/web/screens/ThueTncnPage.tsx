@@ -133,7 +133,7 @@ export function ThueTncnPage() {
         </>}
         {tab === 'quyet-toan' && <>
           <ThanhDanhSach lamMoi={() => void qts.refetch()} bang={nbQt}
-            them={dm.data?.can.allBranches ? { quyen: P.tncnLap, chinh: { key: 'quyet-toan', label: '+ Quyết toán năm', onClick: () => { setNotice(null); setCreating(true); } }, luaChon: [] } : undefined} />
+            them={can(P.tncnLap) && dm.data?.can.allBranches ? { chinh: { key: 'quyet-toan', label: '+ Quyết toán năm', onClick: () => { setNotice(null); setCreating(true); } }, luaChon: [] } : undefined} />
           <DataGrid<Settlement> gon exportRef={nbQt.xuat} columnsRef={nbQt.cot} rows={qts.data?.items ?? []} columns={qtCols} rowKey={(s) => s.id} storageKey="nhan-su-quyet-toan-list" exportName="quyet-toan"
             emptyText="Chưa có bản quyết toán." onRowDoubleClick={(s) => { if (dm.data?.can.allBranches) setOpen(s.id); }} />
           {!dm.data?.can.allBranches

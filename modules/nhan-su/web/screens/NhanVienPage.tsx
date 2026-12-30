@@ -6,7 +6,7 @@
 // [2026-12-16 10:58 PM khanhtd] PHASE-044 — nhập Excel: nút Nhập Excel mở trình nhập 4 bước của ui-kit (§3h) (đóng góp)
 // [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: Việc cần làm "tài khoản chưa khoá" + mở thẳng hồ sơ theo ?id= (đóng góp)
 import { useEffect, useState } from 'react';
-import { DataGrid, ErrorBox, NhapExcel, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useKhoaQuyen, useChonDong, useNutBang, useQuery, type GridColumn, type ImportKind } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, NhapExcel, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, type GridColumn, type ImportKind } from '@ketoan/ui-kit';
 import { EMP_STATUS, M, P, REGION, type DanhMuc, type Employee } from '../lib';
 import { chuaCoHoSo, type Dm04Row } from '../dm04';
 import { nhapHoSo, nhapNguoiPhuThuoc } from '../nhap-excel';
@@ -37,7 +37,6 @@ const cotDm04 = (chon: GridColumn<Dm04Row>): GridColumn<Dm04Row>[] => [
 export function NhanVienPage() {
   const api = useApi();
   const can = useCan();
-  const khoa = useKhoaQuyen(); // [2026-12-29 09:38 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const [branches, setBranches] = useState('');
   const [active, setActive] = useState<Show>('true');
   const [q, setQ] = useState('');
@@ -82,10 +81,9 @@ export function NhanVienPage() {
       <div className="card">
         <ThanhDanhSach lamMoi={() => void list.refetch()} bang={nb}
           chiNhanh={{ value: branches, onChange: setBranches }}
-          them={{ quyen: P.nvLap, chinh: { key: 'them', label: 'Hồ sơ nhân viên', onClick: () => { setNotice(null); setOpen({ employee: null }); } },
-            luaChon: can(P.nvSua) ? [{ key: 'npt', label: 'Người phụ thuộc từ Excel', onClick: () => setNhap(nhapNguoiPhuThuoc(api, LIST)) }] : [] }}
-          // [2026-12-29 10:26 PM Nguyễn Văn Thủy] Đ2 — Nhập Excel luôn hiện, khung khoá theo quyền màn (đóng góp)
-          nhapExcel={() => setNhap(nhapHoSo(api, can, LIST))}
+          them={can(P.nvLap) ? { chinh: { key: 'them', label: 'Hồ sơ nhân viên', onClick: () => { setNotice(null); setOpen({ employee: null }); } },
+            luaChon: can(P.nvSua) ? [{ key: 'npt', label: 'Người phụ thuộc từ Excel', onClick: () => setNhap(nhapNguoiPhuThuoc(api, LIST)) }] : [] } : undefined}
+          nhapExcel={can(P.nvLap) ? () => setNhap(nhapHoSo(api, can, LIST)) : undefined}
           boLoc={bl.boLoc(<>
             <label>Tìm <input className="input" value={bl.nhap.q} onChange={(e) => bl.dat('q', e.target.value)} placeholder="Mã hoặc tên" title="Tìm theo mã hoặc tên" /></label>
             <label>Hiện <select className="input" value={bl.nhap.active} onChange={(e) => bl.dat('active', e.target.value as Show)} title="Lọc đang dùng / ngừng dùng, hoặc nhân viên có ở Danh mục nhân viên mà chưa có hồ sơ">
@@ -94,7 +92,7 @@ export function NhanVienPage() {
             </select></label>
           </>)}
           chon={dm04Mode ? { so: chThieu.so, boChon: chThieu.boChon, thaoTac: <>
-            <button type="button" className="btn btn-sm" disabled={(!selThieu) || !!khoa(P.nvLap)} title={khoa(P.nvLap) ?? (selThieu ? 'Lập hồ sơ, điền sẵn mã và tên từ DM04' : 'Chọn một dòng ở bảng')} onClick={() => selThieu && lapTuDm04(selThieu)}>Lập hồ sơ</button>
+            {can(P.nvLap) && <button type="button" className="btn btn-sm" disabled={!selThieu} title={selThieu ? 'Lập hồ sơ, điền sẵn mã và tên từ DM04' : 'Chọn một dòng ở bảng'} onClick={() => selThieu && lapTuDm04(selThieu)}>Lập hồ sơ</button>}
           </> } : { so: ch.so, boChon: ch.boChon, thaoTac: <>
             <button type="button" className="btn btn-sm" disabled={!sel} title={sel ? 'Mở hồ sơ đang chọn' : 'Chọn một dòng ở bảng'} onClick={() => sel && void openOne(sel)}>{can(P.nvSua) ? 'Sửa' : 'Xem'}</button>
           </> }} />

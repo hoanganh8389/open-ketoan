@@ -7,7 +7,7 @@
 // [2026-12-18 09:04 PM khanhtd] PHASE-044 — G18 / NT-NS-012: thẻ tờ khai 05/QTT-TNCN ở NSU11 (đóng góp)
 // [2026-12-21 09:21 AM khanhtd] PHASE-044 — dòng cần chú ý dùng lớp chung của khung: ct-loi (sai, lệch) / ct-cho (sắp hạn, chờ); lớp cũ không có kiểu nên không hiện màu (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useKhoaQuyen, useChonDong, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { DEADLINE, M, P, QTT_ROWS, money, type PitDeclaration, type QttView } from '../lib';
 import { QttPhuLuc } from './QttPhuLuc';
 import { ToKhaiNopForm } from './ToKhaiNopForm';
@@ -18,7 +18,6 @@ type Line = (typeof QTT_ROWS)[number];
 export function QttTab({ today, onNotice, onError }: { today: string; onNotice: (m: string) => void; onError: (m: string | null) => void }) {
   const api = useApi();
   const can = useCan();
-  const khoa = useKhoaQuyen(); // [2026-12-29 09:38 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const lastYear = Number(today.slice(0, 4)) - 1;
   const [year, setYear] = useState(lastYear);
@@ -86,7 +85,7 @@ export function QttTab({ today, onNotice, onError }: { today: string; onNotice: 
   return (
     <>
       <ThanhDanhSach lamMoi={() => void q.refetch()} bang={nb}
-        them={v ? { quyen: P.tncnDuyet, chinh: { key: 'nop', label: `Ghi nhận đã nộp (${lan})`, onClick: () => { onError(null); setNop(true); } }, luaChon: [
+        them={can(P.tncnDuyet) && v ? { chinh: { key: 'nop', label: `Ghi nhận đã nộp (${lan})`, onClick: () => { onError(null); setNop(true); } }, luaChon: [
           ...(latest && !v.opening ? [{ key: 'mo-bo-sung', label: 'Mở khai bổ sung (cho bỏ ghi sổ bảng trong năm)', onClick: () => { if (!busy) void moDong('mo-bo-sung'); } }] : []),
           ...(v.opening ? [{ key: 'dong-bo-sung', label: 'Đóng khai bổ sung — không khai', onClick: () => { if (!busy) void moDong('dong-bo-sung'); } }] : []),
         ] } : undefined}
@@ -100,7 +99,9 @@ export function QttTab({ today, onNotice, onError }: { today: string; onNotice: 
         <div>Hạn nộp <span className="badge" style={DEADLINE[v.state].style}>{v.deadline} · {v.state === 'da-nop' ? 'Đã nộp' : DEADLINE[v.state].label}</span></div>
         <div className="muted">Ánh xạ chỉ tiêu theo NT-NS-012, kế toán soát 21/12/2026. [04]–[14] khai trên cổng thuế.</div>
       </div>}
-      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
+      {v?.opening && <div className="alert alert-warn" role="status">
+        Năm {v.year} <b>đang mở khai bổ sung</b> ({v.opening.openedBy}: {v.opening.reason}) — bảng lương / đợt thưởng trong năm bỏ ghi sổ được. Sửa xong thì <b>Ghi nhận đã nộp (bổ sung lần {v.next.seq})</b>, năm tự khoá lại.
+      </div>}
       <DataGrid<Line> gon maxHeight="none" exportRef={nb.xuat} columnsRef={nb.cot} rows={v ? QTT_ROWS : []} columns={cols} rowKey={(l) => l.no} storageKey="nhan-su-to-khai-qtt"
         exportName={`to-khai-05qtt-${year}`} emptyText="Đang tải…" />
       {v && <div className="card-body" style={{ display: 'grid', gap: 4 }}>
@@ -131,8 +132,8 @@ export function QttTab({ today, onNotice, onError }: { today: string; onNotice: 
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
             <button type="button" className="btn btn-sm" disabled={!pick?.hasAnnexes} onClick={() => pick && setDaNop(pick.id)}
               title={pick && !pick.hasAnnexes ? 'Lần ghi nhận này có trước khi phần mềm lưu kèm phụ lục' : 'Mở ba phụ lục như lúc ghi nhận nộp'}>Phụ lục đã nộp</button>
-            <button type="button" className="btn btn-sm" disabled={(busy || !pick || pick.status !== 'submitted' || pick.id !== latest?.id) || !!khoa(P.tncnDuyet)}
-              title={khoa(P.tncnDuyet) ?? (pick && pick.id !== latest?.id ? 'Chỉ huỷ được lần nộp mới nhất' : 'Huỷ ghi nhận nộp nhầm (giữ bản ghi, kèm lý do)')} onClick={() => pick && void huy(pick)}>Huỷ ghi nhận</button>
+            {can(P.tncnDuyet) && <button type="button" className="btn btn-sm" disabled={busy || !pick || pick.status !== 'submitted' || pick.id !== latest?.id}
+              title={pick && pick.id !== latest?.id ? 'Chỉ huỷ được lần nộp mới nhất' : 'Huỷ ghi nhận nộp nhầm (giữ bản ghi, kèm lý do)'} onClick={() => pick && void huy(pick)}>Huỷ ghi nhận</button>}
           </> }} />
         <DataGrid<PitDeclaration> gon exportRef={nbLs.xuat} columnsRef={nbLs.cot} rows={history} columns={hCols} rowKey={(d) => d.id} storageKey="nhan-su-to-khai-qtt-lan"
           exportName={`to-khai-05qtt-lan-nop-${year}`} emptyText="Chưa nộp lần nào." />

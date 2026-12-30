@@ -96,7 +96,7 @@ export function C12Form({ unitId, unitCode, period, onClose, onDone }: { unitId:
         <ErrorBox error={error ?? (q.error ? errorText(q.error) : null)} />
         {d && <div>Trạng thái <span className="badge" style={C12_STATUS[d.status].style}>{C12_STATUS[d.status].label}</span>
           {d.notice?.acceptedReason && <span className="muted"> · chấp nhận bởi {d.notice.acceptedBy}: {d.notice.acceptedReason}</span>}</div>}
-        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
+        {d && d.notPosted.length > 0 && <div className="alert alert-warn" role="note">Chi nhánh {d.notPosted.join(', ')} chưa ghi sổ bảng lương kỳ {period} — số trích trên bảng lương chưa gồm các chi nhánh này.</div>}
         <DataGrid<C12Fund> gon rows={d?.funds ?? []} rowKey={(r) => r.kind} storageKey="nhan-su-c12" exportName={`c12-${unitCode}-${period}`}
           columns={[
             { key: 'kind', header: 'Quỹ', width: 170, value: (r) => FUND_LABEL[r.kind] },

@@ -6,7 +6,6 @@
 // [2026-12-12 11:40 AM khanhtd] PHASE-044 — B6 (S044-8): test tích hợp chấm công, đơn từ, chốt công, bảng lương lấy công đã chốt (đóng góp)
 // [2026-12-12 06:10 PM khanhtd] PHASE-044 — B7: số dư phép đầu cho NV301 trước khi xin phép năm (đóng góp)
 // [2026-12-26 04:03 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
-// [2026-12-30 01:50 AM Nguyễn Văn Thủy] TRINH-DUYET — gửi duyệt lấy số cấp từ khung trình duyệt chung (đóng góp)
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +13,6 @@ import type { FastifyInstance } from 'fastify';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { runModuleMigrations } from '@bizcity/platform/db/module-db';
 import { sql } from 'kysely';
-import { settingsToday } from '@bizcity/platform/core/settings';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
@@ -172,13 +170,8 @@ describe.skipIf(!HAS)('PHASE-044 B6 — chấm công, đơn từ, chốt công',
     const g2 = await req(kt, 'POST', `${M}/bang-luong/${run.id}/gui-duyet`, { version: run.version });
     expect(findings(g2)).toEqual(['NS_BL_TIMESHEET_STALE']);
     run = ok(await req(kt, 'POST', `${M}/bang-luong/${run.id}/tinh`, { version: run.version, standardDays: 27, policy: POLICY, lines: [] }));
-    // [2026-12-30 01:50 AM Nguyễn Văn Thủy] TRINH-DUYET — số cấp theo chính sách chung DUYET.NHAN-SU.BANG-LUONG (HT12), không theo cài đặt riêng (đóng góp)
-    const lv = { permission: 'nhan-su:payroll-approve' };
-    const cs = await call(ctx, 'POST', '/api/v1/policies', { key: 'DUYET.NHAN-SU.BANG-LUONG', ruleContract: 'approval.levels@1', params: { bands: [{ from: 0, levels: [lv, lv] }] }, effectiveFrom: settingsToday() });
-    expect(cs.status, JSON.stringify(cs.body)).toBeLessThan(300);
     run = ok(await req(kt, 'POST', `${M}/bang-luong/${run.id}/gui-duyet`, { version: run.version }));
     expect(run.status).toBe('submitted');
-    expect(run.approvalLevels).toBe(2);
     const locked = await tsAct(ktt, 'mo-lai', { reason: 'Sửa nữa' });
     expect([locked.statusCode, findings(locked)]).toEqual([409, ['NS_CC_RUN_LOCKED']]);
     // Đơn chạm kỳ đã chốt công: không duyệt được

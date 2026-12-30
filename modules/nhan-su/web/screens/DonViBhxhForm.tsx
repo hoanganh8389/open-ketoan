@@ -124,6 +124,7 @@ export function DonViBhxhPanel() {
   const [edit, setEdit] = useState<InsUnit | 'new' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const writable = can(P.dvBhSua);
+  const free = q.data?.freeBranches ?? [];
   return (
     <div className="card card-body" style={{ marginBottom: 12 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
@@ -135,7 +136,7 @@ export function DonViBhxhPanel() {
       </div>
       <ErrorBox error={q.error ? errorText(q.error) : null} />
       {notice && <div className="alert alert-ok" role="status">{notice}</div>}
-      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
+      {free.length > 0 && <div className="alert alert-warn" role="note">Chi nhánh chưa thuộc đơn vị BHXH nào: {free.join(', ')} — BH của các chi nhánh này nộp lẻ theo bảng ở NSU05.</div>}
       <DataGrid<InsUnit> gon rows={q.data?.items ?? []} rowKey={(u) => u.id} storageKey="nhan-su-don-vi-bhxh" exportName="don-vi-bhxh"
         emptyText="Chưa khai đơn vị BHXH." onRowDoubleClick={writable ? (u) => setEdit(u) : undefined}
         columns={[

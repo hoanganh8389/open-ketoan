@@ -117,7 +117,7 @@ export function ChiLuongForm({ mode, onClose, onDone }: { mode: ChiMode; onClose
     </>}>
       <div className="full" style={{ display: 'grid', gap: 10 }}>
         <ErrorBox error={error} />
-        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
+        {mode.kind === 'advance' && <div className="alert alert-warn" role="note">Tạm ứng ghi Nợ 334 của từng nhân viên. Chỉ lập được khi bảng lương kỳ đó còn nháp (hoặc chưa lập); không vượt công đã làm tới ngày chi × lương ngày (bảng công kỳ đó); người có hồ sơ nghỉ việc đã duyệt không tạm ứng. Một dòng sai thì không lập phiếu nào.</div>}
         {mode.kind === 'advance' && <>
           <div data-field="items">
             <DataGrid<Employee> rows={(emps.data?.items ?? []).filter((x) => x.isActive)} rowKey={(x) => x.id} storageKey="nhan-su-tam-ung-nhieu" exportName="tam-ung"

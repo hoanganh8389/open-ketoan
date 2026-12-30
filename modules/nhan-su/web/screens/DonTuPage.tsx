@@ -45,7 +45,7 @@ export function DonTuPage() {
         <ThanhDanhSach lamMoi={() => void list.refetch()} bang={nb}
           chiNhanh={{ value: branches, onChange: setBranches }}
           ky={{ from, to, onChange: (f, t) => { setFrom(f); setTo(t); } }}
-          them={{ quyen: P.ccLap, chinh: { key: 'them', label: 'Đơn cho một nhân viên', onClick: () => { setNotice(null); setOpen(null); } }, luaChon: [] }}
+          them={can(P.ccLap) ? { chinh: { key: 'them', label: 'Đơn cho một nhân viên', onClick: () => { setNotice(null); setOpen(null); } }, luaChon: [] } : undefined}
           boLoc={bl.boLoc(
             <label>Trạng thái <select className="input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value as ReqStatus | '')} title="Lọc theo trạng thái đơn">
               <option value="">Tất cả</option>

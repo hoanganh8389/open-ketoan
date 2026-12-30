@@ -22,7 +22,7 @@ import { d02Form, type D02Person, type D02Source } from './domain/mau-d02.js';
 import { FUNDS, buildRemitDoc, d02Changes, deadlineState, firstDayOf, lastDayOf, shiftPeriod, type Coverage, type FundKind } from './domain/bao-hiem.js';
 import { DEFAULT_REMIND_DAYS } from './domain/nhac-han.js';
 import { REMIT_LABEL } from './domain/so-sach.js';
-import { assertBranch, chiNhanhHoi, oneBlock, scopeOf, vnToday } from './service.js';
+import { assertBranch, oneBlock, scopeOf, vnToday } from './service.js';
 import { branches, getRun, openRun, type RunRow, type Tx } from './store.js';
 import {
   branchesTaken, cancelRemit, cancelRemitPayments, getRemit, getUnit, insertRemit, insertRemitPayment, insertUnit, insuredContracts, listRemits,
@@ -141,10 +141,10 @@ export async function unitDue(tx: Tx, u: UnitRow, period: string, today = vnToda
   };
 }
 
-export async function phaiNopBh(ctx: ActionContext, input: { period?: string; unitId?: string; branchCodes?: string }) {
+export async function phaiNopBh(ctx: ActionContext, input: { period?: string; unitId?: string }) {
   const i = { ...input, period: periodOr(input.period) };
   checkPeriod(i.period);
-  const scope = scopeOf(ctx, chiNhanhHoi(input.branchCodes));
+  const scope = scopeOf(ctx, null);
   const within = await remindDays(ctx);
   return ctx.data.module(async (tx) => {
     const units = (await listUnits(tx, false)).filter((u) => !i.unitId || u.id === i.unitId)
@@ -238,8 +238,8 @@ export async function xemNopBh(ctx: ActionContext, id: string) {
   });
 }
 
-export async function dsNopBh(ctx: ActionContext, i: { period?: string; unitId?: string; all?: boolean; branchCodes?: string }) {
-  const scope = scopeOf(ctx, chiNhanhHoi(i.branchCodes));
+export async function dsNopBh(ctx: ActionContext, i: { period?: string; unitId?: string; all?: boolean }) {
+  const scope = scopeOf(ctx, null);
   return ctx.data.module(async (tx) => {
     const unitBranches = new Map((await listUnits(tx)).map((u) => [u.id, u.branches ?? []]));
     const items = (await listRemits(tx, i)).filter((r) => !scope || (unitBranches.get(r.unit_id) ?? []).every((b) => scope.includes(b))).map(toRemit);

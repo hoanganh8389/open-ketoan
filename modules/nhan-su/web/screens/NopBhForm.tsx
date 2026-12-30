@@ -69,7 +69,7 @@ export function NopBhForm({ due, onClose, onDone }: { due: UnitDue; onClose: () 
         <div>
           Cơ quan nhận <b>{due.unit.partnerCode}</b> · hạn nộp <span className="badge" style={DEADLINE[due.state].style}>{due.deadline} · {DEADLINE[due.state].label}</span>
         </div>
-        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
+        {due.notPosted.length > 0 && <div className="alert alert-warn" role="note">Chi nhánh {due.notPosted.join(', ')} chưa ghi sổ bảng lương kỳ {due.period} — không nằm trong phiếu này.</div>}
         <DataGrid gon rows={parts.flatMap((b) => b.funds.filter((f) => f.due > 0).map((f) => ({ id: `${b.branchCode}-${f.kind}`, branchCode: b.branchCode, label: f.label, due: f.due })))}
           rowKey={(r) => r.id} storageKey="nhan-su-nop-bh-form" exportName={`nop-bh-${due.unit.code}-${due.period}`}
           columns={[

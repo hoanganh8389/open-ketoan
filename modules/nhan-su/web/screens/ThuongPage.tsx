@@ -6,7 +6,7 @@
 import { useState } from 'react';
 // [2026-12-16 02:19 PM khanhtd] PHASE-044 — khuôn MH11 (BIZCITY-EXTENSION §3g): ThanhDanhSach thay FilterLayout + catalog-toolbar; đợt thưởng: + Đợt thưởng vào Thêm, Xem trên thanh "Đã chọn N";
 //   Trích trước có thanh riêng: Năm vào Bộ lọc, + Trích trước vào Thêm, Huỷ phiếu trên thanh "Đã chọn N" (bấm đúp vẫn huỷ); bảng gọn (đóng góp)
-import { DataGrid, ErrorBox, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useKhoaQuyen, useChonDong, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { BONUS_KIND, M, P, RUN_STATUS, money, type Accrual, type BonusRun, type DanhMuc, type Run } from '../lib';
 import { ThuongForm, ThuongLapForm } from './ThuongForm';
 import { TrichTruocForm } from './TrichTruocForm';
@@ -14,7 +14,6 @@ import { TrichTruocForm } from './TrichTruocForm';
 export function ThuongPage() {
   const api = useApi();
   const can = useCan();
-  const khoa = useKhoaQuyen(); // [2026-12-29 09:38 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const dm = useQuery({ queryKey: ['nhan-su', 'danh-muc'], queryFn: () => api.get<DanhMuc>(`${M}/danh-muc`) });
   const [year, setYear] = useState(() => Number((dm.data?.today ?? new Date().toISOString()).slice(0, 4)));
@@ -84,7 +83,7 @@ export function ThuongPage() {
       <div className="card">
         <ThanhDanhSach lamMoi={() => { void runs.refetch(); void accr.refetch(); }} bang={nb}
           chiNhanh={{ value: branches, onChange: setBranches }}
-          them={{ quyen: P.thLap, chinh: { key: 'dot', label: 'Đợt thưởng', onClick: () => { setNotice(null); setCreating(true); } }, luaChon: [] }}
+          them={can(P.thLap) ? { chinh: { key: 'dot', label: 'Đợt thưởng', onClick: () => { setNotice(null); setCreating(true); } }, luaChon: [] } : undefined}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
             <button type="button" className="btn btn-sm" disabled={!sel} title={sel ? 'Mở đợt thưởng đang chọn' : 'Chọn một dòng ở bảng'} onClick={() => sel && setOpen(sel.id)}>Xem</button>
           </> }} />
@@ -94,12 +93,12 @@ export function ThuongPage() {
       <div className="card" style={{ marginTop: 12 }}>
         <div className="card-body" style={{ paddingBottom: 0 }}><b>Trích trước năm {year}</b> <span className="muted">Lương 13: {money(sum('13th'))} đ · Thưởng Tết: {money(sum('tet'))} đ (phiếu còn hiệu lực)</span></div>
         <ThanhDanhSach thayDauTrang={false} lamMoi={() => void accr.refetch()} bang={nbTt}
-          them={{ quyen: P.thLap, chinh: { key: 'trich', label: 'Trích trước', onClick: () => { setNotice(null); setAccruing(true); } }, luaChon: [] }}
+          them={can(P.thLap) ? { chinh: { key: 'trich', label: 'Trích trước', onClick: () => { setNotice(null); setAccruing(true); } }, luaChon: [] } : undefined}
           boLoc={bl.boLoc(
             <label>Năm trích trước <input className="input" type="number" min={2000} max={2100} value={bl.nhap.year} onChange={(e) => bl.dat('year', Number(e.target.value))} title="Năm của phiếu trích trước" style={{ width: 90 }} /></label>,
           )}
           chon={{ so: chTt.so, boChon: chTt.boChon, thaoTac: <>
-            <button type="button" className="btn btn-sm" disabled={(selTt?.status !== 'active') || !!khoa(P.thDuyet)} title={khoa(P.thDuyet) ?? "Huỷ phiếu trích trước còn hiệu lực (đảo bút toán)"} onClick={() => selTt && void cancelAccrual(selTt)}>Huỷ phiếu</button>
+            {can(P.thDuyet) && <button type="button" className="btn btn-sm" disabled={selTt?.status !== 'active'} title="Huỷ phiếu trích trước còn hiệu lực (đảo bút toán)" onClick={() => selTt && void cancelAccrual(selTt)}>Huỷ phiếu</button>}
           </> }} />
         <DataGrid<Accrual> gon exportRef={nbTt.xuat} columnsRef={nbTt.cot} rows={accRows} columns={accCols} rowKey={(a) => a.id} storageKey="nhan-su-trich-truoc" exportName={`trich-truoc-${year}`}
           emptyText="Chưa có phiếu trích trước." onRowDoubleClick={(a) => { if (a.status === 'active' && can(P.thDuyet)) void cancelAccrual(a); }} />

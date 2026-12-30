@@ -8,7 +8,7 @@
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 // [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
-import { ErrorBox, Field, Modal, errorText, useApi, useCan, useKhoaQuyen, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { LEAVE_KIND, M, P, REQ_STATUS, fieldErrors, focusFirst, type DanhMuc, type Employee, type LeaveDetail, type LeaveKind, type LeaveRequest } from '../lib';
 
 /** Chữ của dấu ? cạnh nhãn từng ô (rê chuột để xem). */
@@ -58,7 +58,6 @@ const H = {
 export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | null; dm: DanhMuc | undefined; onClose: () => void; onDone: (msg: string) => void }) {
   const api = useApi();
   const can = useCan();
-  const khoa = useKhoaQuyen(); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const [branch, setBranch] = useState(dm?.branches[0]?.code ?? '');
   const [v, setV] = useState({ employeeId: '', kind: 'annual' as LeaveKind, fromDate: dm?.today ?? '', toDate: dm?.today ?? '', halfDay: false, hours: '', nightHours: '', reason: '', supportBranch: '' });
@@ -129,9 +128,9 @@ export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | nu
     const live = pending || req.status === 'approved';
     return (
       <Modal title={`Đơn ${LEAVE_KIND[req.kind]} — ${req.employeeCode} · ${REQ_STATUS[req.status]}`} onClose={onClose} footer={<>
-        {pending && <button type="button" className="btn btn-primary" disabled={(busy) || !!khoa(P.ccDuyet)} onClick={() => decide('duyet', 'Đã duyệt')} title={khoa(P.ccDuyet) ?? "Duyệt và ghi vào bảng công đang mở (người lập không tự duyệt)"}>Duyệt</button>}
-        {pending && <button type="button" className="btn" disabled={(busy) || !!khoa(P.ccDuyet)} onClick={() => decide('tu-choi', 'Đã từ chối')} title={khoa(P.ccDuyet) ?? "Từ chối (nhập lý do)"}>Từ chối</button>}
-        {live && <button type="button" className="btn" disabled={(busy) || !!khoa(P.ccLap)} onClick={() => decide('huy', 'Đã huỷ')} title={khoa(P.ccLap) ?? "Huỷ đơn (nhập lý do); đơn đã duyệt thì gỡ khỏi bảng công đang mở"}>Huỷ đơn</button>}
+        {pending && can(P.ccDuyet) && <button type="button" className="btn btn-primary" disabled={busy} onClick={() => decide('duyet', 'Đã duyệt')} title="Duyệt và ghi vào bảng công đang mở (người lập không tự duyệt)">Duyệt</button>}
+        {pending && can(P.ccDuyet) && <button type="button" className="btn" disabled={busy} onClick={() => decide('tu-choi', 'Đã từ chối')} title="Từ chối (nhập lý do)">Từ chối</button>}
+        {live && can(P.ccLap) && <button type="button" className="btn" disabled={busy} onClick={() => decide('huy', 'Đã huỷ')} title="Huỷ đơn (nhập lý do); đơn đã duyệt thì gỡ khỏi bảng công đang mở">Huỷ đơn</button>}
         <button type="button" className="btn" onClick={onClose}>Thoát</button>
       </>}>
         <div className="full" style={{ display: 'grid', gap: 8 }}>

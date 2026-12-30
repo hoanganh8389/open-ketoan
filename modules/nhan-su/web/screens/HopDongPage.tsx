@@ -50,9 +50,8 @@ export function HopDongPage() {
       <div className="card">
         <ThanhDanhSach lamMoi={() => void list.refetch()} bang={nb}
           chiNhanh={{ value: branches, onChange: setBranches }}
-          them={{ quyen: P.hdLap, chinh: { key: 'them', label: 'Hợp đồng lao động', onClick: () => { setNotice(null); setOpen({ contract: null }); } }, luaChon: [] }}
-          // [2026-12-29 10:26 PM Nguyễn Văn Thủy] Đ2 — Nhập Excel luôn hiện, khung khoá theo quyền màn (đóng góp)
-          nhapExcel={() => setNhap(nhapHopDong(api, '/app/nhan-su/hop-dong'))}
+          them={can(P.hdLap) ? { chinh: { key: 'them', label: 'Hợp đồng lao động', onClick: () => { setNotice(null); setOpen({ contract: null }); } }, luaChon: [] } : undefined}
+          nhapExcel={can(P.hdLap) ? () => setNhap(nhapHopDong(api, '/app/nhan-su/hop-dong')) : undefined}
           boLoc={bl.boLoc(<>
             <label>Tìm <input className="input" value={bl.nhap.q} onChange={(e) => bl.dat('q', e.target.value)} placeholder="Số HĐ, mã, tên" title="Tìm theo số hợp đồng, mã hoặc tên nhân viên" /></label>
             <label>Trạng thái <select className="input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value as CStatus | '')} title="Lọc theo trạng thái">

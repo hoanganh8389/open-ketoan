@@ -4,7 +4,7 @@
  */
 // [2026-12-18 08:47 AM khanhtd] PHASE-044 — G16 / NT-NS-008: thẻ chứng từ khấu trừ thuế TNCN (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useKhoaQuyen, useChonDong, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { inChungTuKhauTru } from '../in-ctkt';
 import { M, P, PIT_CERT_FIGURE, money, type PitCert } from '../lib';
 import { ChungTuForm } from './ChungTuForm';
@@ -12,7 +12,6 @@ import { ChungTuForm } from './ChungTuForm';
 export function ChungTuTab({ today, onNotice, onError }: { today: string; onNotice: (m: string) => void; onError: (m: string | null) => void }) {
   const api = useApi();
   const can = useCan();
-  const khoa = useKhoaQuyen(); // [2026-12-29 09:38 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const [year, setYear] = useState(() => Number(today.slice(0, 4)));
   const [form, setForm] = useState<{ replaces: PitCert | null } | null>(null);
@@ -53,16 +52,16 @@ export function ChungTuTab({ today, onNotice, onError }: { today: string; onNoti
   return (
     <>
       <ThanhDanhSach lamMoi={() => void q.refetch()} bang={nb}
-        them={{ quyen: P.tncnLap, chinh: { key: 'lap', label: '+ Lập chứng từ', onClick: () => { onError(null); setForm({ replaces: null }); } }, luaChon: [] }}
+        them={can(P.tncnLap) ? { chinh: { key: 'lap', label: '+ Lập chứng từ', onClick: () => { onError(null); setForm({ replaces: null }); } }, luaChon: [] } : undefined}
         boLoc={bl.boLoc(
           <label>Năm <input className="input" type="number" min={2000} max={2100} value={bl.nhap.year} onChange={(e) => bl.dat('year', Number(e.target.value))} title="Năm trả thu nhập" style={{ width: 90 }} /></label>,
         )}
         chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
           <button type="button" className="btn btn-sm" disabled={!pick} onClick={() => pick && inChungTuKhauTru(pick)} title="In / lưu PDF chứng từ (chưa ký số)">In</button>
-          <button type="button" className="btn btn-sm" disabled={(busy || !pick || pick.status !== 'active') || !!khoa(P.tncnLap)} onClick={() => pick && void huy(pick)}
-            title={khoa(P.tncnLap) ?? "Huỷ chứng từ (giữ số, kèm lý do)"}>Huỷ</button>
-          <button type="button" className="btn btn-sm" disabled={(!pick || pick.status !== 'cancelled' || replaced.has(pick.id)) || !!khoa(P.tncnLap)}
-            onClick={() => { if (pick) { onError(null); setForm({ replaces: pick }); } }} title={khoa(P.tncnLap) ?? "Lập chứng từ mới thay cho chứng từ đã huỷ"}>Lập thay thế</button>
+          {can(P.tncnLap) && <button type="button" className="btn btn-sm" disabled={busy || !pick || pick.status !== 'active'} onClick={() => pick && void huy(pick)}
+            title="Huỷ chứng từ (giữ số, kèm lý do)">Huỷ</button>}
+          {can(P.tncnLap) && <button type="button" className="btn btn-sm" disabled={!pick || pick.status !== 'cancelled' || replaced.has(pick.id)}
+            onClick={() => { if (pick) { onError(null); setForm({ replaces: pick }); } }} title="Lập chứng từ mới thay cho chứng từ đã huỷ">Lập thay thế</button>}
         </> }} />
       <DataGrid<PitCert> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={cols} rowKey={(c) => c.id} storageKey="nhan-su-chung-tu-kt"
         exportName={`chung-tu-khau-tru-${year}`} emptyText="Chưa cấp chứng từ khấu trừ nào trong năm." onRowDoubleClick={(c) => inChungTuKhauTru(c)} />

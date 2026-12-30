@@ -12,7 +12,7 @@ import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import { chiTietBangLuong, payParams, type ParamSnap } from './bang-luong.js';
 import { checkCtvHead, checkCtvLines, ctvTaxMethod } from './domain/chi-ctv.js';
 import { buildPayParams, computePay, periodEnd, type PayFinding, type PayPolicy, type PayResult } from './domain/luong.js';
-import { assertBranch, oneBlock, scopeOf, throwIfBlocked, chiNhanhHoi } from './service.js';
+import { assertBranch, oneBlock, scopeOf, throwIfBlocked } from './service.js';
 import { contractorStaff, type CtvStaff } from './store-ctv.js';
 import { commitmentsOf } from './store-qt.js';
 import { branches, deleteLinesExcept, getRun, insertRun, listRuns, runLines, toRun, updateRun, upsertLine, type RunRow, type RunStatus, type Tx } from './store.js';
@@ -70,7 +70,7 @@ async function ctvRun(ctx: ActionContext, tx: Tx, id: string, lock = false): Pro
 }
 
 export async function dsChiCtv(ctx: ActionContext, i: { period?: string; branchCodes?: string; status?: RunStatus }) {
-  const asked = chiNhanhHoi(i.branchCodes);
+  const asked = i.branchCodes ? i.branchCodes.split(',').map((s) => s.trim()).filter(Boolean) : null;
   return ctx.data.module(async (tx) => {
     const items = (await listRuns(tx, { period: i.period, status: i.status, branches: scopeOf(ctx, asked), kind: 'contractor' })).map(toRun);
     return { items, count: items.length };

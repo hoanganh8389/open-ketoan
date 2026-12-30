@@ -5,7 +5,7 @@
  */
 // [2026-12-22 10:12 AM khanhtd] PHASE-044 — NT-NS-017: khối Chức vụ ở NSU09 — đồng bộ từ vai trò, cấp cơ cấu, cách chọn nơi làm việc (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useKhoaQuyen, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
 import { M, P, fieldErrors, focusFirst, type Position, type ScopeMode } from '../lib';
 import { levelsOf, loadRoles, loadUnits } from '../tai-khoan';
 
@@ -66,7 +66,6 @@ function ChucVuForm({ pos, levels, onClose, onDone }: { pos: Position; levels: s
 export function ChucVuPanel() {
   const api = useApi();
   const can = useCan();
-  const khoa = useKhoaQuyen(); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const { t } = useT();
   const q = useQuery({ queryKey: ['nhan-su', 'chuc-vu'], queryFn: () => api.get<{ items: Position[] }>(`${M}/chuc-vu`) });
@@ -76,7 +75,7 @@ export function ChucVuPanel() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const writable = can(P.cdSua);
-  const khoaSync = khoa(P.cdSua) ?? khoa('users:write'); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — trạng thái quyết định nút hiện, quyền chỉ khoá kèm lý do (đóng góp)
+  const canSync = writable && can('users:write');
   async function dongBo() {
     setBusy(true); setError(null); setNotice(null);
     try {
@@ -93,10 +92,11 @@ export function ChucVuPanel() {
         <div style={{ display: 'flex', gap: 6 }}>
           {/* [2026-12-23 09:00 PM Nguyễn Văn Thủy] LOI-HDSD-#36 — mở thẳng Quản lý người dùng (HT12) (đóng góp) */}
           <a className="btn btn-sm" href="/app/phan-quyen/vai-tro" target="_blank" rel="noreferrer">{t('nhan-su:cv.open_users')}</a>
-          <button type="button" className="btn btn-sm btn-primary" disabled={(busy) || !!khoaSync} onClick={dongBo} title={khoaSync ?? (t('nhan-su:cv.sync_hint'))}>{t('nhan-su:cv.sync')}</button>
+          {canSync && <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={dongBo} title={t('nhan-su:cv.sync_hint')}>{t('nhan-su:cv.sync')}</button>}
         </div>
       </div>
       <div className="muted" style={{ marginBottom: 8 }}>{t('nhan-su:cv.intro')}</div>
+      {writable && !canSync && <div className="muted" style={{ marginBottom: 8 }}>{t('nhan-su:cv.sync_need')}</div>}
       <ErrorBox error={error ?? (q.error ? errorText(q.error) : null)} />
       {notice && <div className="alert alert-ok" role="status">{notice}</div>}
       <DataGrid<Position> gon rows={q.data?.items ?? []} rowKey={(p) => p.id} storageKey="nhan-su-chuc-vu" exportName="chuc-vu"

@@ -21,7 +21,7 @@ import { checkRounds, payDateOf, periodsToCheck, prevQuarter, remindLevel, type 
 import { periodRange } from './domain/thue-tncn.js';
 import { quarterDeadline, quarterOf } from './domain/to-khai.js';
 import { quyLech3335 } from './to-khai.js';
-import { P, chiNhanhHoi, oneBlock, regionWages, scopeOf, vnToday } from './service.js';
+import { P, oneBlock, regionWages, scopeOf, vnToday } from './service.js';
 import { assertRegionWage } from './vung-luong.js';
 import type { Tx } from './store.js';
 import { lockOverdueList } from './store-cv.js';
@@ -215,12 +215,12 @@ async function pitTodo(ctx: ActionContext, today: string): Promise<TodoItem[]> {
 const ALL_KINDS: readonly TodoKind[] = ['bh', 'thue', 'luong', 'tk'];
 
 /** Việc cần làm cho người xem: BH, lương cần quyền xem chi lương; tờ khai cần quyền xem thuế và mọi chi nhánh. */
-export async function viecCanLam(ctx: ActionContext, i: { kinds?: string; branchCodes?: string }) {
+export async function viecCanLam(ctx: ActionContext, i: { kinds?: string }) {
   const asked = i.kinds ? (i.kinds.split(',').map((k) => k.trim()).filter((k) => (ALL_KINDS as readonly string[]).includes(k)) as TodoKind[]) : [...ALL_KINDS];
   const kinds = asked.filter((k) => (k === 'thue' ? ctx.can(P.tncnXem) && !ctx.branchScope : k === 'tk' ? ctx.can(USERS_WRITE) : ctx.can(P.chiXem)));
   const within = await remindDays(ctx);
   const today = vnToday();
-  const items = kinds.length ? await ctx.data.module((tx) => collectTodo(tx, { today, within, branches: scopeOf(ctx, chiNhanhHoi(i.branchCodes)), kinds })) : [];
+  const items = kinds.length ? await ctx.data.module((tx) => collectTodo(tx, { today, within, branches: scopeOf(ctx, null), kinds })) : [];
   if (kinds.includes('thue')) items.push(...await pitTodo(ctx, today));
   items.sort(byUrgency);
   return { today, remindDays: within, items: items.map((x) => ({ key: x.key, kind: x.kind, level: x.level, title: x.title, detail: x.detail, due: x.due, daysLeft: x.daysLeft, link: x.link })), count: items.length };

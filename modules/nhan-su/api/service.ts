@@ -63,8 +63,6 @@ export const oneBlock = (field: string, code: string, title: string) => Errors.v
 export const vnToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 /** Phạm vi chi nhánh của người gọi giao với bộ lọc; null = mọi chi nhánh. */
-// [2026-12-29 10:35 PM Nguyễn Văn Thủy] VFER-G3B — một chỗ tách tham số branchCodes ('A,B' → mảng; trống = null) thay 10 bản chép (đóng góp)
-export const chiNhanhHoi = (branchCodes?: string): string[] | null => (branchCodes ? branchCodes.split(',').map((s) => s.trim()).filter(Boolean) : null);
 export function scopeOf(ctx: ActionContext, asked: string[] | null): readonly string[] | null {
   const scope = ctx.branchScope;
   if (!scope) return asked;
@@ -131,7 +129,7 @@ export async function danhMuc(ctx: ActionContext) {
 // ── Hồ sơ nhân viên ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export async function dsNhanVien(ctx: ActionContext, i: { q?: string; branchCodes?: string; active?: 'true' | 'false' | 'all' }) {
-  const asked = chiNhanhHoi(i.branchCodes);
+  const asked = i.branchCodes ? i.branchCodes.split(',').map((s) => s.trim()).filter(Boolean) : null;
   return ctx.data.module(async (tx) => {
     const rows = await listEmployees(tx, { q: i.q, branches: scopeOf(ctx, asked), active: i.active === 'all' ? undefined : i.active !== 'false' });
     // Danh sách không trả CCCD / MST / tài khoản ngân hàng: chỉ màn chi tiết (một hồ sơ) mới có.
@@ -255,7 +253,7 @@ export async function ngungNhanVien(ctx: ActionContext, i: { id: string; version
 // ── Hợp đồng lao động ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export async function dsHopDong(ctx: ActionContext, i: { employeeId?: string; status?: 'draft' | 'running' | 'terminated' | 'cancelled'; branchCodes?: string; q?: string }) {
-  const asked = chiNhanhHoi(i.branchCodes);
+  const asked = i.branchCodes ? i.branchCodes.split(',').map((s) => s.trim()).filter(Boolean) : null;
   return ctx.data.module(async (tx) => {
     const today = vnToday();
     const items = (await listContracts(tx, { employeeId: i.employeeId, status: i.status, branches: scopeOf(ctx, asked), q: i.q }))

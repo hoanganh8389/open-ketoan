@@ -43,7 +43,7 @@ export function ChiCtvPage() {
       <div className="card">
         <ThanhDanhSach lamMoi={() => void runs.refetch()} bang={nb}
           chiNhanh={{ value: branches, onChange: setBranches }}
-          them={{ quyen: P.blLap, chinh: { key: 'bang', label: 'Bảng chi', onClick: () => { setNotice(null); setCreating(true); } }, luaChon: [] }}
+          them={can(P.blLap) ? { chinh: { key: 'bang', label: 'Bảng chi', onClick: () => { setNotice(null); setCreating(true); } }, luaChon: [] } : undefined}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
             <button type="button" className="btn btn-sm" disabled={!sel} title={sel ? 'Mở bảng chi đang chọn' : 'Chọn một dòng ở bảng'} onClick={() => sel && setOpen(sel.id)}>Xem</button>
           </> }} />

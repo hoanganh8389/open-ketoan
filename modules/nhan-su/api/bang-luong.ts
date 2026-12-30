@@ -23,7 +23,7 @@ import {
   GROSS_UP_CODE, GROSS_UP_LABEL, PAY_PARAM_CODES, buildPayParams, checkRunInput, computePay, grossUpNet, periodEnd, periodStart,
   type FixedItem, type PayFinding, type PayParamCode, type PayPolicy, type PayResult,
 } from './domain/luong.js';
-import { LIB, P, assertBranch, oneBlock, scopeOf, throwIfBlocked, chiNhanhHoi } from './service.js';
+import { LIB, P, assertBranch, oneBlock, scopeOf, throwIfBlocked } from './service.js';
 import { attendanceFor } from './cham-cong.js';
 import { advancesOf } from './store-chi.js';
 import { NO_PRIOR, applyMonthTax, type PriorTax } from './domain/thuong.js';
@@ -232,7 +232,7 @@ async function detail(ctx: ActionContext, tx: Tx, id: string) {
 // ── Action ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export async function dsBangLuong(ctx: ActionContext, i: { period?: string; branchCodes?: string; status?: RunStatus; kind?: RunKind | 'all' }) {
-  const asked = chiNhanhHoi(i.branchCodes);
+  const asked = i.branchCodes ? i.branchCodes.split(',').map((s) => s.trim()).filter(Boolean) : null;
   return ctx.data.module(async (tx) => {
     const items = (await listRuns(tx, { period: i.period, status: i.status, branches: scopeOf(ctx, asked), kind: i.kind })).map(toRun);
     return { items, count: items.length };
