@@ -41,3 +41,20 @@ input.o-tg.o-tg-loi, input.o-tg.o-tg-loi:focus { border-color: var(--bad, #c0392
   input.o-tg { background-image: none !important; padding-right: 0 !important; }
   .o-tg-lich { display: none !important; }
 }
+
+/* [2026-12-29 03:04 PM Johnny Chu - Chu Hoàng Anh] S047-48 — bù cho ô ngày của lõi (NgayInput.tsx › OLoi, chỉ ăn khi lõi đang ghim có chỗ cắm open-backend #1183).
+   Lõi bọc ô trong span.bz-date (độ rộng cố định, nút lịch định vị theo mép khung); app vốn đặt độ rộng lên chính ô (9em mặc định, 100% / w-md / style theo vùng).
+   Khung co theo ô, nút lịch đi theo mép phải của ô; đo bằng Edge ở 11 vùng (Field, field, lọc báo cáo, rp-field, đầu MH11, w-md, style width, ô bảng, khối, dòng chữ, sub-field):
+   độ rộng / cao ô, vị trí nút, chiều cao vùng giống ô cũ (apps/web/src/components/s047-48-do-o-ngay.mjs). */
+.bz-date.o-tg-boc { width: auto; max-width: 100%; }
+td > .bz-date.o-tg-boc { display: flex; }
+:where(.o-tg-boc) > input:where([data-o-tg="date"]) { width: 9em; }
+:where(.o-tg-boc) > input:where([data-o-tg="time"]) { width: 5.6em; }
+:where(.o-tg-boc) > input:where([data-o-tg="datetime-local"]) { width: 12.6em; }
+.o-tg-boc > input.o-tg.o-tg-rong { width: 100%; }
+/* nút lịch của lõi thay biểu tượng nền của ô cũ */
+.o-tg-boc > input.o-tg.o-tg.o-tg.o-tg { background-image: none; }
+.o-tg-boc > .bz-date-btn { position: static; transform: none; flex: none; align-self: center; margin-left: -24px; }
+/* luật con trực tiếp của đầu MH11 (khung.css: .mh-head .field > input.o-tg) — ô nay nằm trong khung */
+.mh-head .field > .o-tg-boc.bz-date-date, .mh-head .bz-field.bz-field > .o-tg-boc.bz-date-date { display: flex; }
+.mh-head .field > .o-tg-boc > input.o-tg[data-o-tg="date"], .mh-head .bz-field.bz-field > .o-tg-boc > input.o-tg[data-o-tg="date"] { width: 100%; }

@@ -68,6 +68,9 @@ export const docInput = z.object({
   invoice: z.object({ no: z.string().trim().max(32), serial: optText(32), date: optDate }).passthrough().optional(),
   originalDocNo: z.string().trim().max(32).optional(),
   dueDate: optDate,
+  // [2026-12-29 03:22 PM Johnny Chu - Chu Hoàng Anh] S047-49 — NT-BH-136 Q1 (chủ duyệt 29/12): ngày chứng từ tách khỏi ngày hạch toán như MH11
+  /** Ngày chứng từ (ngày giao dịch thật): khuyến mại, chính sách, voucher áp theo ngày này. Trống = bằng ngày hạch toán (`docDate`). Không sau ngày hạch toán. */
+  ngayChungTu: optDate,
   lines: z.array(lineInput).min(1, 'Phiếu chưa có dòng hàng').max(500),
   payments: z.array(z.object({ methodCode: z.string().trim().min(1).max(32), amount: vnd, reference: z.string().trim().max(255).optional() })).max(20).optional(),
   note: z.string().trim().max(1000).optional(),
@@ -151,6 +154,8 @@ export function tienDong(net: number, ratePct: number, khongThue: boolean): { am
 }
 export type Body = {
   warehouseCode?: string; partner?: { code: string; name: string; taxCode?: string }; invoice?: { no: string; serial?: string; date: string };
+  /** NT-BH-136 Q1: ngày chứng từ khi khác ngày hạch toán (`docDate` quyết kỳ ghi sổ, số phiếu); vắng = bằng ngày hạch toán. */
+  ngayChungTu?: string;
   originalDocNo?: string; dueDate?: string; lines: Line[]; payments: { methodCode: string; amount: number; reference?: string }[];
   totals: { beforeTax: number; tax: number; total: number }; note?: string;
   policyRefs?: { key: string; version: number; hash: string }[];
@@ -229,6 +234,8 @@ export function computeDoc(input: DocInput, ctx: {
   catalog: Map<string, CatalogItem>; taxRates: Map<string, number>; methods: Set<string>; partner: { code: string; name: string; taxCode: string | null } | null;
 }): { body: Body; problems: string[] } {
   const problems: string[] = [];
+  // [2026-12-29 03:22 PM Johnny Chu - Chu Hoàng Anh] S047-49 — NT-BH-136 Q1: như MH11 (ngay_ct_sau_ht) — ngày chứng từ không được sau ngày hạch toán
+  if (input.ngayChungTu && input.ngayChungTu > input.docDate) problems.push(`Ngày chứng từ ${dmyNgay(input.ngayChungTu)} sau ngày hạch toán ${dmyNgay(input.docDate)} — ngày hạch toán phải bằng hoặc sau ngày chứng từ`);
   const laZ = laPhieuZ(input.docNo);
   const lines: Line[] = input.lines.map((l, i) => {
     const at = `Dòng ${i + 1} (${l.sku})`;
@@ -304,6 +311,7 @@ export function computeDoc(input: DocInput, ctx: {
     ...(input.invoice?.no ? { invoice: { no: input.invoice.no, ...(input.invoice.serial ? { serial: input.invoice.serial } : {}), date: input.invoice.date || input.docDate } } : {}),
     ...(input.originalDocNo ? { originalDocNo: input.originalDocNo } : {}),
     ...(input.dueDate ? { dueDate: input.dueDate } : {}),
+    ...(input.ngayChungTu && input.ngayChungTu !== input.docDate ? { ngayChungTu: input.ngayChungTu } : {}),
     lines, payments, totals: { beforeTax, tax, total },
     ...(input.note ? { note: input.note } : {}),
     ...(policyRefs.length ? { policyRefs } : {}),
@@ -326,6 +334,11 @@ export function computeDoc(input: DocInput, ctx: {
 export function lyDoBanBuon(input: { saleType?: string | undefined; reasonCode?: string | undefined }): string | undefined {
   return input.saleType === 'wholesale' && input.reasonCode?.trim() ? input.reasonCode.trim().toUpperCase() : undefined;
 }
+
+// [2026-12-29 03:22 PM Johnny Chu - Chu Hoàng Anh] S047-49 — NT-BH-136 Q1: ngày áp khuyến mại / chính sách / voucher
+/** Ngày áp khuyến mại, chính sách, voucher của phiếu bán: ngày chứng từ nếu có, không thì ngày hạch toán. Sổ, kỳ, số phiếu vẫn theo `docDate`. */
+export const ngayCTBan = (d: { docDate: string; ngayChungTu?: string | null }): string => d.ngayChungTu || d.docDate;
+const dmyNgay = (iso: string) => iso.split('-').reverse().join('/');
 
 /** Tháng cấp số (yyMM) theo ngày chứng từ. */
 export const periodOf = (docDate: string) => `${docDate.slice(2, 4)}${docDate.slice(5, 7)}`;
