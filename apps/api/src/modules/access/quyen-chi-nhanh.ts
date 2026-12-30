@@ -474,6 +474,8 @@ const DOC_CHUNG: readonly RegExp[] = [
   // [2026-12-30 08:16 PM Nguyễn Văn Thủy] VFER-V6 — số phiếu chuyển kho dự kiến là dãy chung, không theo chi nhánh: thủ kho 403 khi mở form (đóng góp)
   // [2026-12-30 11:51 PM Nguyễn Văn Thủy] VFER-V6 — danh sách tờ khai GTGT: quyền tại chi nhánh đang làm, service tự lọc theo phạm vi (kế toán thuế phạm vi chi nhánh 403) (giao quyền: Nguyễn Văn Thủy đóng dấu thay) (đóng góp)
   /^\/api\/v1\/vat-returns$/,
+  // [2026-12-31 01:18 AM Nguyễn Văn Thủy] VFER-V6 — quét 403 31/12: bảng giá mua theo NCC (MH bảng giá, form đặt hàng) là danh mục giá chung công ty — bộ phận mua phạm vi chi nhánh 403 (giao quyền: Nguyễn Văn Thủy đóng dấu thay) (đóng góp)
+  /^\/api\/v1\/purchase\/supplier-products$/,
   /^\/api\/v1\/kho\/transfers\/so-du-kien$/, /^\/api\/v1\/purchase\/(so-du-kien|contracts|contracts\/detail|contracts\/appendices|internal-partner\/:code)$/,
 ];
 const laDocChung = (req: FastifyRequest): boolean => DOC_CHUNG.some((r) => r.test(req.routeOptions?.url ?? ''));

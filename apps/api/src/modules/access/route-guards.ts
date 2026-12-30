@@ -282,6 +282,9 @@ export const ROUTE_GUARDS: readonly RouteGuard[] = [
   { method: 'GET', path: '/api/v1/assets/ky', permission: 'tai-san:depreciation-read', kind: 'read' },
   { method: 'GET', path: '/api/v1/assets/ky', permission: 'tai-san:prepaid-expense-read', kind: 'read', query: {kind: ['prepaid']} },
 
+  // [2026-12-31 01:18 AM Nguyễn Văn Thủy] VFER-V6 — quét 403 31/12: KT công nợ (xem yêu cầu thanh toán, không documents:read) 403 khi đọc ngưỡng duyệt cấp hai ở màn Yêu cầu thanh toán (giao quyền: Nguyễn Văn Thủy đóng dấu thay) (đóng góp)
+  { method: 'GET', path: '/api/v1/payment-request-settings', permission: 'ke-toan:payment-request-read', kind: 'read' },
+
   // ── Thuế (thue)
   { method: 'GET', path: '/api/v1/reports/khong-xuat-vat', permission: 'thue:report-non-vat-sales-read', kind: 'read' },
   { method: 'GET', path: '/api/v1/reports/khong-xuat-vat/chi-tiet', permission: 'thue:report-non-vat-sales-read', kind: 'read' },
