@@ -236,7 +236,7 @@ export function docHopDong(c: Cells): Doc<ContractCells> {
 
 export type DayCells = {
   employeeCode: string; date: string; code: (typeof DAY_CODES)[number]; halfCode: (typeof HALF_CODES)[number] | null; shiftCode: string | null;
-  otHours: number; otNightHours: number; nightHours?: number; note?: string;
+  otHours: number; otNightHours: number; nightHours?: number; workHours?: number; note?: string;
 };
 
 const maCong = <T extends string>(v: string | undefined, list: readonly T[]): T | undefined | null => {
@@ -253,7 +253,7 @@ export function docNgayCong(c: Cells): Doc<DayCells> {
   if (!code) e.push(code === null ? `Ký hiệu công "${t(c.code)}" phải là một trong ${DAY_CODES.join(', ')}` : 'Thiếu ký hiệu công');
   const half = maCong(c.halfCode, HALF_CODES);
   if (half === null) e.push(`Nửa ngày còn lại "${t(c.halfCode)}" phải là một trong ${HALF_CODES.join(', ')}`);
-  const num = (k: 'otHours' | 'otNightHours' | 'nightHours', label: string) => {
+  const num = (k: 'otHours' | 'otNightHours' | 'nightHours' | 'workHours', label: string) => {
     const n = oSo(c[k]);
     if (Number.isNaN(n) || (n !== undefined && (n < 0 || n > 24))) { e.push(`${label} "${t(c[k])}" phải là số giờ từ 0 tới 24`); return undefined; }
     return n;
@@ -261,10 +261,11 @@ export function docNgayCong(c: Cells): Doc<DayCells> {
   const ot = num('otHours', 'Giờ làm thêm');
   const otNight = num('otNightHours', 'Giờ làm thêm ban đêm');
   const night = num('nightHours', 'Giờ làm đêm');
+  const work = num('workHours', 'Giờ làm (G)');
   return {
     value: {
       employeeCode: t(c.employeeCode), date: date ?? '', code: code ?? 'X', halfCode: half ?? null, shiftCode: opt(c.shiftCode) ?? null,
-      otHours: ot ?? 0, otNightHours: otNight ?? 0, ...(night !== undefined ? { nightHours: night } : {}), note: opt(c.note),
+      otHours: ot ?? 0, otNightHours: otNight ?? 0, ...(night !== undefined ? { nightHours: night } : {}), ...(work !== undefined ? { workHours: work } : {}), note: opt(c.note),
     },
     errors: e,
   };

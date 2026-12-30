@@ -131,6 +131,8 @@ const COT_CONG: ImportField[] = [
   { key: 'otHours', header: 'Giờ làm thêm', aliases: ['lam them', 'gio tang ca', 'tang ca'], note: 'Số giờ, 0–24.' },
   { key: 'otNightHours', header: 'Giờ làm thêm ban đêm', aliases: ['lam them dem', 'tang ca dem'], note: 'Số giờ, 0–24.' },
   { key: 'nightHours', header: 'Giờ làm đêm', aliases: ['gio dem'], note: 'Trống = theo ca + giờ làm thêm ban đêm.' },
+  // [2026-12-30 09:19 AM khanhtd] PHASE-044 — mã G làm theo giờ: cột giờ làm (đóng góp)
+  { key: 'workHours', header: 'Giờ làm (G)', aliases: ['gio lam', 'gio lam theo gio'], note: 'Chỉ khi ký hiệu là G (làm theo giờ): số giờ làm thật, lớn hơn 0 tới 24.' },
   { key: 'note', header: 'Ghi chú', aliases: ['dien giai'] },
 ];
 
@@ -144,7 +146,7 @@ export function nhapNgayCong(api: UiKitApi, ts: Timesheet, listPath: string): Im
     async mau() {
       const d = await api.get<Timesheet>(`${M}/bang-cong/${ts.id}`);
       return (d.employees ?? []).flatMap((e) => e.days.map((x) => [
-        e.employeeCode, e.employeeName, ngayVn(x.date), x.code, x.halfCode ?? '', x.shiftCode ?? '', so(x.otHours), so(x.otNightHours), '', x.note ?? '',
+        e.employeeCode, e.employeeName, ngayVn(x.date), x.code, x.halfCode ?? '', x.shiftCode ?? '', so(x.otHours), so(x.otNightHours), '', x.code === 'G' ? so(x.workHours ?? 0) : '', x.note ?? '',
       ]));
     },
     run: (rows, { dryRun }) => api.post<ImportResult>(`${M}/bang-cong/${ts.id}/nhap`, { dryRun, rows: dongGui(rows.map(({ employeeName: _n, ...r }) => r)) }),

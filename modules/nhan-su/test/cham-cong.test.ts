@@ -66,7 +66,7 @@ describe('tổng hợp công', () => {
       day('2026-12-24', 'L', { otHours: 4 }),
     ], CAL);
     expect(a).toEqual({
-      paidDays: 7, unpaidDays: 3.5, annualDays: 1.5, sickDays: 1, maternityDays: 1, holidayDays: 1,
+      paidDays: 7, hourlyHours: 0, unpaidDays: 3.5, annualDays: 1.5, sickDays: 1, maternityDays: 1, holidayDays: 1,
       otWeekday: 2, otWeekend: 8, otHoliday: 4, nightHours: 2, otNightHours: 2, otEligWeekday: 2, otEligWeekend: 8, otEligHoliday: 4,
     });
   });
@@ -116,6 +116,23 @@ describe('cảnh báo giờ làm thêm trong tháng', () => {
 });
 
 // [2026-12-29 04:27 PM khanhtd] PHASE-044 — nghỉ bù (đóng góp)
+describe('làm theo giờ (G)', () => {
+  const base = { shiftCode: null, otHours: 0, nightHours: 0, otNightHours: 0 };
+  it('G 3 giờ = 0,375 công với 8 giờ/ngày; phần còn lại không tính vắng', () => {
+    const a = summarize([day('2026-12-01', 'G', { workHours: 3 }), day('2026-12-02', 'X')], CAL, 8);
+    expect(a.paidDays).toBe(1.375);
+    expect(a.hourlyHours).toBe(3);
+    expect(a.unpaidDays).toBe(0);
+    expect(summarize([day('2026-12-01', 'G', { workHours: 10 })], CAL, 8).paidDays).toBe(1);
+  });
+  it('G thiếu giờ, G vào Chủ nhật, mã khác có giờ làm đều bị chặn', () => {
+    expect(checkDay({ ...base, date: '2026-12-07', code: 'G' }, CAL, 'd').map((f) => f.code)).toEqual(['NS_CC_G_HOURS']);
+    expect(checkDay({ ...base, date: '2026-12-07', code: 'G', workHours: 3 }, CAL, 'd')).toEqual([]);
+    expect(checkDay({ ...base, date: '2026-12-06', code: 'G', workHours: 3 }, CAL, 'd').length).toBeGreaterThan(0);
+    expect(checkDay({ ...base, date: '2026-12-07', code: 'X', workHours: 3 }, CAL, 'd').map((f) => f.code)).toEqual(['NS_CC_G_HOURS']);
+  });
+});
+
 describe('nghỉ bù', () => {
   it('đơn làm thêm tính nghỉ bù không ghi vào bảng công; tính tiền thì cộng giờ', () => {
     const r = { kind: 'ot' as const, fromDate: '2026-12-05', toDate: '2026-12-05', halfDay: false, hours: 4, nightHours: 0 };

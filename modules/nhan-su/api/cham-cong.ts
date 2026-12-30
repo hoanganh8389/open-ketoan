@@ -78,9 +78,9 @@ export async function luuCa(ctx: ActionContext, i: ShiftIn) {
 
 const toDay = (d: DayDbRow) => ({
   id: d.id, date: d.work_date, code: d.code, halfCode: d.half_code, shiftCode: d.shift_code, otHours: n(d.ot_hours), nightHours: n(d.night_hours),
-  otNightHours: n(d.ot_night_hours), source: d.source, requestId: d.request_id, note: d.note, supportBranch: d.support_branch,
+  otNightHours: n(d.ot_night_hours), source: d.source, requestId: d.request_id, note: d.note, supportBranch: d.support_branch, workHours: n(d.work_hours),
 });
-const asRow = (d: DayDbRow) => ({ date: d.work_date, code: d.code, halfCode: d.half_code, otHours: n(d.ot_hours), nightHours: n(d.night_hours), otNightHours: n(d.ot_night_hours) });
+const asRow = (d: DayDbRow) => ({ date: d.work_date, code: d.code, halfCode: d.half_code, otHours: n(d.ot_hours), nightHours: n(d.night_hours), otNightHours: n(d.ot_night_hours), workHours: n(d.work_hours) });
 
 export async function dsBangCong(ctx: ActionContext, i: { period?: string; branchCodes?: string; status?: TimesheetStatus }) {
   return ctx.data.module(async (tx) => {
@@ -283,7 +283,7 @@ export async function ngayCongTx(ctx: ActionContext, tx: Tx, i: VersionIn & { da
       // G19: không truyền ô cửa hàng được hỗ trợ (nhập Excel) thì ngày còn là HT giữ giá trị đang có
       const ht = d.code === 'HT' || d.halfCode === 'HT';
       const supportBranch = !ht ? null : d.supportBranch === undefined ? have.get(`${d.employeeId}|${d.date}`)?.support_branch ?? null : d.supportBranch || null;
-      const v = { ...d, halfCode: d.halfCode ?? null, shiftCode: d.shiftCode ?? null, nightHours, supportBranch };
+      const v = { ...d, halfCode: d.halfCode ?? null, shiftCode: d.shiftCode ?? null, nightHours, supportBranch, workHours: d.code === 'G' ? d.workHours ?? 0 : 0 };
       f.push(...checkDay(v, cal, field));
       f.push(...checkSupportBranch(ht, d.supportBranch, t.branch_code, live, `${field}.supportBranch`, 'NS_CC'));
       return v;
@@ -292,7 +292,7 @@ export async function ngayCongTx(ctx: ActionContext, tx: Tx, i: VersionIn & { da
     for (const v of vals) {
       await upsertDay(tx, ctx.tenant.id, t.id, {
         employeeId: v.employeeId, date: v.date, code: v.code as DayCode, halfCode: v.halfCode as HalfCode | null, shiftCode: v.shiftCode, otHours: v.otHours,
-        nightHours: v.nightHours, otNightHours: v.otNightHours, source: 'manual', requestId: null, note: (v.note ?? '').trim(), supportBranch: v.supportBranch,
+        nightHours: v.nightHours, otNightHours: v.otNightHours, source: 'manual', requestId: null, note: (v.note ?? '').trim(), supportBranch: v.supportBranch, workHours: v.workHours,
       }, ctx.actor.id);
     }
     if (!(await touchTimesheet(tx, t.id, i.version, ctx.actor.id))) throw staleTs(t);
@@ -345,10 +345,10 @@ export async function layCongPos(ctx: ActionContext, i: VersionIn) {
         r.reset++;
         continue;
       }
-      if (d.source === 'pos' && d.code === plan.code && d.half_code === null && n(d.ot_hours) === plan.otHours && (d.support_branch ?? null) === plan.supportBranch) { r.unchanged++; continue; }
+      if (d.source === 'pos' && d.code === plan.code && d.half_code === null && n(d.ot_hours) === plan.otHours && (d.support_branch ?? null) === plan.supportBranch && n(d.work_hours) === (plan.workHours ?? 0)) { r.unchanged++; continue; }
       await upsertDay(tx, ctx.tenant.id, t.id, {
         ...base, code: plan.code, otHours: plan.otHours, nightHours: n(d.night_hours), otNightHours: Math.min(n(d.ot_night_hours), plan.otHours),
-        source: 'pos', supportBranch: plan.supportBranch,
+        source: 'pos', supportBranch: plan.supportBranch, workHours: plan.workHours ?? 0,
       }, ctx.actor.id);
       r.filled++;
     }

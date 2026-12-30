@@ -23,6 +23,8 @@ describe('PHASE-044 G19 — chia chi phí lương nhân viên luân chuyển', (
   it('#3 không có ngày HT ⇒ không chia; #4 HT không ghi cửa hàng (dữ liệu cũ) ⇒ tính về nhà', () => {
     expect(splitCosts([{ employeeId: '1', employeeCode: 'NV1', costGroup: 'selling', cost: 1, insCost: 0, days: month(26, 0) }], 'CN01', 8).rows).toEqual([]);
     expect([...hoursByBranch([day('HT'), day('X')], 'CN01', 8)]).toEqual([['CN01', 16]]);
+    // ngày G: giờ làm thật ở cửa hàng nhà
+    expect([...hoursByBranch([day('G', { workHours: 3 }), day('X')], 'CN01', 8)]).toEqual([['CN01', 11]]);
   });
   it('nửa ngày: X + nửa HT ở CN02, ca 8 giờ ⇒ 4 giờ nhà + 4 giờ CN02', () => {
     expect([...hoursByBranch([day('X', { halfCode: 'HT', supportBranch: 'CN02' })], 'CN01', 8)]).toEqual([['CN01', 4], ['CN02', 4]]);

@@ -150,6 +150,7 @@ Mã công (theo bảng 2.3 của bản mô tả nghiệp vụ kế toán):
 |---|---|---|
 | X | Làm việc đủ ca | Hưởng lương, 1 công |
 | X/2 | Làm nửa ca | Hưởng lương, 0,5 công |
+| G <!-- [2026-12-30 09:19 AM khanhtd] PHASE-044 — mã G làm theo giờ (đóng góp) --> | Làm theo giờ: nhập số giờ làm thật trong ngày | Hưởng lương theo giờ: công = giờ ÷ giờ làm việc/ngày (3 giờ ÷ 8 = 0,375 công), tối đa 1 công; phần còn lại của ngày không lương nhưng **không tính là vắng**; chỉ ngày làm việc thường, không chia nửa ngày |
 | P | Nghỉ phép năm | Hưởng lương |
 | L | Nghỉ lễ, tết | Hưởng lương |
 | R | Việc riêng có lương (cưới, tang…) | Hưởng lương |
@@ -232,7 +233,7 @@ Nhân viên chấm vào / ra trên máy bán hàng (POS). Cầu nối POS gửi 
 <!-- [2026-12-24 03:30 PM khanhtd] PHASE-044 — B12 §9.3: Lấy công từ POS, tài khoản POS từ hồ sơ (đóng góp) -->
 **Lấy công từ POS.** Mở bảng công nháp (NSU06), bấm **Lấy công từ POS** ở chân cửa sổ. Phần mềm điền ngày công từ lượt chấm của những người đã ghép hồ sơ, theo cách tạm dùng tới khi kế toán chốt (NT-NS-018, Q-CC-1…4):
 
-- Cộng số công các ca trong ngày: từ 1 trở lên là **X**, từ 0,5 là **X/2**. Chủ nhật, ngày lễ giữ ký hiệu, giờ làm thành giờ làm thêm.
+- Cộng số công các ca trong ngày: từ 1 trở lên là **X**, từ 0,5 là **X/2**, dưới 0,5 mà có giờ làm thì **G** kèm số giờ làm thật (giờ làm trừ giờ làm thêm). Chủ nhật, ngày lễ giữ ký hiệu, giờ làm thành giờ làm thêm.
 - POS ghi *Nghỉ có phép* → **P**; *Nghỉ không phép* hoặc *Vắng* → **V**.
 - Chấm ở cửa hàng khác cả ngày → **HT** (hỗ trợ), ghi cửa hàng được hỗ trợ.
 - **Không điền, đưa vào danh sách cần xem:** chấm thiếu giờ ra, ca chưa xong, nửa ngày ở cửa hàng khác, dưới nửa công, chấm ở hai cửa hàng, vừa nghỉ vừa làm.

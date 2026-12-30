@@ -401,11 +401,12 @@ export const SETTING_GROUPS: { title: string; note: string; items: { name: strin
 // ── Chấm công, đơn từ (B6) ───────────────────────────────────────────────────────────────────────────────────────────────────────
 /** Mã công theo bảng 2.3 của bản mô tả nghiệp vụ; N = nghỉ hằng tuần. */
 // [2026-12-29 04:27 PM khanhtd] PHASE-044 — NB nghỉ bù; đơn Nghỉ bù; cách tính đơn làm thêm (đóng góp)
-export type DayCode = 'X' | 'X/2' | 'P' | 'L' | 'R' | 'HT' | 'RO' | 'Ô' | 'TS' | 'V' | 'N' | 'NB';
-export type HalfCode = Exclude<DayCode, 'X/2' | 'L' | 'TS' | 'N'>;
+// [2026-12-30 09:19 AM khanhtd] PHASE-044 — G làm theo giờ (đóng góp)
+export type DayCode = 'X' | 'X/2' | 'P' | 'L' | 'R' | 'HT' | 'RO' | 'Ô' | 'TS' | 'V' | 'N' | 'NB' | 'G';
+export type HalfCode = Exclude<DayCode, 'X/2' | 'L' | 'TS' | 'N' | 'G'>;
 export const DAY_CODE: Record<DayCode, string> = {
   X: 'Làm việc đủ ca', 'X/2': 'Làm nửa ca', P: 'Nghỉ phép năm', L: 'Nghỉ lễ, tết', R: 'Việc riêng có lương', HT: 'Hỗ trợ cửa hàng khác',
-  RO: 'Nghỉ không lương', 'Ô': 'Nghỉ ốm có chứng từ', TS: 'Nghỉ thai sản', V: 'Vắng không phép', N: 'Nghỉ hằng tuần', NB: 'Nghỉ bù',
+  RO: 'Nghỉ không lương', 'Ô': 'Nghỉ ốm có chứng từ', TS: 'Nghỉ thai sản', V: 'Vắng không phép', N: 'Nghỉ hằng tuần', NB: 'Nghỉ bù', G: 'Làm theo giờ',
 };
 export const HALF_CODES: HalfCode[] = ['X', 'P', 'R', 'HT', 'RO', 'Ô', 'V', 'NB'];
 export const WEEKDAY = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
@@ -416,6 +417,8 @@ export type TsDay = {
   source: 'auto' | 'manual' | 'request' | 'pos'; requestId: string | null; note: string;
   /** G19: cửa hàng được hỗ trợ của ngày / nửa ngày HT; trống = tính về chi nhánh của bảng công. */
   supportBranch: string | null;
+  /** Giờ làm của ngày G (làm theo giờ). */
+  workHours?: number;
 };
 export type Attendance = {
   paidDays: number; unpaidDays: number; annualDays: number; sickDays: number; maternityDays: number; holidayDays: number; otWeekday: number; otWeekend: number; otHoliday: number; nightHours: number; otNightHours: number;

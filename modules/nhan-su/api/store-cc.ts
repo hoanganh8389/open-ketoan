@@ -147,9 +147,11 @@ export type DayDbRow = {
   id: string; employee_id: string; work_date: string; code: DayCode; half_code: HalfCode | null; shift_code: string | null;
   ot_hours: string; night_hours: string; ot_night_hours: string; source: 'auto' | 'manual' | 'request' | 'pos'; request_id: string | null; note: string;
   support_branch: string | null;
+  /** Giờ làm của ngày G. */
+  work_hours: string;
 };
 const DAY_COLS = sql`id::text, employee_id::text, work_date::text, code, half_code, shift_code, ot_hours::text, night_hours::text, ot_night_hours::text,
-  source, request_id::text, note, support_branch`;
+  source, request_id::text, note, support_branch, work_hours::text`;
 
 export async function timesheetDays(tx: Tx, timesheetId: string, employeeId?: string): Promise<DayDbRow[]> {
   return (await sql<DayDbRow>`
@@ -163,17 +165,20 @@ export type DayValues = {
   otHours: number; nightHours: number; otNightHours: number; source: 'auto' | 'manual' | 'request' | 'pos'; requestId: string | null; note: string;
   /** Cửa hàng được hỗ trợ của ngày HT (G19); không truyền = bỏ trống. */
   supportBranch?: string | null;
+  /** Giờ làm của ngày G; không truyền = giữ giờ đang có nếu mã vẫn là G (mã khác luôn về 0). */
+  workHours?: number;
 };
 
 export async function upsertDay(tx: Tx, tenantId: string, timesheetId: string, v: DayValues, actor: string): Promise<void> {
   await sql`
     INSERT INTO mod_nhan_su.timesheet_days (tenant_id, timesheet_id, employee_id, work_date, code, half_code, shift_code, ot_hours, night_hours, ot_night_hours,
-      source, request_id, note, support_branch, updated_by)
+      source, request_id, note, support_branch, work_hours, updated_by)
     VALUES (${tenantId}, ${timesheetId}::bigint, ${v.employeeId}::bigint, ${v.date}::date, ${v.code}, ${v.halfCode}, ${v.shiftCode}, ${v.otHours}, ${v.nightHours},
-      ${v.otNightHours}, ${v.source}, ${v.requestId}::bigint, ${v.note}, ${v.supportBranch ?? null}, ${actor})
+      ${v.otNightHours}, ${v.source}, ${v.requestId}::bigint, ${v.note}, ${v.supportBranch ?? null},
+      ${v.code !== 'G' ? sql`0` : v.workHours !== undefined ? sql`${v.workHours}` : sql`COALESCE((SELECT work_hours FROM mod_nhan_su.timesheet_days WHERE timesheet_id = ${timesheetId}::bigint AND employee_id = ${v.employeeId}::bigint AND work_date = ${v.date}::date), 0)`}, ${actor})
     ON CONFLICT (timesheet_id, employee_id, work_date) DO UPDATE SET code = EXCLUDED.code, half_code = EXCLUDED.half_code, shift_code = EXCLUDED.shift_code,
       ot_hours = EXCLUDED.ot_hours, night_hours = EXCLUDED.night_hours, ot_night_hours = EXCLUDED.ot_night_hours, source = EXCLUDED.source,
-      request_id = EXCLUDED.request_id, note = EXCLUDED.note, support_branch = EXCLUDED.support_branch, updated_by = EXCLUDED.updated_by, updated_at = now()`.execute(tx);
+      request_id = EXCLUDED.request_id, note = EXCLUDED.note, support_branch = EXCLUDED.support_branch, updated_by = EXCLUDED.updated_by, updated_at = now(), work_hours = EXCLUDED.work_hours`.execute(tx);
 }
 
 /**

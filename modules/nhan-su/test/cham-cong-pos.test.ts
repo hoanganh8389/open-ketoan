@@ -14,7 +14,9 @@ describe('posDay — đổi lượt chấm POS ra ngày công', () => {
   it('Q-CC-2: hai ca nửa công cộng lại thành X; một ca nửa công → X/2', () => {
     expect(posDay([p({ workValue: 0.5 }), p({ workValue: 0.5 })], 'X', 'CH01')).toMatchObject({ kind: 'day', code: 'X' });
     expect(posDay([p({ workValue: 0.5 })], 'X', 'CH01')).toMatchObject({ kind: 'day', code: 'X/2' });
-    expect(posDay([p({ workValue: 0.25 })], 'X', 'CH01')).toEqual({ kind: 'review', reason: 'too_little' });
+    expect(posDay([p({ workValue: 0.25, workedMinutes: 0 })], 'X', 'CH01')).toEqual({ kind: 'review', reason: 'too_little' });
+    // làm dưới nửa công: điền G với giờ làm thật (trừ giờ làm thêm)
+    expect(posDay([p({ workValue: 0.25, workedMinutes: 240, overtimeMinutes: 60 })], 'X', 'CH01')).toMatchObject({ kind: 'day', code: 'G', workHours: 3, otHours: 1 });
   });
   it('Q-CC-1: nghỉ có phép → P, nghỉ không phép → V', () => {
     expect(posDay([p({ leaveType: 'co_phep', checkIn: null, checkOut: null, status: 'nghi_co_phep' })], 'X', 'CH01')).toMatchObject({ code: 'P' });
