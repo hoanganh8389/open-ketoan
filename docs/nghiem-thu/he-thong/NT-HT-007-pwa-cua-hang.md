@@ -71,6 +71,10 @@ Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ3 (g�
 | 6 | Mở trên điện thoại một đường dẫn màn khác (vd báo cáo) | "Màn này dùng trên máy tính" |
 | 7 | Đăng xuất trên /m | xoá phiên như bản máy tính; service worker không giữ dữ liệu người dùng |
 | 8 | Số âm, để trống số lượng / giá | chặn như màn máy tính |
+| 9 | Chuyển hàng đi: số lượng lớn hơn tồn kho xuất | dòng tô đỏ "Vượt tồn n", nút chính thành "Số lượng vượt tồn" và khoá |
+| 10 | Chuyển hàng đi, không có quyền duyệt xuất | không có nút Xuất kho, chỉ Ghi nháp; gọi thẳng API xuất bị máy chủ chặn như KHO01 |
+| 11 | Xin hàng về: nơi xin không chuyển được về chi nhánh đang làm | báo ngay dưới ô "Xin hàng từ", khoá Gửi đề nghị |
+| 12 | Nơi khác lập phiếu nháp chuyển tới chi nhánh đang làm | không hiện ở tab Phiếu chuyển cho tới khi xuất kho |
 
 ## 7. Kết quả chạy
 | | |
@@ -175,6 +179,20 @@ Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ3 (g�
 | Lỗi tìm thấy — máy quét bắn mã nhanh | mã được thêm vào bảng | Enter tới trước kết quả tìm thì mã bị bỏ qua → đã sửa | sửa | thử lại bằng gõ mã rồi Enter ngay |
 | Lỗi tìm thấy — nút Từ chối CTKM | người lập không thấy nút | hiện cả với người lập (máy chủ vẫn chặn) → đã sửa | sửa | |
 
+<!-- [2026-12-30 04:31 PM kiennt] NT-HT-007 — kết quả chạy sát bản vẽ đợt 1 (đóng góp) -->
+**Sát bản vẽ — đợt 1: Điều chuyển** — chạy 30/12/2026 trên máy, máy chủ và CSDL thử riêng, đơn vị thử 3 chi nhánh (CN01 kho tổng, CH02, CH03), nhánh feat/nt-ht-007-sat-thiet-ke. Test tự động 115/115 ở apps/web/src/features/di-dong. Bấm trên trình duyệt máy tính khổ 390px; **chưa thử trên điện thoại thật và camera**; mới chạy bằng tài khoản chủ đơn vị.
+
+| Mục | Mong đợi | Phần mềm | Chênh | Giải thích |
+|---|---|---|---|---|
+| Tab Phiếu chuyển tại CH02 | phiếu đi và đến, chờ mình nhận trước | CK2600002 (15/08, chờ nhận, ngoài 3 tháng), 003 (đang nhận, thiếu 2 Quả), 001 (chờ nhận), rồi nháp, đang nhận thiếu 2 Lon, đã nhận | 0 | |
+| Nháp của nơi khác | không hiện ở nơi nhận | nháp CH03 → CH02 chỉ thấy ở CH03 | 0 | |
+| Trang chủ — nhận lệch | cả hai bên thấy | phiếu CH02 → CH03 thiếu 2 Lon: CH02 và CH03 đều có dòng "Phiếu chuyển nhận lệch" | 0 | nhiều phiếu khác đơn vị tính thì chỉ hiện tổng số |
+| Chi tiết phiếu đã gửi | xuất / đã nhận / còn chờ, lần nhận | 10 / 8 / 2, một lần nhận kèm ghi chú | 0 | |
+| Chuyển hàng đi — vượt tồn | khoá nút | tồn 92, gõ 500: "Vượt tồn 92", nút "Số lượng vượt tồn" | 0 | số sau "Vượt tồn" là lượng còn |
+| Chuyển hàng đi — Ghi nháp, Xuất kho | phiếu hiện ngay ở danh sách | CK2600008 Nháp, CK2600009 Đã xuất | 0 | |
+| Xin hàng về | đề nghị có bên xuất là nơi xin | DNDC-CH03-2612-0001 từ CH03 về CH02, 7 Quả, chờ duyệt | 0 | |
+| Nhận thiếu tại CH03 | bắt ghi chú, rồi thành đang nhận | nhận 1/2: khoá nút tới khi có ghi chú; ghi xong "Đang nhận · thiếu 1 Quả", trang chủ CH02 tăng từ 2 lên 3 phiếu lệch | 0 | |
+
 Chưa làm so với bản vẽ, ngoài hai đợt sát bản vẽ ở mục 3: phiếu nhập — đơn đặt hàng, hợp đồng, chi phí mua hàng, thanh toán ngay, chiết khấu, bộ phận, khoản mục; CTKM — nhóm khách hàng; voucher — cửa hàng / chi nhánh áp dụng ngay trên màn mã giảm giá, "Giảm giá cho cả combo"; giữ phiếu đang nhập khi mất mạng rồi thoát app. <!-- [2026-12-30 04:30 PM kiennt] NT-HT-007 — ghi đủ các chỗ thiếu sau khi so mã với 31 bảng vẽ (đóng góp) -->
 
 Lưu ý: cài ra màn hình chính chỉ được khi chạy https (bản thật ketoan.otchuong.com); máy local http mở được /m nhưng không cài.
@@ -201,3 +219,4 @@ Lưu ý: cài ra màn hình chính chỉ được khi chạy https (bản thật
 | 24/12/2026 | Thêm phần sửa theo bản vẽ mới (góp ý của Phương): chọn người dùng, trang chủ, tổng quan tồn kho, CTKM một màn |
 | 24/12/2026 | Sửa theo bản vẽ mới vào dev (#2654): chọn hồ sơ, trang chủ Chờ bạn xử lý, tổng quan tồn kho, đề nghị chuyển hàng từ nhiều nơi, CTKM một màn; sửa lỗi máy quét bắn mã nhanh và nút Từ chối CTKM; chờ thử trên điện thoại thật |
 | 30/12/2026 | Thêm hai đợt sửa cho sát bản vẽ: đợt 1 Điều chuyển, đợt 2 Nhập mua và hỏi trước khi thoát; ghi đủ các chỗ chưa làm so với bản vẽ |
+| 30/12/2026 | Làm xong đợt 1 sát bản vẽ (Điều chuyển): lập phiếu, danh sách 2 tab, báo nhận lệch cho bên gửi; chờ vào dev |

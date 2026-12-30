@@ -23,10 +23,10 @@ import { moDuongDan, thongBaoCall } from '@/layout/ThongBao';
 import { ckApi, type CkDoc } from '@/phan-he/kho/chuyen-kho/api';
 import { useNames, type StoredDoc } from '@/phan-he/mua-hang/du-lieu';
 import { GOC_DI_DONG, maManGoc, oDuocThay, quyenCua, useChuDiDong, type MaO } from './khung';
-import { TU_TRANG_CHU, useChiNhanhCuaToi, useTenCn } from './KhungMan';
+import { TU_TRANG_CHU, useChiNhanhCuaToi, useTenChiNhanh, useTenCn } from './KhungMan';
 import { useCaiApp } from './caiApp';
 import { nhoBanMayTinh } from './tuChuyen';
-import { phieuChoNhan } from './dieuChuyen';
+import { phieuChoNhan, phieuNhanLech } from './dieuChuyen';
 import { GOC_NHAP, usePhieuNhap, useQuyenNhap } from './NhapMuaDanhSach';
 import { KY_3_THANG } from './nhapMua';
 import { GOC_KM, useNhapKm } from './CtkmDanhSach';
@@ -41,11 +41,11 @@ function useCoO(): (ma: MaO) => boolean {
   return (ma) => thay.has(ma);
 }
 
-/** Phiếu chuyển kho chờ shop nhận (cùng khoá bộ đệm với màn Điều chuyển). */
+/** Phiếu chuyển kho chờ shop nhận, và phiếu nhận lệch của cả hai đầu (cùng khoá bộ đệm với màn Điều chuyển). */
 function usePhieuChoNhan(bat: boolean) {
   const { cn } = useTenCn();
   const q = useQuery({ queryKey: ['dd-ck', 'pending', cn], enabled: bat && !!cn, queryFn: () => ckApi.list({ status: 'pending', branchCodes: cn }) });
-  return { ...q, ds: phieuChoNhan(q.data ?? [], cn) };
+  return { ...q, ds: phieuChoNhan(q.data ?? [], cn), lech: phieuNhanLech(q.data ?? [], cn) };
 }
 
 /** Lô sắp hết hạn tại chi nhánh (≤ 30 ngày, còn tồn). */
@@ -145,7 +145,9 @@ function ChoXuLy() {
   const han = useLoSapHetHan(coO('xem-ton'));
   const choGhi = ghiSo ? nm.ds.filter((d) => d.status === 'pending_approval') : [];
   const thieuHd = nm.ds.filter(thieuHoaDon);
-  const lech = ck.ds.filter((d) => d.status === 'receiving');
+  // [2026-12-30 04:28 PM kiennt] NT-HT-007 — sát bản vẽ đợt 1: nhận lệch báo cả bên gửi (đóng góp)
+  const lech = ck.lech;
+  const tenCua = useTenChiNhanh();
   const chuaNhan = ck.ds.filter((d) => d.status === 'shipped');
   const choDuyet = banCuaShop(km.data ?? [], cn).filter((d) => d.status === 'pending');
   const loHan = han.ds;
@@ -158,8 +160,8 @@ function ChoXuLy() {
     phu: ds[0] ? conLai(`${ds[0].docNo}, ${ten.partnerName(ds[0].partnerCode)}`, ds.length) : '', phai: money(ds.reduce((a, d) => a + d.totals.total, 0)),
   });
   const dongCk = (k: string, ds: CkDoc[], phai?: ReactNode): Dong => ({
-    k, n: ds.length, to: ds.length === 1 ? `${GOC_DI_DONG}/dieu-chuyen/nhan/${ds[0]!.id}` : `${GOC_DI_DONG}/dieu-chuyen`, ten: t(`didong:tc.${k}`),
-    phu: ds[0] ? conLai(t('didong:tc.phieu_tu', { so: ds[0].docNo, tu: ds[0].fromBranchCode }), ds.length) : '', phai,
+    k, n: ds.length, to: ds.length === 1 ? `${GOC_DI_DONG}/dieu-chuyen/${ds[0]!.toBranchCode === cn ? 'nhan' : 'xuat'}/${ds[0]!.id}` : `${GOC_DI_DONG}/dieu-chuyen`, ten: t(`didong:tc.${k}`),
+    phu: ds[0] ? conLai((ds[0].toBranchCode === cn ? t('didong:tc.phieu_tu', { so: ds[0].docNo, tu: tenCua(ds[0].fromBranchCode) }) : t('didong:tc.phieu_den', { so: ds[0].docNo, den: tenCua(ds[0].toBranchCode) })), ds.length) : '', phai,
   });
   const km0 = choDuyet[0];
   const dong: Dong[] = [
