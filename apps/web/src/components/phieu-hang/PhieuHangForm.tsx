@@ -23,7 +23,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { KIND_INFO, TAX_RATES, thueMacDinh, applyPromo, clearPromo, promoLines, recompute, type PromoGiftInfo, type PromoResult, type TradeDoc, type TradeLine } from '@/lib/tradeDocs';
-import { Field, NumInput } from '@/components/ui';
+import { CanhBao, Field, NumInput } from '@/components/ui';
 import { ChonThue } from '@/lib/thueGtgt';
 import { roundPrice } from '@/lib/format';
 import { BranchPicker } from '@/components/filters';
@@ -62,7 +62,8 @@ interface DocLots { lines: { lineNo: number; sku: string; lots: { lotNo: string;
 const COT_TUY_CHON: [string, string][] = [['kho', 'Phân kho'], ['ckpct', 'CK %'], ['thue', 'Thuế suất'], ['tienThue', 'Tiền thuế'], ['gomThue', 'Thành tiền gồm thuế'], ['lo', 'Số lô'], ['hsd', 'Hạn dùng'], ['ghiChu', 'Ghi chú']];
 const COT_KEY = 'ph.cot-dong.v1';
 const docCot = (): Record<string, boolean> => { try { return JSON.parse(localStorage.getItem(COT_KEY) ?? '{}') as Record<string, boolean>; } catch { return {}; } };
-interface PaymentMethod { code: string; name: string; isActive?: boolean }
+// [2026-12-29 03:27 PM Johnny Chu - Chu Hoàng Anh] S047-49 — NT-BH-136 Q2: tài khoản của hình thức (danh mục) để hiện "Nộp vào TK" chỉ đọc
+interface PaymentMethod { code: string; name: string; isActive?: boolean; accountCode?: string | null; bankAccountCode?: string | null }
 // [2026-11-21 Võ Hoàng] NGHIEM-THU — NT-BH-035 §3.1: BH10 có ô Kênh bán (danh mục Kênh bán hàng của module pos) và ô Mã voucher (đóng góp)
 /** Kênh bán hàng (GET /api/v1/m/pos/channels). */
 // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (C1): loại kênh (online / offline) — gửi kèm khi tính khuyến mại cho chương trình theo kênh bán (đóng góp)
@@ -184,7 +185,9 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   /** Dấu của giỏ (mã, SL, giá, cửa hàng, ngày) — đổi sau khi áp thì nhắc áp lại. */
   // NT-BH-067 (C1): đổi kênh bán sau khi áp cũng nhắc áp lại (chương trình theo kênh).
   // NT-BH-079: đổi Loại bán sau khi áp cũng nhắc áp lại (chương trình "chỉ đơn bán sỉ").
-  const sigOf = (d: TradeDoc) => JSON.stringify([d.branchCode, d.docDate, (d as TradeDoc & SaleExtra).saleChannel ?? '', (d as TradeDoc & SaleExtra).saleType ?? '', d.lines.filter((l) => !(l.isGift && l.policyRef)).map((l) => [l.sku, l.qty, l.unitPrice, l.unit])]);
+  // [2026-12-29 03:27 PM Johnny Chu - Chu Hoàng Anh] S047-49 — NT-BH-136 Q1: khuyến mại / quà / voucher tính theo ngày chứng từ (vắng = ngày hạch toán); thuế mặc định, khoá kỳ theo ngày hạch toán như MH11
+  const ngayAp = v.ngayChungTu || v.docDate;
+  const sigOf = (d: TradeDoc) => JSON.stringify([d.branchCode, d.ngayChungTu || d.docDate, (d as TradeDoc & SaleExtra).saleChannel ?? '', (d as TradeDoc & SaleExtra).saleType ?? '', d.lines.filter((l) => !(l.isGift && l.policyRef)).map((l) => [l.sku, l.qty, l.unitPrice, l.unit])]);
   const ratioOf = (l: TradeLine) => (quotes[l.sku] && quotes[l.sku]!.unit === l.unit ? quotes[l.sku]!.ratio : 1);
   const giftOf = (gifts: Record<string, PromoGiftInfo>) => (sku: string) => gifts[sku] ?? { name: sku, unit: '' };
   const runPromo = async () => {
@@ -197,7 +200,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
       // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (C1): gửi kênh của phiếu (trống = kênh mặc định Gần shop) + loại kênh theo danh mục — như máy bán (NT-BH-065) (đóng góp)
       const chCode = ((v as TradeDoc & SaleExtra).saleChannel || 'GAN_SHOP').toUpperCase();
       const chKind = channels.find((c) => c.code.toUpperCase() === chCode)?.kind;
-      const result = await api.post<PromoResult>('/api/v1/policies/evaluate', { docDate: v.docDate, branchCode: v.branchCode, lines, ...(coupons.length ? { coupons } : {}),
+      const result = await api.post<PromoResult>('/api/v1/policies/evaluate', { docDate: ngayAp, branchCode: v.branchCode, lines, ...(coupons.length ? { coupons } : {}),
         channel: chCode, ...(chKind ? { channelKind: chKind } : {}),
         // NT-BH-079 §2.2: loại đơn theo Loại bán — trước đây không gửi nên chương trình "chỉ đơn bán sỉ" không bao giờ áp.
         orderType: (v as TradeDoc & SaleExtra).saleType === 'wholesale' ? 'wholesale' : 'retail' });
@@ -222,14 +225,14 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   const promoStale = promo !== null && promo.sig !== sigOf(v);
   // [2026-12-07 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-100 (D2, D3): cảnh báo tặng thừa (máy chủ tính lại quà theo đúng bản chương trình) và dòng giá 0 /
   // dòng quà không gắn chương trình — chỉ cảnh báo, vẫn Ghi / Duyệt được (đóng góp)
-  const giftSig = JSON.stringify([v.branchCode, v.docDate, (v as TradeDoc & SaleExtra).saleChannel ?? '', (v as TradeDoc & SaleExtra).saleType ?? '', (v.policyRefs ?? []).map((r) => `${r.key}@${r.version}`),
+  const giftSig = JSON.stringify([v.branchCode, ngayAp, (v as TradeDoc & SaleExtra).saleChannel ?? '', (v as TradeDoc & SaleExtra).saleType ?? '', (v.policyRefs ?? []).map((r) => `${r.key}@${r.version}`),
     v.lines.map((l) => [l.lineKey, l.sku, l.unit, l.qty, l.unitPrice, Boolean(l.isGift), l.policyRef?.key ?? ''])]);
   const giftCheck = useQuery({
     queryKey: ['phieu-ban', 'gift-check', giftSig],
     enabled: usePromo && !ro && Boolean(v.branchCode) && v.lines.some((l) => l.sku && l.qty > 0 && (l.isGift || !l.unitPrice)),
     staleTime: 30_000,
     queryFn: () => api.get<{ warnings: string[] }>('/api/v1/m/pos/promo/gift-check', {
-      date: v.docDate, branch: v.branchCode, ...((v as TradeDoc & SaleExtra).saleChannel ? { channel: (v as TradeDoc & SaleExtra).saleChannel } : {}), orderType: (v as TradeDoc & SaleExtra).saleType === 'wholesale' ? 'wholesale' : 'retail',
+      date: ngayAp, branch: v.branchCode, ...((v as TradeDoc & SaleExtra).saleChannel ? { channel: (v as TradeDoc & SaleExtra).saleChannel } : {}), orderType: (v as TradeDoc & SaleExtra).saleType === 'wholesale' ? 'wholesale' : 'retail',
       ...((v.policyRefs ?? []).length ? { versions: (v.policyRefs ?? []).map((r) => `${r.key}@${r.version}`).join(',') } : {}),
       lines: JSON.stringify(v.lines.filter((l) => l.sku && l.qty > 0).map((l) => ({ lineKey: l.lineKey, sku: l.sku, unit: l.unit ?? '', qty: l.qty, price: l.unitPrice || 0, ...(l.isGift ? { isGift: true } : {}), ...(l.policyRef?.key ? { key: l.policyRef.key } : {}) }))),
     }).catch(() => ({ warnings: [] as string[] })),
@@ -255,7 +258,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   const [vCheck, setVCheck] = useState<{ sig: string; result?: VoucherCheck; error?: string } | null>(null);
   const [vBusy, setVBusy] = useState(false);
   const voucherCodes = voucherCodesOf(voucherText);
-  const vSig = JSON.stringify([voucherCodes, v.partner?.code, v.branchCode, v.docDate, v.totals.total]);
+  const vSig = JSON.stringify([voucherCodes, v.partner?.code, v.branchCode, ngayAp, v.totals.total]);
   const appliedVouchers = Array.isArray(sx.vouchers) ? (sx.vouchers as unknown[]).filter((x): x is AppliedVoucher => typeof x === 'object' && x !== null) : [];
   /** Đầu vào gửi API của phiếu bán — xem duLieuGuiPhieuBan. */
   // [2026-12-24 10:45 PM Nguyễn Văn Thủy] BAN-BUON — chứng từ Bán buôn: TK ngầm định của lý do (ACC41) điền sẵn lên dòng, sửa từng dòng; Ghi gửi đủ TK đang hiện (đóng góp)
@@ -364,6 +367,8 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   const paid = (v.payments ?? []).reduce((s, p) => s + p.amount, 0);
   const problems = [
     !v.docDate && 'Chưa nhập ngày',
+    // [2026-12-29 03:27 PM Johnny Chu - Chu Hoàng Anh] S047-49 — NT-BH-136 Q1: như MH11 (ngay_ct_sau_ht) — chặn Ghi khi ngày chứng từ sau ngày hạch toán; máy chủ chặn lại lần nữa
+    isSale && v.ngayChungTu && v.docDate && v.ngayChungTu > v.docDate && t('chungtu:ngay_ct_sau_ht', { ct: v.ngayChungTu.split('-').reverse().join('/'), ht: v.docDate.split('-').reverse().join('/') }),
     !v.branchCode && 'Chưa chọn chi nhánh',
     info.isTransfer && !v.toBranchCode && 'Chưa chọn chi nhánh nhận',
     info.isTransfer && v.toBranchCode === v.branchCode && (v.warehouseCode ?? '') === (v.toWarehouseCode ?? '') && 'Cùng chi nhánh thì kho xuất và kho nhận phải khác nhau',
@@ -436,6 +441,14 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   const curTab: Tab = tabs.some((t) => t[0] === tab) ? tab : 'hang';
   const methodItems = methods.filter((m) => m.isActive !== false).map((m) => ({ code: m.code, name: m.name }));
   const dmy = (d?: string) => (d ? d.split('-').reverse().join('/') : '');
+  // [2026-12-29 03:27 PM Johnny Chu - Chu Hoàng Anh] S047-49 — NT-BH-136 Q1: ngày chứng từ lùi xa ngày hạch toán (như MH11 ngay_ct_lui_xa: > 30 ngày thì nhắc, không chặn)
+  const luiXa = v.ngayChungTu && v.docDate && v.ngayChungTu < v.docDate ? Math.round((Date.parse(v.docDate) - Date.parse(v.ngayChungTu)) / 86_400_000) : 0;
+  // [2026-12-29 03:27 PM Johnny Chu - Chu Hoàng Anh] S047-49 — NT-BH-136 Q2: Nộp vào TK theo hình thức thanh toán (tài khoản ngân hàng, TK kế toán khai ở danh mục) — chỉ hiển thị, không chọn trên phiếu
+  const nopVaoTk = (code: string) => {
+    const m = methods.find((x) => x.code === code);
+    const tk = m ? [m.bankAccountCode, m.accountCode].filter(Boolean).join(' · ') : '';
+    return <span className="muted" data-nop-vao-tk={code} style={{ fontSize: 12, whiteSpace: 'nowrap' }} title={t('chungtu:nop_vao_tk_tip')}>{t('chungtu:nop_vao_tk')}: <span className="mono">{tk || t('chungtu:nop_vao_tk_trong')}</span></span>;
+  };
 
   // [2026-12-22 07:47 PM Võ Hoàng] S047-49 — phiếu bán / trả bán theo khung chứng từ chung (bố cục MH11): tuỳ chọn, thẻ trên, ba cột ô + tổng chữ lớn, thẻ dưới,
   //   dưới lưới, chân ChanChungTu; Trợ lý gắn thanh mép phải; cột TK chỉ hiển thị từ bút toán Kernel. Chỉ đổi chỗ đặt — lệnh gọi API, dữ liệu gửi đi
@@ -487,6 +500,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
             {thuNgay && (v.payments ?? []).length === 1 && (
               <span style={{ width: 180 }}><ListPicker disabled={ro} items={methodItems} value={v.payments![0]!.methodCode} onChange={(c) => set({ payments: [{ ...v.payments![0]!, methodCode: c }] })} placeholder={t('ketoan:field.form')} /></span>
             )}
+            {thuNgay && isSale && (v.payments ?? []).length === 1 && nopVaoTk(v.payments![0]!.methodCode)}
           </TuyChonNhom>
           {isSale && <TuyChon checked khoa={t('chungtu:kiem_xuat_khoa')} label={t('chungtu:kiem_xuat')} />}
           {isSale && info.hasInvoice && <TuyChon checked={kemHd} title={t('chungtu:kem_hd_tip')} khoa={kemHd && kemHdKhoa ? t('chungtu:kem_hd_khoa') : false}
@@ -582,7 +596,17 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
           ) : <Field label="Phiếu gốc" hint="Số phiếu bán / mua gốc (tham khảo, không bắt buộc)"><input className="input mono" value={v.originalDocNo ?? ''} onChange={(e) => set({ originalDocNo: e.target.value.trim() || undefined })} /></Field>)}
           </ChungTuFieldGroup>
           <ChungTuFieldGroup cot={3}>
-            <Field label="Ngày (*)"><NgayInput className="input" value={v.docDate} onChange={(e) => set({ docDate: e.target.value })} /></Field>
+            {/* [2026-12-29 03:27 PM Johnny Chu - Chu Hoàng Anh] S047-49 — NT-BH-136 Q1: phiếu bán tách Ngày hạch toán (kỳ ghi sổ, số phiếu) và Ngày chứng từ (khuyến mại, chính sách, voucher) như MH11 */}
+            {isSale ? <>
+              <Field label={`${t('ketoan:voucher.posting_date')} (*)`}><NgayInput className="input" value={v.docDate} onChange={(e) => set({ docDate: e.target.value })} /></Field>
+              <Field label={t('ketoan:voucher.date')} tip={t('chungtu:ngay_ct_tip')}>
+                <span className="row" style={{ gap: 4, alignItems: 'center' }}>
+                  <NgayInput className="input" value={v.ngayChungTu ?? v.docDate} title={t('chungtu:ngay_ct_tip')}
+                    onChange={(e) => { const n = e.target.value; set({ ngayChungTu: n && n !== v.docDate ? n : undefined }); }} />
+                  {luiXa > 30 && <CanhBao text={t('chungtu:ngay_ct_lui_xa', { n: luiXa })} />}
+                </span>
+              </Field>
+            </> : <Field label="Ngày (*)"><NgayInput className="input" value={v.docDate} onChange={(e) => set({ docDate: e.target.value })} /></Field>}
             <Field label={t('ketoan:voucher.number')} hint="Để trống: tự cấp khi ghi"><input className="input mono" value={v.docNo} placeholder="Tự cấp khi ghi" onChange={(e) => set({ docNo: e.target.value.trim() })} /></Field>
           {info.partner === 'supplier' && <Field label={t('ketoan:payment.due')}><NgayInput className="input" value={v.dueDate ?? ''} onChange={(e) => set({ dueDate: e.target.value || undefined })} /></Field>}
           </ChungTuFieldGroup>
@@ -628,6 +652,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
             {(v.payments ?? []).map((p, i) => (
               <div key={i} className="row" style={{ gap: 6, marginBottom: 4 }}>
                 <div style={{ width: 240 }}><ListPicker items={methodItems} value={p.methodCode} onChange={(c) => set({ payments: (v.payments ?? []).map((x, j) => (j === i ? { ...x, methodCode: c } : x)) })} placeholder={t('ketoan:field.form')} /></div>
+                {isSale && nopVaoTk(p.methodCode)}
                 <input className="input num" style={{ width: 160 }} value={money(p.amount)} onChange={(e) => { autoPay.current = false; set({ payments: (v.payments ?? []).map((x, j) => (j === i ? { ...x, amount: num(e.target.value) } : x)) }); }} />
                 <input className="input" style={{ flex: 1 }} placeholder="Mã giao dịch (nếu có)" value={p.reference ?? ''} onChange={(e) => set({ payments: (v.payments ?? []).map((x, j) => (j === i ? { ...x, reference: e.target.value || undefined } : x)) })} />
                 {!ro && <button type="button" className="btn btn-xs" onClick={() => set({ payments: (v.payments ?? []).filter((_, j) => j !== i) })}>×</button>}

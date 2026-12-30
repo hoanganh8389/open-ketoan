@@ -7,7 +7,7 @@
 // [2026-12-25 09:19 AM Võ Hoàng] BH31 — D-SDRT-9: chi tiết ngày thêm mục lệch ke-toan-huy (đóng góp)
 // [2026-12-25 08:27 AM Võ Hoàng] BH31 — bước 3: bảng / chi tiết ngày đối chiếu lười da-chuyen với Kernel trước khi đọc (kế toán ghi ở ACC14 ⇒ da-ghi); chi tiết trả soKeToan cho dòng da-chuyen (đóng góp)
 // [2026-12-27 12:40 AM Võ Hoàng] L2-H9 — "ngày chưa tới" và việc cần làm theo ngày kinh doanh của từng cửa hàng (mốc cắt), không theo ngày lịch todayVn() (đóng góp)
-import { Errors, defineAction, z, type ActionContext } from '@bizcity/module-sdk';
+import { Errors, defineAction, z, type ActionContext, type ActionDef } from '@bizcity/module-sdk';
 import { branchList } from '../admin.js';
 import { businessDayOf, dayCutoffSettings } from '../business-day.js';
 import { bangChotNgay, chotNgay, chungTuChoNgay, doiChieuDaChuyen, kiemChotNgay, lechKeToanHuy } from '../ghi-so.js';
@@ -44,6 +44,15 @@ export const chotNgayList = defineAction({
   },
 });
 
+async function chiTietNgay(ctx: ActionContext, branch: string, date: string) {
+  trongPhamVi(ctx, branch);
+  const so = await doiChieuDaChuyen(ctx, { branches: [branch], from: date, to: date });
+  const { kiem, chungTu } = await ctx.data.module(async (tx) => ({ kiem: await kiemChotNgay(tx, branch, date), chungTu: await chungTuChoNgay(tx, branch, date) }));
+  // Dòng còn da-chuyen kèm trạng thái ở sổ (pending / cancelled / error) — kế toán huỷ ở ACC14 thì màn báo, POS không tự huỷ bill.
+  // D-SDRT-9: kế toán huỷ ở ACC14 chứng từ da-chuyen → mục lệch ở bước kiểm (cảnh báo, cửa hàng xử lý).
+  return { kiem: [...kiem, ...lechKeToanHuy(so)], chungTu: chungTu.map((c) => (c.trangThai === 'da-chuyen' && so.has(c.docKey) ? { ...c, soKeToan: so.get(c.docKey) } : c)) };
+}
+
 export const chotNgayDetail = defineAction({
   id: 'pos.chot-ngay.detail', title: 'Kiểm và chứng từ chờ của một ngày cửa hàng', tags: ['Quản trị bán lẻ'],
   permission: 'pos:report', effect: 'read', idempotency: 'none',
@@ -51,14 +60,7 @@ export const chotNgayDetail = defineAction({
   input: z.object({ branch: shop, date: day }),
   output: z.object({ kiem: z.array(z.record(z.string(), z.unknown())), chungTu: z.array(z.record(z.string(), z.unknown())) }),
   expose: { http: { method: 'GET', path: '/chot-ngay/chi-tiet' }, mcp: false, ai: 'read' },
-  handler: async (ctx, i) => {
-    trongPhamVi(ctx, i.branch);
-    const so = await doiChieuDaChuyen(ctx, { branches: [i.branch], from: i.date, to: i.date });
-    const { kiem, chungTu } = await ctx.data.module(async (tx) => ({ kiem: await kiemChotNgay(tx, i.branch, i.date), chungTu: await chungTuChoNgay(tx, i.branch, i.date) }));
-    // Dòng còn da-chuyen kèm trạng thái ở sổ (pending / cancelled / error) — kế toán huỷ ở ACC14 thì màn báo, POS không tự huỷ bill.
-    // D-SDRT-9: kế toán huỷ ở ACC14 chứng từ da-chuyen → mục lệch ở bước kiểm (cảnh báo, cửa hàng xử lý).
-    return { kiem: [...kiem, ...lechKeToanHuy(so)], chungTu: chungTu.map((c) => (c.trangThai === 'da-chuyen' && so.has(c.docKey) ? { ...c, soKeToan: so.get(c.docKey) } : c)) };
-  },
+  handler: (ctx, i) => chiTietNgay(ctx, i.branch, i.date),
 });
 
 export const chotNgayClose = defineAction({
@@ -101,3 +103,24 @@ export const chotNgayViec = defineAction({
     return { so: rows.length, loi, cuNhat: rows.map((r) => r.date).sort()[0] ?? null, muc: loi ? 'loi' as const : 'canh-bao' as const };
   },
 });
+
+// [2026-12-29 12:05 PM Johnny Chu - Chu Hoàng Anh] L2-02 — chủ chốt (b) 29/12: người có quyền đóng ngày (pos:close-day) cũng xem được BH31, không cần
+//   pos:report (Cửa hàng trưởng lập theo STORE-DAY §7 dòng 14). Action gác một quyền ⇒ ba action xem cùng thân, gác bằng pos:close-day; phạm vi chi nhánh
+//   do lớp phân quyền đặt theo quyền của action (người chỉ được đóng ngày ở CN01 chỉ thấy CN01). Ba action gốc giữ nguyên cho người có pos:report.
+function choNguoiDongNgay<I extends z.ZodObject, O extends z.ZodTypeAny>(goc: ActionDef<I, O>, id: string, path: string): ActionDef<I, O> {
+  return defineAction({ ...goc, id, title: `${goc.title} (người đóng ngày)`, permission: 'pos:close-day', expose: { ...goc.expose, http: { ...goc.expose.http!, path } } });
+}
+/** Đường đọc BH31 của người có quyền đóng ngày: `/chot-ngay/cua-hang…` (màn chọn theo quyền). */
+export const CHOT_NGAY_CUA_HANG = { list: '/chot-ngay/cua-hang', detail: '/chot-ngay/cua-hang/chi-tiet', viec: '/chot-ngay/cua-hang/viec' } as const;
+export const chotNgayListCuaHang = choNguoiDongNgay(chotNgayList, 'pos.chot-ngay-cua-hang.list', CHOT_NGAY_CUA_HANG.list);
+// Chi tiết của người đóng ngày nhận cửa hàng ở `branchCode` (tên tham số chi nhánh chuẩn): lớp phân quyền cộng quyền gán tại đúng cửa hàng đó và chặn cửa hàng ngoài phạm vi.
+export const chotNgayDetailCuaHang = defineAction({
+  id: 'pos.chot-ngay-cua-hang.detail', title: `${chotNgayDetail.title} (người đóng ngày)`, tags: chotNgayDetail.tags,
+  permission: 'pos:close-day', effect: 'read', idempotency: 'none',
+  errors: ['VALIDATION_ERROR', 'FORBIDDEN'],
+  input: z.object({ branchCode: shop, date: day }),
+  output: chotNgayDetail.output,
+  expose: { http: { method: 'GET', path: CHOT_NGAY_CUA_HANG.detail }, mcp: false, ai: 'read' },
+  handler: (ctx, i) => chiTietNgay(ctx, i.branchCode, i.date),
+});
+export const chotNgayViecCuaHang = choNguoiDongNgay(chotNgayViec, 'pos.chot-ngay-cua-hang.viec', CHOT_NGAY_CUA_HANG.viec);

@@ -61,6 +61,9 @@ export interface TradeDoc {
   status: TradeStatus;
   docNo: string;
   docDate: string;
+  // [2026-12-29 03:27 PM Johnny Chu - Chu Hoàng Anh] S047-49 — NT-BH-136 Q1 (chủ duyệt 29/12)
+  /** Phiếu bán: ngày chứng từ khi khác ngày hạch toán (`docDate`) — khuyến mại, chính sách, voucher áp theo ngày này; vắng = bằng ngày hạch toán. */
+  ngayChungTu?: string;
   branchCode: string;
   /** Chuyển kho: chi nhánh / kho nhận. */
   toBranchCode?: string;

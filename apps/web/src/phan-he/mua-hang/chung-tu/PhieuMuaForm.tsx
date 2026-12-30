@@ -65,7 +65,7 @@ import { TheTaiSan, type AssetKind } from '../../the-tai-san';
 const TEN_THE: Record<AssetKind, string> = { tool: 'Thẻ CCDC', fixed_asset: 'Thẻ TS', prepaid: 'Thẻ CPTT' };
 import { useKhoanMucCay } from '@/lib/khoanMuc';
 import { workBranch } from '@/lib/workBranch';
-import { AccountPicker, ItemPicker, ListPicker, PartnerPicker, useAccountList } from '@/components/pickers';
+import { ItemPicker, ListPicker, PartnerPicker, useAccountList } from '@/components/pickers';
 import { useNhomHang } from '@/components/CayNhomHang';
 import { GOODS_KINDS, KIND_LABEL, P, STATUS_LABEL, TAX_LABEL, contractFor, lastUsed, tinhTrangHd, today, purchaseApi, useBrands, useNames, useSupplierBrands, vnd, type Analysis, type Attachment, type MhData, type StoredDoc, type DongTon } from '../du-lieu';
 import { CheckList, UsageBar, dmy, statusBadge } from '../chung';
@@ -1470,12 +1470,6 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   const tkNoDong = (l: { account?: string; accounts?: { payable?: string; tax?: string } }) => tkMd(l) ?? (l.account || AC?.stock || '');
   const tkCoDong = (l: { account?: string; accounts?: { payable?: string; tax?: string } }) => l.accounts?.payable || AC?.payable || '';
   const tkThueDong = (l: { account?: string; accounts?: { payable?: string; tax?: string } }) => l.accounts?.tax || AC?.vatIn || '';
-  /** Đặt TK Có / thuế của dòng; chọn đúng TK gợi ý thì bỏ (để theo ACC41). */
-  const datTk = (l: { lineKey: string; accounts?: { payable?: string; tax?: string } }, k: 'payable' | 'tax', c: string) => {
-    const goiY = k === 'payable' ? AC?.payable : AC?.vatIn;
-    const acc = { ...l.accounts, [k]: c && c !== goiY ? c : undefined };
-    setLine(l.lineKey, { accounts: acc.payable || acc.tax ? acc : undefined });
-  };
   // [2026-11-25 12:00 AM Nguyễn Văn Thủy] MH — THỨ TỰ CỘT bảng hàng: mặc định theo code (COT_MAC_DINH); người dùng kéo thả ở nút "Sắp xếp cột" — lưu riêng máy đó
   //   theo loại phiếu (localStorage). Cột # luôn đầu, cột nút dòng luôn cuối (đóng góp)
   // [2026-12-13 Nguyễn Văn Thủy] UXMH — ô Chiết khấu như mẫu: Không chiết khấu (mặc định khi chưa có CK nào, ẩn hai cột CK) · Theo mặt hàng · Theo % hoá đơn · Theo số tiền trên tổng hoá đơn (đóng góp)
@@ -2693,16 +2687,10 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                           ['gom', <>
                             {co('gom') && <td className="num"><b>{l.lineType === 'buy' ? fmt0(l.beforeTax + l.tax) : ''}</b></td>}
                           </>],
-                          ['tkno', cotHien.tkno && <td className="co-chep">{chepNut(l, (x) => ({ account: x.account }))}{readOnly
-                            ? <span className="mono">{tkNoDong(l)}</span>
-                            : <AccountPicker postingOnly value={tkNoDong(l)} style={{ width: 92 }}
-                              onChange={(c) => setLine(l.lineKey, { account: !c || (!khongQuaKho && c === AC?.stock) || (khongQuaKho && c === mdPhieu?.accountCode) ? undefined : c })} />}</td>],
-                          ['tkco', cotHien.tkco && <td className="co-chep">{chepNut(l, (x, d) => { const acc = { ...d.accounts, payable: x.accounts?.payable }; return { accounts: acc.payable || acc.tax ? acc : undefined }; })}{readOnly
-                            ? <span className="mono">{tkCoDong(l)}</span>
-                            : <AccountPicker postingOnly value={tkCoDong(l)} style={{ width: 92 }} onChange={(c) => datTk(l, 'payable', c)} />}</td>],
-                          ['tkthue', cotHien.tkthue && <td className="co-chep">{chepNut(l, (x, d) => { const acc = { ...d.accounts, tax: x.accounts?.tax }; return { accounts: acc.payable || acc.tax ? acc : undefined }; })}{readOnly
-                            ? <span className="mono">{tkThueDong(l)}</span>
-                            : <AccountPicker postingOnly value={tkThueDong(l)} style={{ width: 92 }} onChange={(c) => datTk(l, 'tax', c)} />}</td>],
+                          // [2026-12-29 03:29 PM Johnny Chu - Chu Hoàng Anh] S047-49 — NT-BH-136 Q6 (chủ duyệt 29/12): TK trên dòng mua chỉ hiển thị (như BH10), không sửa tay — theo luật không viết số tài khoản; TK đã lưu ở phiếu cũ giữ nguyên nên sổ không đổi
+                          ['tkno', cotHien.tkno && <td><span className="mono">{tkNoDong(l)}</span></td>],
+                          ['tkco', cotHien.tkco && <td><span className="mono">{tkCoDong(l)}</span></td>],
+                          ['tkthue', cotHien.tkthue && <td><span className="mono">{tkThueDong(l)}</span></td>],
                           ['giasau', <>
                             {co('giasau') && <td className="num">{l.lineType === 'buy' && l.qty ? fmt(Math.round((l.beforeTax + l.tax) / l.qty)) : ''}</td>}
                           </>],
