@@ -33,7 +33,8 @@
 | `mua-hang` | `mh:` | phiếu nhập mua, trả NCC, nhận quà lập ở Mua hàng |
 
 - **Không trả** (đã có đường chép riêng / website là nơi lập): `btsoft:` (chứng từ website gửi sang), `erp:ck:` (chuyển kho KHO01), `phieu-ban:` / `pos:` (phiếu bán / trả).
-- **Chờ chốt** (chưa trả): cân tồn đầu kỳ `khoi-dau:can-ton:` (website có tồn lịch sử riêng, chép về dễ cộng hai lần) và ghép mã `mua-hang.ghep-ma:`.
+<!-- [2026-12-30 02:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-151: chốt hai phần chờ chốt (Võ Hoàng 30/12/2026) (đóng góp) -->
+- **Đã chốt 30/12/2026** (Võ Hoàng, làm ở [NT-BH-151](NT-BH-151-du-lieu-km-website.md)): cân tồn đầu kỳ `khoi-dau:can-ton:` **không trả** (website có tồn lịch sử riêng, chép về dễ cộng hai lần, cầu nối không chép); ghép mã `mua-hang.ghep-ma:` trả khi **ghi rõ** `sources=ghep-ma` (nguồn tuỳ chọn, mặc định không trả — cầu nối chỉ chép khi website biết cả hai mã).
 
 ## 3. Kiểm thử nghiệm thu
 
@@ -79,3 +80,4 @@ Chi nhánh `N150` bốn kho: `N150-BAN` (kho bán, mặc định), `N150-KKM`, `
 | Ngày | Thay đổi |
 |---|---|
 | 30/12/2026 | Tạo phiếu, Võ Hoàng chốt cách làm (kéo, nguồn trả về, phần chờ chốt) |
+| 30/12/2026 | Chốt hai phần chờ chốt: cân tồn đầu kỳ không trả; ghép mã là nguồn tuỳ chọn `ghep-ma` (NT-BH-151) |
