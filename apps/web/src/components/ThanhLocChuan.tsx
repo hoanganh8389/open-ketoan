@@ -77,11 +77,11 @@ export function OChiNhanh({ nguon }: { nguon?: LocChuan['cn'] }) {
   const [baoCn, setBaoCn] = useState('');
   const saoChep = async () => {
     const json = JSON.stringify({ chiNhanh: v && v !== CN_NONE ? v.split(',') : [], kho });
-    try { await navigator.clipboard.writeText(json); setBaoCn('Đã sao chép'); } catch { window.prompt('Sao chép đoạn này:', json); }
+    try { await navigator.clipboard.writeText(json); setBaoCn(t('ketoan:branch.copied')); } catch { window.prompt(t('ketoan:branch.copy_manual'), json); }
   };
   const dan = async (dong: () => void) => {
     let txt = '';
-    try { txt = await navigator.clipboard.readText(); } catch { txt = window.prompt('Dán đoạn chi nhánh đã sao chép:', '') ?? ''; }
+    try { txt = await navigator.clipboard.readText(); } catch { txt = window.prompt(t('ketoan:branch.paste_manual'), '') ?? ''; }
     try {
       const o = JSON.parse(txt) as { chiNhanh?: unknown; kho?: unknown };
       const duoc = new Set(all.map((b) => b.code));
@@ -89,15 +89,15 @@ export function OChiNhanh({ nguon }: { nguon?: LocChuan['cn'] }) {
       nguon?.onChange(cn.join(','));
       if (nguon?.kho) nguon.kho.onChange((Array.isArray(o.kho) ? o.kho : []).map(String).join(','));
       setBaoCn(''); dong();
-    } catch { setBaoCn('Nội dung dán không phải chi nhánh đã sao chép'); }
+    } catch { setBaoCn(t('ketoan:branch.paste_invalid')); }
   };
   return (
     <O icon={<Network size={14} />} nhan="Chi nhánh" tomTat={tomTat + (kho.length ? ` · ${kho.length} kho` : '')} khongDung={!nguon} rong={520}>
       {(dong) => (
         <div className="tlc-cn tlc-pham-vi">
           <div className="tlc-cn-chep">
-            <button type="button" className="lk" onClick={() => void saoChep()} title="Sao chép chi nhánh đang chọn để dán sang màn khác">Sao chép</button>
-            <button type="button" className="lk" onClick={() => void dan(dong)} title="Dán chi nhánh đã sao chép ở màn khác">Dán</button>
+            <button type="button" className="lk" onClick={() => void saoChep()} title={t('ketoan:branch.copy_hint')}>{t('ketoan:branch.copy')}</button>
+            <button type="button" className="lk" onClick={() => void dan(dong)} title={t('ketoan:branch.paste_hint')}>{t('ketoan:branch.paste')}</button>
             {baoCn ? <span className="muted">{baoCn}</span> : null}
           </div>
           {pv.nut.length ? (

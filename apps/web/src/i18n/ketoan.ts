@@ -110,6 +110,10 @@ export const CHU_KETOAN = {
     'action.import': 'Nhập',
     'action.import_excel': 'Nhập từ Excel',
     'action.print_list': 'In danh sách', // [2026-12-30 11:04 AM Nguyễn Văn Thủy] VFER-D1 — mục đầu của In ▾ (đóng góp)
+    // [2026-12-30 11:58 AM Nguyễn Văn Thủy] VFER-D1 — Sao chép / Dán chi nhánh đã chọn (JSON) giữa các màn (đóng góp)
+    'branch.copy': 'Sao chép', 'branch.paste': 'Dán', 'branch.copied': 'Đã sao chép',
+    'branch.copy_hint': 'Sao chép chi nhánh đang chọn để dán sang màn khác', 'branch.paste_hint': 'Dán chi nhánh đã sao chép ở màn khác',
+    'branch.copy_manual': 'Sao chép đoạn này:', 'branch.paste_manual': 'Dán đoạn chi nhánh đã sao chép:', 'branch.paste_invalid': 'Nội dung dán không phải chi nhánh đã sao chép',
     /** khoá sổ, khoá kỳ; mã khoá: field.key */
     'action.lock': 'Khoá',
     'action.open': 'Mở',
@@ -879,6 +883,9 @@ export const CHU_KETOAN = {
     'action.import': 'Import',
     'action.import_excel': 'Import from Excel',
     'action.print_list': 'Print list',
+    'branch.copy': 'Copy', 'branch.paste': 'Paste', 'branch.copied': 'Copied',
+    'branch.copy_hint': 'Copy the selected branches to paste on another screen', 'branch.paste_hint': 'Paste branches copied on another screen',
+    'branch.copy_manual': 'Copy this text:', 'branch.paste_manual': 'Paste the copied branches:', 'branch.paste_invalid': 'The pasted text is not a copied branch selection',
     'action.lock': 'Lock',
     'action.open': 'Open',
     'action.open_voucher': 'Open voucher',
