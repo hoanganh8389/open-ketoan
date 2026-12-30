@@ -12,7 +12,7 @@
 // [2026-12-23 09:26 AM kiennt] NT-KHO-020 — nộp xong báo kết quả ở danh sách; hiện lý do bị trả lại và hàng ngoài danh sách đã ghi; gửi tên thiết bị khi nộp (đóng góp)
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { DataGrid, ErrorBox, Field, Loading, Modal, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
-import { M, compressPhoto, qtyText, readQueue, returnText, timeText, uid, useWide, writeQueue, type Person, type QueuedCount, type Returned } from '../lib';
+import { M, compressPhoto, qtyText, dropSent, mergeQueue, readQueue, returnText, timeText, uid, useWide, writeQueue, type Person, type QueuedCount, type Returned } from '../lib';
 
 type DemLine = { sku: string; name: string; baseUnit: string; outerUnit: string; outerRatio: number; group: string; counted: number | null; notFound: boolean; photos: number };
 type DemOutside = { code: string; name: string; qty: number | null; note: string; photos: number; by: string; at: string };
@@ -55,22 +55,36 @@ export function DemForm({ code, branchCode, me, onBack }: { code: string; branch
   const apiRef = useRef(api);
   apiRef.current = api;
   const { refetch } = q;
+  // [2026-12-30 09:35 AM kiennt] NT-KHO-020 — gửi lần lượt, chỉ bỏ lần đếm đã gửi: số ghi thêm trong lúc đang gửi không mất (đóng góp)
+  const held = useRef<QueuedCount[]>(queue);
+  const sending = useRef<Promise<void> | null>(null);
+  /** Ghi hàng đợi: trang giữ một bản, máy giữ một bản. false = máy không lưu được. */
+  const keep = useCallback((next: QueuedCount[]) => { held.current = next; setQueue(next); return writeQueue(me.id, code, next); }, [code, me.id]);
   const flush = useCallback(async () => {
-    const items = readQueue(me.id, code);
-    if (!items.length || !navigator.onLine) return;
-    try {
-      const r = await apiRef.current.post<GhiResp>(`${M}/dem/${encodeURIComponent(code)}/ghi`, { items });
-      const bad = r.results.filter((x) => !x.ok);
-      writeQueue(me.id, code, []);
-      setQueue([]);
-      if (bad.length) setMsg({ ok: false, text: bad.map((b) => `${b.sku}: ${b.error}`).join(' · ') });
-      setLocal({});
-      await refetch();
-    } catch (e) {
-      // Lỗi mạng: giữ hàng đợi để gửi lại. Lỗi nghiệp vụ (403 / 409): báo, giữ hàng đợi cho người dùng xem.
-      setMsg({ ok: false, text: navigator.onLine ? errorText(e) : 'Đã lưu trên máy. Hệ thống sẽ gửi lại khi có mạng.' });
-    }
-  }, [code, me.id, refetch]);
+    while (sending.current) await sending.current;
+    const next = () => mergeQueue(readQueue(me.id, code), held.current).slice(0, 200); // máy chủ nhận tối đa 200 lần đếm mỗi lượt
+    if (!next().length || !navigator.onLine) return;
+    const run = (async () => {
+      try {
+        const errors: string[] = [];
+        for (let items = next(); items.length; items = next()) {
+          const r = await apiRef.current.post<GhiResp>(`${M}/dem/${encodeURIComponent(code)}/ghi`, { items });
+          errors.push(...r.results.filter((x) => !x.ok).map((b) => `${b.sku}: ${b.error}`));
+          keep(dropSent(mergeQueue(readQueue(me.id, code), held.current), items));
+        }
+        if (errors.length) setMsg({ ok: false, text: errors.join(' · ') });
+        setLocal((x) => Object.fromEntries(Object.entries(x).filter(([sku]) => held.current.some((l) => l.sku === sku))));
+        await refetch();
+      } catch (e) {
+        // Lỗi mạng: giữ hàng đợi để gửi lại. Lỗi nghiệp vụ (403 / 409): báo, giữ hàng đợi cho người dùng xem.
+        const stored = writeQueue(me.id, code, held.current);
+        setMsg({ ok: false, text: !stored ? 'Chưa gửi được và máy đầy bộ nhớ: số đếm mới chỉ giữ ở trang này. Đừng đóng trang cho đến khi gửi xong.'
+          : navigator.onLine ? `${errorText(e)} Số đếm vẫn lưu trên máy, chưa gửi.` : 'Đã lưu trên máy. Hệ thống sẽ gửi lại khi có mạng.' });
+      }
+    })();
+    sending.current = run;
+    try { await run; } finally { sending.current = null; }
+  }, [code, keep, me.id, refetch]);
   useEffect(() => {
     const on = () => { setOnline(true); void flush(); };
     const off = () => setOnline(false);
@@ -106,10 +120,10 @@ export function DemForm({ code, branchCode, me, onBack }: { code: string; branch
     const item: QueuedCount = { clientId: uid(), sku: cur.sku, how: notFound ? 'khong-thay' : how, outer: o, loose: lo, photos, note: note.trim(), at: new Date().toISOString(), device: device() };
     const before = counted(cur) ?? 0;
     const qty = notFound ? 0 : (item.how === 'cong' ? before : 0) + o * (cur.outerRatio || 1) + lo;
-    const nq = [...readQueue(me.id, code), item];
-    writeQueue(me.id, code, nq); setQueue(nq);
+    const stored = keep([...mergeQueue(readQueue(me.id, code), held.current), item]);
     setLocal((x) => ({ ...x, [cur.sku]: qty }));
-    setMsg({ ok: true, text: navigator.onLine ? `Đã lưu ${cur.sku}: ${qtyText(qty)} ${cur.baseUnit}` : 'Đã lưu trên máy. Hệ thống sẽ gửi lại khi có mạng.' });
+    if (!navigator.onLine && !stored) setMsg({ ok: false, text: `Máy đầy bộ nhớ: số đếm ${cur.sku} mới chỉ giữ ở trang này. Đừng đóng trang cho đến khi có mạng và gửi xong.` });
+    else setMsg({ ok: true, text: navigator.onLine ? `Đã lưu ${cur.sku}: ${qtyText(qty)} ${cur.baseUnit}` : 'Đã lưu trên máy. Hệ thống sẽ gửi lại khi có mạng.' });
     setCur(null);
     backToScan();
     setBusy(true);

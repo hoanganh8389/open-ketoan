@@ -199,7 +199,7 @@ function TienDoMu({ f }: { f: BlindTask }) {
         {f.branchName} ({t.branchCode}){t.warehouseCode ? ` · kho ${t.warehouseCode}` : ''} · {KIND[t.kind]} · ngày kiểm {dateText(t.countDate)} · hạn {timeText(t.dueAt)} ·
         người đếm {countersText(t)}{t.counter2 ? ` · lần hai: ${t.counter2.name}` : ''}
       </div>
-      <div className="alert alert-info" role="status">Kiểm kê mù: tồn sổ, số đếm và chênh lệch chỉ hiện sau khi nhiệm vụ được chốt.</div>
+      <div className="alert alert-info" role="status">Kiểm kê mù: bạn đang là người đếm nhiệm vụ này, hoặc không có quyền xem số khi đang đếm. Tồn sổ, số đếm và chênh lệch chỉ hiện sau khi nhiệm vụ được chốt.</div>
       <DataGrid rows={f.lines} columns={columns} rowKey={(l) => l.sku} maxHeight="52vh" storageKey="kk-tien-do-mu" note={`Đã đếm ${f.summary.counted}/${f.summary.total} mặt hàng`} />
     </>
   );

@@ -35,6 +35,7 @@ describe.skipIf(!HAS)('NT-KHO-020 — Kiểm kê bằng điện thoại + Dashbo
   let ctx: TestCtx;
   let nv: TestCtx;
   let xem: TestCtx; // Kế toán tổng hợp tại CH02: xem nhiệm vụ, không lập, không kiểm soát (RS-01)
+  let soat: TestCtx; // Kiểm soát nội bộ: xem số khi nhiệm vụ chưa chốt, không tham gia đếm
   let app: FastifyInstance;
   let tenantId = '';
   let k = 0;
@@ -68,6 +69,7 @@ describe.skipIf(!HAS)('NT-KHO-020 — Kiểm kê bằng điện thoại + Dashbo
     const ch02 = (await sql<{ id: string }>`SELECT id::text FROM branches WHERE tenant_id = ${tenantId} AND code = 'CH02'`.execute(db)).rows[0]!.id;
     nv = await nguoiViTri(ctx, VI_TRI.thuNgan, 'nv020@ketoan.local', { type: 'branch', id: ch02 });
     xem = await nguoiViTri(ctx, VI_TRI.keToanTongHop, 'xem020@ketoan.local', { type: 'branch', id: ch02 });
+    soat = await nguoiViTri(ctx, VI_TRI.kiemSoat, 'soat020@ketoan.local');
     // Mở màn Đếm = ghi tên vào danh sách người đếm của chi nhánh.
     ownerId = ok<{ me: { id: string } }>(await req(ctx, 'GET', `${M}/dem`)).me.id;
     nvId = ok<{ me: { id: string } }>(await req(nv, 'GET', `${M}/dem?branchCodes=CH02`)).me.id;
@@ -119,7 +121,7 @@ describe.skipIf(!HAS)('NT-KHO-020 — Kiểm kê bằng điện thoại + Dashbo
     expect(a.results.every((x) => x.ok)).toBe(true);
     const again = ok<{ results: { duplicate?: boolean }[] }>(await req(ctx, 'POST', `${M}/dem/${code}/ghi`, { items: [{ clientId: 'c-020-0003', sku: 'SP02', how: 'dem', loose: 7 }] }));
     expect(again.results[0]!.duplicate).toBe(true);
-    const f = ok<Full>(await req(ctx, 'GET', `${M}/nhiem-vu/${code}`));
+    const f = ok<Full>(await req(soat, 'GET', `${M}/nhiem-vu/${code}`));
     expect(f.task.status).toBe('dang-dem');
     expect(f.lines.find((l) => l.sku === 'SP01')).toMatchObject({ book: 100, c1: 100 });
     expect(f.lines.find((l) => l.sku === 'SP02')).toMatchObject({ book: 10, c1: 7 });
@@ -142,7 +144,7 @@ describe.skipIf(!HAS)('NT-KHO-020 — Kiểm kê bằng điện thoại + Dashbo
     const a = ok<{ items: unknown[]; logs: { value: string }[] }>(await req(xem, 'GET', `${M}/nhiem-vu/${code}/anh?sku=SP02&branchCode=CH02`));
     expect(a.items).toEqual([]);
     expect(a.logs.every((l) => l.value === '')).toBe(true);
-    expect(ok<Full & { blind: boolean }>(await req(ctx, 'GET', `${M}/nhiem-vu/${code}`))).toMatchObject({ blind: false, lines: [{ book: 100 }, { book: 10 }, {}] });
+    expect(ok<Full & { blind: boolean }>(await req(soat, 'GET', `${M}/nhiem-vu/${code}`))).toMatchObject({ blind: false, lines: [{ book: 100 }, { book: 10 }, {}] });
   });
 
   it('ca 7: nộp khi còn mã chưa đếm → KK_LEFT; "Không tìm thấy hàng" = đếm 0; ca 8: nộp → Chờ đếm lần hai', async () => {
@@ -395,7 +397,7 @@ describe.skipIf(!HAS)('NT-KHO-020 — Kiểm kê bằng điện thoại + Dashbo
     // Đơn bán sau lần quét đầu không đổi tồn đã chụp (GĐ-02).
     await cho('sale', 2, { wh: 'CH02-K1' });
     ok(await req(nv, 'POST', `${M}/dem/${c}/ghi`, { items: [{ clientId: 'c-020-cho03', sku: 'SP02', how: 'lai', loose: 6 }] }));
-    const f = ok<Full>(await req(ctx, 'GET', `${M}/nhiem-vu/${c}`));
+    const f = ok<Full>(await req(soat, 'GET', `${M}/nhiem-vu/${c}`));
     expect(f.lines.find((l) => l.sku === 'SP02')).toMatchObject({ book: 6, c1: 6, diff: 0 });
     expect(f.lines.find((l) => l.sku === 'SP04')).toMatchObject({ book: 0, c1: 0 });
   });

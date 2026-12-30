@@ -10,6 +10,7 @@
 import { useState } from 'react';
 import { BranchPicker, DataGrid, ErrorBox, Field, KpiCards, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { ALERT, ALERT_KIND, LEVEL, M, P, fieldErrors, leftText, moneyText, monthStart, today, type Alert, type AlertKind, type AlertLevel, type AlertStatus } from '../lib';
+import { useBranchCodes } from '../useBranchCodes';
 import { CanhBaoForm } from './CanhBaoForm';
 
 type Resp = { items: Alert[]; summary: { moi: number; dangXacMinh: number; choGiaiTrinh: number; daKetLuan: number; overdue: number } };
@@ -26,10 +27,10 @@ export function CanhBaoPage() {
   const [tao, setTao] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const branch = branches.split(',').filter(Boolean).length === 1 ? branches : '';
+  const { ready, branchCodes } = useBranchCodes(P.ksnbXem, branches);
   const q = useQuery({
-    queryKey: ['ksnb', 'canh-bao', from, to, branch, loc],
-    queryFn: () => api.get<Resp>(`${M}/canh-bao`, { from, to, branchCode: branch || undefined, status: loc.status || undefined, level: loc.level || undefined, kind: loc.kind || undefined }),
+    queryKey: ['ksnb', 'canh-bao', from, to, branchCodes, loc], enabled: ready,
+    queryFn: () => api.get<Resp>(`${M}/canh-bao`, { from, to, branchCodes, status: loc.status || undefined, level: loc.level || undefined, kind: loc.kind || undefined }),
   });
   const rows = q.data?.items ?? [];
   const s = q.data?.summary;

@@ -15,7 +15,7 @@
 // [2026-12-23 08:24 AM kiennt] NT-KHO-020 — mã quyền module sang tiếng Anh theo khung phân quyền mới (đóng góp)
 import { Errors, roundMoney, type ActionContext } from '@bizcity/module-sdk';
 import {
-  ALERT_LABEL, CAN_HAN_NGAY, CAUSES, CONCLUSION_LABEL, HANDLES, KIND_ALERT_LABEL, KIND_LABEL, KPIS, LEVEL_LABEL, NGHI_THAT_THOAT, NGUONG_CUA_HANG_PCT, NGUONG_GIA_TRI,
+  ALERT_LABEL, CAN_HAN_NGAY, causeFits, countedAt, CAUSES, CONCLUSION_LABEL, HANDLES, KIND_ALERT_LABEL, KIND_LABEL, KPIS, LEVEL_LABEL, NGHI_THAT_THOAT, NGUONG_CUA_HANG_PCT, NGUONG_GIA_TRI,
   NGUONG_PCT, TASK_LABEL, TOI_DA_DE_XUAT, alertCode, alertSeries, classifyRisk, computeKpis, dueOf, emptyAgg, isOver, lineDiff, lineKind, lineResult, nextAlert,
   nowVn, pickSuggestions, quyDoi, reportErrors, sumAgg, taskCode, taskSeries, todayVn,
   type AlertKind, type AlertLevel, type AlertStatus, type AlertVerb, type Conclusion, type ReportRow, type StoreAgg, type TaskKind, type TaskStatus,
@@ -68,16 +68,26 @@ function lineView(l: st.Line) {
   return { ...l, result, diff, diffValue: money(diff * l.cost), bookValue: money((l.book ?? 0) * l.cost), kind: lineKind(l) };
 }
 
-export async function listNhiemVu(ctx: ActionContext, f: { from?: string; to?: string; branchCode?: string; status?: TaskStatus }) {
-  if (f.branchCode) assertScope(ctx, f.branchCode, 'Chi nhánh');
+// [2026-12-30 09:34 AM kiennt] NT-KHO-020 — người quản lý nhiều chi nhánh xem được tất cả nơi mình có quyền, không chỉ nơi đầu tiên (đóng góp)
+/** Các chi nhánh của lệnh danh sách: chi nhánh được chọn, không chọn = cả phạm vi (null = mọi chi nhánh). */
+function pickBranches(ctx: ActionContext, picked: readonly string[] | undefined): readonly string[] | null {
+  if (!picked?.length) return ctx.branchScope ?? null;
+  for (const b of picked) assertScope(ctx, b, 'Chi nhánh');
+  return picked;
+}
+
+export async function listNhiemVu(ctx: ActionContext, f: { from?: string; to?: string; branches?: readonly string[]; status?: TaskStatus }) {
+  const branches = pickBranches(ctx, f.branches);
   return ctx.data.module(async (tx) => {
-    const rows = await st.listTasks(tx, { from: f.from, to: f.to, status: f.status, branches: f.branchCode ? [f.branchCode] : ctx.branchScope });
+    const rows = await st.listTasks(tx, { from: f.from, to: f.to, status: f.status, branches });
+    const counting = new Set<string>();
+    for (const r of rows) if (await isCounting(ctx, tx, r)) counting.add(r.id);
     const stats = await st.taskStats(tx, rows.map((r) => r.id));
     const now = Date.now();
     const items = rows.map((r) => {
       const s = stats.get(r.id) ?? { total: 0, counted: 0, over: 0, diff: 0, diffValue: 0 };
       const late = !['hoan-thanh', 'da-huy', 'da-chot', 'da-lap-bb'].includes(r.status) && new Date(r.due_at).getTime() < now;
-      const blind = isBlind(ctx, r.status);
+      const blind = isBlind(ctx, r.status) || counting.has(r.id);
       return { ...st.toTask(r), ...s, diffValue: money(s.diffValue), ...(blind ? { over: null, diff: null, diffValue: null } : {}), blind, late };
     });
     const by = (ss: TaskStatus[]) => items.filter((x) => ss.includes(x.status)).length;
@@ -91,6 +101,14 @@ export async function listNhiemVu(ctx: ActionContext, f: { from?: string; to?: s
 /** BR-01: chưa chốt thì chỉ người lập (count-task-manage) và kiểm soát nội bộ (control-read) thấy tồn sổ, số đếm, chênh lệch; người khác chỉ thấy tiến độ. */
 const CLOSED: readonly TaskStatus[] = ['da-chot', 'da-lap-bb', 'hoan-thanh'];
 const isBlind = (ctx: ActionContext, status: TaskStatus) => !CLOSED.includes(status) && !ctx.can(P.kkLap) && !ctx.can(P.ksnbXem);
+// [2026-12-30 09:34 AM kiennt] NT-KHO-020 — người đang đếm cũng không thấy tồn sổ, kể cả khi có quyền lập / kiểm soát (đóng góp)
+/** Người này còn được đếm nhiệm vụ này (đang đếm, hoặc chờ đếm lần hai): giữ kiểm kê mù với họ. Nộp xong lần đếm của mình thì xem như người lập. */
+async function isCounting(ctx: ActionContext, tx: Tx, r: TaskRow): Promise<boolean> {
+  if (!['dang-dem', 'cho-dem-2'].includes(r.status)) return false;
+  if (st.forShop(r) && !ctx.can(P.kkDem)) return false;
+  const lines = r.status === 'cho-dem-2' && st.forShop(r) && !r.counter2 ? (await st.linesOf(tx, r.id)).map(st.toLine) : [];
+  return modeFor(r, me(ctx), lines) != null;
+}
 /** Nhật ký ghi "trước → sau" và số dòng vượt ngưỡng nên khi kiểm kê mù chỉ giữ việc, người, lúc. */
 const blindLogs = (logs: ReturnType<typeof st.toLog>[]) => logs.map((l) => ({ ...l, value: '' }));
 
@@ -118,8 +136,13 @@ export async function getNhiemVu(ctx: ActionContext, code: string, claimed?: str
   return ctx.data.module(async (tx) => {
     const r = await st.getTask(tx, code);
     assertScope(ctx, r.branch_code, `Nhiệm vụ ${code}`, claimed);
+    return viewTask(ctx, tx, r);
+  });
+}
+/** Nhiệm vụ như người gọi được thấy: kiểm kê mù thì chỉ có tiến độ. */
+async function viewTask(ctx: ActionContext, tx: Tx, r: TaskRow) {
     const f = await fullTask(ctx, tx, r);
-    if (!isBlind(ctx, r.status)) return { ...f, blind: false };
+    if (!isBlind(ctx, r.status) && !(await isCounting(ctx, tx, r))) return { ...f, blind: false };
     return {
       ...f, blind: true, report: {}, reportErrors: { miss: [], needExpl: [], badValue: [] }, logs: blindLogs(f.logs),
       lines: f.lines.map((l) => ({
@@ -127,7 +150,6 @@ export async function getNhiemVu(ctx: ActionContext, code: string, claimed?: str
       })),
       summary: { total: f.summary.total, counted: f.summary.counted },
     };
-  });
 }
 
 type SaveIn = {
@@ -201,6 +223,19 @@ export async function luuNhiemVu(ctx: ActionContext, i: SaveIn) {
   });
 }
 
+// [2026-12-30 09:34 AM kiennt] NT-KHO-020 — huỷ nhiệm vụ đã đếm ra chênh lệch thì báo kiểm soát nội bộ, không để mất dấu (đóng góp)
+async function raiseCancelled(tx: Tx, ctx: ActionContext, r: TaskRow, reason: string) {
+  const diffs = (await st.linesOf(tx, r.id)).map(st.toLine).filter((l) => lineResult(l) != null && lineDiff(l) !== 0);
+  if (!diffs.length) return;
+  const over = diffs.some((l) => isOver(l.book ?? 0, lineResult(l)!, l.cost));
+  await raise(tx, ctx, {
+    kind: 'huy-kiem-ke', branchCode: r.branch_code, level: over ? 'cao' : 'trung-binh', taskId: r.id, docRef: `KK:${r.code}`,
+    value: money(diffs.reduce((a, l) => a + Math.abs(lineDiff(l) * l.cost), 0)),
+    object: `${await st.branchName(tx, r.branch_code)} — huỷ nhiệm vụ ${r.code} khi đã đếm ra ${diffs.length} dòng chênh lệch. Lý do: ${reason}`.slice(0, 500),
+    rule: 'Huỷ nhiệm vụ kiểm kê đã có số đếm lệch tồn sổ', dedupeKey: `huy:${r.code}`,
+  });
+}
+
 export async function huyNhiemVu(ctx: ActionContext, code: string, reason: string) {
   if (!reason.trim()) throw fail('Vui lòng nhập lý do huỷ.', 'reason', 'KK_REASON');
   return ctx.data.module(async (tx) => {
@@ -209,6 +244,7 @@ export async function huyNhiemVu(ctx: ActionContext, code: string, reason: strin
     if (!['nhap', 'da-giao', 'dang-dem', 'cho-dem-2', 'cho-chot'].includes(r.status)) throw Errors.conflict(`Nhiệm vụ ${code} đang "${TASK_LABEL[r.status]}" — không huỷ được`);
     await st.setTask(tx, r.id, { status: 'da-huy', cancel_reason: reason.trim() }, me(ctx));
     await st.log(tx, ctx.tenant.id, r.id, { actor: me(ctx), action: 'Huỷ nhiệm vụ', value: reason.trim() });
+    await raiseCancelled(tx, ctx, r, reason.trim());
     return fullTask(ctx, tx, await st.getTask(tx, code));
   });
 }
@@ -264,7 +300,7 @@ export async function giaoDem2(ctx: ActionContext, code: string, person: Person)
     const p = { id: person.id, name: person.name || person.id };
     await st.setTask(tx, r.id, { counter2: p }, me(ctx));
     await st.log(tx, ctx.tenant.id, r.id, { actor: me(ctx), action: 'Giao đếm lần hai', value: p.name });
-    return fullTask(ctx, tx, await st.getTask(tx, code));
+    return viewTask(ctx, tx, await st.getTask(tx, code));
   });
 }
 
@@ -283,7 +319,7 @@ export async function traLai(ctx: ActionContext, code: string, skus: string[], r
       await st.log(tx, ctx.tenant.id, r.id, { sku, actor: me(ctx), action: st.TRA_LAI, value: st.traLaiValue(fmtQty(st.toLine(l).c2 ?? st.toLine(l).c1), reason.trim()) });
     }
     await st.setTask(tx, r.id, { status: 'dang-dem', submitted_at: null, submitted2_at: null, counter2: null }, me(ctx));
-    return fullTask(ctx, tx, await st.getTask(tx, code));
+    return viewTask(ctx, tx, await st.getTask(tx, code));
   });
 }
 
@@ -301,7 +337,9 @@ export async function chot(ctx: ActionContext, code: string) {
     await st.log(tx, ctx.tenant.id, r.id, { actor: me(ctx), action: 'Chốt kết quả', value: hasDiff ? `${lines.filter((l) => lineDiff(l) !== 0).length} dòng chênh lệch` : 'Khớp toàn bộ' });
     const month = monthOf(r.count_date);
     const rate = await st.monthRate(tx, r.branch_code, month);
-    if (rate.book > 0 && (rate.absDiff / rate.book) * 100 > NGUONG_CUA_HANG_PCT) {
+    // Chỉ nhiệm vụ vừa chốt có lệch giá trị mới báo: chốt thêm nhiệm vụ khớp không dựng lại cảnh báo đã kết luận.
+    const added = lines.some((l) => lineDiff(l) * l.cost !== 0);
+    if (added && rate.book > 0 && (rate.absDiff / rate.book) * 100 > NGUONG_CUA_HANG_PCT) {
       const pct = (rate.absDiff / rate.book) * 100;
       await raise(tx, ctx, {
         kind: 'kk-vuot-nguong', branchCode: r.branch_code, level: 'cao', taskId: r.id, value: rate.absDiff, docRef: `KK:${code}`,
@@ -328,6 +366,8 @@ export async function luuBienBan(ctx: ActionContext, code: string, rows: Record<
     assertScope(ctx, r.branch_code, `Nhiệm vụ ${code}`);
     if (!['da-chot', 'da-lap-bb'].includes(r.status)) throw Errors.conflict(`Nhiệm vụ ${code} đang "${TASK_LABEL[r.status]}" — biên bản chỉ lập sau khi chốt, trước khi gửi`);
     const lines = (await st.linesOf(tx, r.id)).map(st.toLine).filter((l) => lineDiff(l) !== 0);
+    const surplus = lines.find((l) => !causeFits(rows[l.sku]?.cause, lineDiff(l)));
+    if (surplus) throw fail(`${surplus.sku} đang thừa hàng — "${NGHI_THAT_THOAT}" chỉ dùng cho dòng thiếu, chọn nguyên nhân khác.`, `rows.${surplus.sku}.cause`, 'KK_CAUSE_SURPLUS');
     const keep: Record<string, ReportRow> = {};
     for (const l of lines) {
       const v = rows[l.sku] ?? r.report?.rows?.[l.sku] ?? {};
@@ -361,8 +401,27 @@ function bienBanKho02(f: Full) {
   };
 }
 
+// [2026-12-30 09:34 AM kiennt] NT-KHO-020 — không tin số biên bản do màn gửi lên: đọc lại biên bản KHO02 và so từng dòng (đóng góp)
+type StockCount = { docNo: string; status: string; branchCode: string; purpose: string; lines: { sku: string; bookQty: number; countedQty: number }[] };
+/** Biên bản KHO02 theo id; null = không có. Gọi NGOÀI ctx.data.module. */
+async function readStockCount(ctx: ActionContext, id: string): Promise<StockCount | null> {
+  if (!/^\d{1,18}$/.test(id)) return null;
+  return (await ctx.actions.call<{ count: StockCount | null }>('kho.stock-count.ref', { id })).count;
+}
+/** Biên bản phải là bản nháp lập từ đúng nhiệm vụ này: cùng chi nhánh, có mã nhiệm vụ, số sổ và số đếm từng mã như đã chốt. */
+function assertStockCount(doc: StockCount | null, f: Full, docNo: string) {
+  const bad = (why: string) => fail(`Biên bản kiểm kê ${docNo} ${why} — lập lại từ nhiệm vụ ${f.task.code}.`, 'proposal', 'KK_PROPOSAL');
+  if (!doc) throw bad('không có trong Kho');
+  if (doc.docNo !== docNo || doc.branchCode !== f.task.branchCode || !doc.purpose.includes(f.task.code)) throw bad('không phải của nhiệm vụ này');
+  if (doc.status !== 'draft') throw bad('không còn ở trạng thái nháp');
+  const by = new Map(doc.lines.map((l) => [l.sku, l]));
+  const off = f.lines.find((l) => l.result != null && (by.get(l.sku)?.countedQty !== l.result || by.get(l.sku)?.bookQty !== (l.book ?? 0)));
+  if (off) throw bad(`không khớp số đã chốt ở mã ${off.sku}`);
+}
+
 /** Gửi đề xuất điều chỉnh: biên bản KHO02 nháp đã lập (màn gọi KHO02) → ghi số, Hoàn thành; mỗi dòng "Nghi thất thoát" sinh cảnh báo Cao (AC4). */
 export async function guiBienBan(ctx: ActionContext, code: string, proposal: { id: string; docNo: string }) {
+  const doc = await readStockCount(ctx, proposal.id);
   return ctx.data.module(async (tx) => {
     const r = await st.getTask(tx, code, true);
     assertScope(ctx, r.branch_code, `Nhiệm vụ ${code}`);
@@ -372,12 +431,15 @@ export async function guiBienBan(ctx: ActionContext, code: string, proposal: { i
     const e = full.reportErrors;
     if (e.miss.length) throw fail(`Vui lòng nhập nguyên nhân và hướng xử lý cho tất cả dòng chênh lệch (còn ${e.miss.length} dòng).`, 'rows', 'MSG-KK-11');
     if (e.needExpl.length) throw fail(`Nguyên nhân "Nghi thất thoát" / "Không xác định" bắt buộc giải trình (${e.needExpl.join(', ')}).`, 'rows', 'KK_AC2');
+    assertStockCount(doc, full, proposal.docNo);
+    const used = await st.taskByProposal(tx, proposal.id, code);
+    if (used) throw Errors.conflict(`Biên bản kiểm kê ${proposal.docNo} đã gắn với nhiệm vụ ${used}`);
     await st.setTask(tx, r.id, { proposal: { id: proposal.id, docNo: proposal.docNo }, report_sent_at: 'now()', status: 'hoan-thanh' }, me(ctx));
     await st.log(tx, ctx.tenant.id, r.id, { actor: me(ctx), action: 'Gửi đề xuất điều chỉnh', value: `Biên bản kiểm kê ${proposal.docNo}` });
     const bn = await st.branchName(tx, r.branch_code);
     for (const l of full.lines) {
       const v = full.report[l.sku];
-      if (v?.cause !== NGHI_THAT_THOAT) continue;
+      if (v?.cause !== NGHI_THAT_THOAT || l.diff >= 0) continue;
       await raise(tx, ctx, {
         kind: 'nghi-that-thoat', branchCode: r.branch_code, level: 'cao', taskId: r.id, sku: l.sku, value: Math.abs(l.diffValue), docRef: `BB:${code}`,
         object: `${bn} — ${l.sku} ${l.name}: lệch ${fmtQty(l.diff)} ${l.baseUnit}`, rule: 'Biên bản kiểm kê ghi nguyên nhân "Nghi thất thoát"',
@@ -394,7 +456,7 @@ export async function anhDong(ctx: ActionContext, code: string, sku: string, cla
     assertScope(ctx, r.branch_code, `Nhiệm vụ ${code}`, claimed);
     const logs = (await st.logsOf(tx, r.id, sku)).map(st.toLog);
     // Kiểm kê mù: không trả ảnh (thấy được số lượng trên kệ của lần đếm trước) và giá trị trong nhật ký.
-    if (isBlind(ctx, r.status)) return { items: [], logs: blindLogs(logs), blind: true };
+    if (isBlind(ctx, r.status) || (await isCounting(ctx, tx, r))) return { items: [], logs: blindLogs(logs), blind: true };
     return { items: (await st.photosOf(tx, r.id, sku)).filter((p) => isPhoto(p.data)), logs, blind: false };
   });
 }
@@ -487,28 +549,41 @@ export type GhiItem = {
   clientId: string; sku: string; how: 'dem' | 'cong' | 'lai' | 'khong-thay'; outer: number; loose: number; photos: string[]; note: string; at?: string; device?: string;
 };
 const HOW_TEXT = { dem: 'Đếm', cong: 'Cộng thêm', lai: 'Đếm lại', 'khong-thay': 'Không tìm thấy hàng' } as const;
+// [2026-12-30 09:34 AM kiennt] NT-KHO-020 — lần hai chụp lại tồn lúc đếm; số gửi muộn vì mất mạng tính tồn ở lúc đếm (đóng góp)
+type BookNow = { qty: Map<string, number> | null; at: Record<string, string> };
+/** Lần ghi này phải chụp tồn sổ: lần quét đầu của mã ở mỗi lượt đếm — cửa hàng vẫn bán giữa hai lượt nên lần hai so với tồn lúc đếm lần hai. */
+const needsBook = (l: st.Line, mode: Mode) => (mode === 1 ? l.bookAt == null : l.over && l.c2 == null);
+/** Tồn sổ và lúc chụp của một mã. */
+async function snapshot(tx: Tx, r: TaskRow, book: BookNow, sku: string): Promise<{ book_qty: number; book_at: string }> {
+  const at = book.at[sku];
+  if (book.qty?.has(sku)) return { book_qty: book.qty.get(sku)!, book_at: at ?? 'now()' };
+  const cur = (await st.stockOf(tx, r.branch_code, r.warehouse_code, [sku])).get(sku) ?? 0;
+  const later = at ? await st.movedAfter(tx, r.branch_code, r.warehouse_code, sku, at) : 0;
+  return { book_qty: Math.round((cur - later) * 10_000) / 10_000, book_at: at ?? 'now()' };
+}
 const PHOTO_BAD = 'Ảnh phải là JPEG hoặc PNG và không quá 450 KB.';
 
 // [2026-12-23 01:44 PM kiennt] NT-KHO-020 — tồn sổ lúc đếm trừ cả đơn máy bán chờ chốt ngày: hàng đã ra khỏi kệ nhưng chưa ghi sổ không bị báo thiếu (đóng góp)
 /**
  * Tồn sổ gồm đơn máy bán chờ chốt ngày cho các mã sắp chụp tồn, hỏi module pos (action nội bộ `pos.stock.book`). Gọi NGOÀI ctx.data.module.
- * null = không có mã nào cần chụp, hoặc đơn vị không bật máy bán (NOT_FOUND) → dùng tồn sổ như cũ. Lỗi khác thì ném ra: không ghi số đếm với tồn sai.
+ * `qty` null = không có mã nào cần chụp, hoặc đơn vị không bật máy bán (NOT_FOUND) → dùng tồn sổ. `at` = lúc đếm của số gửi muộn: tồn tính ở lúc đó. Lỗi khác thì ném ra: không ghi số đếm với tồn sai.
  */
-async function tonSoGomCho(ctx: ActionContext, code: string, items: readonly GhiItem[]): Promise<Map<string, number> | null> {
+async function tonSoGomCho(ctx: ActionContext, code: string, items: readonly GhiItem[]): Promise<BookNow> {
   const need = await ctx.data.module(async (tx) => {
     const { r, mode } = await myTask(ctx, tx, code);
-    if (mode !== 1) return null;
-    const asked = new Set(items.map((i) => i.sku));
-    const skus = (await st.linesOf(tx, r.id)).map(st.toLine).filter((l) => l.bookAt == null && asked.has(l.sku)).map((l) => l.sku);
-    return skus.length ? { branch: r.branch_code, warehouse: r.warehouse_code, skus } : null;
+    const skus = (await st.linesOf(tx, r.id)).map(st.toLine).filter((l) => needsBook(l, mode) && items.some((i) => i.sku === l.sku)).map((l) => l.sku);
+    if (!skus.length) return null;
+    const at: Record<string, string> = {};
+    for (const sku of skus) { const t = countedAt(items.find((i) => i.sku === sku)!.at, new Date(r.created_at)); if (t) at[sku] = t; }
+    return { branch: r.branch_code, warehouse: r.warehouse_code, skus, at };
   });
-  if (!need) return null;
+  if (!need) return { qty: null, at: {} };
   try {
     const r = await ctx.actions.call<{ items: { sku: string; qty: number }[] }>('pos.stock.book', need);
     const got = new Map(r.items.map((x) => [x.sku, Math.round(x.qty * 10_000) / 10_000]));
-    return new Map(need.skus.map((sku) => [sku, got.get(sku) ?? 0]));
+    return { qty: new Map(need.skus.map((sku) => [sku, got.get(sku) ?? 0])), at: need.at };
   } catch (e) {
-    if (['NOT_FOUND', 'MODULE_DISABLED'].includes((e as { code?: string }).code ?? '')) return null; // chưa cài / đã tắt máy bán
+    if (['NOT_FOUND', 'MODULE_DISABLED'].includes((e as { code?: string }).code ?? '')) return { qty: null, at: need.at }; // chưa cài / đã tắt máy bán
     throw e;
   }
 }
@@ -542,11 +617,16 @@ export async function demGhi(ctx: ActionContext, code: string, items: GhiItem[])
       if (mode === 1) {
         if (l.bookAt == null) {
           // GĐ-02: chụp tồn sổ và giá vốn ở lần quét đầu của mã.
-          const [stock, cost] = await Promise.all([book?.has(l.sku) ? book : st.stockOf(tx, r.branch_code, r.warehouse_code, [l.sku]), st.costOf(tx, r.branch_code, [l.sku])]);
-          Object.assign(set, { book_qty: stock.get(l.sku) ?? 0, book_at: 'now()', unit_cost: cost.get(l.sku) ?? 0 });
+          const cost = await st.costOf(tx, r.branch_code, [l.sku]);
+          Object.assign(set, await snapshot(tx, r, book, l.sku), { unit_cost: cost.get(l.sku) ?? 0 });
         }
         Object.assign(set, { c1: qty, c1_by: who.id, c1_at: 'now()', not_found: it.how === 'khong-thay' });
       } else {
+        if (needsBook(l, mode)) {
+          const s = await snapshot(tx, r, book, l.sku);
+          Object.assign(set, s);
+          await st.log(tx, ctx.tenant.id, r.id, { sku: l.sku, actor: who, action: 'Chụp tồn sổ lúc đếm lần hai', value: `${fmtQty(l.book)} → ${fmtQty(s.book_qty)}` });
+        }
         Object.assign(set, { c2: qty, c2_by: who.id, c2_at: 'now()' });
       }
       if (photos.length) set.photos = l.photos + photos.length;
@@ -640,10 +720,10 @@ async function raise(tx: Tx, ctx: ActionContext, a: Raise): Promise<string | nul
   return id ? code : null;
 }
 
-export async function listCanhBao(ctx: ActionContext, f: { branchCode?: string; status?: AlertStatus; level?: AlertLevel; kind?: AlertKind; from?: string; to?: string }) {
-  if (f.branchCode) assertScope(ctx, f.branchCode, 'Chi nhánh');
+export async function listCanhBao(ctx: ActionContext, f: { branches?: readonly string[]; status?: AlertStatus; level?: AlertLevel; kind?: AlertKind; from?: string; to?: string }) {
+  const branches = pickBranches(ctx, f.branches);
   return ctx.data.module(async (tx) => {
-    const rows = await st.listAlerts(tx, { ...f, branches: f.branchCode ? [f.branchCode] : ctx.branchScope });
+    const rows = await st.listAlerts(tx, { ...f, branches });
     const items = rows.map((r) => st.toAlert(r));
     const cnt = (s: AlertStatus) => items.filter((x) => x.status === s).length;
     return {
@@ -787,11 +867,10 @@ export async function quetCanhBao(ctx: ActionContext) {
 
 // ================================================================== KSNB01–04
 
-type PeriodIn = { from: string; to: string; branchCode?: string };
+type PeriodIn = { from: string; to: string; branches?: readonly string[] };
 function period(ctx: ActionContext, p: PeriodIn): st.Period {
   if (p.from > p.to) throw fail('Từ ngày phải trước đến ngày.', 'from', 'KK_PERIOD');
-  if (p.branchCode) assertScope(ctx, p.branchCode, 'Chi nhánh');
-  return { from: p.from, to: p.to, branches: p.branchCode ? [p.branchCode] : ctx.branchScope };
+  return { from: p.from, to: p.to, branches: pickBranches(ctx, p.branches) };
 }
 
 async function aggregates(tx: Tx, per: st.Period) {
@@ -826,15 +905,17 @@ export async function tongQuan(ctx: ActionContext, p: PeriodIn) {
 }
 
 export async function cuaHang(ctx: ActionContext, branch: string, p: { from: string; to: string }) {
-  const per = period(ctx, { ...p, branchCode: branch });
+  const per = period(ctx, { ...p, branches: [branch] });
   return ctx.data.module(async (tx) => {
     const { map, lots } = await aggregates(tx, per);
     const a = map.get(branch) ?? { ...emptyAgg(), openAlerts: 0, openHigh: 0, overdue: 0 };
     const tasks = await st.listTasks(tx, { from: per.from, to: per.to, branches: [branch] });
     const stats = await st.taskStats(tx, tasks.map((t) => t.id));
+    const counting = new Set<string>();
+    for (const t of tasks) if (await isCounting(ctx, tx, t)) counting.add(t.id);
     return {
       branch: { code: branch, name: await st.branchName(tx, branch) }, period: { from: per.from, to: per.to }, agg: a, kpis: computeKpis(a), defs: KPIS,
-      tasks: tasks.map((t) => ({ ...st.toTask(t), ...(stats.get(t.id) ?? { total: 0, counted: 0, over: 0, diff: 0, diffValue: 0 }) })),
+      tasks: tasks.map((t) => ({ ...st.toTask(t), ...(stats.get(t.id) ?? { total: 0, counted: 0, over: 0, diff: 0, diffValue: 0 }), ...(counting.has(t.id) ? { over: null, diff: null, diffValue: null } : {}) })),
       diffs: await st.diffLines(tx, per, 200), lots: lots.slice(0, 200),
       alerts: (await st.listAlerts(tx, { branches: [branch], from: per.from, to: per.to })).map((r) => storeAlert(st.toAlert(r))), labels,
     };
@@ -843,7 +924,7 @@ export async function cuaHang(ctx: ActionContext, branch: string, p: { from: str
 
 /** Giao dịch gốc của một mã: dòng sổ kho trong kỳ + số dư chạy (lùi từ tồn hiện có), các lần kiểm kê của mã. */
 export async function giaoDich(ctx: ActionContext, branch: string, sku: string, p: { from: string; to: string }) {
-  const per = period(ctx, { ...p, branchCode: branch });
+  const per = period(ctx, { ...p, branches: [branch] });
   return ctx.data.module(async (tx) => {
     const [moves, now, since, prod] = await Promise.all([
       st.movesOf(tx, branch, sku, per.from, per.to), st.stockOf(tx, branch, '', [sku]), st.movedSince(tx, branch, sku, per.from), st.products(tx, [sku]),
@@ -866,6 +947,7 @@ export async function chungTu(ctx: ActionContext, ref: string, claimed?: string)
     if (m) {
       const r = await st.getTask(tx, m[2]!);
       assertScope(ctx, r.branch_code, `Nhiệm vụ ${m[2]}`, claimed);
+      if (await isCounting(ctx, tx, r)) throw Errors.forbidden(`Bạn đang đếm nhiệm vụ ${m[2]} — xem được sau khi nộp kết quả`);
       return { type: m[1] === 'KK' ? 'nhiem-vu' : 'bien-ban', ref, ...(await fullTask(ctx, tx, r)) };
     }
     const lines = await st.docLines(tx, ref);

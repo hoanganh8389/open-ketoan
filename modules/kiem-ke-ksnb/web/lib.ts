@@ -18,7 +18,7 @@ export type TaskStatus = 'nhap' | 'da-giao' | 'dang-dem' | 'cho-dem-2' | 'cho-ch
 export type TaskKind = 'luan-phien' | 'toan-bo' | 'dot-xuat';
 export type AlertLevel = 'cao' | 'trung-binh' | 'ra-soat';
 export type AlertStatus = 'moi' | 'dang-xac-minh' | 'cho-giai-trinh' | 'da-ket-luan';
-export type AlertKind = 'kk-vuot-nguong' | 'nghi-that-thoat' | 'can-han' | 'thu-cong';
+export type AlertKind = 'kk-vuot-nguong' | 'nghi-that-thoat' | 'can-han' | 'huy-kiem-ke' | 'thu-cong';
 export type Conclusion = 'vi-pham' | 'khong-vi-pham' | 'loi-quy-trinh';
 export type Person = { id: string; name: string };
 
@@ -30,7 +30,7 @@ export const KIND: Record<TaskKind, string> = { 'luan-phien': 'Luân phiên', 't
 export const LEVEL: Record<AlertLevel, string> = { cao: 'Cao', 'trung-binh': 'Trung bình', 'ra-soat': 'Rà soát' };
 export const ALERT: Record<AlertStatus, string> = { moi: 'Mới', 'dang-xac-minh': 'Đang xác minh', 'cho-giai-trinh': 'Chờ giải trình', 'da-ket-luan': 'Đã kết luận' };
 export const ALERT_KIND: Record<AlertKind, string> = {
-  'kk-vuot-nguong': 'Chênh lệch kiểm kê vượt ngưỡng', 'nghi-that-thoat': 'Nghi thất thoát từ biên bản', 'can-han': 'Hàng cận hạn chưa xử lý', 'thu-cong': 'Thủ công',
+  'kk-vuot-nguong': 'Chênh lệch kiểm kê vượt ngưỡng', 'nghi-that-thoat': 'Nghi thất thoát từ biên bản', 'can-han': 'Hàng cận hạn chưa xử lý', 'huy-kiem-ke': 'Huỷ nhiệm vụ đã đếm có chênh lệch', 'thu-cong': 'Thủ công',
 };
 export const CONCLUSION: Record<Conclusion, string> = { 'vi-pham': 'Có vi phạm / thất thoát', 'khong-vi-pham': 'Không vi phạm', 'loi-quy-trinh': 'Lỗi quy trình' };
 /** Trạng thái phía cửa hàng (KSNB06): chỉ còn việc phải làm hay đã gửi, không lộ bước xử lý của kiểm soát nội bộ. */
@@ -110,16 +110,7 @@ export const uid = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypt
 
 // ------------------------------------------------------------------ hàng đợi đếm ngoại tuyến (GĐ-10)
 
-export type QueuedCount = {
-  clientId: string; sku: string; how: 'dem' | 'cong' | 'lai' | 'khong-thay'; outer: number; loose: number; photos: string[]; note: string; at: string; device: string;
-};
-const qKey = (actor: string, code: string) => `kiem-ke-ksnb:hang-doi:${actor}:${code}`;
-export function readQueue(actor: string, code: string): QueuedCount[] {
-  try { return JSON.parse(localStorage.getItem(qKey(actor, code)) ?? '[]') as QueuedCount[]; } catch { return []; } // nuot-loi: bộ nhớ máy hỏng → coi như hàng đợi trống
-}
-export function writeQueue(actor: string, code: string, q: QueuedCount[]) {
-  try { if (q.length) localStorage.setItem(qKey(actor, code), JSON.stringify(q)); else localStorage.removeItem(qKey(actor, code)); } catch { /* nuot-loi: máy đầy bộ nhớ — số đếm vẫn ở bộ nhớ trang */ }
-}
+export * from './queue';
 
 /** Thu nhỏ ảnh chụp (cạnh dài ≤ 1280, JPEG 0,7) trước khi lưu — ảnh vị trí hàng trên kệ (KK-05). */
 export async function compressPhoto(file: File): Promise<string> {

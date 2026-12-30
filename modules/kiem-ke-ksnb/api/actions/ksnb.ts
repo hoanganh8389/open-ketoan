@@ -1,6 +1,7 @@
 /** Dashboard kiểm soát nội bộ (KSNB01 tổng quan, KSNB02 cửa hàng, KSNB03 giao dịch gốc theo mặt hàng, KSNB04 chứng từ và nhật ký). Chỉ đọc. */
 // [2026-12-19 10:57 AM kiennt] NT-KHO-020 — lệnh đọc dashboard KSNB (đóng góp)
 import { defineAction, Errors, z, type ErrorCode } from '@bizcity/module-sdk';
+import { branchCodes, pickedBranches } from '../branches.js';
 import * as sv from '../service.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
@@ -12,9 +13,9 @@ const R = { permission: 'kiem-ke-ksnb:control-read' as const, effect: 'read' as 
 
 export const tongQuan = defineAction({
   id: 'kiem-ke-ksnb.ksnb.tong-quan', title: 'KSNB — tổng quan chỉ số các cửa hàng', tags, ...R,
-  input: z.object({ from: day, to: day, branchCode: z.string().trim().max(32).optional() }), output: out,
+  input: z.object({ from: day, to: day, branchCodes, branchCode: z.string().trim().max(32).optional() }), output: out,
   expose: { http: { method: 'GET', path: '/ksnb/tong-quan' }, mcp: true, ai: 'read' },
-  handler: async (ctx, i) => sv.tongQuan(ctx, { ...i, branchCode: i.branchCode || undefined }),
+  handler: async (ctx, i) => sv.tongQuan(ctx, { ...i, branches: pickedBranches(i) }),
 });
 
 export const cuaHang = defineAction({

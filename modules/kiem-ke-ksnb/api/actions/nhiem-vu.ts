@@ -4,6 +4,7 @@
  */
 // [2026-12-19 10:57 AM kiennt] NT-KHO-020 — lệnh nhiệm vụ kiểm kê (đóng góp)
 import { defineAction, z, type ActionContext } from '@bizcity/module-sdk';
+import { branchCodes, pickedBranches } from '../branches.js';
 import * as sv from '../service.js';
 import { hasSeat } from '../seat.js';
 import { branchOfTask } from '../store.js';
@@ -29,10 +30,10 @@ export const danhMucGet = defineAction({
 export const nhiemVuList = defineAction({
   id: 'kiem-ke-ksnb.nhiem-vu.list', title: 'Danh sách nhiệm vụ kiểm kê', tags,
   permission: 'kiem-ke-ksnb:count-task-read', effect: 'read', idempotency: 'none', errors: ['FORBIDDEN', 'VALIDATION_ERROR'],
-  input: z.object({ from: day.optional(), to: day.optional(), branchCode: z.string().trim().max(32).optional(), status: status.optional() }),
+  input: z.object({ from: day.optional(), to: day.optional(), branchCodes, branchCode: z.string().trim().max(32).optional(), status: status.optional() }),
   output: out,
   expose: { http: { method: 'GET', path: '/nhiem-vu' }, mcp: true, ai: 'read' },
-  handler: async (ctx, i) => sv.listNhiemVu(ctx, { ...i, branchCode: i.branchCode || undefined }),
+  handler: async (ctx, i) => sv.listNhiemVu(ctx, { ...i, branches: pickedBranches(i) }),
 });
 
 export const nhiemVuGet = defineAction({

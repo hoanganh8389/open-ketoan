@@ -11,7 +11,7 @@
 ## Người đếm: quét và đếm (KK03–KK05)
 
 1. Trên điện thoại mở **Kho → Đếm kiểm kê** (KK03 Nhiệm vụ của tôi), chọn nhiệm vụ.
-2. Quét mã vạch hoặc gõ mã, nhập số thùng và số lẻ. Màn không hiện tồn sổ.
+2. Quét mã vạch hoặc gõ mã, nhập số thùng và số lẻ. Màn không hiện tồn sổ. Khi chưa nộp, bạn cũng không thấy tồn sổ ở màn đối chiếu, kể cả khi bạn là người lập nhiệm vụ. <!-- [2026-12-30 09:43 AM kiennt] NT-KHO-020 — rà soát lô-gic (đóng góp) -->
 3. Hàng không có trong danh sách: **Hàng ngoài danh sách** (mã, tên, số lượng, ảnh).
 4. Mất mạng vẫn đếm được: số đếm nằm chờ trên máy và tự gửi khi có mạng.
 5. Không thấy hàng thì bấm **Không tìm thấy hàng**. Đếm xong bấm **Nộp kết quả**. Đếm lần hai bắt buộc chụp ảnh vị trí hàng trên kệ.
@@ -19,7 +19,8 @@
 ## Kế toán: đối chiếu, chốt, biên bản (KK06, KK07)
 
 - Đối chiếu hiện tồn sổ, số đếm, lệch. Dòng vượt ngưỡng (≥ 5% hoặc ≥ 500.000 đ) giao **đếm lần hai** cho người khác, hoặc **trả lại** để đếm lại.
-- **Chốt kết quả** → mở biên bản: mỗi dòng lệch chọn nguyên nhân và hướng xử lý; "Nghi thất thoát" / "Không xác định" cần giải trình.
+- **Chốt kết quả** → mở biên bản: mỗi dòng lệch chọn nguyên nhân và hướng xử lý; "Nghi thất thoát" / "Không xác định" cần giải trình. Dòng thừa hàng không có lựa chọn "Nghi thất thoát".
+- **Huỷ** nhiệm vụ đã đếm ra chênh lệch sẽ sinh cảnh báo kiểm soát nội bộ kèm lý do huỷ.
 - **Lưu biên bản**, rồi **Gửi đề xuất điều chỉnh**: lập phiếu kiểm kê kho, dòng nghi thất thoát sinh cảnh báo kiểm soát nội bộ.
 
 ## Kiểm soát nội bộ (KSNB01, KSNB05, KSNB06)

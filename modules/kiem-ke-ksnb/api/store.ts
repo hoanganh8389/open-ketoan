@@ -43,6 +43,11 @@ export async function branchOfTask(tx: Tx, code: string): Promise<string | null>
   return (await sql<{ b: string }>`SELECT branch_code AS b FROM mod_kiem_ke_ksnb.count_tasks WHERE code = ${code}`.execute(tx)).rows[0]?.b ?? null;
 }
 
+/** Nhiệm vụ khác đã gắn biên bản KHO02 này; null = chưa. */
+export async function taskByProposal(tx: Tx, id: string, exceptCode: string): Promise<string | null> {
+  return (await sql<{ code: string }>`SELECT code FROM mod_kiem_ke_ksnb.count_tasks WHERE proposal->>'id' = ${id} AND code <> ${exceptCode} LIMIT 1`.execute(tx)).rows[0]?.code ?? null;
+}
+
 export type TaskFilter = { from?: string; to?: string; branches: readonly string[] | null; status?: TaskStatus };
 export async function listTasks(tx: Tx, f: TaskFilter): Promise<TaskRow[]> {
   const scope = f.branches ? (f.branches.length ? sql`AND branch_code IN (${sql.join(f.branches)})` : sql`AND false`) : sql``;
@@ -253,6 +258,13 @@ export async function stockOf(tx: Tx, branch: string, warehouse: string, skus: r
     GROUP BY sku`.execute(tx)).rows;
   return new Map(rows.map((r) => [r.sku, Math.round(Number(r.q) * 10_000) / 10_000]));
 }
+// [2026-12-30 09:34 AM kiennt] NT-KHO-020 — tồn ở một thời điểm đã qua, cho đơn vị không dùng máy bán (đóng góp)
+/** Hàng ra / vào sổ kho của một mã sau thời điểm `at` (phân kho trống = mọi kho; dòng không ghi kho không tính vào phân kho nào). */
+export async function movedAfter(tx: Tx, branch: string, warehouse: string, sku: string, at: string): Promise<number> {
+  const r = (await sql<{ q: string | null }>`SELECT sum(qty)::text AS q FROM bizcity_read.stock_moves WHERE branch_code = ${branch} AND sku = ${sku}
+    AND received_at > ${at}::timestamptz ${warehouse ? sql`AND warehouse_code = ${warehouse}` : sql``}`.execute(tx)).rows[0];
+  return Number(r?.q ?? 0);
+}
 /** Giá vốn đơn vị gần nhất của chi nhánh (lần tính giá vốn mới nhất); không có thì 0. */
 export async function costOf(tx: Tx, branch: string, skus: readonly string[]): Promise<Map<string, number>> {
   if (!skus.length) return new Map();
@@ -389,11 +401,12 @@ export async function aggLines(tx: Tx, p: Period) {
      WHERE t.status IN ${DONE} AND t.count_date BETWEEN ${p.from}::date AND ${p.to}::date ${scopeOf('t.branch_code', p.branches)}
      GROUP BY t.branch_code`.execute(tx)).rows;
 }
-/** Nhiệm vụ đến hạn trong kỳ / chốt đúng hạn; biên bản đã gửi đề xuất trong kỳ. */
+// [2026-12-30 09:34 AM kiennt] NT-KHO-020 — KPI-08 bỏ nhiệm vụ nháp và nhiệm vụ chưa tới hạn mà chưa chốt (đóng góp)
+/** Nhiệm vụ đã đến hạn (hoặc đã chốt) trong kỳ / chốt đúng hạn; biên bản đã gửi đề xuất trong kỳ. */
 export async function aggTasks(tx: Tx, p: Period) {
   return (await sql<{ branch_code: string; due_n: string; on_time: string; proposals: string }>`
     SELECT branch_code,
-           count(*) FILTER (WHERE due_at::date BETWEEN ${p.from}::date AND ${p.to}::date AND status <> 'da-huy') AS due_n,
+           count(*) FILTER (WHERE due_at::date BETWEEN ${p.from}::date AND ${p.to}::date AND status NOT IN ('nhap', 'da-huy') AND (due_at < now() OR closed_at IS NOT NULL)) AS due_n,
            count(*) FILTER (WHERE due_at::date BETWEEN ${p.from}::date AND ${p.to}::date AND status <> 'da-huy' AND closed_at IS NOT NULL AND closed_at <= due_at) AS on_time,
            count(*) FILTER (WHERE report_sent_at IS NOT NULL AND report_sent_at::date BETWEEN ${p.from}::date AND ${p.to}::date) AS proposals
       FROM mod_kiem_ke_ksnb.count_tasks WHERE true ${scopeOf('branch_code', p.branches)} GROUP BY branch_code`.execute(tx)).rows;

@@ -14,7 +14,7 @@ Module **không ghi sổ**: số liệu điều chỉnh kho đi qua phiếu KHO0
 
 - Vượt ngưỡng: |lệch| ≥ 5% tồn sổ hoặc giá trị lệch ≥ 500.000 đ; sổ 0 mà có lệch → vượt.
 - Kết quả cuối = đếm lần hai nếu có. Đếm lần hai do người khác người đếm lần một, bắt buộc ảnh vị trí kệ.
-- Tồn sổ / giá vốn chụp tại lần quét đầu của từng SKU.
+- Tồn sổ / giá vốn chụp tại lần quét đầu của từng SKU; đếm lần hai chụp lại tồn sổ; số gửi muộn vì mất mạng tính tồn ở lúc đếm.
 - Cảnh báo: Mới → Đang xác minh → Chờ giải trình → Đang xác minh → Đã kết luận. SLA Cao 24 giờ, Trung bình 72 giờ, Rà soát 7 ngày.
   Chống trùng theo `dedupe_key` (một cảnh báo mở cho mỗi khoá).
 
@@ -34,4 +34,5 @@ Người có vai trò gán theo chi nhánh: lệnh đọc màn Đếm nhận `br
 ## Kiểm thử
 
 - `test/rules.test.ts` — luật thuần.
-- `apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts` — tích hợp ca 1–17.
+- `apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts` — tích hợp ca 1–41.
+- `apps/api/test/nt-kho-020-ra-soat-ksnb.test.ts` — ca 42–50, rà soát lô-gic kiểm soát nội bộ.

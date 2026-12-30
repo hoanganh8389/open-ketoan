@@ -2,6 +2,7 @@
 // [2026-12-19 10:57 AM kiennt] NT-KHO-020 — lệnh xử lý cảnh báo (đóng góp)
 // [2026-12-22 03:45 PM kiennt] NT-KHO-020 — RS-03: xem cảnh báo cần control-read; cửa hàng đọc bằng lệnh riêng quyền giai-trinh; không mở cho trợ lý (đóng góp)
 import { defineAction, z, type ActionContext, type ErrorCode } from '@bizcity/module-sdk';
+import { branchCodes, pickedBranches } from '../branches.js';
 import * as sv from '../service.js';
 import { hasSeat } from '../seat.js';
 import { branchOfAlert } from '../store.js';
@@ -18,12 +19,12 @@ export const canhBaoList = defineAction({
   id: 'kiem-ke-ksnb.canh-bao.list', title: 'Danh sách cảnh báo KSNB', tags,
   permission: 'kiem-ke-ksnb:control-read', effect: 'read', idempotency: 'none', errors: ['FORBIDDEN', 'VALIDATION_ERROR'],
   input: z.object({
-    branchCode: z.string().trim().max(32).optional(), status: z.enum(['moi', 'dang-xac-minh', 'cho-giai-trinh', 'da-ket-luan']).optional(), level: level.optional(),
-    kind: z.enum(['kk-vuot-nguong', 'nghi-that-thoat', 'can-han', 'thu-cong']).optional(), from: day.optional(), to: day.optional(),
+    branchCodes, branchCode: z.string().trim().max(32).optional(), status: z.enum(['moi', 'dang-xac-minh', 'cho-giai-trinh', 'da-ket-luan']).optional(), level: level.optional(),
+    kind: z.enum(['kk-vuot-nguong', 'nghi-that-thoat', 'can-han', 'huy-kiem-ke', 'thu-cong']).optional(), from: day.optional(), to: day.optional(),
   }),
   output: out,
   expose: { http: { method: 'GET', path: '/canh-bao' }, mcp: false, ai: 'deny' },
-  handler: async (ctx, i) => sv.listCanhBao(ctx, { ...i, branchCode: i.branchCode || undefined }),
+  handler: async (ctx, i) => sv.listCanhBao(ctx, { ...i, branches: pickedBranches(i) }),
 });
 
 export const canhBaoCuaToi = defineAction({

@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { DataGrid, ErrorBox, KpiCards, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { countersText, KIND, M, P, TASK, dateText, moneyText, monthStart, today, type TaskItem, type TaskStatus } from '../lib';
 import { DoiChieuView } from './DoiChieuView';
+import { useBranchCodes } from '../useBranchCodes';
 import { NhiemVuForm } from './NhiemVuForm';
 
 type ListResp = { items: TaskItem[]; summary: { total: number; counting: number; waiting: number; report: number; done: number; late: number } };
@@ -24,9 +25,10 @@ export function KeHoachPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const branch = branches.split(',').filter(Boolean).length === 1 ? branches : '';
+  const { ready, branchCodes } = useBranchCodes(P.kkXem, branches);
   const q = useQuery({
-    queryKey: ['kk', 'list', from, to, branch, status],
-    queryFn: () => api.get<ListResp>(`${M}/nhiem-vu`, { from, to, branchCode: branch || undefined, status: status || undefined }),
+    queryKey: ['kk', 'list', from, to, branchCodes, status], enabled: ready,
+    queryFn: () => api.get<ListResp>(`${M}/nhiem-vu`, { from, to, branchCodes, status: status || undefined }),
   });
   const rows = q.data?.items ?? [];
   const s = q.data?.summary;

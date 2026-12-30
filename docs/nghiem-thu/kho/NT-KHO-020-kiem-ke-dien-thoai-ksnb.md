@@ -40,17 +40,17 @@ Chủ đơn vị có mọi quyền. Mọi danh sách lọc theo phạm vi chi nh
 
 | Mã | Quy tắc |
 |---|---|
-| BR-01 | Nhiệm vụ luôn **kiểm kê mù**: màn đếm không bao giờ trả tồn sổ sách, số đếm lần một (khi đếm lần hai) hay giá trị. |
+| BR-01 | Nhiệm vụ luôn **kiểm kê mù**: màn đếm không bao giờ trả tồn sổ sách, số đếm lần một (khi đếm lần hai) hay giá trị. Người còn đang đếm nhiệm vụ thì ở **mọi màn của module** chỉ thấy tiến độ, kể cả khi có quyền lập nhiệm vụ hoặc kiểm soát nội bộ; nộp xong lần đếm của mình mới thấy số. <!-- [2026-12-30 09:43 AM kiennt] NT-KHO-020 — rà soát lô-gic (đóng góp) --> |
 | GĐ-01 | Dòng **vượt ngưỡng** khi \|chênh lệch\| ≥ 5% tồn sổ **hoặc** \|chênh lệch\| × giá vốn ≥ 500.000 đ. Dòng vượt ngưỡng phải đếm lần hai bởi **người khác** (không phải người đã đếm lần một). |
-| GĐ-02 | Tồn sổ sách **chụp ở lần quét đầu** của từng SKU (tồn hiện có của chi nhánh × phân kho lúc đó, **đã trừ đơn máy bán đang chờ chốt ngày** — nghiep-vu/68); đối chiếu theo số đã chụp. <!-- [2026-12-23 01:44 PM kiennt] NT-KHO-020 — trừ đơn chờ chốt ngày (đóng góp) --> |
+| GĐ-02 | Tồn sổ sách **chụp ở lần quét đầu** của từng SKU (tồn hiện có của chi nhánh × phân kho lúc đó, **đã trừ đơn máy bán đang chờ chốt ngày** — nghiep-vu/68); đối chiếu theo số đã chụp. <!-- [2026-12-23 01:44 PM kiennt] NT-KHO-020 — trừ đơn chờ chốt ngày (đóng góp) --> **Đếm lần hai chụp lại** tồn ở lần ghi đầu của mã (cửa hàng vẫn bán giữa hai lần đếm), nhật ký ghi số trước → sau. Số đếm gửi muộn quá 1 phút vì mất mạng: tồn tính lùi về **lúc đếm** theo giờ trên máy. Đếm lại trong cùng lượt không chụp lại. <!-- [2026-12-30 09:43 AM kiennt] NT-KHO-020 — rà soát lô-gic (đóng góp) --> |
 | GĐ-03 | Đề xuất SKU theo rủi ro: nhóm A = 20% mã có giá trị tồn cao nhất hoặc từng lệch trong 90 ngày (chu kỳ 7 ngày), B = 30% kế tiếp (14 ngày), C = còn lại (30 ngày). Ưu tiên mã đến hạn chu kỳ, nhóm A trước; tối đa 120 SKU. |
 | — | Một SKU không nằm trong hai nhiệm vụ đang mở cùng chi nhánh (MSG-KK-02). |
 | FR-06 | Không ai sửa được số đếm trên web. Cửa hàng trưởng chỉ **chốt** hoặc **trả lại đếm bổ sung** (ghi lý do; dòng trả lại xoá số đếm, nhiệm vụ về Đang đếm). |
 | KK-05 | Đếm lần hai bắt buộc **ít nhất 1 ảnh** vị trí hàng trên kệ. |
-| GĐ-10 | Mất mạng vẫn đếm được: số đếm lưu trên máy, có mạng thì gửi lại; mỗi lần đếm có mã máy, máy chủ ghi **một lần** dù gửi lặp. Nộp kết quả cần có mạng. |
+| GĐ-10 | Mất mạng vẫn đếm được: số đếm lưu trên máy, có mạng thì gửi lại; mỗi lần đếm có mã máy, máy chủ ghi **một lần** dù gửi lặp. Nộp kết quả cần có mạng. Gửi xong chỉ bỏ lần đếm đã gửi; máy đầy bộ nhớ thì báo số đếm mới chỉ giữ ở trang đang mở. <!-- [2026-12-30 09:43 AM kiennt] NT-KHO-020 — rà soát lô-gic (đóng góp) --> |
 | KK-07 | **Thay bằng CH-03, CH-04 (mục 2b).** Mỗi dòng chênh lệch có nguyên nhân dự kiến theo bộ nguyên nhân của KHO02 và giải trình; gửi = lập **biên bản kiểm kê KHO02 nháp** — tồn chỉ đổi khi kế toán ghi nhận ở KHO02. |
-| AC4 | Mỗi dòng giải trình có đánh dấu **Nghi thất thoát** (CH-03) sinh một **cảnh báo mức Cao** cho KSNB. |
-| GĐ-08 | Cảnh báo tự sinh: (1) tỷ lệ chênh lệch kiểm kê của cửa hàng trong tháng > 1,0% khi chốt (Cao); (2) "Nghi thất thoát" từ biên bản (Cao); (3) có lô còn ≤ 7 ngày hết hạn (Trung bình, khi bấm **Quét cảnh báo**); (4) KSNB tạo thủ công. Cảnh báo cùng nguồn đang mở không sinh lặp. |
+| AC4 | Mỗi dòng giải trình có đánh dấu **Nghi thất thoát** (CH-03) sinh một **cảnh báo mức Cao** cho KSNB. Chỉ dòng **thiếu** mới chọn được "Nghi thất thoát". Trước khi Hoàn thành, máy chủ đọc lại biên bản KHO02: phải còn nháp, đúng chi nhánh, đúng nhiệm vụ, khớp số sổ và số đếm từng mã, chưa gắn nhiệm vụ khác. <!-- [2026-12-30 09:43 AM kiennt] NT-KHO-020 — rà soát lô-gic (đóng góp) --> |
+| GĐ-08 | Cảnh báo tự sinh: (1) tỷ lệ chênh lệch kiểm kê của cửa hàng trong tháng > 1,0% khi chốt (Cao); (2) "Nghi thất thoát" từ biên bản (Cao); (3) có lô còn ≤ 7 ngày hết hạn (Trung bình, khi bấm **Quét cảnh báo**); (4) KSNB tạo thủ công; (5) **huỷ nhiệm vụ đã đếm ra chênh lệch**, kèm lý do huỷ (Cao khi có dòng vượt ngưỡng, còn lại Trung bình). Cảnh báo cùng nguồn đang mở không sinh lặp; cảnh báo (1) chỉ sinh khi nhiệm vụ vừa chốt có lệch giá trị. <!-- [2026-12-30 09:43 AM kiennt] NT-KHO-020 — rà soát lô-gic (đóng góp) --> |
 | SLA | Cao 24 giờ · Trung bình 72 giờ · Rà soát 7 ngày, tính từ lúc phát sinh. |
 | GĐ-06 | Cảnh báo đi: Mới → (Nhận xử lý) Đang xác minh → (Yêu cầu giải trình) Chờ giải trình → (cửa hàng trưởng gửi giải trình) Đang xác minh → (Kết luận) Đã kết luận. Kết luận **bắt buộc lý do** (MSG-DB-01): Có vi phạm / thất thoát · Không vi phạm · Lỗi quy trình. Kết luận "Có vi phạm / thất thoát" của cảnh báo từ biên bản tính vào KPI-01. |
 | NFR-02 | Mọi thao tác trên nhiệm vụ / dòng / cảnh báo ghi nhật ký: lúc, người, việc, giá trị trước → sau, thiết bị. |
@@ -66,7 +66,7 @@ Chủ đơn vị có mọi quyền. Mọi danh sách lọc theo phạm vi chi nh
 | KPI-05 | Lô cận hạn chưa xử lý | số lô còn tồn, hạn dùng ≤ hôm nay + 7 | tồn theo lô |
 | KPI-06 | Điều chỉnh tồn chờ duyệt | biên bản đã gửi đề xuất trong kỳ (xem trạng thái ghi nhận ở KHO02) | module |
 | KPI-07 | Chênh lệch nhận hàng NCC | — | **chưa có nguồn** |
-| KPI-08 | Hoàn thành kiểm kê | nhiệm vụ chốt trước hạn ÷ nhiệm vụ đến hạn trong kỳ | module |
+| KPI-08 | Hoàn thành kiểm kê | nhiệm vụ chốt trước hạn ÷ nhiệm vụ có hạn trong kỳ đã tới hạn hoặc đã chốt (không tính nháp, đã huỷ) <!-- [2026-12-30 09:43 AM kiennt] NT-KHO-020 — rà soát lô-gic (đóng góp) --> | module |
 | KPI-09 | Tỷ lệ dòng phải đếm lần hai | dòng vượt ngưỡng ÷ dòng đã đếm | module |
 | KPI-10 | Cảnh báo xử lý đúng hạn | cảnh báo kết luận trước hạn SLA ÷ cảnh báo đã kết luận | module |
 | KPI-11 | Tỷ lệ xuất huỷ | giá trị xuất nhóm **Huỷ** ÷ giá vốn hàng bán trong kỳ (cùng cách tính giá trị ở XH-02) | sổ kho (mục 2a) |
@@ -259,6 +259,15 @@ chi nhánh; không dùng hộp xác nhận / thông báo của trình duyệt, m
 | 38 | Giao cho Cửa hàng, hai người cùng đếm trên máy bán | Cả cửa hàng thấy nhiệm vụ, cửa hàng khác không thấy; số người khác vừa đếm không bị đè (phải chọn Cộng thêm hoặc Đếm lại); người đã đếm dòng lệch nhiều không đếm được lần hai; biên bản ghi tên những người đã đếm |
 | 39 | Máy bán bán 2 hộp, chưa chốt ngày; cửa hàng đếm đúng số còn trên kệ <!-- [2026-12-23 01:46 PM kiennt] NT-KHO-020 (đóng góp) --> | Không báo thiếu: tồn sổ đã trừ 2 hộp chờ chốt ngày. Đơn đã huỷ, đơn của kho / cửa hàng khác không tính. Chốt ngày sau đó không làm lệch lại |
 | 40 | KHO02 → **Lấy số tồn** khi còn đơn máy bán chờ chốt ngày <!-- [2026-12-23 02:24 PM kiennt] NT-KHO-020 (đóng góp) --> | *Theo sổ* đã trừ đơn chờ, đúng lô sẽ xuất khi chốt; thông báo ghi số chứng từ đã tính. Chốt ngày xong lấy lại: số không đổi. Dòng do nhiệm vụ kiểm kê gửi sang giữ nguyên tồn chụp và số đếm |
+| 42 | Người lập tự đếm nhiệm vụ của mình, mở đối chiếu khi đang đếm <!-- [2026-12-30 09:43 AM kiennt] NT-KHO-020 — rà soát lô-gic (đóng góp) --> | Chỉ thấy tiến độ; nộp xong thấy tồn sổ và chênh lệch. Kiểm soát nội bộ không đếm thì thấy số |
+| 43 | Huỷ nhiệm vụ: chưa đếm; đếm khớp; đếm thiếu | Hai trường hợp đầu không báo; đếm thiếu sinh cảnh báo kèm lý do huỷ |
+| 44 | Gửi biên bản không có trong Kho, sai số chứng từ, hoặc số đếm khác số đã chốt | Chặn, nhiệm vụ giữ Đã lập biên bản; biên bản đúng thì Hoàn thành |
+| 45 | Kết luận cảnh báo tháng rồi chốt nhiệm vụ khớp | Không sinh lại cảnh báo; chốt nhiệm vụ có lệch thì sinh |
+| 46 | Dòng thừa chọn Nghi thất thoát | Màn không cho chọn, máy chủ chặn |
+| 47 | KPI-08 khi có nhiệm vụ nháp, chưa tới hạn, quá hạn chưa chốt | Hai loại đầu không tính; quá hạn chưa chốt kéo tỷ lệ xuống |
+| 48 | Người được gán hai chi nhánh mở KK01, KSNB01, KSNB05 | Thấy cả hai chi nhánh; chi nhánh ngoài phạm vi bị chặn |
+| 49 | Cửa hàng bán 5 hộp giữa hai lần đếm | Lần hai so với tồn lúc đếm lần hai, không báo thiếu 5 |
+| 50 | Đếm lúc mất mạng, cửa hàng bán 4 hộp rồi máy mới gửi | So với tồn ở lúc đếm, không báo thừa 4 |
 
 ## 5. Kết quả
 
@@ -286,3 +295,4 @@ chi nhánh; không dùng hộp xác nhận / thông báo của trình duyệt, m
 | 23/12/2026 | Thêm cách giao **Cửa hàng** ở KK02 để đếm trên máy bán (ca 38, không đổi bảng dữ liệu); KK01, KK06 ghi "Cửa hàng <mã>" ở cột Người đếm. Màn trên máy bán: phiếu NT-KHO-001 của kho mã POS |
 | 30/12/2026 | Gộp `dev`; đổi số phiếu NT-KHO-018 → NT-KHO-020 (số cũ đã dùng cho phiếu nhập tồn khởi đầu); quyền giao theo vị trí; lệnh ghi khai ghế làm việc |
 | 30/12/2026 | Sửa lỗi người chỉ được gán một chi nhánh không mở được chi tiết nhiệm vụ, cảnh báo, cửa hàng, chứng từ; chặn dùng quyền ở chi nhánh này để đọc bản ghi chi nhánh khác (ca 41) |
+| 30/12/2026 | Rà soát lô-gic, sửa 9 lỗi (ca 42–50): kiểm kê mù với người vừa lập vừa đếm; cảnh báo khi huỷ nhiệm vụ đã đếm lệch; đối chiếu biên bản KHO02 trước khi Hoàn thành; dòng thừa không là thất thoát; KPI-08; cảnh báo tháng lặp; người nhiều chi nhánh; tồn sổ của lần hai và của số gửi muộn; hàng đợi khi mất mạng. Migration `0002`, module 0.2.0 |

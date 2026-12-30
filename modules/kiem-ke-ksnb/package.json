@@ -1,6 +1,6 @@
 {
   "name": "@bizcity-module/kiem-ke-ksnb",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Kiểm kê bằng điện thoại + Dashboard KSNB (NT-KHO-020) — module Bizcity (bizcity_module@1).",

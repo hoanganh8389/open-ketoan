@@ -55,7 +55,7 @@ export function BienBanForm({ full, onClose, onSent }: { full: FullTask; onClose
     { key: 'diffValue', header: 'Giá trị', type: 'money', width: 105, sum: true },
     { key: 'cause', header: 'Nguyên nhân', width: 210, noFilter: true, value: (l) => rows[l.sku]?.cause ?? '', render: (l) => (
       <select className="input" value={rows[l.sku]?.cause ?? ''} disabled={locked} title={locked ? 'Biên bản đã gửi — không sửa' : 'Chọn nguyên nhân'} onChange={(e) => set(l.sku, { cause: e.target.value })}>
-        <option value="">— Chọn —</option>{CAUSES.map((c) => <option key={c} value={c}>{c}</option>)}
+        <option value="">— Chọn —</option>{CAUSES.filter((c) => l.diff < 0 || c !== 'Nghi thất thoát').map((c) => <option key={c} value={c}>{c}</option>)}
       </select>) },
     { key: 'expl', header: 'Giải trình', width: 190, noFilter: true, value: (l) => rows[l.sku]?.expl ?? '', render: (l) => (
       <input className="input" value={rows[l.sku]?.expl ?? ''} disabled={locked} title={locked ? 'Biên bản đã gửi — không sửa' : CAUSE_NEED_EXPL.has(rows[l.sku]?.cause ?? '') ? 'Bắt buộc với nguyên nhân này' : 'Không bắt buộc'}

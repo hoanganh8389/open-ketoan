@@ -6,7 +6,8 @@
 // [2026-12-19 10:57 AM kiennt] NT-KHO-020 — màn KSNB01 tổng quan và điều hướng KSNB02–04 (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, Loading, PageHeader, ThanhDanhSach, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
-import { LEVEL, M, kpiBad, kpiText, leftText, moneyText, monthStart, qtyText, today, type Alert, type DiffLine, type KpiDef, type Kpis } from '../lib';
+import { LEVEL, M, P, kpiBad, kpiText, leftText, moneyText, monthStart, qtyText, today, type Alert, type DiffLine, type KpiDef, type Kpis } from '../lib';
+import { useBranchCodes } from '../useBranchCodes';
 import { CanhBaoForm } from './CanhBaoForm';
 import { KpiGrid, type Nav } from './KpiGrid';
 import { ChungTuView, CuaHangView, GiaoDichView } from './KsnbViews';
@@ -43,8 +44,9 @@ export function TongQuanPage() {
 function TongQuan({ from, to, go }: { from: string; to: string; go: (n: Nav) => void }) {
   const api = useApi();
   const [alert, setAlert] = useState<Alert | null>(null);
-  const q = useQuery({ queryKey: ['ksnb', 'tong', from, to], queryFn: () => api.get<Resp>(`${M}/ksnb/tong-quan`, { from, to }) });
-  if (q.isLoading) return <Loading />;
+  const { ready, branchCodes } = useBranchCodes(P.ksnbXem, '');
+  const q = useQuery({ queryKey: ['ksnb', 'tong', from, to, branchCodes], enabled: ready, queryFn: () => api.get<Resp>(`${M}/ksnb/tong-quan`, { from, to, branchCodes }) });
+  if (!ready || q.isLoading) return <Loading />;
   if (q.error || !q.data) return <ErrorBox error={q.error ? errorText(q.error) : 'Không tải được'} />;
   const d = q.data;
   const k3 = d.defs.find((x) => x.k === 'k3')!;

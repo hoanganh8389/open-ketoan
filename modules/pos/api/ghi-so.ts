@@ -335,10 +335,31 @@ export async function tonGomCho(tx: Tx, branch: string, warehouse: string, saleW
       ${coCho ? sql`UNION ALL
       SELECT l->>'sku', 0::numeric, CASE c.doc_type WHEN 'sale' THEN -1 ELSE 1 END * (l->>'qty')::numeric
         FROM mod_pos.cho_ghi_so c CROSS JOIN LATERAL jsonb_array_elements(c.doc->'lines') l
-       WHERE c.branch_code = ${branch} AND c.doc_type IN ('sale', 'sale_return') AND c.trang_thai IN ('cho', 'loi') AND l->>'sku' IN (${sql.join(list)})
+       WHERE c.branch_code = ${branch} AND c.doc_type IN ('sale', 'sale_return') AND ${chuaVaoSoKho} AND l->>'sku' IN (${sql.join(list)})
          ${warehouse ? sql`AND coalesce(nullif(l->>'warehouseCode', ''), ${saleWarehouse}) = ${warehouse}` : sql``}` : sql``}
     ) x GROUP BY x.sku`.execute(tx);
   return r.rows.map((x) => ({ sku: x.sku, qty: Number(x.qty), pending: Number(x.pending) }));
+}
+// [2026-12-30 09:34 AM kiennt] NT-KHO-020 — số đếm gửi muộn (mất mạng): lùi tồn về đúng lúc đếm (đóng góp)
+/**
+ * Hàng ra / vào của một mã SAU thời điểm `at`, tính trên cùng tập với `tonGomCho`: đơn đang chờ lập sau `at`, cộng dòng sổ kho nhận sau `at`.
+ * Đơn lập trước `at` mà chốt ngày sau `at` không tính (lúc đếm hàng đã ra khỏi kệ).
+ */
+export async function phatSinhSau(tx: Tx, branch: string, warehouse: string, saleWarehouse: string, sku: string, at: string): Promise<number> {
+  const kho = (cot: ReturnType<typeof sql>) => (warehouse ? sql`AND coalesce(nullif(${cot}, ''), ${saleWarehouse}) = ${warehouse}` : sql``);
+  const coCho = await coHangCho(tx);
+  const r = await sql<{ q: string | null }>`
+    SELECT sum(x.q) AS q FROM (
+      SELECT m.qty AS q FROM bizcity_read.stock_moves m
+       WHERE m.branch_code = ${branch} AND m.sku = ${sku} AND m.received_at > ${at}::timestamptz ${kho(sql`m.warehouse_code`)}
+         ${coCho ? sql`AND NOT EXISTS (SELECT 1 FROM mod_pos.cho_ghi_so g WHERE g.doc_key = m.doc_key AND g.created_at <= ${at}::timestamptz)` : sql``}
+      ${coCho ? sql`UNION ALL
+      SELECT CASE c.doc_type WHEN 'sale' THEN -1 ELSE 1 END * (l->>'qty')::numeric
+        FROM mod_pos.cho_ghi_so c CROSS JOIN LATERAL jsonb_array_elements(c.doc->'lines') l
+       WHERE c.branch_code = ${branch} AND c.doc_type IN ('sale', 'sale_return') AND ${chuaVaoSoKho} AND l->>'sku' = ${sku}
+         AND c.created_at > ${at}::timestamptz ${kho(sql`l->>'warehouseCode'`)}` : sql``}
+    ) x`.execute(tx);
+  return Number(r.rows[0]?.q ?? 0);
 }
 
 // [2026-12-23 02:23 PM kiennt] NT-KHO-020 — hàng chờ theo từng chứng từ cho nút Lấy số tồn của KHO02 (đóng góp)

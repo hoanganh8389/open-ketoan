@@ -33,7 +33,7 @@ import { authOf, canDocument, documentPermissionOf, requirePermission, type Auth
 import { Errors } from '../../core/errors.js';
 import { idParamSchema, ok } from '../../core/http.js';
 import { workspaceWhere } from '@bizcity/module-sdk';
-import { callAction, defineAction, mountActions, type AnyActionDef } from '../../core/actions.js';
+import { callAction, defineAction, mountActions, registerActions, type AnyActionDef } from '../../core/actions.js';
 import { documentNumbers, documentService, documentStatusIn, postDocumentIn } from '../../kernel/public.js';
 import { perm } from '../../modules/access/permissions.js';
 
@@ -641,6 +641,7 @@ export async function stockCountRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(await getCount(db, authOf(req).tenantId, String(req.params.id))),
   });
   mountActions(app, stockCountActions);
+  registerActions([stockCountRef]);
 }
 
 const anyOut = z.any();
@@ -664,6 +665,18 @@ const act = (id: string, title: string, method: 'POST' | 'PUT', path: string, in
       return fn(ctx.data.tx, ctx.legacyAuth, i as never);
     },
   });
+// [2026-12-30 09:34 AM kiennt] NT-KHO-020 — module kiểm kê kiểm biên bản KHO02 có thật trước khi cho nhiệm vụ Hoàn thành (đóng góp)
+/** Đọc một biên bản để module khác đối chiếu (ctx.actions.call) — không mở HTTP / MCP / AI. Không thấy → null. */
+export const stockCountRef = defineAction({
+  id: 'kho.stock-count.ref', title: 'Biên bản kiểm kê để đối chiếu (module khác gọi)', tags,
+  get permission() { return perm('kho:stock-count-create'); }, effect: 'read', idempotency: 'none',
+  input: z.object({ id: z.string().regex(/^\d{1,18}$/) }), output: anyOut, expose: { mcp: false, ai: 'deny' },
+  handler: async (ctx, i) => {
+    const r = (await sql<{ doc_no: string; status: string; branch_code: string; purpose: string; lines: { sku: string; bookQty: number; countedQty: number }[] }>`
+      SELECT doc_no, status, branch_code, purpose, lines FROM stock_counts WHERE tenant_id = ${ctx.legacyAuth.tenantId} AND id = ${i.id}::bigint`.execute(db)).rows[0];
+    return { count: r ? { docNo: r.doc_no, status: r.status, branchCode: r.branch_code, purpose: r.purpose, lines: r.lines.map((l) => ({ sku: l.sku, bookQty: l.bookQty, countedQty: l.countedQty })) } : null };
+  },
+});
 export const stockCountActions: AnyActionDef[] = [
   act('kho.stock-count.create', 'Lập biên bản kiểm kê (nháp, chưa đụng sổ)', 'POST', '/api/v1/kho/kiem-ke', countInputSchema, 'kho:stock-count-create', (t, a, i) => createCount(t, a, i)),
   act('kho.stock-count.update', 'Sửa biên bản kiểm kê nháp', 'PUT', '/api/v1/kho/kiem-ke/:id', countInputSchema.merge(idParamSchema), 'kho:stock-count-update', (t, a, i: CountInput & { id: string }) => { const { id, ...b } = i; return updateCount(t, a, String(id), b); }),

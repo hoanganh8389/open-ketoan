@@ -27,6 +27,14 @@ export const CAUSES = ['Hàng ở vị trí khác chưa đếm', 'Hàng hỏng/h
 export const HANDLES = ['Điều chỉnh giảm', 'Điều chỉnh tăng', 'Chờ bổ sung chứng từ'] as const;
 export const CAUSE_NEED_EXPL = new Set<string>(['Nghi thất thoát', 'Không xác định']);
 export const NGHI_THAT_THOAT = 'Nghi thất thoát';
+// [2026-12-30 09:34 AM kiennt] NT-KHO-020 — thất thoát chỉ có ở dòng thiếu; hàng thừa chọn nguyên nhân khác (đóng góp)
+export const causeFits = (cause: string | undefined, diff: number) => cause !== NGHI_THAT_THOAT || diff < 0;
+/** Lúc đếm thật của số gửi muộn (mất mạng): chênh quá 1 phút so với bây giờ thì tính tồn ở lúc đó; giờ máy sai (tương lai, trước `from`) thì kẹp lại. null = coi như vừa đếm. */
+export function countedAt(at: string | undefined, from: Date, now = new Date()): string | null {
+  const t = at ? Date.parse(at) : NaN;
+  if (!Number.isFinite(t) || now.getTime() - t <= 60_000) return null;
+  return new Date(Math.max(t, from.getTime())).toISOString();
+}
 
 const r4 = (n: number) => Math.round(n * 10_000) / 10_000;
 
@@ -71,12 +79,12 @@ export function reportErrors(skus: string[], rows: Record<string, ReportRow | un
 
 export type AlertLevel = 'cao' | 'trung-binh' | 'ra-soat';
 export type AlertStatus = 'moi' | 'dang-xac-minh' | 'cho-giai-trinh' | 'da-ket-luan';
-export type AlertKind = 'kk-vuot-nguong' | 'nghi-that-thoat' | 'can-han' | 'thu-cong';
+export type AlertKind = 'kk-vuot-nguong' | 'nghi-that-thoat' | 'can-han' | 'huy-kiem-ke' | 'thu-cong';
 export type Conclusion = 'vi-pham' | 'khong-vi-pham' | 'loi-quy-trinh';
 export const LEVEL_LABEL: Record<AlertLevel, string> = { cao: 'Cao', 'trung-binh': 'Trung bình', 'ra-soat': 'Rà soát' };
 export const ALERT_LABEL: Record<AlertStatus, string> = { moi: 'Mới', 'dang-xac-minh': 'Đang xác minh', 'cho-giai-trinh': 'Chờ giải trình', 'da-ket-luan': 'Đã kết luận' };
 export const KIND_ALERT_LABEL: Record<AlertKind, string> = {
-  'kk-vuot-nguong': 'Chênh lệch kiểm kê vượt ngưỡng', 'nghi-that-thoat': 'Nghi thất thoát từ biên bản', 'can-han': 'Hàng cận hạn chưa xử lý', 'thu-cong': 'Thủ công',
+  'kk-vuot-nguong': 'Chênh lệch kiểm kê vượt ngưỡng', 'nghi-that-thoat': 'Nghi thất thoát từ biên bản', 'can-han': 'Hàng cận hạn chưa xử lý', 'huy-kiem-ke': 'Huỷ nhiệm vụ đã đếm có chênh lệch', 'thu-cong': 'Thủ công',
 };
 export const CONCLUSION_LABEL: Record<Conclusion, string> = { 'vi-pham': 'Có vi phạm / thất thoát', 'khong-vi-pham': 'Không vi phạm', 'loi-quy-trinh': 'Lỗi quy trình' };
 export const SLA_GIO: Record<AlertLevel, number> = { cao: 24, 'trung-binh': 72, 'ra-soat': 168 };
