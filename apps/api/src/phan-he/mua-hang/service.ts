@@ -501,6 +501,9 @@ export const purchaseService = {
       if (!d) throw Errors.notFound('chứng từ mua hàng');
       const step = wf.plan('submit', d, workflowActor(auth));
       const a = await analyze(trx, auth.tenantId, d, await loadCtx(trx, auth.tenantId, docs));
+      // [2026-12-30 09:20 PM Nguyễn Văn Thủy] MA-Z — trộn mã Z / mã thường sai đường thuế: chặn ngay khi trình duyệt (trước chỉ chặn lúc duyệt cuối, phiếu sai vẫn tới người duyệt) (đóng góp)
+      const saiMaZ = a.blocking.filter((c) => c.code === 'tax_path_z' || c.code === 'tax_path_main');
+      if (saiMaZ.length) throw Errors.conflict(saiMaZ.map((c) => c.text).join('; '), { checks: checksOf(a), canOverride: false });
       // [2026-12-30 12:25 PM Nguyễn Văn Thủy] VONG-DOI — vết "trình duyệt": các khâu tự thêm tính lại từ lần trình này (đóng góp)
       const trinh: VetDuyet = { buoc: 'trinh', hanhDong: 'trinh', tu: d.status, den: step.to, by: auth.actorName, actor: auth.actor, at: new Date().toISOString() };
       await sql`UPDATE purchase_documents SET status = ${step.to}, updated_at = now(), data = data || jsonb_build_object('duyet', COALESCE(data->'duyet', '[]'::jsonb) || ${JSON.stringify([trinh])}::jsonb) WHERE id = ${id}`.execute(trx);
