@@ -139,6 +139,25 @@ for (const g of groups.filter((x) => x.workflow)) {
     }
   }
 }
+// [2026-12-30 11:30 AM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — P12 TRÌNH DUYỆT (khung gốc mọi chứng từ): Ghi nháp → Trình duyệt → các khâu → Duyệt cuối (có hạch toán = ghi sổ).
+//   a) không có bước Trả lại (bước sau thấy sai thì không duyệt; sửa phiếu thì quy trình chạy lại từ đầu);
+//   b) không Huỷ / Xoá sau Duyệt cuối (sai thì Lập điều chỉnh);
+//   c) Duyệt cuối không đi thẳng từ Nháp (phải Trình duyệt) — tạm CẢNH BÁO tới khi test / công cụ nạp bỏ đường tắt.
+//   a, b: vòng đời mới / vừa sửa ⇒ CHẶN; vòng đời cũ ⇒ cảnh báo để trả dần (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+const p12 = []; // { key, at, chu, chan }
+for (const g of groups.filter((x) => x.workflow?.states?.draft)) {
+  const at = `${g.file} · ${g.key}`; const key = `${g.module}/${g.key}`;
+  const st = g.workflow.states ?? {}; const tr = g.workflow.transitions ?? {};
+  const cuoi = new Set(Object.entries(st).filter(([, x]) => x.group === 'approved' || x.group === 'done').map(([k]) => k));
+  const huy = new Set(Object.entries(st).filter(([, x]) => x.group === 'cancelled').map(([k]) => k));
+  for (const [buoc, t] of Object.entries(tr)) {
+    const from = [].concat(t.from ?? []);
+    if (buoc === 'return' || buoc === 'tra-lai') p12.push({ key, at, chan: true, chu: `còn bước "${buoc}" (Trả lại) — bỏ: bước sau thấy sai thì không duyệt, sửa phiếu thì quy trình chạy lại từ đầu` });
+    if (huy.has(t.to) && from.some((x) => cuoi.has(x))) p12.push({ key, at, chan: true, chu: `bước "${buoc}" huỷ / xoá được sau Duyệt cuối (${from.filter((x) => cuoi.has(x)).join(', ')}) — đã duyệt cuối thì chỉ Lập điều chỉnh` });
+    if (cuoi.has(t.to) && from.includes('draft') && buoc !== 'override') p12.push({ key, at, chan: false, chu: `bước "${buoc}" duyệt cuối thẳng từ Nháp — phải Trình duyệt trước` });
+  }
+}
+
 for (const p of walk(path.join(ROOT, 'apps/api/src')).concat(walk(path.join(ROOT, 'modules'))).filter((x) => x.endsWith('.workflow.yaml'))) {
   red('P3', 'tệp *.workflow.yaml không còn dùng — khai "workflow" ở nhóm quyền', rel(p));
 }
@@ -238,9 +257,18 @@ if (baseCo) {
     if (config.requireApproval && !(g.approval?.by && g.approval?.date)) red('P8', 'đang bật ký duyệt: cần approval { by, date }', `${g.file} · ${g.key}`);
   }
   // [2026-12-26 06:43 PM Nguyễn Văn Thủy] HT12-CHUAN — gác cổng: quyền MỚI khai (chưa có ở base) mà máy chủ không dùng ⇒ CHẶN; quyền cũ chỉ cảnh báo (P11) để trả dần (đóng góp)
+  // P12: vòng đời mới / vừa sửa vi phạm a, b ⇒ chặn; còn lại cảnh báo gộp
+  const moiSua = new Set([...vet.them, ...vet.sua].map((g) => `${g.module}/${g.key}`));
+  for (const x of p12) if (x.chan && moiSua.has(x.key)) red('P12', x.chu, x.at);
+  p12.splice(0, p12.length, ...p12.filter((x) => !(x.chan && moiSua.has(x.key))));
   const coTuTruoc = new Set([...cu.values()].flatMap((s) => (JSON.parse(s).permissions ?? []).map((p) => p.key)));
   for (const k of chiWeb) if (!coTuTruoc.has(k)) red('P11', `quyền mới "${k}" chỉ gác ở giao diện — máy chủ phải chặn bằng chính mã này (requirePermission / coMotTrong / route-guards / action), ẩn nút không phải phân quyền`, decl.get(k)?.where ?? '');
 } else canh.push({ luat: 'P8', chu: coBase ? `${BASE} chưa có ${DIR} — lần đầu, bỏ qua vết` : `không có ref ${BASE} — bỏ qua vết (git fetch)`, noi: '' });
+
+if (p12.length) {
+  const dem = {}; for (const x of p12) { const m = x.key.split('/')[0]; dem[m] = (dem[m] ?? 0) + 1; }
+  canh.push({ luat: 'P12', chu: `${p12.length} chỗ vòng đời chưa theo Trình duyệt (${Object.entries(dem).map(([m, n]) => `${m} ${n}`).join(', ')}) — Ghi nháp → Trình duyệt → Duyệt cuối, không Trả lại, không Huỷ sau duyệt cuối`, noi: '' });
+}
 
 // ---- in
 const tong = { modules: files.length, groups: groups.length, permissions: decl.size, workflows: workflows.size };

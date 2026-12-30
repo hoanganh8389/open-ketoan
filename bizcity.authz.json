@@ -2322,7 +2322,7 @@
     },
     {
       "key": "mua-hang:document-cancel",
-      "label": "Huỷ chứng từ mua hàng chưa duyệt",
+      "label": "Xoá chứng từ mua hàng chưa duyệt cuối",
       "risk": "low",
       "module": "mua-hang"
     },

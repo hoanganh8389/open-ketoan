@@ -28,9 +28,10 @@ describe('MH-12 — nút chính theo quyền', () => {
 });
 
 describe('MH-12 — nút phụ và hàng loạt theo quyền', () => {
-  it('đủ quyền: nháp Ghi sổ / Huỷ; đã ghi sổ Lập điều chỉnh / Huỷ (không còn Bỏ ghi sổ / Xoá)', () => {
+  // [2026-12-30 11:02 AM Nguyễn Văn Thủy] VFER-D1 — không còn Huỷ: nút xoá chỉ khi chưa duyệt cuối; đã ghi sổ chỉ Lập điều chỉnh (đóng góp)
+  it('đủ quyền: nháp Ghi sổ / Xoá; đã ghi sổ chỉ Lập điều chỉnh (không huỷ, không xoá)', () => {
     expect(nutPhu(nhap, du)).toEqual({ nhanBan: true, ghiSo: true, dieuChinh: false, huy: true });
-    expect(nutPhu({ kind: 'receipt', status: 'approved' }, du)).toEqual({ nhanBan: true, ghiSo: false, dieuChinh: true, huy: true });
+    expect(nutPhu({ kind: 'receipt', status: 'approved' }, du)).toEqual({ nhanBan: true, ghiSo: false, dieuChinh: true, huy: false });
     expect(nutPhu({ kind: 'order', status: 'approved' }, du).dieuChinh).toBe(false);
     expect(nutPhu({ kind: 'payment', status: 'draft' }, du).nhanBan).toBe(false);
     expect(nutPhu({ kind: 'receipt', status: 'cancelled' }, du).huy).toBe(false);

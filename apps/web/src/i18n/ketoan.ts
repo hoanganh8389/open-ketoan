@@ -109,6 +109,7 @@ export const CHU_KETOAN = {
     'action.hide': 'Ẩn',
     'action.import': 'Nhập',
     'action.import_excel': 'Nhập từ Excel',
+    'action.print_list': 'In danh sách', // [2026-12-30 11:04 AM Nguyễn Văn Thủy] VFER-D1 — mục đầu của In ▾ (đóng góp)
     /** khoá sổ, khoá kỳ; mã khoá: field.key */
     'action.lock': 'Khoá',
     'action.open': 'Mở',
@@ -877,6 +878,7 @@ export const CHU_KETOAN = {
     'action.hide': 'Hide',
     'action.import': 'Import',
     'action.import_excel': 'Import from Excel',
+    'action.print_list': 'Print list',
     'action.lock': 'Lock',
     'action.open': 'Open',
     'action.open_voucher': 'Open voucher',

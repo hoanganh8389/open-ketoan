@@ -24,8 +24,8 @@ export interface CaiDatDuyet {
 }
 
 export const TEN_BUOC: Record<BuocDuyet, string> = {
-  'order.check': 'Kiểm đơn', 'order.approve': 'Duyệt đơn', 'order.final': 'GĐCN duyệt thêm',
-  'receipt.confirm': 'Xác nhận nhận hàng', 'receipt.invoice': 'Kiểm hoá đơn', 'receipt.post': 'Ghi sổ',
+  'order.check': 'Kiểm đơn', 'order.approve': 'Duyệt đơn', 'order.final': 'GĐCN duyệt cuối',
+  'receipt.confirm': 'Xác nhận nhận hàng', 'receipt.invoice': 'Kiểm hoá đơn', 'receipt.post': 'Duyệt cuối, ghi sổ',
 };
 export const QUYEN_BUOC: Record<BuocDuyet, string> = {
   'order.check': 'mua-hang:order-check', 'order.approve': 'mua-hang:order-approve', 'order.final': 'mua-hang:order-approve-final',
@@ -78,6 +78,36 @@ export function buocTiep(d: PhieuDuyet, c: CaiDatDuyet): { buoc: BuocDuyet; hanh
   if (d.status === 'received') return c.receipt.invoiceCheck ? { buoc: 'receipt.invoice', hanhDong: 'invoice-check' } : { buoc: 'receipt.post', hanhDong: 'approve' };
   if (d.status === 'invoice_checked') return { buoc: 'receipt.post', hanhDong: 'approve' };
   return null;
+}
+
+// [2026-12-30 10:39 AM Nguyễn Văn Thủy] VFER-D1 — trình duyệt: TOÀN BỘ quy trình của một phiếu theo cài đặt (bước đã qua, bước đang chờ, bước chưa tới),
+//   cùng một luật với buocTiep — giao diện hiện từng bước, không tự suy (đóng góp)
+export type TrangThaiBuoc = 'xong' | 'dang' | 'cho' | 'huy';
+export interface BuocQuyTrinh { buoc: BuocDuyet | 'submit'; ten: string; quyen: string | null; trangThai: TrangThaiBuoc; /** Lệnh của bước đang chờ (gửi lên /step hoặc /approve). */ hanhDong?: HanhDong }
+const QUYEN_LAP = 'mua-hang:document-create';
+const XONG = new Set(['approved', 'posted', 'adjusting', 'adjusted']);
+
+/** Các bước của phiếu theo thứ tự: Lập & gửi duyệt → các khâu đang bật → khâu cuối (Duyệt đơn / Ghi sổ). Loại không có khâu → mảng rỗng. */
+export function quyTrinh(d: PhieuDuyet, c: CaiDatDuyet): BuocQuyTrinh[] {
+  const total = Number(d.totals?.total ?? 0);
+  const ds: (BuocDuyet | 'submit')[] = d.kind === 'order'
+    ? ['submit', ...(c.order.check ? ['order.check' as const] : []), 'order.approve', ...(canGdcn(c, d.branchCode, total) ? ['order.final' as const] : [])]
+    : d.kind === 'receipt'
+      ? ['submit', ...(c.receipt.confirm ? ['receipt.confirm' as const] : []), ...(c.receipt.invoiceCheck ? ['receipt.invoice' as const] : []), 'receipt.post']
+      : [];
+  if (!ds.length) return [];
+  const tiep = buocTiep(d, c);
+  // không bật khâu nào: chờ duyệt = đang ở khâu cuối
+  const dangO = d.status === 'draft' ? 'submit' : tiep?.buoc ?? (d.status === 'pending_approval' ? ds[ds.length - 1] : null);
+  const iDang = dangO ? ds.indexOf(dangO) : XONG.has(d.status) ? ds.length : -1;
+  return ds.map((b, i) => ({
+    buoc: b,
+    // [2026-12-30 11:29 AM Nguyễn Văn Thủy] VFER-D1 — bước cuối gọi là Duyệt cuối; loại có hạch toán thì Duyệt cuối đồng thời ghi sổ (đơn đặt chỉ duyệt, không ghi sổ) (đóng góp)
+    ten: b === 'submit' ? 'Lập & gửi duyệt' : b === 'order.approve' ? (canGdcn(c, d.branchCode, total) ? 'Duyệt đơn, chuyển GĐCN' : 'Duyệt cuối') : TEN_BUOC[b],
+    quyen: b === 'submit' ? QUYEN_LAP : QUYEN_BUOC[b],
+    trangThai: d.status === 'cancelled' ? (i === 0 ? 'xong' : 'huy') : iDang < 0 ? 'cho' : i < iDang ? 'xong' : i === iDang ? 'dang' : 'cho',
+    ...(i === iDang && b !== 'submit' ? { hanhDong: tiep?.hanhDong ?? 'approve' } : {}),
+  }));
 }
 
 /**

@@ -180,6 +180,25 @@ Máy chủ: `workflowOf('kho.transfer').plan(verb, phieu, nguoi)`; giao diện h
 - **Phải đi hết các khâu**: chứng từ chỉ Ghi sổ sau khâu duyệt cuối; không có nút tắt bỏ qua khâu. Người lập không tự duyệt khi bước có `sod`.
 - Mua hàng còn bật / tắt các khâu kiểm theo QT.KS.02 (`PUT /api/v1/purchase/settings/approval`). Chứng từ hiện "đang chờ khâu nào", mỗi khâu ghi nhật ký người làm.
 
+<!-- [2026-12-30 11:41 AM Nguyễn Văn Thủy] VFER-D1 — luật Trình duyệt cho MỌI chứng từ (đóng góp) -->
+**Luật chung — mọi chứng từ** (mua, bán, thu, chi, kho, hợp đồng, chính sách, chương trình, nhân sự, ghi tăng / giảm tài sản… và mọi loại thêm sau này):
+
+| Lúc | Nút trên phiếu | Ghi chú |
+|---|---|---|
+| Phiếu mới | **Ghi** · Ghi và đóng | chỉ lưu nháp, chưa có Trình duyệt |
+| Nháp đã ghi | Sửa · **Trình duyệt** · Xoá | Trình duyệt = gửi vào quy trình, mở hộp Trình duyệt |
+| Đang trình (chưa Duyệt cuối) | Sửa · **Trình duyệt · x/y** · Xoá | x bước đã xong / y bước; bấm mở hộp, làm khâu đang chờ trong hộp |
+| Sửa phiếu đang trình | Ghi · Ghi và đóng | Ghi xong phiếu **về Nháp**, bước đã duyệt không còn tính → nút **Gửi lại trình duyệt** |
+| Đã Duyệt cuối | Sửa ghi chú · Lập điều chỉnh | không sửa nội dung, **không huỷ, không xoá** |
+
+- Khâu cuối tên **Duyệt cuối**; chứng từ có hạch toán thì Duyệt cuối **đồng thời ghi sổ** ("Duyệt cuối, ghi sổ"). Không có nút Ghi sổ thẳng từ nháp.
+- **Không có Trả lại**: khâu sau thấy sai thì không duyệt; người lập sửa thì quy trình chạy lại.
+- **Không còn Huỷ**: chỉ **Xoá** khi chưa Duyệt cuối, xoá mềm — chứng từ vẫn ở sổ chứng từ (người xoá, lúc xoá).
+- Ai làm khâu nào **thuần theo phân quyền** (quyền của khâu tại chi nhánh của phiếu); không có "quyền cao hơn làm thay khâu trước".
+- Hộp Trình duyệt: toàn bộ bước (xong · đang chờ · chưa tới), bước xong ghi ai làm lúc nào, bước chưa xong gợi ý người đủ quyền (tên · vai trò · email), lịch sử. API mẫu: `GET /api/v1/purchase/documents/:id/trinh-duyet`.
+- Bật / tắt khâu ở **HT12 › Trình duyệt chứng từ**; không tắt cả quy trình.
+- Mẫu đang chạy: Mua hàng (`phan-he/mua-hang/duyet-nhieu-cap.ts` · `chung-tu/KhauDuyet.tsx`). Hộp Trình duyệt sẽ lên lõi (`web-shell/document-kit`, hiện chỉ có `DocumentActionBar`) qua VFER — phân hệ chỉ khai bước và gọi.
+
 **Thêm một loại chứng từ vào khung** (mẫu: Yêu cầu thanh toán CN05 — `phan-he/quy/payment-requests`):
 1. Tệp quyền: `group.workflow` có bước gửi duyệt + bước duyệt có `levels`.
 2. Lúc Gửi duyệt hỏi số cấp:
@@ -268,6 +287,7 @@ await ganViTri(ctx, userId, VI_TRI.keToanTruong);                            // 
 | P9 | `vai-tro-nen.json`: mã không dạng `vitri_…` / trùng; thiếu tên, nhóm; mã quyền chưa khai |
 | P10 | Quyền khai mà **không vị trí nền nào nắm** (trực tiếp hoặc qua `impliedBy`), trừ `apiOnly` / `reservedFor` |
 | P11 | Quyền chỉ gác ở giao diện, máy chủ chưa chặn. **Quyền mới khai (chưa có trên main) → CHẶN**; quyền cũ còn sót → cảnh báo, trả dần. Sửa: gắn `perm('<mã>')` vào route của màn (`requirePermission`, `coMotTrong` khi nhiều màn dùng chung một API) hoặc thêm dòng ở `route-guards.ts`. `node scripts/cong-quyen.mjs --chi-web` liệt kê. In / Xuất khai ở màn không tính; quyền khai `screenOnly` (mục 2) không tính |
+| P12 | **Trình duyệt** (mục 4): vòng đời mới / vừa sửa còn bước Trả lại (`return`), hoặc Huỷ / Xoá được sau Duyệt cuối → CHẶN; vòng đời cũ vi phạm → cảnh báo gộp theo phân hệ. Duyệt cuối thẳng từ Nháp (bỏ qua Trình duyệt) → tạm cảnh báo, sẽ chặn khi test / công cụ nạp bỏ đường tắt |
 
 **Phân quyền là gác cổng, không tuỳ ý.** Mọi tính năng đẩy lên đều phải qua cổng quyền ở **hai chỗ**:
 

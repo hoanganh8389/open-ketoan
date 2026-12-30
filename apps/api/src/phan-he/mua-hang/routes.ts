@@ -151,6 +151,8 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
   r.get('/api/v1/purchase/orders-open', { preHandler: [requireAuthenticated(), xemCtHoacCho], schema: { tags, summary: 'Đơn đặt hàng đã duyệt chưa nhận đủ hàng', querystring: z.object({ branchCode: z.string().max(64).optional() }) },
     handler: async (req) => { const a = authOf(req); const rows = await openOrdersReport(db, a.tenantId, await ctxOf(a.tenantId), req.query); return ok(rows, { total: rows.length, page: 1, pageSize: rows.length }); } });
   r.get('/api/v1/purchase/documents/:id', { preHandler: xemCT, schema: { tags, summary: 'Một chứng từ + kết quả bộ máy', params: idParamSchema }, handler: async (req) => ok(await purchaseService.get(authOf(req), req.params.id)) });
+  // [2026-12-30 10:39 AM Nguyễn Văn Thủy] VFER-D1 — trình duyệt của một phiếu: toàn bộ bước + người đủ quyền từng bước (đóng góp)
+  r.get('/api/v1/purchase/documents/:id/trinh-duyet', { preHandler: xemCT, schema: { tags, summary: 'Trình duyệt của chứng từ: các bước, ai đã làm, ai đủ quyền làm bước đang chờ / sắp tới', params: idParamSchema }, handler: async (req) => ok(await purchaseService.trinhDuyet(authOf(req), req.params.id)) });
   // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — lịch sử điều chỉnh: phiếu gốc + mọi phiếu điều chỉnh của chuỗi (đóng góp)
   r.get('/api/v1/purchase/documents/:id/lich-su-dieu-chinh', { preHandler: xemCT, schema: { tags, summary: 'Lịch sử điều chỉnh của chứng từ (phiếu gốc → phiếu cuối)', params: idParamSchema }, handler: async (req) => ok(await purchaseService.lichSuDieuChinh(authOf(req), req.params.id)) });
 
@@ -441,15 +443,15 @@ export const routesTsWriteActions: AnyActionDef[] = [
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
     handler: (ctx, input) => purchaseService.submitIn(ctx.data.tx, ctx.legacyAuth, input.id),
   }),
-  // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — một lệnh cho các bước duyệt trước ghi sổ (kiểm đơn, chuyển GĐCN, xác nhận nhận hàng, kiểm hoá đơn, trả lại);
+  // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — một lệnh cho các bước duyệt trước ghi sổ (kiểm đơn, chuyển GĐCN, xác nhận nhận hàng, kiểm hoá đơn) — [2026-12-30 10:52 AM Nguyễn Văn Thủy] VFER-D1: bỏ trả lại;
   //   quyền đích danh của bước + vai trò nền kiểm trong service (duyet-nhieu-cap.ts) — lệnh chỉ cần xem được chứng từ (đóng góp)
   defineAction({
-    id: 'mua-hang.purchase.documents-step', title: 'Bước duyệt chứng từ mua (kiểm, chuyển GĐCN, nhận hàng, kiểm hoá đơn, trả lại)', tags,
+    id: 'mua-hang.purchase.documents-step', title: 'Bước duyệt chứng từ mua (kiểm, chuyển GĐCN, nhận hàng, kiểm hoá đơn)', tags,
     get permission() { return perm('mua-hang:document-read'); }, effect: 'write', seat: 'optional', sideEffects: ['documents'], idempotency: 'natural',
-    input: idParamSchema.extend({ action: z.enum(['check', 'escalate', 'confirm', 'invoice-check', 'return']), reason: z.string().trim().max(500).optional() }), output: anyOut,
+    input: idParamSchema.extend({ action: z.enum(['check', 'escalate', 'confirm', 'invoice-check']) }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/step' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
-    handler: async (ctx, input) => { await gheToiNoi(ctx, perm('mua-hang:document-read'), false); return purchaseService.stepIn(ctx.data.tx, ctx.legacyAuth, input.id, input.action, input.reason); },
+    handler: async (ctx, input) => { await gheToiNoi(ctx, perm('mua-hang:document-read'), false); return purchaseService.stepIn(ctx.data.tx, ctx.legacyAuth, input.id, input.action); },
   }),
   defineAction({
     id: 'mua-hang.purchase.documents-approve', title: 'Duyệt = ghi sổ (409 nếu còn cảnh báo chặn)', tags,
@@ -484,16 +486,26 @@ export const routesTsWriteActions: AnyActionDef[] = [
     },
   }),
   defineAction({
-    id: 'mua-hang.purchase.documents-cancel', title: 'Huỷ chứng từ (đã ghi sổ: đảo bút toán rồi khoá; body tuỳ chọn { reason })', tags,
+    id: 'mua-hang.purchase.documents-cancel', title: 'Xoá chứng từ chưa duyệt cuối (giữ tên cũ cancel; đã duyệt cuối không huỷ, không xoá)', tags,
     get permission() { return perm('mua-hang:document-cancel'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
     input: idParamSchema.extend({ reason: z.string().trim().max(500).optional() }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/cancel' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
-    handler: (ctx, input) => purchaseService.cancelIn(ctx.data.tx, ctx.legacyAuth, input.id, input.reason ?? ''),
+    // [2026-12-30 10:52 AM Nguyễn Văn Thủy] VFER-D1 — không còn Huỷ: lệnh cũ làm như Xoá (chỉ khi chưa duyệt cuối, xoá mềm còn dấu vết) (đóng góp)
+    handler: (ctx, input) => purchaseService.xoaIn(ctx.data.tx, ctx.legacyAuth, input.id),
+  }),
+  // [2026-12-30 10:52 AM Nguyễn Văn Thủy] VFER-D1 — sửa ghi chú kể cả khi đã ghi sổ (thông tin phụ, không đổi số liệu / sổ / quy trình duyệt) (đóng góp)
+  defineAction({
+    id: 'mua-hang.purchase.documents-ghi-chu', title: 'Sửa ghi chú chứng từ (được cả khi đã ghi sổ)', tags,
+    get permission() { return perm('mua-hang:document-update'); }, effect: 'write', seat: 'optional', sideEffects: ['documents'], idempotency: 'natural', errors: ['CONFLICT', 'NOT_FOUND'],
+    input: idParamSchema.extend({ note: z.string().max(1000) }), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/ghi-chu' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
+    handler: (ctx, input) => purchaseService.ghiChuIn(ctx.data.tx, ctx.legacyAuth, input.id, input.note),
   }),
   // [2026-12-13 Nguyễn Văn Thủy] UXMH — Xoá chứng từ chưa ghi sổ (mềm: Đã huỷ + dấu đã xoá) (đóng góp)
   defineAction({
-    id: 'mua-hang.purchase.documents-xoa', title: '(đã bỏ) Xoá chứng từ — không xoá chứng từ nữa, dùng Huỷ', tags,
+    id: 'mua-hang.purchase.documents-xoa', title: 'Xoá chứng từ chưa duyệt cuối (xoá mềm: còn ở sổ chứng từ, ghi người / giờ xoá)', tags,
     get permission() { return perm('mua-hang:document-cancel'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural', errors: ['CONFLICT', 'NOT_FOUND', 'PERIOD_LOCKED'],
     input: idParamSchema, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/xoa' }, mcp: false, ai: 'deny' },

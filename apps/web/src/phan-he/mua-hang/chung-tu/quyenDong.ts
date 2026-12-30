@@ -29,6 +29,7 @@ export function nutPhu(r: DongMH11, q: QuyenMH11): { nhanBan: boolean; ghiSo: bo
     // Phiếu đã ghi sổ (không phải đơn đặt), chưa có phiếu điều chỉnh nào.
     dieuChinh: q.sua && r.status === 'approved' && r.kind !== 'order' && !r.adjustedBy,
     // Phiếu đang có phiếu điều chỉnh nháp: huỷ / ghi sổ phiếu điều chỉnh trước.
-    huy: q.huy && r.status !== 'cancelled' && !(r.adjustedBy && !r.adjustedBy.posted),
+    // [2026-12-30 10:52 AM Nguyễn Văn Thủy] VFER-D1 — không còn Huỷ: chỉ Xoá khi chưa duyệt cuối (đã duyệt / ghi sổ thì không xoá) (đóng góp)
+    huy: q.huy && r.status !== 'cancelled' && r.status !== 'approved' && !(r.adjustedBy && !r.adjustedBy.posted),
   };
 }

@@ -57,7 +57,7 @@
         {
           "key": "mua-hang:document-cancel",
           "action": "cancel",
-          "label": "Huỷ chứng từ mua hàng chưa duyệt",
+          "label": "Xoá chứng từ mua hàng chưa duyệt cuối",
           "risk": "low",
           "impliedBy": "documents:write"
         },
@@ -189,30 +189,6 @@
               "*": "Chỉ phiếu đã nhận hàng mới kiểm hoá đơn được"
             }
           },
-          "return": {
-            "title": "Trả lại",
-            "from": [
-              "pending_approval",
-              "checked",
-              "pending_final",
-              "received",
-              "invoice_checked"
-            ],
-            "to": "draft",
-            "permission": {
-              "pending_approval": "mua-hang:document-read",
-              "checked": "mua-hang:order-approve",
-              "pending_final": "mua-hang:order-approve-final",
-              "received": "mua-hang:receipt-invoice-check",
-              "invoice_checked": "mua-hang:receipt-post"
-            },
-            "requires": [
-              "reason"
-            ],
-            "blocked": {
-              "*": "Chỉ phiếu đang trong bước duyệt mới trả lại được"
-            }
-          },
           "approve": {
             "title": "Duyệt",
             "from": [
@@ -268,15 +244,14 @@
             }
           },
           "cancel": {
-            "title": "Huỷ",
+            "title": "Xoá",
             "from": [
               "draft",
               "pending_approval",
               "checked",
               "pending_final",
               "received",
-              "invoice_checked",
-              "approved"
+              "invoice_checked"
             ],
             "to": "cancelled",
             "permission": "mua-hang:document-cancel",

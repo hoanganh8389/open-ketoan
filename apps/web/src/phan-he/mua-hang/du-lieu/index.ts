@@ -178,7 +178,9 @@ export const purchaseApi = {
   adjustCancel: (id: string) => api.post<StoredDoc>(`${P}/documents/${id}/adjust-cancel`),
   // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — đánh dấu lại ô Hoá đơn phiếu nhập (Z ↔ đã nhận hoá đơn / bảng kê): số cấp lại đúng dải (đóng góp)
   markInvoice: (id: string, mode: 'with_goods' | 'later' | 'list' | 'none', receivedDate?: string) => api.post<StoredDoc>(`${P}/documents/${id}/mark-invoice`, { mode, ...(receivedDate ? { receivedDate } : {}) }),
-  /** Huỷ: phiếu đã ghi sổ thì đảo bút toán rồi khoá. */
+  /** [2026-12-30 10:52 AM Nguyễn Văn Thủy] VFER-D1 — sửa ghi chú (được cả khi đã ghi sổ) (đóng góp) */
+  ghiChu: (id: string, note: string) => api.post<StoredDoc>(`${P}/documents/${id}/ghi-chu`, { note }),
+  /** Lệnh cũ: nay làm như Xoá (chỉ chứng từ chưa duyệt cuối). */
   cancel: (id: string, reason?: string) => api.post<StoredDoc>(`${P}/documents/${id}/cancel`, reason ? { reason } : {}),
   /** [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — lịch sử điều chỉnh (phiếu gốc → phiếu cuối) (đóng góp) */
   lichSuDieuChinh: (id: string) => api.get<{ rootId: string; rows: DongLichSuDc[] }>(`${P}/documents/${id}/lich-su-dieu-chinh`),
