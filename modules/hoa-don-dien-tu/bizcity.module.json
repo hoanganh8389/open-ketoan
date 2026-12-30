@@ -6,21 +6,61 @@
   "version": "0.2.0",
   "label": "Hoá đơn điện tử",
   "description": "THUE03 Hoá đơn điện tử (NT-BH-048): khai một chỗ ở kế toán người bán + tài khoản Viettel theo sổ, mẫu số / ký hiệu / portal theo chi nhánh; mật khẩu mã hoá (ctx.secrets), thử kết nối, nhật ký; cầu nối đọc cài đặt để website phát hành.",
-  "owners": ["@hoanganh8389"],
+  "owners": [
+    "@hoanganh8389"
+  ],
   "standard": "^1.0",
   "requires": {
-    "capabilities": ["platform.secrets", "data.tenant-tx", "data.read-views", "data.migrations.module", "actions.runtime", "actions.idempotency", "evidence.receipt"]
+    "capabilities": [
+      "platform.secrets",
+      "data.tenant-tx",
+      "data.read-views",
+      "data.migrations.module",
+      "actions.runtime",
+      "actions.idempotency",
+      "evidence.receipt"
+    ]
   },
   "permissions": [
-    { "key": "hoa-don-dien-tu:setting-read", "label": "Hoá đơn điện tử — xem cài đặt, nhật ký", "risk": "low" },
-    { "key": "hoa-don-dien-tu:setting-update", "label": "Hoá đơn điện tử — sửa cài đặt, đặt mật khẩu Viettel, thử kết nối", "risk": "high" }
+    {
+      "key": "hoa-don-dien-tu:setting-read",
+      "label": "Hoá đơn điện tử — xem cài đặt, nhật ký",
+      "risk": "low"
+    },
+    {
+      "key": "hoa-don-dien-tu:setting-update",
+      "label": "Hoá đơn điện tử",
+      "risk": "high"
+    }
   ],
   "secrets": [
-    { "name": "hoa-don-dien-tu.viettel.password", "scope": "tenant", "label": "Mật khẩu tài khoản Viettel (theo sổ)" },
-    { "name": "hoa-don-dien-tu.viettel.token", "scope": "tenant", "label": "Access token Viettel (theo sổ)" },
-    { "name": "hoa-don-dien-tu.portal.password", "scope": "branch", "label": "Mật khẩu portal gửi mail (theo chi nhánh)" }
+    {
+      "name": "hoa-don-dien-tu.viettel.password",
+      "scope": "tenant",
+      "label": "Mật khẩu tài khoản Viettel (theo sổ)"
+    },
+    {
+      "name": "hoa-don-dien-tu.viettel.token",
+      "scope": "tenant",
+      "label": "Access token Viettel (theo sổ)"
+    },
+    {
+      "name": "hoa-don-dien-tu.portal.password",
+      "scope": "branch",
+      "label": "Mật khẩu portal gửi mail (theo chi nhánh)"
+    }
   ],
-  "data": { "schema": "mod_hoa_don_dien_tu", "tables": ["so", "chi_nhanh", "nhat_ky"], "reads": ["bizcity_read.branches"] },
+  "data": {
+    "schema": "mod_hoa_don_dien_tu",
+    "tables": [
+      "so",
+      "chi_nhanh",
+      "nhat_ky"
+    ],
+    "reads": [
+      "bizcity_read.branches"
+    ]
+  },
   "actions": [
     "hoa-don-dien-tu.cai-dat.get",
     "hoa-don-dien-tu.cai-dat.save-so",
@@ -31,5 +71,9 @@
     "hoa-don-dien-tu.secrets.read"
   ],
   "extensions": {},
-  "ui": { "icon": "ReceiptText", "color": "#5d4037", "order": 71 }
+  "ui": {
+    "icon": "ReceiptText",
+    "color": "#5d4037",
+    "order": 71
+  }
 }

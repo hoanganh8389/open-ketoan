@@ -35,7 +35,7 @@
     },
     {
       "key": "ban-hang:invoice-export",
-      "label": "Xuất Excel hoá đơn bán hàng (bảng kê bán hàng)",
+      "label": "Xuất Excel hoá đơn bán hàng",
       "risk": "low"
     },
     {
@@ -45,7 +45,7 @@
     },
     {
       "key": "ban-hang:return-create",
-      "label": "Lập / sửa phiếu hàng bán trả lại (cửa nạp chứng từ)",
+      "label": "Lập / sửa phiếu hàng bán trả lại",
       "risk": "low"
     },
     {
@@ -55,7 +55,7 @@
     },
     {
       "key": "ban-hang:return-export",
-      "label": "Xuất Excel phiếu hàng bán trả lại (bảng kê bán hàng)",
+      "label": "Xuất Excel phiếu hàng bán trả lại",
       "risk": "low"
     },
     {
@@ -95,7 +95,7 @@
     },
     {
       "key": "ban-hang:sales-program-limit-update",
-      "label": "Đổi hạn mức chương trình bán theo cửa hàng",
+      "label": "Đổi hạn mức theo cửa hàng",
       "risk": "low"
     },
     {

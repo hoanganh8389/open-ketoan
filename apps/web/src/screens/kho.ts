@@ -109,6 +109,21 @@ export const kho: AreaFile = {
         decideCancel: { permission: 'kho:stock-count-decide-cancel', label: 'Huỷ quyết định', kind: 'cancel' },
       },
     },
+    // [2026-12-23 08:19 AM kiennt] NT-KHO-020 — KK01, KK03 của module kiem-ke-ksnb cạnh Kiểm kê kho (đóng góp)
+    {
+      id: 'kiem-ke-ksnb.ke-hoach', code: 'KK01', name: 'Kế hoạch kiểm kê', i18nKey: 'kiem-ke-ksnb:menu.ke_hoach', kind: 'document', area: 'kho', section: '', order: 106.1, module: 'kiem-ke-ksnb', path: '/app/kiem-ke-ksnb/ke-hoach', status: 'active',
+      actions: {
+        read: { permission: 'kiem-ke-ksnb:count-task-read', label: 'Xem nhiệm vụ, đối chiếu, biên bản', kind: 'read' },
+        manage: { permission: 'kiem-ke-ksnb:count-task-manage', label: 'Tạo / giao / huỷ nhiệm vụ, chốt, lập và gửi biên bản', kind: 'write' },
+      },
+    },
+    {
+      id: 'kiem-ke-ksnb.dem', code: 'KK03', name: 'Đếm kiểm kê', i18nKey: 'kiem-ke-ksnb:menu.dem', kind: 'document', area: 'kho', section: '', order: 106.2, module: 'kiem-ke-ksnb', path: '/app/kiem-ke-ksnb/dem', status: 'active',
+      actions: {
+        read: { permission: 'kiem-ke-ksnb:count-entry-create', label: 'Mở nhiệm vụ được giao', kind: 'read' },
+        create: { permission: 'kiem-ke-ksnb:count-entry-create', label: 'Đếm, nộp kết quả nhiệm vụ được giao', kind: 'write' },
+      },
+    },
     {
       id: 'ke-toan.gia-von', code: 'ACC49', name: 'Tính giá vốn', menuKey: 'gia-von', kind: 'document', area: 'kho', section: '', order: 107, module: 'ke-toan', path: '/nghiep-vu/tinh-gia-von', status: 'active',
       actions: {
@@ -193,7 +208,7 @@ export const kho: AreaFile = {
       },
     },
     {
-      id: 'kho.cn-kiem-soat-noi-bo', code: 'KHO12', name: 'Kiểm soát nội bộ', menuKey: 'kho-kiem-soat-noi-bo', kind: 'report', area: 'kho', section: 'Kho', order: 5108, zone: 'reports', module: 'kho', path: '/kho/kiem-soat-noi-bo', status: 'active',
+      id: 'kho.cn-kiem-soat-noi-bo', code: 'KHO12', name: 'Kiểm soát vận hành kho', menuKey: 'kho-kiem-soat-noi-bo', kind: 'report', area: 'kho', section: 'Kiểm soát nội bộ', order: 5203, zone: 'reports', module: 'kho', path: '/kho/kiem-soat-noi-bo', status: 'active',
       actions: {
         read: { permission: 'kho:report-internal-control-read', label: 'Xem', kind: 'export' },
         print: { permission: 'kho:report-internal-control-print', label: 'In', kind: 'export' },
@@ -214,6 +229,27 @@ export const kho: AreaFile = {
         read: { permission: 'kho:report-ledger-reconcile-read', label: 'Xem', kind: 'export' },
         print: { permission: 'kho:report-ledger-reconcile-print', label: 'In', kind: 'export' },
         export: { permission: 'kho:report-ledger-reconcile-export', label: 'Xuất Excel', kind: 'export' },
+      },
+    },
+    // [2026-12-23 08:19 AM kiennt] NT-KHO-020 — nhóm báo cáo Kiểm soát nội bộ: KSNB01, KSNB05, KSNB06, KHO12 (đóng góp)
+    {
+      id: 'kiem-ke-ksnb.ksnb', code: 'KSNB01', name: 'Tổng quan kiểm soát nội bộ', i18nKey: 'kiem-ke-ksnb:menu.tong_quan', kind: 'report', area: 'kho', section: 'Kiểm soát nội bộ', order: 5200, zone: 'reports', module: 'kiem-ke-ksnb', path: '/app/kiem-ke-ksnb/ksnb', status: 'active',
+      actions: {
+        read: { permission: 'kiem-ke-ksnb:control-read', label: 'Xem chỉ số, cửa hàng, giao dịch, chứng từ', kind: 'read' },
+      },
+    },
+    {
+      id: 'kiem-ke-ksnb.canh-bao', code: 'KSNB05', name: 'Xử lý cảnh báo kiểm soát', i18nKey: 'kiem-ke-ksnb:menu.canh_bao', kind: 'report', area: 'kho', section: 'Kiểm soát nội bộ', order: 5201, zone: 'reports', module: 'kiem-ke-ksnb', path: '/app/kiem-ke-ksnb/canh-bao', status: 'active',
+      actions: {
+        read: { permission: 'kiem-ke-ksnb:control-read', label: 'Xem cảnh báo', kind: 'read' },
+        handle: { permission: 'kiem-ke-ksnb:alert-handle', label: 'Nhận xử lý, yêu cầu giải trình, kết luận, tạo / quét', kind: 'write' },
+      },
+    },
+    {
+      id: 'kiem-ke-ksnb.giai-trinh', code: 'KSNB06', name: 'Giải trình cảnh báo', i18nKey: 'kiem-ke-ksnb:menu.giai_trinh', kind: 'report', area: 'kho', section: 'Kiểm soát nội bộ', order: 5202, zone: 'reports', module: 'kiem-ke-ksnb', path: '/app/kiem-ke-ksnb/giai-trinh', status: 'active',
+      actions: {
+        read: { permission: 'kiem-ke-ksnb:alert-explain', label: 'Xem cảnh báo cần giải trình của chi nhánh mình', kind: 'read' },
+        explain: { permission: 'kiem-ke-ksnb:alert-explain', label: 'Gửi giải trình', kind: 'write' },
       },
     },
   ],

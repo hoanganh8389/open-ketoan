@@ -16,7 +16,7 @@ export const P = {
   cdSua: 'nhan-su:setting-update',
   hdXem: 'nhan-su:labor-contract-read', hdLap: 'nhan-su:labor-contract-create', hdDuyet: 'nhan-su:labor-contract-approve', hdHuy: 'nhan-su:labor-contract-cancel',
   blXem: 'nhan-su:payroll-read', blLap: 'nhan-su:payroll-create', blHuy: 'nhan-su:payroll-cancel',
-  blDuyet: 'nhan-su:payroll-approve', blBoDuyet: 'nhan-su:payroll-unapprove', baoMat: 'nhan-su:confidential-salary-read',
+  blDuyet: 'nhan-su:payroll-approve', baoMat: 'nhan-su:confidential-salary-read',
   chiXem: 'nhan-su:salary-payment-read', chiLap: 'nhan-su:salary-payment-create', chiHuy: 'nhan-su:salary-payment-cancel',
   ccXem: 'nhan-su:timesheet-read', ccLap: 'nhan-su:timesheet-create', ccDuyet: 'nhan-su:timesheet-approve',
   pnXem: 'nhan-su:annual-leave-read', pnLap: 'nhan-su:annual-leave-create', pnDuyet: 'nhan-su:annual-leave-approve',

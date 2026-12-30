@@ -7,7 +7,7 @@
 // [2026-12-16 02:19 PM khanhtd] PHASE-044 — khuôn MH11 (BIZCITY-EXTENSION §3g): ThanhDanhSach thay FilterLayout + catalog-toolbar; Kỳ lương, Gồm phiếu đã huỷ vào Bộ lọc;
 //   + Tạm ứng vào nút Thêm; Huỷ phiếu vào thanh "Đã chọn N" (useChonDong); bảng gọn (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useKhoaQuyen, useChonDong, useNutBang, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { M, P, money, type Payment } from '../lib';
 import { ChiLuongForm, type ChiMode } from './ChiLuongForm';
 import { ViecCanLam } from './ViecCanLam';
@@ -17,6 +17,7 @@ const thisPeriod = () => new Date().toISOString().slice(0, 7);
 export function TamUngPage() {
   const api = useApi();
   const can = useCan();
+  const khoa = useKhoaQuyen(); // [2026-12-29 09:38 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const [branches, setBranches] = useState('');
   const [period, setPeriod] = useState(thisPeriod());
@@ -66,13 +67,13 @@ export function TamUngPage() {
       <div className="card">
         <ThanhDanhSach lamMoi={() => void list.refetch()} bang={nb}
           chiNhanh={{ value: branches, onChange: setBranches }}
-          them={can(P.chiLap) ? { chinh: { key: 'tam-ung', label: '+ Tạm ứng', onClick: lap }, luaChon: [] } : undefined}
+          them={{ quyen: P.chiLap, chinh: { key: 'tam-ung', label: '+ Tạm ứng', onClick: lap }, luaChon: [] }}
           boLoc={bl.boLoc(<>
             <label>Kỳ lương <input className="input" type="month" value={bl.nhap.period} onChange={(e) => bl.dat('period', e.target.value)} title="Kỳ lương sẽ trừ tạm ứng" /></label>
             <label><input type="checkbox" checked={bl.nhap.all} onChange={(e) => bl.dat('all', e.target.checked)} /> Gồm phiếu đã huỷ</label>
           </>)}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
-            {can(P.chiHuy) && <button type="button" className="btn btn-sm" disabled={!sel || sel.status !== 'active'} title="Huỷ phiếu đang chọn (đảo bút toán, giữ bản ghi)" onClick={() => void huy()}>Huỷ phiếu</button>}
+            <button type="button" className="btn btn-sm" disabled={(!sel || sel.status !== 'active') || !!khoa(P.chiHuy)} title={khoa(P.chiHuy) ?? "Huỷ phiếu đang chọn (đảo bút toán, giữ bản ghi)"} onClick={() => void huy()}>Huỷ phiếu</button>
           </> }} />
         <DataGrid<Payment> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} rowKey={(r) => r.id} storageKey="nhan-su-tam-ung" exportName="tam-ung-luong"
           emptyText="Chưa có phiếu tạm ứng trong kỳ."

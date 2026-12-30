@@ -46,6 +46,7 @@ describe.skipIf(!HAS)('PHASE-044 G04 / G05 — nộp BH theo đơn vị BHXH, D0
   let ctx: TestCtx; // chủ đơn vị
   let kt: TestCtx; // kế toán (không khai được đơn vị BHXH)
   let ktt: TestCtx; // kế toán trưởng
+  let gd: TestCtx; // giám đốc chi nhánh — vai trò nền không giữ nhan-su:insurance-unit-update
   let app: FastifyInstance;
   let tenantId: string;
   let k = 0;
@@ -104,6 +105,7 @@ describe.skipIf(!HAS)('PHASE-044 G04 / G05 — nộp BH theo đơn vị BHXH, D0
     app = await buildApp();
     kt = await user('kt-g0405@ketoan.local', VI_TRI.keToanLuong);
     ktt = await user('ktt-g0405@ketoan.local', VI_TRI.keToanTruong);
+    gd = await user('gd-g0405@ketoan.local', VI_TRI.gdcn);
     for (const b of ['CN02', 'CN03', 'CN04']) expect((await call(ctx, 'POST', '/api/v1/branches', { code: b, name: `Cửa hàng thử ${b}` })).status).toBeLessThan(300);
     for (const code of ['BHXH-LE', 'BHXH-A', 'BHXH-B', 'CDCS-G05', 'CQT-G05']) {
       await db.insertInto('partners').values({ tenant_id: tenantId, code, name: `Cơ quan thử ${code}`, kind: 'other' } as never).execute();
@@ -117,10 +119,10 @@ describe.skipIf(!HAS)('PHASE-044 G04 / G05 — nộp BH theo đơn vị BHXH, D0
     for (const b of ['CN01', 'CN02', 'CN03']) await postRun(b);
   });
 
-  // Vị trí nền: khai đơn vị BHXH (nhan-su:insurance-unit-update) là việc của Kế toán lương; Kế toán trưởng không giữ quyền này.
-  it('khai đơn vị: người không có quyền (KTT) bị chặn; cơ quan nhận chưa có → chặn; trùng mã, chi nhánh đã thuộc đơn vị khác → chặn', async () => {
+  // [2026-12-30 01:00 PM khanhtd] PHASE-044 — theo DANG-KY-CHUC-NANG.md: vai-tro-nen.json là nguồn; Kế toán lương, Kế toán trưởng giữ nhan-su:insurance-unit-update, Giám đốc chi nhánh không (đóng góp)
+  it('khai đơn vị: người không có quyền (Giám đốc chi nhánh) bị chặn; cơ quan nhận chưa có → chặn; trùng mã, chi nhánh đã thuộc đơn vị khác → chặn', async () => {
     const A = { code: 'BHXH-HN-01', name: 'BHXH tỉnh A', province: 'Tỉnh A', partnerCode: 'BHXH-A', branchCodes: ['CN01', 'CN02'] };
-    expect((await req(ktt, 'POST', `${M}/don-vi-bhxh`, A)).statusCode).toBe(403);
+    expect((await req(gd, 'POST', `${M}/don-vi-bhxh`, A)).statusCode).toBe(403);
     expect(findings(await req(ctx, 'POST', `${M}/don-vi-bhxh`, { ...A, partnerCode: 'KHONG-CO' }))).toEqual(['NS_CHI_REMIT_UNKNOWN']);
     units.A = ok(await req(kt, 'POST', `${M}/don-vi-bhxh`, A));
     expect([units.A.code, units.A.branchCodes]).toEqual(['BHXH-HN-01', ['CN01', 'CN02']]);

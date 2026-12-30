@@ -29,7 +29,7 @@
     },
     {
       "key": "mua-hang:purchase-voucher-create",
-      "label": "Lập / sửa phiếu mua hàng (cửa nạp chứng từ)",
+      "label": "Lập phiếu mua hàng",
       "risk": "low"
     },
     {
@@ -39,22 +39,22 @@
     },
     {
       "key": "mua-hang:supplier-return-read",
-      "label": "Xem phiếu trả hàng nhà cung cấp",
+      "label": "Xem phiếu trả hàng",
       "risk": "low"
     },
     {
       "key": "mua-hang:supplier-return-create",
-      "label": "Lập / sửa phiếu trả hàng nhà cung cấp (cửa nạp chứng từ)",
+      "label": "Lập phiếu trả hàng",
       "risk": "low"
     },
     {
       "key": "mua-hang:supplier-return-cancel",
-      "label": "Huỷ phiếu trả hàng nhà cung cấp",
+      "label": "Huỷ phiếu trả hàng",
       "risk": "low"
     },
     {
       "key": "mua-hang:document-read",
-      "label": "Xem chứng từ mua hàng",
+      "label": "Xem phiếu nhập mua",
       "risk": "low"
     },
     {
@@ -109,7 +109,7 @@
     },
     {
       "key": "mua-hang:credit-limit-adjust",
-      "label": "Điều chỉnh hạn mức công nợ nhãn: phân bổ theo tuần, điều chuyển giữa chi nhánh",
+      "label": "Điều chỉnh hạn mức",
       "risk": "low"
     },
     {
@@ -134,7 +134,7 @@
     },
     {
       "key": "mua-hang:invoice-match-read",
-      "label": "Xem đối chiếu hoá đơn (MH31): phiếu nhập theo tình trạng hoá đơn NCC",
+      "label": "Xem đối chiếu hoá đơn",
       "risk": "low"
     },
     {
@@ -149,37 +149,32 @@
     },
     {
       "key": "mua-hang:document-create",
-      "label": "Thêm chứng từ mua hàng (đơn mua, phiếu nhập, trả lại, giảm giá…)",
+      "label": "Thêm phiếu nhập mua",
       "risk": "low"
     },
     {
       "key": "mua-hang:document-update",
-      "label": "Sửa chứng từ mua hàng nháp / chờ duyệt",
+      "label": "Sửa phiếu nháp / chờ duyệt",
       "risk": "low"
     },
     {
       "key": "mua-hang:document-submit",
-      "label": "Gửi duyệt chứng từ mua hàng",
+      "label": "Trình duyệt",
       "risk": "low"
     },
     {
       "key": "mua-hang:document-approve",
-      "label": "Duyệt (ghi sổ) chứng từ mua hàng",
-      "risk": "low"
-    },
-    {
-      "key": "mua-hang:document-unapprove",
-      "label": "Bỏ duyệt chứng từ mua hàng (huỷ chứng từ kế toán đã sinh)",
+      "label": "Duyệt cuối, ghi sổ",
       "risk": "low"
     },
     {
       "key": "mua-hang:document-cancel",
-      "label": "Huỷ chứng từ mua hàng chưa duyệt",
+      "label": "Xoá chứng từ chưa duyệt cuối",
       "risk": "low"
     },
     {
       "key": "mua-hang:document-approve-exception",
-      "label": "Duyệt ngoại lệ vượt hạn mức / rà soát nhập ngoài đơn (còn cần quyền duyệt chi)",
+      "label": "Duyệt ngoại lệ vượt hạn mức",
       "risk": "low"
     },
     {
@@ -194,7 +189,7 @@
     },
     {
       "key": "mua-hang:supplier-invoice-cancel",
-      "label": "Huỷ hoá đơn đầu vào của NCC",
+      "label": "Xoá hoá đơn đầu vào",
       "risk": "low"
     },
     {
@@ -219,7 +214,7 @@
     },
     {
       "key": "mua-hang:max-stock-request-cancel",
-      "label": "Huỷ phiếu đăng ký tồn max",
+      "label": "Xoá phiếu đăng ký",
       "risk": "low"
     },
     {
@@ -229,27 +224,27 @@
     },
     {
       "key": "mua-hang:store-transfer-complete",
-      "label": "Đánh dấu đề nghị chuyển đã lên phiếu / mở lại",
+      "label": "Đánh dấu đã lên phiếu",
       "risk": "low"
     },
     {
       "key": "mua-hang:store-transfer-cancel",
-      "label": "Huỷ đề nghị chuyển hàng xuống shop",
+      "label": "Xoá đề nghị chuyển",
       "risk": "low"
     },
     {
       "key": "mua-hang:order-formula-update",
-      "label": "Lưu công thức đặt hàng (còn cần quyền cấu hình)",
+      "label": "Lưu công thức đặt hàng",
       "risk": "low"
     },
     {
       "key": "mua-hang:purchase-price-update",
-      "label": "Thêm / sửa / xoá mặt hàng & giá mua NCC (còn cần quyền danh mục)",
+      "label": "Sửa giá mua nhà cung cấp",
       "risk": "low"
     },
     {
       "key": "mua-hang:policy-create",
-      "label": "Thêm chính sách mua hàng (còn cần quyền danh mục)",
+      "label": "Thêm chính sách mua hàng",
       "risk": "low"
     },
     {
@@ -259,12 +254,12 @@
     },
     {
       "key": "mua-hang:policy-update",
-      "label": "Sửa chính sách mua hàng, điều chuyển hạn mức (còn cần quyền danh mục)",
+      "label": "Sửa chính sách mua hàng, điều chuyển hạn mức",
       "risk": "low"
     },
     {
       "key": "mua-hang:policy-delete",
-      "label": "Xoá chính sách mua hàng chưa áp (còn cần quyền danh mục)",
+      "label": "Xoá chính sách mua hàng chưa áp",
       "risk": "low"
     },
     {
@@ -289,27 +284,27 @@
     },
     {
       "key": "mua-hang:variant-update",
-      "label": "Lưu biến thể mặt hàng (còn cần quyền cấu hình)",
+      "label": "Lưu biến thể mặt hàng",
       "risk": "low"
     },
     {
       "key": "mua-hang:opening-data-import",
-      "label": "Ghi dữ liệu khởi đầu: giá mua, cân tồn, tồn max (còn cần quyền danh mục)",
+      "label": "Nhập dữ liệu khởi đầu",
       "risk": "low"
     },
     {
       "key": "mua-hang:ai-read",
-      "label": "Xem cấu hình AI, lịch sử nhận diện, mẫu học (HT21)",
+      "label": "Xem cấu hình AI, lịch sử nhận diện, mẫu học",
       "risk": "low"
     },
     {
       "key": "mua-hang:ai-config-update",
-      "label": "Sửa cấu hình AI, đặt khoá API, mẫu học (HT21)",
+      "label": "Sửa cấu hình AI",
       "risk": "high"
     },
     {
       "key": "mua-hang:ai-recognize",
-      "label": "Nhận diện văn bản (hợp đồng…) từ bản scan bằng AI",
+      "label": "Nhận diện bản scan bằng AI",
       "risk": "low"
     },
     {
@@ -389,7 +384,7 @@
     },
     {
       "key": "mua-hang:report-summary-by-group-export",
-      "label": "Tổng hợp mua hàng theo ngành, nhãn, nhóm hàng — xuất excel",
+      "label": "Tổng hợp mua hàng theo ngành, nhãn, nhóm hàng",
       "risk": "low"
     },
     {
@@ -444,42 +439,42 @@
     },
     {
       "key": "mua-hang:order-check",
-      "label": "Kiểm đơn đặt hàng — cấp 1 (số lượng so kế hoạch, chương trình, chính sách, giá, công nợ) / trả lại",
+      "label": "Đơn đặt: duyệt cấp 1, kiểm đơn",
       "risk": "low"
     },
     {
       "key": "mua-hang:order-approve",
-      "label": "Duyệt đơn đặt hàng — cấp 2 (kế toán trưởng) / trả lại",
+      "label": "Đơn đặt: duyệt đơn",
       "risk": "high"
     },
     {
       "key": "mua-hang:order-approve-final",
-      "label": "Duyệt đơn đặt hàng — cấp 3 khi vượt ngưỡng (giám đốc chi nhánh, theo Cài đặt mua hàng) / trả lại",
+      "label": "Đơn đặt: duyệt cấp 2, giám đốc chi nhánh",
       "risk": "high"
     },
     {
       "key": "mua-hang:receipt-confirm",
-      "label": "Xác nhận nhận hàng: chủng loại, số lượng thực nhận, date, tem nhãn (thủ kho / phụ trách nhập hàng)",
+      "label": "Phiếu nhập: duyệt cấp 1, nhận hàng",
       "risk": "low"
     },
     {
       "key": "mua-hang:receipt-invoice-check",
-      "label": "Kiểm hoá đơn ↔ đơn đặt ↔ phiếu giao; hoá đơn sai → chờ hoá đơn (kế toán nhập)",
+      "label": "Phiếu nhập: duyệt cấp 2, kiểm hoá đơn",
       "risk": "low"
     },
     {
       "key": "mua-hang:receipt-post",
-      "label": "Ghi nhận công nợ nhà cung cấp — ghi sổ phiếu nhập (kế toán công nợ)",
+      "label": "Phiếu nhập: duyệt cuối, ghi sổ",
       "risk": "high"
     },
     {
       "key": "mua-hang:document-print",
-      "label": "In chứng từ mua hàng",
+      "label": "In phiếu nhập mua",
       "risk": "low"
     },
     {
       "key": "mua-hang:document-export",
-      "label": "Xuất Excel chứng từ mua hàng",
+      "label": "Xuất Excel phiếu nhập mua",
       "risk": "low"
     },
     {

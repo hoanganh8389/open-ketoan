@@ -230,13 +230,14 @@ export function ReportSideLayout({ panel, children, boThamSo, cotTrai, tenCotTra
           : <NutBieuTuong ten={t('ketoan:action.export')} disabled title={chuaCoSo} onClick={() => undefined}><FileSpreadsheet size={16} /></NutBieuTuong>,
         inDs: <NutBieuTuong ten={t('ui.print')} className="nut-in-thanh" disabled={!inDuoc} title={khoaIn} onClick={inNgoai}><Printer size={16} /></NutBieuTuong>,
         // [2026-12-22 11:04 PM Võ Hoàng] S047-54 — chữ nút ★ như MH11: "★ Bộ lọc ▾" / "★ Filters ▾" (SavedViews của lõi có phần dùng chung) (đóng góp)
-        boLocCuaToi: khoiBo && <NutBoThamSo nhan={`${t('views.button_shared')} \u25BE`}>{khoiBo}</NutBoThamSo>,
-        boLoc: <button type="button" className={`btn btn-sm btn-icon ct-pheu rp-mo-loc${ttLoc.length ? ' on' : ''}`} onClick={() => setMo(true)} aria-expanded={mo} aria-label={t('filter.show')}
+        // [2026-12-30 11:04 AM Nguyễn Văn Thủy] VFER-D1 — bỏ nút ★ Bộ lọc / Bộ tham số trên thanh (gây rối): thanh báo cáo như thanh Mua hàng; bộ tham số vẫn dựng ẩn để mở báo cáo là áp bộ mặc định (đóng góp)
+        boLoc: <button type="button" className={`btn btn-sm btn-icon nut-co-chu ct-pheu rp-mo-loc${ttLoc.length ? ' on' : ''}`} onClick={() => setMo(true)} aria-expanded={mo} aria-label={t('filter.show')}
           data-tip={[t('filter.show'), ...(tt.length ? ['', ...tt] : [])].join('\n')}>
-          <Filter size={16} />{ttLoc.length > 0 && <span className="ct-pheu-so">{ttLoc.length}</span>}</button>,
+          <Filter size={16} /><span className="nut-chu">{t('grid.filter')}</span>{ttLoc.length > 0 && <span className="ct-pheu-so">{ttLoc.length}</span>}</button>,
         cot: nb ? <NutBang b={nb} xuat={false} /> : <NutBieuTuong ten={t('grid.columns')} cot disabled title={chuaCoSo} onClick={() => undefined}><Settings size={16} /></NutBieuTuong>,
         huongDan: coHd && <NutBieuTuong ten={t('ui.help')} onClick={() => timHd()?.click()}><HelpCircle size={16} /></NutBieuTuong>,
       }} />
+      {khoiBo ? <div hidden>{khoiBo}</div> : null}
       {mo && <div className="rp-keo-mask" onMouseDown={() => setMo(false)} />}
       <aside className={`rp-panel rp-keo-panel rp-ngan-loc${mo ? ' mo' : ''}`} ref={panelRef} onClickCapture={onPanelClick} aria-hidden={!mo} aria-label={t('filter.show')}>
         <div className="ct-ngan-dau rp-keo-head">
@@ -294,26 +295,6 @@ export function useMoBoLoc() { return useContext(MoBoLocCtx)?.moBoLoc ?? null; }
 /** Đưa con trỏ tới ô `chon` trong ngăn Bộ lọc (`moBoLoc`); ô chọn không bung sẵn danh sách gợi ý (`focusKhongBungGoiY`) — Esc một lần đóng ngăn như MH11. */
 export function datConTroBoLoc(goc: ParentNode | null | undefined, chon: string): void {
   focusKhongBungGoiY(goc?.querySelector<HTMLElement>(chon));
-}
-
-/** Nút "★ Bộ lọc ▾" của báo cáo (đúng chữ nút ★ của MH11: `views.button_shared` của lõi + " ▾"): hộp nổi chứa Bộ tham số. Bộ tham số luôn dựng (chỉ ẩn) — mở báo cáo là áp bộ mặc định. */
-function NutBoThamSo({ nhan, children }: { nhan: string; children: ReactNode }) {
-  const [mo, setMo] = useState(false);
-  const box = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (!mo) return;
-    const ngoai = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setMo(false); };
-    const phim = (e: KeyboardEvent) => { if (e.key === 'Escape') setMo(false); };
-    document.addEventListener('mousedown', ngoai);
-    document.addEventListener('keydown', phim);
-    return () => { document.removeEventListener('mousedown', ngoai); document.removeEventListener('keydown', phim); };
-  }, [mo]);
-  return (
-    <span className="rp-bo-ts" ref={box}>
-      <button type="button" className="btn btn-sm rp-bo-ts-nut" aria-expanded={mo} onClick={() => setMo((x) => !x)}>{nhan}</button>
-      <div className="rp-bo-ts-hop" hidden={!mo}>{children}</div>
-    </span>
-  );
 }
 
 /** Bảng lọc bên trái: ô Kỳ (chọn nhanh Hôm nay, Tháng này, Quý này…) + Từ ngày + Đến ngày. */

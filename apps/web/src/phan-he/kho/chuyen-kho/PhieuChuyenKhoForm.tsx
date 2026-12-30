@@ -220,7 +220,6 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
   const khoa = readOnly || viewing;
   const nhanHang = !isNew && (value.status === 'shipped' || value.status === 'receiving') && !adj && onReceive;
   const tomTatTrangThai = draftLike ? '' : value.status === 'shipped' ? `Đã xuất ${viDate(value.docDate)}, chờ nhận` : value.status === 'receiving' ? `Đang nhận: ${value.receipts?.filter((x) => x.kind === 'receipt').length ?? 1} lần, lần cuối ${viDate(value.receivedDate)}, còn chờ ${value.pendingQty ?? ''}` : value.status === 'received' ? `Đã nhận ${viDate(value.receivedDate)}${value.receivedBy ? ` · ${value.receivedBy}` : ''}${value.receivedNote ? ` · ${value.receivedNote}` : ''}` : value.receivedNote || '';
-  const lapDieuChinh = async () => { const r = await ask(value.status === 'received' ? 'Đề nghị điều chỉnh hai đầu' : 'Lập điều chỉnh'); if (r) doAct(() => ckApi.adjust(value.id, r)); };
   const duyetDieuChinh = async () => {
     if (value.einvoice) { const no = await ask(`Phiếu XK-VCNB điện tử ${value.einvoice.no} đã phát hành`, 'Số phiếu thay thế / điều chỉnh', 1); if (!no) return; doAct(() => ckApi.adjustApprove(value.id, { no, serial: value.einvoice?.serial })); }
     else doAct(() => ckApi.adjustApprove(value.id));
@@ -236,7 +235,6 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
       <span className="hop-chan-trai">
         {!isNew && <span data-view-ok><PrintButton screen="KHO01" templates={TRADE_TEMPLATES.transfer!} title="In phiếu theo nội dung đã ghi (sửa xong bấm Ghi rồi mới in)" getDocs={() => [toPrintDoc(value)]} /></span>}
         {posted && !adj && <>
-          {quyen.adjust && <button className="btn" data-view-ok disabled={saving} title={saving ? 'Đang ghi…' : value.status === 'received' ? 'Phiếu đã nhận: sửa phiếu phải điều chỉnh cả hai đầu, bên nhận xác nhận rồi mới duyệt' : 'Phiếu đã duyệt xuất: lập điều chỉnh để sửa — đầu nhận bị khoá nhận tới khi duyệt'} onClick={() => void lapDieuChinh()}>{value.status === 'received' ? 'Đề nghị điều chỉnh hai đầu' : 'Lập điều chỉnh'}</button>}
           {quyen.update && !value.einvoice && <button className="btn" data-view-ok disabled={saving} title={saving ? 'Đang ghi…' : 'Ghi số phiếu xuất kho kiêm vận chuyển nội bộ điện tử đã phát hành'} onClick={() => void ghiSoDienTu()}>Ghi số phiếu điện tử</button>}
         </>}
         {adj && quyen.adjust && <button className="btn" disabled={saving} title={saving ? 'Đang ghi…' : 'Bỏ thay đổi, phiếu về bản đã duyệt; sổ không đổi'} onClick={() => void huyDieuChinh()}>Huỷ điều chỉnh</button>}

@@ -32,8 +32,8 @@
         },
         {
           "key": "trace3:uid-cancel",
-          "action": "cancel",
-          "label": "VnUid — huỷ",
+          "action": "delete",
+          "label": "Huỷ VnUid",
           "risk": "high"
         }
       ]

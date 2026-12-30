@@ -3,9 +3,9 @@
  * BẢNG PHÂN QUYỀN của một nhóm quyền — hàm thuần, màn chỉ vẽ.
  *
  *  - Khối = phân hệ (Kho, Quỹ, Mua hàng, Nhân sự…); riêng **Báo cáo** gom mọi báo cáo thành một cây: phân hệ → nhóm cha → báo cáo.
- *  - Dòng = nhóm quyền khai ở modules/phan-quyen/permissions (`GET /api/v1/permissions`, lib/permission-rows.tsx). Cột = hành động chuẩn (COT_CHUAN); khối chỉ hiện cột có dùng.
+ *  - Dòng = nhóm quyền khai ở modules/phan-quyen/permissions (`GET /api/v1/permissions`, lib/permission-rows.tsx). Cột = 7 hành động chuẩn (COT_CHUAN), cố định mọi khối.
  *  - Ô chức năng không có thao tác đó để trống (không phải ô trống chưa cấp).
- *  - Thao tác ngoài cột chuẩn = **quyền riêng**, hiện ngay dưới dòng (Gửi yêu cầu, Duyệt xuất, Xác nhận nhận…).
+ *  - Việc riêng (Duyệt cấp 1, Nhận hàng, Nhập Excel…) = **dòng con** ngay dưới dòng chức năng, tick ở cột theo action của quyền.
  *  - Quyền có trong sổ nhưng chưa gắn chức năng nào → khối "Quyền khác" (mỗi quyền một quyền riêng) — để không mất quyền khi xem.
  */
 import type { MatrixPermission } from './matrix';
@@ -13,14 +13,14 @@ import type { ManHinhDef } from './man-hinh-grid';
 
 export interface Cot { key: string; label: string; ops: string[] }
 /** Thứ tự cột chuẩn của MỌI bảng quyền (HT12, ma trận so sánh, tài liệu chuẩn). */
+// [2026-12-30 02:41 PM Nguyễn Văn Thủy] APPROVAL-FLOW — 7 cột cố định cho MỌI khối (bảng thẳng hàng); action của quyền = cột (đóng góp)
 export const COT_CHUAN: Cot[] = [
   { key: 'read', label: 'Xem', ops: ['read'] },
   { key: 'create', label: 'Thêm', ops: ['create'] },
   { key: 'update', label: 'Sửa', ops: ['update'] },
-  { key: 'delete', label: 'Xoá / Huỷ', ops: ['delete', 'cancel'] },
+  { key: 'delete', label: 'Xoá', ops: ['delete'] },
   { key: 'approve', label: 'Duyệt', ops: ['approve'] },
   { key: 'print', label: 'In', ops: ['print'] },
-  { key: 'import', label: 'Nhập', ops: ['import'] },
   { key: 'export', label: 'Xuất', ops: ['export'] },
 ];
 const OP_COT = new Map(COT_CHUAN.flatMap((c) => c.ops.map((o) => [o, c.key] as const)));
@@ -30,6 +30,10 @@ export interface Dong {
   key: string; ma: string; nhan: string; cap: number;
   /** Dòng tiêu đề nhóm (cây báo cáo): không có ô. */
   laNhom?: boolean;
+  /** Dòng con (việc riêng) của dòng chức năng ngay trên — vẽ thụt vào, "– tên". */
+  con?: boolean;
+  /** Dòng chức năng chỉ có tên (các quyền đều là dòng con). */
+  tieuDe?: boolean;
   o: Record<string, MatrixPermission>;
   rieng: QuyenRieng[];
 }
@@ -66,7 +70,7 @@ export interface TuyChon {
   thuTu?: readonly string[];
 }
 
-export function dungBangQuyen(screens: readonly (ManHinhDef & { loai?: string; cha?: string })[], perms: readonly MatrixPermission[], opt: TuyChon = {}): Khoi[] {
+export function dungBangQuyen(screens: readonly (ManHinhDef & { loai?: string; cha?: string; con?: boolean; tieuDe?: boolean })[], perms: readonly MatrixPermission[], opt: TuyChon = {}): Khoi[] {
   const rank = xepHang(opt.thuTu ?? THU_TU);
   const byKey = new Map(perms.map((p) => [p.key, p]));
   const used = new Set<string>();
@@ -74,7 +78,7 @@ export function dungBangQuyen(screens: readonly (ManHinhDef & { loai?: string; c
   const lay = (k: string) => khoi.get(k) ?? khoi.set(k, { dong: [], nhanh: new Map() }).get(k)!;
 
   for (const s of screens) {
-    const d: Dong = { key: s.key, ma: s.ma, nhan: s.nhan, cap: 0, o: {}, rieng: [] };
+    const d: Dong = { key: s.key, ma: s.ma, nhan: s.nhan, cap: 0, o: {}, rieng: [], ...(s.con ? { con: true } : {}), ...(s.tieuDe ? { tieuDe: true } : {}) };
     for (const [tt, t] of Object.entries(s.thaoTac)) {
       const p = byKey.get(t.quyen);
       if (!p || used.has(p.key)) continue;
@@ -82,7 +86,7 @@ export function dungBangQuyen(screens: readonly (ManHinhDef & { loai?: string; c
       const c = OP_COT.get(tt);
       if (c && !d.o[c]) d.o[c] = p; else d.rieng.push({ p, nhan: t.nhan });
     }
-    if (!Object.keys(d.o).length && !d.rieng.length) continue;
+    if (!Object.keys(d.o).length && !d.rieng.length && !d.tieuDe) continue;
     if (laBaoCao(s)) {
       // Cây báo cáo: phân hệ → nhóm cha → báo cáo
       const nhanh = `${nhomMenu(s)}${s.cha ? `/${s.cha}` : ''}`;
@@ -104,15 +108,25 @@ export function dungBangQuyen(screens: readonly (ManHinhDef & { loai?: string; c
     return boDau(`${d.ma} ${d.nhan}`).includes(q) || d.rieng.some((r) => boDau(r.nhan).includes(q)) || keys.some((p) => p.key.includes(q));
   };
 
+  /** Giữ dòng con khi cha khớp, giữ dòng chỉ-tên khi còn dòng con khớp. */
+  const loc = (ds: Dong[]): Dong[] => {
+    const out: Dong[] = [];
+    let cha: Dong | null = null; let chaKhop = false; let chaDaVao = false;
+    for (const d of ds) {
+      if (!d.con) { cha = d; chaKhop = d.tieuDe ? !!q && !opt.chiCo && boDau(`${d.ma} ${d.nhan}`).includes(q) : khop(d); chaDaVao = false; if (chaKhop) { out.push(d); chaDaVao = true; } continue; }
+      if (chaKhop || khop(d)) { if (cha && !chaDaVao) { out.push(cha); chaDaVao = true; } out.push(d); }
+    }
+    return out;
+  };
   const out: Khoi[] = [];
   for (const [nhan, k] of khoi) {
-    let dong = k.dong.filter(khop);
+    let dong = loc(k.dong);
     if (nhan === KHOI_BAO_CAO) {
       // dựng cây: dòng nhóm theo từng cấp của đường nhánh
       dong = [];
       const daCo = new Set<string>();
       for (const [nhanh, ds] of [...k.nhanh].sort(([a], [b]) => rank(a.split('/')[0]!) - rank(b.split('/')[0]!) || a.localeCompare(b))) {
-        const con = ds.filter(khop);
+        const con = loc(ds);
         if (!con.length) continue;
         const cap = nhanh.split('/');
         cap.forEach((ten, i) => {
@@ -121,12 +135,11 @@ export function dungBangQuyen(screens: readonly (ManHinhDef & { loai?: string; c
           daCo.add(path);
           dong.push({ key: `nhom:${path}`, ma: '', nhan: ten, cap: i, laNhom: true, o: {}, rieng: [] });
         });
-        dong.push(...con.map((d) => ({ ...d, cap: cap.length })));
+        dong.push(...con.map((d) => ({ ...d, cap: cap.length + (d.con ? 1 : 0) })));
       }
     }
     if (!dong.some((d) => !d.laNhom)) continue;
-    const cot = COT_CHUAN.filter((c) => dong.some((d) => d.o[c.key]));
-    out.push({ key: nhan, nhan, cot, dong });
+    out.push({ key: nhan, nhan, cot: COT_CHUAN, dong });
   }
   return out.sort((a, b) => rank(a.nhan) - rank(b.nhan) || a.nhan.localeCompare(b.nhan));
 }

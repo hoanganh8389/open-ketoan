@@ -14,7 +14,6 @@ import { laRieng, maRieng } from '../lib/luu-quyen';
 import { MOI, RoleEditor, XemQuyen } from './RoleEditor';
 import { bam, chonTuGan, dungCay, keHoach, tomTat, trangThaiNut, type BoChon, type DonVi } from '../lib/cay-phan-cong';
 import { boDau } from '../lib/bang-quyen';
-import { HanMucUyQuyen } from '../uy-quyen/HanMucUyQuyen'; // [2026-12-27 01:28 PM Johnny Chu - Chu Hoàng Anh] BL-16 lát 2
 
 export interface TaiKhoan { id: string; email: string; fullName: string; role: string; isActive: boolean; createdAt?: string | null; invitedBy?: string | null; lastLoginAt?: string | null }
 export interface PhanCong { id: string; ma: string | null; ten: string; tenantRoleId: string | null; scopeType: string; scopeId: string | null; noi: string | null; den: string | null }
@@ -316,7 +315,7 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
         </div>
       ) : null}
       {/* [2026-12-27 01:28 PM Johnny Chu - Chu Hoàng Anh] BL-16 — lát 2: hạn mức duyệt, uỷ quyền theo giờ (FR29, FR31) */}
-      {!moi ? <HanMucUyQuyen userId={String(u.id)} /> : null}
+      {/* [2026-12-30 02:44 PM Nguyễn Văn Thủy] APPROVAL-FLOW — bỏ khối Hạn mức duyệt / uỷ quyền khỏi hộp tài khoản: ai duyệt = quyền của vai trò, ngưỡng tiền khai trong quy trình (đóng góp) */}
       {ghi.o}
     </Modal>
   );
@@ -325,11 +324,11 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
 /** Tài khoản mẫu khi Nhân bản: chép nhóm chính, các nhóm được gán (cùng nơi làm việc) và Toàn đơn vị — trừ Quyền riêng. */
 export interface MauTaiKhoan { u: TaiKhoan; cua: PhanCong[]; toanDonVi: string[] }
 
-/** Thêm tài khoản (thay màn HT01) / Nhân bản: cùng hộp với Sửa. Thêm mới mặc định Toàn đơn vị (tích vai trò là có tác dụng ngay). Nhân bản tick sẵn vai trò + chi nhánh của tài khoản mẫu (trừ Chủ đơn vị, Quyền riêng). */
+/** Thêm tài khoản (thay màn HT01) / Nhân bản: cùng hộp với Sửa. Thêm mới KHÔNG tích sẵn Toàn đơn vị ([2026-12-30 03:30 PM Nguyễn Văn Thủy] người thêm tự chọn, đóng góp) (tích vai trò là có tác dụng ngay). Nhân bản tick sẵn vai trò + chi nhánh của tài khoản mẫu (trừ Chủ đơn vị, Quyền riêng). */
 export function ThemTaiKhoan({ onClose, mau, toanDonVi, khac }: { onClose: () => void; mau?: MauTaiKhoan; toanDonVi: string[]; khac?: TaiKhoanKhac[] }) {
   const u: TaiKhoan = { id: '', email: '', fullName: '', role: mau && mau.u.role !== 'owner' ? mau.u.role : 'staff', isActive: true };
   const cua = (mau?.cua ?? []).filter((p) => p.ma !== 'owner' && !(p.ma && laRieng(p.ma)));
-  return <SuaTaiKhoan u={u} cua={cua} toanDonVi={toanDonVi} onClose={onClose} moi={{ toan: mau ? mau.toanDonVi.includes(String(mau.u.id)) : true, tu: mau?.u.fullName }} khac={khac} />;
+  return <SuaTaiKhoan u={u} cua={cua} toanDonVi={toanDonVi} onClose={onClose} moi={{ toan: mau ? mau.toanDonVi.includes(String(mau.u.id)) : false, tu: mau?.u.fullName }} khac={khac} />;
 }
 
 /** Chọn tài khoản để chép quyền: gõ tên / email lọc ngay, bấm một dòng là chép. */

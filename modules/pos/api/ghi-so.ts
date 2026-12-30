@@ -318,3 +318,71 @@ export async function luongChoMoiCuaHang(tx: Tx, skus: readonly string[]): Promi
      GROUP BY 1, 2, 3`.execute(tx);
   return r.rows.map((x) => ({ branch: x.branch_code, warehouse: x.wh, sku: x.sku, qty: Number(x.qty) }));
 }
+
+// [2026-12-23 01:44 PM kiennt] NT-KHO-020 — tồn sổ cho kiểm kê gồm cả đơn máy bán chờ chốt ngày (nghiep-vu/68: tồn luôn trừ ngay) (đóng góp)
+/**
+ * Tồn sổ + hàng đang chờ ghi sổ của một cửa hàng theo mã (ĐVT nhỏ nhất), đọc trong MỘT câu lệnh: chốt ngày chạy cùng lúc không làm đơn bị
+ * trừ hai lần hay sót. `warehouse` trống = mọi kho của chi nhánh; dòng chờ không ghi kho thuộc kho bán (`saleWarehouse`).
+ */
+export async function tonGomCho(tx: Tx, branch: string, warehouse: string, saleWarehouse: string, skus: readonly string[]): Promise<{ sku: string; qty: number; pending: number }[]> {
+  const list = [...new Set(skus)];
+  if (!list.length) return [];
+  const coCho = await coHangCho(tx);
+  const r = await sql<{ sku: string; qty: string; pending: string }>`
+    SELECT x.sku, sum(x.so + x.cho) AS qty, sum(x.cho) AS pending FROM (
+      SELECT sku, qty AS so, 0::numeric AS cho FROM bizcity_read.stock_on_hand
+       WHERE branch_code = ${branch} AND sku IN (${sql.join(list)}) ${warehouse ? sql`AND warehouse_code = ${warehouse}` : sql``}
+      ${coCho ? sql`UNION ALL
+      SELECT l->>'sku', 0::numeric, CASE c.doc_type WHEN 'sale' THEN -1 ELSE 1 END * (l->>'qty')::numeric
+        FROM mod_pos.cho_ghi_so c CROSS JOIN LATERAL jsonb_array_elements(c.doc->'lines') l
+       WHERE c.branch_code = ${branch} AND c.doc_type IN ('sale', 'sale_return') AND ${chuaVaoSoKho} AND l->>'sku' IN (${sql.join(list)})
+         ${warehouse ? sql`AND coalesce(nullif(l->>'warehouseCode', ''), ${saleWarehouse}) = ${warehouse}` : sql``}` : sql``}
+    ) x GROUP BY x.sku`.execute(tx);
+  return r.rows.map((x) => ({ sku: x.sku, qty: Number(x.qty), pending: Number(x.pending) }));
+}
+// [2026-12-30 09:34 AM kiennt] NT-KHO-020 — số đếm gửi muộn (mất mạng): lùi tồn về đúng lúc đếm (đóng góp)
+/**
+ * Hàng ra / vào của một mã SAU thời điểm `at`, tính trên cùng tập với `tonGomCho`: đơn đang chờ lập sau `at`, cộng dòng sổ kho nhận sau `at`.
+ * Đơn lập trước `at` mà chốt ngày sau `at` không tính (lúc đếm hàng đã ra khỏi kệ).
+ */
+export async function phatSinhSau(tx: Tx, branch: string, warehouse: string, saleWarehouse: string, sku: string, at: string): Promise<number> {
+  const kho = (cot: ReturnType<typeof sql>) => (warehouse ? sql`AND coalesce(nullif(${cot}, ''), ${saleWarehouse}) = ${warehouse}` : sql``);
+  const coCho = await coHangCho(tx);
+  const r = await sql<{ q: string | null }>`
+    SELECT sum(x.q) AS q FROM (
+      SELECT m.qty AS q FROM bizcity_read.stock_moves m
+       WHERE m.branch_code = ${branch} AND m.sku = ${sku} AND m.received_at > ${at}::timestamptz ${kho(sql`m.warehouse_code`)}
+         ${coCho ? sql`AND NOT EXISTS (SELECT 1 FROM mod_pos.cho_ghi_so g WHERE g.doc_key = m.doc_key AND g.created_at <= ${at}::timestamptz)` : sql``}
+      ${coCho ? sql`UNION ALL
+      SELECT CASE c.doc_type WHEN 'sale' THEN -1 ELSE 1 END * (l->>'qty')::numeric
+        FROM mod_pos.cho_ghi_so c CROSS JOIN LATERAL jsonb_array_elements(c.doc->'lines') l
+       WHERE c.branch_code = ${branch} AND c.doc_type IN ('sale', 'sale_return') AND ${chuaVaoSoKho} AND l->>'sku' = ${sku}
+         AND c.created_at > ${at}::timestamptz ${kho(sql`l->>'warehouseCode'`)}` : sql``}
+    ) x`.execute(tx);
+  return Number(r.rows[0]?.q ?? 0);
+}
+
+// [2026-12-23 02:23 PM kiennt] NT-KHO-020 — hàng chờ theo từng chứng từ cho nút Lấy số tồn của KHO02 (đóng góp)
+/** Máy chủ có mã module máy bán nhưng chưa cài (chưa chạy migration) thì chưa có bảng hàng chờ — coi như không có đơn chờ, module khác vẫn chạy. */
+async function coHangCho(tx: Tx): Promise<boolean> {
+  return (await sql<{ co: boolean }>`SELECT to_regclass('mod_pos.cho_ghi_so') IS NOT NULL AS co`.execute(tx)).rows[0]?.co === true;
+}
+export type ChungTuCho = {
+  docKey: string; docType: 'sale' | 'sale_return'; date: string; originalDocKey: string;
+  lines: { sku: string; itemId: string; name: string; unit: string; warehouse: string; lotNo: string; expDate: string | null; qty: number }[];
+};
+/** Chứng từ bán / trả của cửa hàng còn chờ ghi sổ đến hết ngày `to`, đúng thứ tự chốt ngày (ngày bán, rồi thứ tự lập). qty luôn dương, ĐVT nhỏ nhất. */
+export async function hangChoTheoChungTu(tx: Tx, branch: string, to: string): Promise<ChungTuCho[]> {
+  if (!(await coHangCho(tx))) return [];
+  const r = await sql<{ doc_key: string; doc_type: 'sale' | 'sale_return'; date: string; doc: { originalDocKey?: string; lines?: Record<string, unknown>[] } }>`
+    SELECT doc_key, doc_type, to_char(business_date, 'YYYY-MM-DD') AS date, doc FROM mod_pos.cho_ghi_so
+     WHERE branch_code = ${branch} AND business_date <= ${to} AND doc_type IN ('sale', 'sale_return') AND trang_thai IN ('cho', 'loi')
+     ORDER BY business_date, thu_tu`.execute(tx);
+  const s = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+  return r.rows.map((x) => ({
+    docKey: x.doc_key, docType: x.doc_type, date: x.date, originalDocKey: s(x.doc.originalDocKey),
+    lines: (x.doc.lines ?? []).filter((l) => s(l.sku) && Number(l.qty)).map((l) => ({
+      sku: s(l.sku), itemId: s(l.itemId), name: s(l.name), unit: s(l.unit), warehouse: s(l.warehouseCode), lotNo: s(l.lotNo), expDate: s(l.expDate) || null, qty: Math.abs(Number(l.qty)),
+    })),
+  }));
+}

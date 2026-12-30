@@ -32,7 +32,8 @@ import { db, toNumber, type Db } from '../../db/client.js';
 import { authOf, canDocument, documentPermissionOf, requirePermission, type AuthContext } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
 import { idParamSchema, ok } from '../../core/http.js';
-import { defineAction, mountActions, type AnyActionDef } from '../../core/actions.js';
+import { workspaceWhere } from '@bizcity/module-sdk';
+import { callAction, defineAction, mountActions, registerActions, type AnyActionDef } from '../../core/actions.js';
 import { documentNumbers, documentService, documentStatusIn, postDocumentIn } from '../../kernel/public.js';
 import { perm } from '../../modules/access/permissions.js';
 
@@ -169,13 +170,16 @@ async function warehouseOf(trx: Db, tenantId: string, branchId: string, code: st
 /**
  * Số theo sổ từng mặt hàng × lô / HSD ở chi nhánh + phân kho đến hết ngày (dòng thẻ kho không ghi kho = kho mặc định).
  * Lấy lô có tồn khác 0, hoặc có phát sinh trong tháng kiểm kê. Trừ các chứng từ của chính biên bản (except).
+ * `cho`: chứng từ máy bán chờ chốt ngày — tính như đã ghi sổ (cùng luật phân lô). Bỏ chính các chứng từ đó khỏi phần sổ, nên chốt ngày chạy
+ * xen giữa hai lần đọc cũng không trừ hai lần.
  */
-export async function bookStock(trx: Db, tenantId: string, q: { branchCode: string; warehouse?: string; date: string; except?: string[] }) {
+export async function bookStock(trx: Db, tenantId: string, q: { branchCode: string; warehouse?: string; date: string; except?: string[]; cho?: ChungTuCho[] | null }) {
   const b = await branchOf(trx, tenantId, q.branchCode);
   const wh = await warehouseOf(trx, tenantId, b.id, q.warehouse ?? '', 'Kho');
-  const except = (q.except ?? []).filter(Boolean);
-  const rows = (await sql<{ sku: string; name: string; unit: string; lot_no: string; exp_date: string | null; qty: string }>`
-    SELECT m.sku, max(im.name) AS name, max(im.unit) AS unit, l.lot_no, to_char(l.exp_date, 'YYYY-MM-DD') AS exp_date, sum(m.qty)::text AS qty
+  const except = [...(q.except ?? []), ...(q.cho ?? []).map((d) => d.docKey)].filter(Boolean);
+  const rows = (await sql<{ sku: string; name: string; unit: string; lot_no: string; exp_date: string | null; first_date: string | null; lot_id: string; qty: string }>`
+    SELECT m.sku, max(im.name) AS name, max(im.unit) AS unit, l.lot_no, to_char(l.exp_date, 'YYYY-MM-DD') AS exp_date,
+           to_char(min(l.first_date), 'YYYY-MM-DD') AS first_date, min(l.id)::text AS lot_id, sum(m.qty)::text AS qty
       FROM inventory_lot_moves m
       JOIN item_lots l ON l.id = m.lot_id
       JOIN inventory_movements im ON im.id = m.movement_id
@@ -187,10 +191,121 @@ export async function bookStock(trx: Db, tenantId: string, q: { branchCode: stri
      GROUP BY m.sku, l.lot_no, l.exp_date
     HAVING sum(m.qty) <> 0 OR max(m.doc_date) >= date_trunc('month', ${q.date}::date)
      ORDER BY m.sku, l.exp_date NULLS LAST, l.lot_no`.execute(trx)).rows;
+  const lots: LoTon[] = rows.map((r) => ({ sku: r.sku, name: r.name ?? '', unit: r.unit ?? '', lotNo: r.lot_no ?? '', expDate: r.exp_date, firstDate: r.first_date, lotId: Number(r.lot_id), qty: toNumber(r.qty) }));
+  // Đơn chờ của đúng kho đang kiểm (dòng không ghi kho = kho mặc định), bỏ dòng dịch vụ như lúc ghi sổ.
+  const dichVu = await dongDichVu(trx, tenantId, q.cho ?? []);
+  const cho = (q.cho ?? []).map((d) => ({ ...d, lines: d.lines.filter((l) => (l.warehouse ? l.warehouse === wh.code : wh.isDefault) && !dichVu.has(`${d.date}|${l.itemId}|${l.sku}`)) })).filter((d) => d.lines.length);
+  const all = truHangCho(lots, cho, await loDaBan(trx, tenantId, cho));
   return {
     warehouse: wh.code,
-    lines: rows.map((r, i) => ({ lineKey: `L${i + 1}`, sku: r.sku, name: r.name ?? '', unit: r.unit ?? '', lotNo: r.lot_no ?? '', expDate: r.exp_date ?? undefined, bookQty: r4(toNumber(r.qty)) })),
+    /** Số chứng từ máy bán chờ chốt ngày đã tính vào số tồn; null = không đọc được hàng chờ (số tồn mới chỉ theo sổ). */
+    pendingDocs: q.cho === null ? null : cho.length,
+    lines: all.map((r, i) => ({ lineKey: `L${i + 1}`, sku: r.sku, name: r.name, unit: r.unit, lotNo: r.lotNo, expDate: r.expDate ?? undefined, bookQty: r4(r.qty) })),
   };
+}
+
+// [2026-12-23 02:23 PM kiennt] NT-KHO-020 — Lấy số tồn trừ đơn máy bán chờ chốt ngày (nghiep-vu/68: tồn luôn trừ ngay) (đóng góp)
+export interface ChungTuCho {
+  docKey: string; docType: 'sale' | 'sale_return'; date: string; originalDocKey: string;
+  lines: { sku: string; itemId: string; name: string; unit: string; warehouse: string; lotNo: string; expDate: string | null; qty: number }[];
+}
+export interface LoTon { sku: string; name: string; unit: string; lotNo: string; expDate: string | null; firstDate: string | null; lotId: number; qty: number }
+type LoBan = { lotNo: string; expDate: string | null; qty: number };
+const cuoi = '9999-12-31';
+
+/**
+ * Tính hàng chờ vào tồn từng lô, theo đúng luật phân lô lúc ghi sổ (kernel lot.service): dòng ghi lô → lô đó; bán không ghi lô → hạn dùng sớm
+ * trước, bỏ lô quá hạn tại ngày bán, thiếu thì vào lô không số; trả → về lô đã bán của phiếu gốc, không rõ thì lô không số.
+ */
+export function truHangCho(lots: LoTon[], docs: ChungTuCho[], daBan: Map<string, LoBan[]> = new Map()): LoTon[] {
+  const all = lots.map((l) => ({ ...l }));
+  const bySku = new Map<string, LoTon[]>();
+  for (const l of all) bySku.set(l.sku, [...(bySku.get(l.sku) ?? []), l]);
+  const ban = new Map(daBan);
+  const lo = (l: ChungTuCho['lines'][number], lotNo: string, expDate: string | null) => {
+    const list = bySku.get(l.sku) ?? [];
+    let hit = list.find((x) => x.lotNo === lotNo && x.expDate === expDate);
+    if (!hit) {
+      hit = { sku: l.sku, name: l.name, unit: l.unit, lotNo, expDate, firstDate: null, lotId: Number.MAX_SAFE_INTEGER, qty: 0 };
+      all.push(hit); bySku.set(l.sku, [...list, hit]);
+    }
+    return hit;
+  };
+  for (const d of docs) {
+    const goc = new Map<string, LoBan[]>(); // phiếu trả: phần còn lại của từng mã trên phiếu gốc, đọc lại cho mỗi phiếu
+    for (const l of d.lines) {
+      const coLo = Boolean(l.lotNo || l.expDate);
+      let left = l.qty;
+      if (d.docType === 'sale') {
+        const lay = (x: LoTon, n: number) => {
+          x.qty = r4(x.qty - n); left = r4(left - n);
+          const k = `${d.docKey}|${l.sku}`; ban.set(k, [...(ban.get(k) ?? []), { lotNo: x.lotNo, expDate: x.expDate, qty: n }]);
+        };
+        if (coLo) { lay(lo(l, l.lotNo, l.expDate), left); continue; }
+        const con = (bySku.get(l.sku) ?? []).filter((x) => x.qty > 0 && (!x.expDate || x.expDate >= d.date))
+          .sort((a, b) => (a.expDate ?? cuoi).localeCompare(b.expDate ?? cuoi) || (a.firstDate ?? cuoi).localeCompare(b.firstDate ?? cuoi) || a.lotId - b.lotId);
+        for (const x of con) { if (left <= 0) break; lay(x, Math.min(left, x.qty)); }
+        if (left > 0) lay(lo(l, '', null), left);
+        continue;
+      }
+      if (!coLo && d.originalDocKey) {
+        if (!goc.has(l.sku)) goc.set(l.sku, (ban.get(`${d.originalDocKey}|${l.sku}`) ?? []).map((x) => ({ ...x })));
+        for (const x of goc.get(l.sku)!) {
+          const n = Math.min(left, x.qty);
+          if (n <= 0) continue;
+          const v = lo(l, x.lotNo, x.expDate);
+          v.qty = r4(v.qty + n); x.qty = r4(x.qty - n); left = r4(left - n);
+        }
+      }
+      if (left > 0) { const v = lo(l, l.lotNo, l.expDate); v.qty = r4(v.qty + left); }
+    }
+  }
+  return all.sort((a, b) => (a.sku < b.sku ? -1 : a.sku > b.sku ? 1 : 0) || (a.expDate ?? cuoi).localeCompare(b.expDate ?? cuoi) || a.lotNo.localeCompare(b.lotNo));
+}
+
+/** Lô đã xuất của phiếu bán gốc đã ghi sổ (cho phiếu trả đang chờ): `docKey|sku` → các lô, lô xuất trước đứng trước. */
+async function loDaBan(trx: Db, tenantId: string, docs: ChungTuCho[]): Promise<Map<string, LoBan[]>> {
+  const goc = [...new Set(docs.filter((d) => d.docType === 'sale_return' && d.originalDocKey).map((d) => d.originalDocKey))];
+  const cho = new Set(docs.map((d) => d.docKey)); // phiếu gốc còn chờ: lô lấy từ chính lượt tính này
+  const can = goc.filter((k) => !cho.has(k));
+  const out = new Map<string, LoBan[]>();
+  if (!can.length) return out;
+  const rows = (await sql<{ doc_key: string; sku: string; lot_no: string; exp_date: string | null; qty: string }>`
+    SELECT e.doc_key, m.sku, l.lot_no, to_char(l.exp_date, 'YYYY-MM-DD') AS exp_date, (-sum(m.qty))::text AS qty
+      FROM accounting_events e JOIN inventory_lot_moves m ON m.event_id = e.id JOIN item_lots l ON l.id = m.lot_id
+     WHERE e.tenant_id = ${tenantId} AND e.doc_key = ANY(${can}::text[]) AND m.qty < 0
+     GROUP BY e.doc_key, m.sku, l.lot_no, l.exp_date ORDER BY min(m.id)`.execute(trx)).rows;
+  for (const r of rows) { const k = `${r.doc_key}|${r.sku}`; out.set(k, [...(out.get(k) ?? []), { lotNo: r.lot_no ?? '', expDate: r.exp_date, qty: toNumber(r.qty) }]); }
+  return out;
+}
+
+/** Dòng chờ là mặt hàng dịch vụ tại ngày chứng từ (NT-BH-035) — ghi sổ không sinh thẻ kho nên không trừ tồn. Khoá: `ngày|itemId|sku`. */
+async function dongDichVu(trx: Db, tenantId: string, docs: ChungTuCho[]): Promise<Set<string>> {
+  const m = new Map(docs.flatMap((d) => d.lines.map((l) => [`${d.date}|${l.itemId}|${l.sku}`, [d.date, l.itemId, l.sku] as const])));
+  if (!m.size) return new Set();
+  const v = [...m.values()];
+  const rows = (await sql<{ k: string }>`
+    SELECT x.d || '|' || x.item_id || '|' || x.sku AS k
+      FROM unnest(${v.map((x) => x[0])}::text[], ${v.map((x) => x[1])}::text[], ${v.map((x) => x[2])}::text[]) AS x(d, item_id, sku)
+      JOIN LATERAL (
+        SELECT c.kind FROM item_classification c
+         WHERE c.tenant_id = ${tenantId}::bigint AND c.item_id = COALESCE(NULLIF(x.item_id, ''), bizcity_item_at(${tenantId}::bigint, x.sku, x.d::date))
+           AND c.valid_from <= x.d::date AND (c.valid_to IS NULL OR x.d::date < c.valid_to)
+         ORDER BY c.valid_from DESC LIMIT 1) k ON TRUE
+     WHERE k.kind = 'service'`.execute(trx)).rows;
+  return new Set(rows.map((r) => r.k));
+}
+
+/** Hỏi module máy bán hàng chờ chốt ngày của chi nhánh. Chưa cài / đã tắt máy bán → không có hàng chờ; người gọi không đọc được (khoá API) → null, màn báo rõ. */
+async function hangCho(auth: AuthContext, branch: string, to: string): Promise<ChungTuCho[] | null> {
+  try {
+    return (await callAction<{ docs: ChungTuCho[] }>('pos.stock.pending', { branch, to }, auth)).docs;
+  } catch (e) {
+    const code = (e as { code?: string }).code;
+    if (code === 'NOT_FOUND' || code === 'MODULE_DISABLED') return [];
+    if (code === 'FORBIDDEN') return null;
+    throw e;
+  }
 }
 
 /** Ngày nằm trong kỳ đã khoá (cả đơn vị hoặc đúng chi nhánh; mọi loại hoặc loại chứng từ biên bản sinh ra). */
@@ -506,11 +621,12 @@ export async function stockCountRoutes(app: FastifyInstance): Promise<void> {
   });
   r.get('/api/v1/kho/kiem-ke/so-ton', {
     preHandler: read,
-    schema: { tags, summary: 'Số theo sổ từng mặt hàng × lô ở chi nhánh + phân kho đến hết ngày (Lấy số tồn)', querystring: z.object({ branchCode: z.string().min(1).max(32), warehouse: z.string().max(64).optional(), date: day, exceptId: z.string().regex(/^\d+$/).optional() }) },
+    schema: { tags, summary: 'Số theo sổ từng mặt hàng × lô ở chi nhánh + phân kho đến hết ngày, đã trừ đơn máy bán chờ chốt ngày (Lấy số tồn)', querystring: z.object({ branchCode: z.string().min(1).max(32), warehouse: z.string().max(64).optional(), date: day, exceptId: z.string().regex(/^\d+$/).optional() }) },
     handler: async (req) => {
       const tenantId = authOf(req).tenantId;
       const except = req.query.exceptId ? Object.values(keys(req.query.exceptId)) : [];
-      return ok(await bookStock(db, tenantId, { branchCode: req.query.branchCode, warehouse: req.query.warehouse, date: req.query.date, except }));
+      const cho = await hangCho(authOf(req), req.query.branchCode, req.query.date);
+      return ok(await bookStock(db, tenantId, { branchCode: req.query.branchCode, warehouse: req.query.warehouse, date: req.query.date, except, cho }));
     },
   });
   // [2026-12-17 09:30 PM kiennt] NT-KHO-017 — ô quét trên biên bản kiểm kê (đóng góp)
@@ -525,6 +641,7 @@ export async function stockCountRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(await getCount(db, authOf(req).tenantId, String(req.params.id))),
   });
   mountActions(app, stockCountActions);
+  registerActions([stockCountRef]);
 }
 
 const anyOut = z.any();
@@ -538,11 +655,28 @@ const SINH_CHUNG_TU = new Set(['kho:stock-count-record', 'kho:stock-count-unreco
 const act = (id: string, title: string, method: 'POST' | 'PUT', path: string, input: z.ZodObject, permission: string, fn: (trx: Db, auth: AuthContext, i: never) => Promise<unknown>) =>
   defineAction({
     // [2026-11-13 05:30 PM kiennt] PHAN-QUYEN — bản thử: mỗi lệnh kiểm kê gác theo thao tác của màn KHO02 (đóng góp)
-    id, title, tags, get permission() { return perm(permission); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    // [2026-12-30 08:56 AM kiennt] NT-KHO-020 — khai ghế (SC-ACT-3); chi nhánh ghi do lớp quyền theo chi nhánh giữ: theo biên bản, hoặc branchCode trong thân (đóng góp)
+    id, title, tags, get permission() { return perm(permission); }, effect: 'write', seat: 'optional', sideEffects: ['documents'], idempotency: 'natural',
     input, output: anyOut, expose: { http: { method, path }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'stock_count', objectId: (i: { id?: string | number; docNo?: string }) => String(i.id ?? i.docNo ?? 'new') },
-    handler: (ctx, i) => { if (SINH_CHUNG_TU.has(permission)) countGate(ctx.legacyAuth, permission === 'kho:stock-count-unrecord' || permission === 'kho:stock-count-decide-cancel' ? 'cancel' : 'create'); return fn(ctx.data.tx, ctx.legacyAuth, i as never); },
+    handler: async (ctx, i) => {
+      await workspaceWhere(ctx, perm(permission), { branch: 'branch_id' });
+      if (SINH_CHUNG_TU.has(permission)) countGate(ctx.legacyAuth, permission === 'kho:stock-count-unrecord' || permission === 'kho:stock-count-decide-cancel' ? 'cancel' : 'create');
+      return fn(ctx.data.tx, ctx.legacyAuth, i as never);
+    },
   });
+// [2026-12-30 09:34 AM kiennt] NT-KHO-020 — module kiểm kê kiểm biên bản KHO02 có thật trước khi cho nhiệm vụ Hoàn thành (đóng góp)
+/** Đọc một biên bản để module khác đối chiếu (ctx.actions.call) — không mở HTTP / MCP / AI. Không thấy → null. */
+export const stockCountRef = defineAction({
+  id: 'kho.stock-count.ref', title: 'Biên bản kiểm kê để đối chiếu (module khác gọi)', tags,
+  get permission() { return perm('kho:stock-count-create'); }, effect: 'read', idempotency: 'none',
+  input: z.object({ id: z.string().regex(/^\d{1,18}$/) }), output: anyOut, expose: { mcp: false, ai: 'deny' },
+  handler: async (ctx, i) => {
+    const r = (await sql<{ doc_no: string; status: string; branch_code: string; purpose: string; lines: { sku: string; bookQty: number; countedQty: number }[] }>`
+      SELECT doc_no, status, branch_code, purpose, lines FROM stock_counts WHERE tenant_id = ${ctx.legacyAuth.tenantId} AND id = ${i.id}::bigint`.execute(db)).rows[0];
+    return { count: r ? { docNo: r.doc_no, status: r.status, branchCode: r.branch_code, purpose: r.purpose, lines: r.lines.map((l) => ({ sku: l.sku, bookQty: l.bookQty, countedQty: l.countedQty })) } : null };
+  },
+});
 export const stockCountActions: AnyActionDef[] = [
   act('kho.stock-count.create', 'Lập biên bản kiểm kê (nháp, chưa đụng sổ)', 'POST', '/api/v1/kho/kiem-ke', countInputSchema, 'kho:stock-count-create', (t, a, i) => createCount(t, a, i)),
   act('kho.stock-count.update', 'Sửa biên bản kiểm kê nháp', 'PUT', '/api/v1/kho/kiem-ke/:id', countInputSchema.merge(idParamSchema), 'kho:stock-count-update', (t, a, i: CountInput & { id: string }) => { const { id, ...b } = i; return updateCount(t, a, String(id), b); }),

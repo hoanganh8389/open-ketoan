@@ -109,7 +109,7 @@ export const CHU_MAN = {
     'kho_cho_nhap_xuat': 'Chờ nhập / chờ xuất',
     'kho_chuyen_kho': 'Chuyển kho',
     'kho_doi_chieu': 'Đối chiếu kho và sổ cái',
-    'kho_kiem_soat_noi_bo': 'Kiểm soát nội bộ',
+    'kho_kiem_soat_noi_bo': 'Kiểm soát vận hành kho', // [2026-12-23 08:19 AM kiennt] NT-KHO-020 — đổi tên KHO12 (đóng góp)
     'kho_phan_tich_chuyen_kho': 'Phân tích chuyển kho',
     'kho_phieu_nhap': 'Phiếu nhập kho',
     'kho_phieu_xuat': 'Phiếu xuất kho',
@@ -360,7 +360,7 @@ export const CHU_MAN = {
     'kho_cho_nhap_xuat': 'Pending receipts and issues',
     'kho_chuyen_kho': 'Stock transfer',
     'kho_doi_chieu': 'Stock and ledger reconciliation',
-    'kho_kiem_soat_noi_bo': 'Internal control',
+    'kho_kiem_soat_noi_bo': 'Warehouse operations control',
     'kho_phan_tich_chuyen_kho': 'Transfer analysis',
     'kho_phieu_nhap': 'Goods receipts',
     'kho_phieu_xuat': 'Goods issues',

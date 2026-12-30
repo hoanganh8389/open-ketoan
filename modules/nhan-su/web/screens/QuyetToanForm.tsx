@@ -6,7 +6,7 @@
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 // [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useKhoaQuyen, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { M, P, SETTLE_STATUS, fieldErrors, focusFirst, money, type DanhMuc, type SettleLine, type Settlement } from '../lib';
 
 const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -35,8 +35,7 @@ const H_THU_HOAN = [
   'Ghi sổ: thiếu Nợ 33411 / Có 3335, thừa Nợ 3335 / Có 33411, theo lý do khai ở NSU09 nhóm Quyết toán thuế TNCN năm.',
 ].join('\n');
 const H_LY_DO = [
-  'Bắt buộc khi Bỏ ghi sổ hoặc Huỷ; lý do lần gần nhất hiện ở đầu bản.',
-  'Bỏ ghi sổ đảo các phiếu quyết toán, bản về nháp. Bảng lương kỳ bù trừ đã có phiếu chi lương / nộp thuế thì huỷ phiếu đó ở NSU05 trước.',
+  'Bắt buộc khi Huỷ; lý do lần gần nhất hiện ở đầu bản.',
 ].join('\n');
 
 /** Kiểm trước khi gửi (máy chủ kiểm lại): kỳ bù trừ và ngày chứng từ sau năm quyết toán. */
@@ -96,6 +95,7 @@ export function QuyetToanLapForm({ dm, onClose, onCreated }: { dm: DanhMuc | und
 export function QuyetToanForm({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: (msg: string) => void }) {
   const api = useApi();
   const can = useCan();
+  const khoa = useKhoaQuyen(); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['nhan-su', 'quyet-toan', id], queryFn: () => api.get<Settlement>(`${M}/quyet-toan/${id}`) });
   const s = q.data;
@@ -146,10 +146,10 @@ export function QuyetToanForm({ id, onClose, onChanged }: { id: string; onClose:
   ];
   return (
     <Modal title={s ? `Quyết toán thuế TNCN năm ${s.year} — ${SETTLE_STATUS[s.status]}` : 'Quyết toán thuế TNCN năm'} onClose={onClose} wide footer={<>
-      {draft && can(P.tncnLap) && <button type="button" className="btn" disabled={busy} onClick={() => act('tinh', 'Đã tính lại quyết toán')} title="Đọc lại bảng đã ghi sổ, uỷ quyền, tham số tại 31/12">Tính lại</button>}
-      {draft && can(P.tncnDuyet) && <button type="button" className="btn btn-primary" disabled={busy} onClick={() => act('ghi-so', 'Đã ghi sổ quyết toán')} title="Mỗi người thiếu / thừa một phiếu kế toán">Ghi sổ</button>}
-      {posted && can(P.tncnDuyet) && <button type="button" className="btn" disabled={busy} onClick={() => act('bo-ghi-so', 'Đã bỏ ghi sổ quyết toán')} title="Đảo các phiếu, bản về nháp (cần lý do)">Bỏ ghi sổ</button>}
-      {draft && can(P.tncnLap) && <button type="button" className="btn" disabled={busy} onClick={() => act('huy', 'Đã huỷ bản quyết toán')} title="Huỷ bản nháp (cần lý do)">Huỷ</button>}
+      {draft && <button type="button" className="btn" disabled={(busy) || !!khoa(P.tncnLap)} onClick={() => act('tinh', 'Đã tính lại quyết toán')} title={khoa(P.tncnLap) ?? "Đọc lại bảng đã ghi sổ, uỷ quyền, tham số tại 31/12"}>Tính lại</button>}
+      {draft && <button type="button" className="btn btn-primary" disabled={(busy) || !!khoa(P.tncnDuyet)} onClick={() => act('ghi-so', 'Đã ghi sổ quyết toán')} title={khoa(P.tncnDuyet) ?? "Mỗi người thiếu / thừa một phiếu kế toán"}>Ghi sổ</button>}
+      {/* [2026-12-30 02:54 PM Nguyễn Văn Thủy] APPROVAL-FLOW — ghi sổ rồi là chốt, không Bỏ ghi sổ (đóng góp) */}
+      {draft && <button type="button" className="btn" disabled={(busy) || !!khoa(P.tncnLap)} onClick={() => act('huy', 'Đã huỷ bản quyết toán')} title={khoa(P.tncnLap) ?? "Huỷ bản nháp (cần lý do)"}>Huỷ</button>}
       <button type="button" className="btn" onClick={onClose}>Thoát</button>
     </>}>
       <div className="full" style={{ display: 'grid', gap: 10 }}>

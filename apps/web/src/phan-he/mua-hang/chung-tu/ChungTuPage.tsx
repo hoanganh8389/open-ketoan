@@ -10,7 +10,7 @@ import { dongTuPhieuNhap, dsPhieuNhapCho } from './NhapTruoc';
 import { dongChungTu } from '@/lib/trangThai';
 import { RefreshCw } from 'lucide-react';
 import { chiPhiMuaTheoPhieu } from '../du-lieu/chi-phi-mua';
-import { nhanBanPhieu, phieuDieuChinh } from '../du-lieu/nhan-ban';
+import { nhanBanPhieu } from '../du-lieu/nhan-ban';
 import { laCongNo } from './TraTienTheoHoaDon';
 import { TraTienChung } from '@/features/vouchers/TraTienChung';
 import { hoiXacNhan, thongBao } from '@/components/khung/HopXacNhan';
@@ -180,7 +180,7 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
   // [2026-12-16 09:05 AM Võ Hoàng] PHASE-047 MH-12 — thao tác dòng / hàng loạt hiện theo đúng quyền máy chủ chặn; trả tiền theo quyền Thêm của Phiếu chi / Báo nợ (đóng góp)
   const ttChi = useScreenActions('quy.phieu-chi');
   const ttBaoNo = useScreenActions('quy.bao-no');
-  const quyen: QuyenMH11 = { them: !!tt.create, sua: !!tt.update, duyet: !!tt.approve, boDuyet: !!tt.unapprove, huy: !!tt.cancel, traTien: !!(ttChi.create || ttBaoNo.create) };
+  const quyen: QuyenMH11 = { them: !!tt.create, sua: !!tt.update, duyet: !!tt.approve, huy: !!tt.cancel, traTien: !!(ttChi.create || ttBaoNo.create) };
   const names = useNames();
   const [urlParams] = useSearchParams();
   const embedded = Boolean(embedPartner);
@@ -349,13 +349,11 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
     void refresh();
   };
   const chonDs = () => (data?.docs ?? []).filter((d) => chon.has(d.id));
-  // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — không xoá, không bỏ ghi sổ: Huỷ (phiếu đã ghi sổ: đảo bút toán rồi khoá) (đóng góp)
+  // [2026-12-30 10:52 AM Nguyễn Văn Thủy] VFER-D1 — không còn Huỷ: Xoá chứng từ chưa duyệt cuối (xoá mềm, còn dấu vết ở sổ chứng từ); đã duyệt cuối thì Lập điều chỉnh (đóng góp)
   const huyPhieu = async (r: StoredDoc) => {
-    const ok = await hoiXacNhan({ tieuDe: `Huỷ chứng từ ${r.docNo || '(nháp)'}`, dongY: 'Huỷ chứng từ', huy: 'Thôi', nguyHiem: true,
-      noiDung: r.status === 'approved'
-        ? <>Phần mềm <b>đảo toàn bộ bút toán, tồn kho, công nợ</b> của chứng từ (ghi số âm, xem ở Hạch toán), chứng từ chuyển <b>Đã huỷ</b> và khoá — không sửa / ghi sổ lại được.<br />Muốn sửa số liệu thì bấm <b>Lập điều chỉnh</b> thay vì huỷ.</>
-        : <>Chứng từ chưa ghi sổ chuyển <b>Đã huỷ</b> và khoá; vẫn giữ trong danh sách để tra lại.</> });
-    if (ok) await lamHangLoat('huỷ', [r], (d) => purchaseApi.cancel(d.id, `Huỷ chứng từ ${d.docNo}`));
+    const ok = await hoiXacNhan({ tieuDe: `Xoá chứng từ ${r.docNo || '(nháp)'}`, dongY: 'Xoá', huy: 'Thôi', nguyHiem: true,
+      noiDung: <>Chứng từ chưa duyệt cuối được xoá khỏi danh sách; hệ thống vẫn giữ dấu vết (người xoá, lúc xoá) để tra lại.</> });
+    if (ok) await lamHangLoat('xoá', [r], (d) => purchaseApi.xoa(d.id));
   };
 
   // [2026-12-30 08:31 AM Nguyễn Văn Thủy] VFER-D1 — bỏ chip "+N hạch toán ngoài kỳ" (gây nhiễu): danh sách lọc theo ngày hạch toán, phiếu nằm đúng kỳ của nó (đóng góp)
@@ -543,21 +541,23 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
           const phu = nutPhu(r, quyen);
           // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — phiếu đang ở khâu duyệt: nút chính mở hộp Khâu duyệt (đang chờ ai, nút đúng khâu, vết) (đóng góp)
           const oKhau = DANG_DUYET.has(r.status);
-          const chinh = oKhau ? 'Khâu duyệt' : ({ 'lap-nhap': 'Lập phiếu nhập', 'tra-tien': 'Trả tiền', sua: 'Sửa', xem: 'Xem' } as const)[nut];
+          const chinh = oKhau ? 'Trình duyệt' : ({ 'lap-nhap': 'Lập phiếu nhập', 'tra-tien': 'Trả tiền', sua: 'Sửa', xem: 'Xem' } as const)[nut];
           return (
             <ChucNangDong chinh={chinh} chinhMoMenu={!oKhau && nut === 'lap-nhap' && chonCN} onChinh={() => (oKhau ? setKhau(r.id) : nut === 'lap-nhap' ? lap(cnCho[0]!) : nut === 'tra-tien' ? setTraTien({ ncc: r.partnerCode, chon: [r.id] }) : setEditing(r))}
               phu={<>
                 {oKhau && <button type="button" className="ct-dong-muc" onClick={() => setEditing(r)}>Xem</button>}
-                {r.status === 'pending_approval' && <button type="button" className="ct-dong-muc" onClick={() => setKhau(r.id)}>Khâu duyệt</button>}
+                {r.status === 'pending_approval' && <button type="button" className="ct-dong-muc" onClick={() => setKhau(r.id)}>Trình duyệt</button>}
                 {nut === 'tra-tien' && <button type="button" className="ct-dong-muc" onClick={() => setEditing(r)}>Xem</button>}
                 {nut === 'lap-nhap' && chonCN && cnCho.map((b) => <button key={b} type="button" className="ct-dong-muc" onClick={() => lap(b)} title={`Lập phiếu nhập phần còn lại của chi nhánh ${b}`}>Lập phiếu nhập {b} · {names.branchName(b)}</button>)}
                 {nut === 'lap-nhap' && <button type="button" className="ct-dong-muc" onClick={() => setEditing(r)}>Xem đơn</button>}
                 {/* [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — mũi tên Chức năng: Nhân bản · Ghi sổ · Lập điều chỉnh · Huỷ (không Bỏ ghi sổ / Xoá) (đóng góp) */}
                 {phu.nhanBan && <button type="button" className="ct-dong-muc" onClick={() => setEditing(nhanBanPhieu(r))}>Nhân bản</button>}
-                {phu.ghiSo && <button type="button" className="ct-dong-muc" onClick={() => void lamHangLoat(r.kind === 'order' ? 'duyệt' : 'ghi sổ', [r], (d) => purchaseApi.approve(d.id))}>{r.kind === 'order' ? 'Duyệt đơn' : 'Ghi sổ'}</button>}
-                {phu.dieuChinh && <button type="button" className="ct-dong-muc" title="Lập phiếu điều chỉnh (số mới) sao từ phiếu này — chưa Ghi / Ghi sổ thì phiếu này giữ nguyên" onClick={() => setEditing(phieuDieuChinh(r))}>Lập điều chỉnh</button>}
+                {/* [2026-12-30 11:24 AM Nguyễn Văn Thủy] VFER-D1 — phiếu nháp không ghi sổ thẳng: Trình duyệt (gửi vào quy trình); Ghi sổ / Duyệt đơn chỉ khi đã ở bước cuối (đóng góp) */}
+                {phu.ghiSo && (r.status === 'draft' && r.kind !== 'payment' && r.kind !== 'prepayment'
+                  ? <button type="button" className="ct-dong-muc" onClick={() => void lamHangLoat('trình duyệt', [r], (d) => purchaseApi.submit(d.id))}>Trình duyệt</button>
+                  : <button type="button" className="ct-dong-muc" onClick={() => void lamHangLoat(r.kind === 'order' ? 'duyệt' : 'ghi sổ', [r], (d) => purchaseApi.approve(d.id))}>{r.kind === 'order' ? 'Duyệt đơn' : 'Ghi sổ'}</button>)}
                 {r.adjustedBy && data?.docs.some((d) => d.id === r.adjustedBy!.id) && <button type="button" className="ct-dong-muc" onClick={() => setEditing(data.docs.find((d) => d.id === r.adjustedBy!.id)!)}>Mở phiếu điều chỉnh {r.adjustedBy.docNo}</button>}
-                {phu.huy && <button type="button" className="ct-dong-muc" style={{ color: '#d92d20' }} onClick={() => void huyPhieu(r)}>Huỷ</button>}
+                {phu.huy && <button type="button" className="ct-dong-muc" style={{ color: '#d92d20' }} onClick={() => void huyPhieu(r)}>Xoá</button>}
                 <PrintButton bare label="In phiếu" screen="MH03" memoryKey={`MH03:${r.kind}`} templates={mauInCua(r)} title={`In ${KIND_LABEL[r.kind].toLowerCase()} ${r.docNo}`}
                   getDocs={async () => [await layPhieuIn(r.id, { names, docs: data?.docs ?? [] })]} />
               </>} />
@@ -573,7 +573,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
     if (r.status === 'approved' && r.adjustedBy) return { text: 'Đang điều chỉnh', cls: 'badge-warn', title: `Phiếu điều chỉnh ${r.adjustedBy.docNo} còn nháp — phiếu này vẫn ghi sổ tới khi phiếu điều chỉnh ghi sổ` };
     if (r.status === 'draft') return { text: 'Nháp', cls: 'ct-tt-nhap' };
     if (r.status === 'pending_approval') return { text: 'Chờ duyệt', cls: 'badge-warn' };
-    if (DANG_DUYET.has(r.status)) return { text: nhanTrangThaiKhau(r.status), cls: 'badge-warn', title: 'Đang trong các khâu duyệt — bấm Khâu duyệt để xem đang chờ ai' }; // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN (đóng góp)
+    if (DANG_DUYET.has(r.status)) return { text: nhanTrangThaiKhau(r.status), cls: 'badge-warn', title: 'Đang trong các khâu duyệt — bấm Trình duyệt để xem đang chờ ai' }; // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN (đóng góp)
     if (r.status === 'cancelled') return { text: 'Đã huỷ', cls: 'badge-gray', title: r.huy ? `${r.huy.reason} — ${r.huy.by}${r.huy.docNos?.length ? ` (đã đảo ${r.huy.docNos.join(', ')})` : ''}` : undefined };
     const l = r.ledger ?? 'not_sent';
     if (l === 'none' || l === 'not_sent') return { text: 'Đã duyệt', cls: 'ct-tt-duyet', title: l === 'none' ? 'Đơn đặt hàng không ghi sổ' : 'Đã duyệt, chưa vào sổ' };
@@ -608,8 +608,8 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
         const thanhNutGon = gon ? (
           <ThanhDanhSach huongDan="mua-hang-chung-tu"
             chon={{ so: daChon.length, boChon: () => setChon(new Set()), thaoTac: <>
-              {quyen.duyet && <button type="button" className="btn btn-sm" disabled={dangLam} title="Ghi sổ các phiếu nháp đã chọn (đơn đặt: duyệt). Đã ghi sổ thì mở từng phiếu để Lập điều chỉnh hoặc Huỷ"
-                onClick={() => void lamHangLoat('ghi sổ', daChon.filter((d) => d.status === 'draft' || d.status === 'pending_approval'), (d) => purchaseApi.approve(d.id))}>Ghi sổ</button>}
+              {quyen.duyet && <button type="button" className="btn btn-sm" disabled={dangLam} title="Gửi các phiếu nháp đã chọn vào quy trình duyệt (phiếu tiền: ghi sổ ngay)"
+                onClick={() => void lamHangLoat('trình duyệt', daChon.filter((d) => d.status === 'draft'), (d) => (d.kind === 'payment' || d.kind === 'prepayment' ? purchaseApi.approve(d.id) : purchaseApi.submit(d.id)))}>Trình duyệt</button>}
               {dangLam && <span className="muted">Đang làm…</span>}
             </> }}
             chiNhanh={{ value: branchCodes, onChange: setBranchCodes, kho: { value: whCodes, onChange: setWhCodes } }}

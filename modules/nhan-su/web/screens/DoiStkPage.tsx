@@ -8,7 +8,7 @@
 // [2026-12-16 02:17 PM khanhtd] PHASE-044 — khuôn MH11 (BIZCITY-EXTENSION §3g): ThanhDanhSach thay FilterLayout + catalog-toolbar; Trạng thái vào Bộ lọc;
 //   Duyệt / Từ chối / Huỷ vào thanh "Đã chọn N" (useChonDong); bảng gọn sát mép (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useKhoaQuyen, useChonDong, useNutBang, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { M, P, type BankChange } from '../lib';
 
 type StatusFilter = BankChange['status'] | 'all';
@@ -16,6 +16,7 @@ type StatusFilter = BankChange['status'] | 'all';
 export function DoiStkPage() {
   const api = useApi();
   const can = useCan();
+  const khoa = useKhoaQuyen(); // [2026-12-29 09:38 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const [branches, setBranches] = useState('');
   const [status, setStatus] = useState<StatusFilter>('submitted');
@@ -65,9 +66,9 @@ export function DoiStkPage() {
             </select></label>,
           )}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
-            {can(P.stkDuyet) && <button type="button" className="btn btn-sm btn-primary" disabled={!pending || busy} title="Duyệt: hồ sơ đổi sang số mới; người gửi không tự duyệt" onClick={() => void act('duyet')}>Duyệt</button>}
-            {can(P.stkDuyet) && <button type="button" className="btn btn-sm" disabled={!pending || busy} title="Từ chối kèm lý do; hồ sơ giữ số cũ" onClick={() => void act('tu-choi')}>Từ chối</button>}
-            {can(P.nvSua) && <button type="button" className="btn btn-sm" disabled={!pending || busy} title="Huỷ yêu cầu gửi nhầm" onClick={() => void act('huy')}>Huỷ yêu cầu</button>}
+            <button type="button" className="btn btn-sm btn-primary" disabled={(!pending || busy) || !!khoa(P.stkDuyet)} title={khoa(P.stkDuyet) ?? "Duyệt: hồ sơ đổi sang số mới; người gửi không tự duyệt"} onClick={() => void act('duyet')}>Duyệt</button>
+            <button type="button" className="btn btn-sm" disabled={(!pending || busy) || !!khoa(P.stkDuyet)} title={khoa(P.stkDuyet) ?? "Từ chối kèm lý do; hồ sơ giữ số cũ"} onClick={() => void act('tu-choi')}>Từ chối</button>
+            <button type="button" className="btn btn-sm" disabled={(!pending || busy) || !!khoa(P.nvSua)} title={khoa(P.nvSua) ?? "Huỷ yêu cầu gửi nhầm"} onClick={() => void act('huy')}>Huỷ yêu cầu</button>
           </> }} />
         <DataGrid<BankChange> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} rowKey={(r) => r.id} storageKey="nhan-su-doi-stk" exportName="doi-so-tai-khoan"
           emptyText="Không có yêu cầu."

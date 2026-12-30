@@ -71,6 +71,48 @@ async function aiLamDuoc(auth: AuthContext, permission: string, branch: string, 
   }
   return out;
 }
+// [2026-12-30 10:39 AM Johnny Chu - Chu Hoàng Anh] VFER-D1 — trình duyệt chứng từ: gợi ý người duyệt từng khâu — mỗi người tính quyền MỘT lần cho mọi mã quyền của quy trình,
+//   kèm tên vai trò dễ đọc (tenant_roles.label) và email để biết là ai (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+export interface NguoiDuyet { userId: string; name: string; email: string | null; vaiTro: string }
+/** Người làm được từng mã quyền tại chi nhánh `branch`: Map mã → danh sách người (đang hoạt động, trừ bị Cấm tại chi nhánh). */
+export async function nguoiLamDuoc(auth: AuthContext, permissions: readonly string[], branch: string, accessOf: AccessFn): Promise<Map<string, NguoiDuyet[]>> {
+  const out = new Map<string, NguoiDuyet[]>(permissions.map((p) => [p, []]));
+  if (!permissions.length) return out;
+  const users = (await sql<{ id: string; full_name: string; email: string | null }>`SELECT id::text, full_name, email FROM users WHERE tenant_id = ${auth.tenantId} AND is_active ORDER BY full_name`.execute(db)).rows;
+  const nhan = new Map((await sql<{ code: string; label: string }>`SELECT code, label FROM tenant_roles WHERE tenant_id = ${auth.tenantId}`.execute(db)).rows.map((r) => [r.code, r.label]));
+  const ten = (codes: readonly string[]) => codes.map((c) => nhan.get(c) ?? c).join(', ');
+  for (const u of users) {
+    const a = await accessOf(auth, u.id);
+    if (!a) continue;
+    const at = a.branches.find((b) => b.code === branch);
+    for (const p of permissions) {
+      if (!viaQuyen(a, p, branch)) continue;
+      const vaiTro = a.primaryRole === 'owner' ? 'Chủ đơn vị'
+        : at?.extra.includes(p) ? `${ten(at.roles) || 'Quyền riêng'} · ${branch}`
+        : a.wholeTenant ? `${ten(a.branches.flatMap((b) => b.roles).filter((r, i, s) => s.indexOf(r) === i)) || 'Thành viên'} · toàn đơn vị`
+        : `${ten(at?.roles ?? [])} · ${branch}`;
+      out.get(p)!.push({ userId: u.id, name: u.full_name, email: u.email, vaiTro });
+    }
+  }
+  return out;
+}
+// [2026-12-30 03:07 PM Johnny Chu - Chu Hoàng Anh] APPROVAL-FLOW — người dùng đang có một quyền ở bất kỳ chi nhánh nào, kèm vai trò và nơi (HT12 › Quy trình duyệt · Người dùng liên quan) (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+/** Người đang có `permission` (ở ít nhất một chi nhánh): tên, email, "vai trò · nơi". */
+export async function nguoiCoQuyen(auth: AuthContext, permission: string, accessOf: AccessFn): Promise<NguoiDuyet[]> {
+  const users = (await sql<{ id: string; full_name: string; email: string | null }>`SELECT id::text, full_name, email FROM users WHERE tenant_id = ${auth.tenantId} AND is_active ORDER BY full_name`.execute(db)).rows;
+  const nhan = new Map((await sql<{ code: string; label: string }>`SELECT code, label FROM tenant_roles WHERE tenant_id = ${auth.tenantId}`.execute(db)).rows.map((r) => [r.code, r.label]));
+  const out: NguoiDuyet[] = [];
+  for (const u of users) {
+    const a = await accessOf(auth, u.id);
+    if (!a) continue;
+    if (a.primaryRole === 'owner') { out.push({ userId: u.id, name: u.full_name, email: u.email, vaiTro: 'Chủ đơn vị' }); continue; }
+    const noi = a.branches.filter((b) => viaQuyen(a, permission, b.code));
+    if (!noi.length && !(a.wholeTenant && a.permissions.includes(permission))) continue;
+    const vai = [...new Set(noi.flatMap((b) => b.roles))].map((c) => nhan.get(c) ?? c).join(', ') || 'Quyền riêng';
+    out.push({ userId: u.id, name: u.full_name, email: u.email, vaiTro: `${vai} · ${a.wholeTenant ? 'toàn đơn vị' : noi.map((b) => b.code).join(', ')}` });
+  }
+  return out;
+}
 export type AccessFn = (auth: AuthContext, userId: string) => Promise<{ primaryRole: string; permissions: string[]; wholeTenant: boolean; branches: { code: string; roles: string[]; extra: string[]; denied: string[] }[] } | null>;
 
 interface DocHead { doc_ref: string; doc_no: string; doc_type: string; status: string; branch_code: string; created_by: string; created_at: string; approved_by: string | null; approved_at: string | null; doc_key: string | null }

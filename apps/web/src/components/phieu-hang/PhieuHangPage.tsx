@@ -3,7 +3,7 @@
  * Mỗi phân hệ chỉ cần: <PhieuHangPage kind="sale" code="BH10" seed={mau} helpKey="phieu-hang" />.
  *   - Lọc: khoảng ngày, chi nhánh, trạng thái, tìm nhanh (số phiếu, đối tượng, số hoá đơn, ghi chú).
  *   - Thanh nút như màn Kho (NT-BH-045): + Thêm · Sửa / Xem · In · Nạp · Xuất Excel — ẩn theo quyền thao tác của màn (HT12).
- *     Duyệt (ghi sổ) / Bỏ duyệt nằm trong phiếu (chân phiếu) như phiếu mua; chứng từ không xoá (§7).
+ *     Duyệt (ghi sổ) nằm trong phiếu (chân phiếu) như phiếu mua; đã Duyệt cuối là chốt (sai thì lập phiếu trả lại hàng).
  *   - Nhãn "DỮ LIỆU GIẢ" khi loại phiếu đang chạy dữ liệu mẫu (đổi ở API → Nguồn dữ liệu màn hình).
  */
 import { useT } from '@bizcity/web-shell/i18n';
@@ -26,7 +26,8 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { khoLabel, useKho } from './ChonKho';
 import { ErrorBox, Loading } from '@/components/ui';
 import { PhieuHangForm, type GiuPhieuHang } from './PhieuHangForm';
-import { banSaoDieuChinhBan, nhanPhieuBan, type DocDc } from './LichSuDieuChinhBan';
+import type { NguonTrinhDuyet, QuyTrinhPhieu } from '@/components/khung/TrinhDuyet'; // [2026-12-30 01:55 PM Nguyễn Văn Thủy] VONG-DOI (đóng góp)
+import { nhanPhieuBan, type DocDc } from './LichSuDieuChinhBan';
 import { hoiNhap } from '@/components/khung/HopXacNhan';
 import { TRADE_TEMPLATES } from './printTemplates';
 import { PrintButton } from '@/components/print';
@@ -145,11 +146,7 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
   };
   // [2026-12-16 11:30 PM Nguyễn Văn Thủy] DIEUCHINH — phiếu bán / trả (module phieu-ban): không Bỏ duyệt; Lập điều chỉnh (phiếu mới số tiếp theo) và Huỷ (đảo) (đóng góp)
   const dcBan = (kind === 'sale' || kind === 'sale_return') && svc.source === 'api';
-  const boDuyet = () => {
-    if (!editing || !window.confirm(`Bỏ duyệt phiếu ${editing.docNo}? Chứng từ trong sổ sẽ được huỷ (bút toán đảo), phiếu về Nháp để sửa.`)) return;
-    status.mutate({ doc: editing, s: 'draft' });
-  };
-  const lapDieuChinh = () => { if (!editing) return; save.reset(); status.reset(); setKhoiPhuc(undefined); setStartEdit(true); setEditing(banSaoDieuChinhBan(editing as DocDc)); setFormKey((x) => x + 1); };
+  // [2026-12-30 03:29 PM Nguyễn Văn Thủy] APPROVAL-FLOW — đã Duyệt cuối là chốt: bỏ Bỏ duyệt, Lập điều chỉnh (đảo bút toán chỉ qua phiếu trả lại hàng) (đóng góp)
   const huy = useMutation({
     mutationFn: async (d: TradeDoc) => {
       const daGhi = d.status === 'approved';
@@ -252,12 +249,25 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
       </div>
       {editing && <PhieuHangForm key={formKey} banBuon={banBuon} khoiPhuc={khoiPhuc} giuKey={`hang:${kind}:${editing.id || 'moi'}`} printScreen={code} helpKey={helpKey} startEdit={startEdit} value={editing} readOnly={editing.status !== 'draft'} saving={save.isPending}
         error={save.error ?? status.error ?? huy.error} onSave={(d) => save.mutate(d)} onClose={() => { setEditing(null); setKhoiPhuc(undefined); save.reset(); status.reset(); }}
-        canApprove={tt.approve && svc.source === 'api'} approving={status.isPending} onApprove={duyet} onUnapprove={dcBan ? undefined : boDuyet}
-        {...(dcBan && (!banBuon || tt.adjust) ? { onLapDieuChinh: lapDieuChinh, onHuy: () => huy.mutate(editing), onMoPhieu: (id: string) => { void svc.get(id).then((d) => { setStartEdit(false); setEditing(d); setFormKey((x) => x + 1); }); } } : {})}
-        {...(svc.source === 'api' && editing.id ? { dinhKhoanKey: `phieu-ban:${editing.id}` } : {})} />}
+        canApprove={tt.approve && svc.source === 'api'} approving={status.isPending} onApprove={duyet}
+        {...(dcBan && (!banBuon || tt.adjust) ? { onHuy: () => huy.mutate(editing), onMoPhieu: (id: string) => { void svc.get(id).then((d) => { setStartEdit(false); setEditing(d); setFormKey((x) => x + 1); }); } } : {})}
+        {...(svc.source === 'api' && editing.id ? { dinhKhoanKey: `phieu-ban:${editing.id}` } : {})}
+        {...(dcBan && editing.id ? { trinhDuyet: trinhDuyetPhieuBan(editing.id, async () => { await q.refetch(); const d = await svc.get(editing.id); setEditing(d); setFormKey((x) => x + 1); }) } : {})} />}
     </>
   );
 }
+
+// [2026-12-30 01:55 PM Nguyễn Văn Thủy] VONG-DOI — phiếu bán / trả nhập tay (module phieu-ban) theo vòng đời chung: Trình duyệt, làm khâu, Duyệt cuối (= ghi sổ) (đóng góp)
+const trinhDuyetPhieuBan = (id: string, onDone: () => void): { nguon: NguonTrinhDuyet; trinh: () => Promise<unknown>; onDone: () => void } => ({
+  nguon: {
+    key: ['phieu-ban', 'trinh-duyet', id],
+    xem: () => api.get<QuyTrinhPhieu>(`/api/v1/m/phieu-ban/docs/${id}/approval`),
+    lam: (b) => api.post(`/api/v1/m/phieu-ban/docs/${id}/${b.hanhDong === 'approve' ? 'approve' : 'approve-step'}`, {}),
+    nhanTrangThai: (s) => ({ draft: 'Nháp', approved: 'Đã duyệt (đã ghi sổ)', cancelled: 'Đã huỷ' } as Record<string, string>)[s] ?? s,
+  },
+  trinh: () => api.post(`/api/v1/m/phieu-ban/docs/${id}/submit`, {}),
+  onDone,
+});
 
 /** Tên người theo mã (người lập / người duyệt): chính mình; danh sách người dùng khi có quyền quản lý người dùng; còn lại "Người dùng #id". */
 function useTenNguoi() {

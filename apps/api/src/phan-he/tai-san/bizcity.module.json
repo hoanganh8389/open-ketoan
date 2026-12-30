@@ -24,37 +24,37 @@
     },
     {
       "key": "tai-san:asset-card-create",
-      "label": "Thẻ tài sản (tăng / giảm TSCĐ): Thêm / nhập Excel",
+      "label": "Thẻ tài sản: Thêm / nhập Excel",
       "risk": "low"
     },
     {
       "key": "tai-san:asset-card-update",
-      "label": "Thẻ tài sản (tăng / giảm TSCĐ): Sửa (cả ghi giảm, tạm ngừng, ảnh)",
+      "label": "Thẻ tài sản: Sửa",
       "risk": "low"
     },
     {
       "key": "tai-san:asset-card-delete",
-      "label": "Thẻ tài sản (tăng / giảm TSCĐ): Xoá thẻ chưa trích",
+      "label": "Thẻ tài sản: Xoá thẻ chưa trích",
       "risk": "low"
     },
     {
       "key": "tai-san:asset-card-post",
-      "label": "Thẻ tài sản (tăng / giảm TSCĐ): Lập chứng từ ghi tăng / điều chuyển",
+      "label": "Lập chứng từ ghi tăng / điều chuyển",
       "risk": "low"
     },
     {
       "key": "tai-san:asset-event-read",
-      "label": "Biến động tài sản (đánh giá lại, điều chuyển, kiểm kê): Xem",
+      "label": "Biến động tài sản: Xem",
       "risk": "low"
     },
     {
       "key": "tai-san:asset-event-create",
-      "label": "Biến động tài sản (đánh giá lại, điều chuyển, kiểm kê): Thêm sự kiện",
+      "label": "Biến động tài sản: Thêm sự kiện",
       "risk": "low"
     },
     {
       "key": "tai-san:asset-event-delete",
-      "label": "Biến động tài sản (đánh giá lại, điều chuyển, kiểm kê): Xoá sự kiện",
+      "label": "Biến động tài sản: Xoá sự kiện",
       "risk": "low"
     },
     {
@@ -64,12 +64,12 @@
     },
     {
       "key": "tai-san:depreciation-calculate",
-      "label": "Tính khấu hao, phân bổ: Tính khấu hao và ghi sổ",
+      "label": "Tính khấu hao và ghi sổ",
       "risk": "low"
     },
     {
       "key": "tai-san:depreciation-manual-update",
-      "label": "Tính khấu hao, phân bổ: Sửa tay số trích",
+      "label": "Sửa tay số trích",
       "risk": "low"
     },
     {

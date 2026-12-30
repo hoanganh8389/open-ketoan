@@ -2,7 +2,7 @@
 // [2026-11-01 12:47 AM Johnny Chu - Chu Hoàng Anh] PHASE-010 — gỡ tệp đính kèm = lưu trữ (đính kèm chung, 0046), ghi người gỡ
 /**
  * API phân hệ Mua hàng — hợp đồng: docs/api/14-mua-hang.md.
- *   Chứng từ   GET/POST /api/v1/purchase/documents · GET/PUT /…/:id · POST /…/:id/{submit,approve,override,unapprove,cancel}
+ *   Chứng từ   GET/POST /api/v1/purchase/documents · GET/PUT /…/:id · POST /…/:id/{submit,approve,override,cancel}
  *              POST /api/v1/purchase/analyze (chạy bộ máy, không lưu)
  *   Chính sách GET/POST /api/v1/purchase/policies · PUT /…/:id · POST /…/:id/transfer-limit · GET /api/v1/purchase/policy-lookup (tra theo mã)
  *   Báo cáo    GET /api/v1/purchase/{credit,due,lots,gifts,logs} · POST /…/rebates/preview · GET /…/allocations/:id · GET /…/real-cost/:id
@@ -36,7 +36,7 @@ import { chiTietBanBangGia, dsBanBangGia } from './bang-gia-phien-ban.js';
 import { adoptPricesToContract, deleteSupplierProduct, listSupplierProducts, productCost, saveSupplierProducts, supplierProductSchema, unitsOf } from './gia-mua.js';
 import { sauGiaMua } from './sau-gia-mua.js'; // [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027 (đóng góp)
 import { purchaseService } from './service.js';
-import { buocTiep, caiDatDuyet, gheToiNoi, QUYEN_BUOC, TEN_BUOC } from './duyet-nhieu-cap.js'; // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — duyệt nhiều cấp QT.KS.02 (đóng góp)
+import { boDocCauHinh, buocTiep, gheToiNoi, quyenBuoc, tenBuoc } from './duyet-nhieu-cap.js'; // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — duyệt nhiều cấp QT.KS.02 (đóng góp)
 import { tonSauGhi } from './ton-sau-ghi.js';
 import { stockLedgerBySku, stockOnHandBySku } from './bao-cao-kho.js';
 import { saveVariantSeparate, variantOverview, variantSeparate } from './bien-the.js';
@@ -104,18 +104,21 @@ defineWorkspaceSource({ key: 'mua-hang.purchase-todo', async load(c) {
 // [2026-12-26 11:48 AM Nguyễn Văn Thủy] HT12-CHUAN — khâu duyệt nhiều cấp vào hàng việc chung: phiếu đang ở khâu nào thì việc hiện cho người có quyền khâu đó
 //   tại chi nhánh của phiếu (Việc của tôi trên Bàn làm việc, thanh việc mép phải); tắt khâu thì để hàng việc chung tính như cũ (đóng góp)
 dangKyNguonViec(async (tenantId) => {
-  const c = caiDatDuyet((await loadSettings(db, tenantId)).approval);
-  const rows = await db.selectFrom('purchase_documents').select(['id', 'kind', 'status', 'doc_no', 'branch_code', 'total', 'created_by'])
+  // [2026-12-30 12:25 PM Nguyễn Văn Thủy] VONG-DOI — khâu theo vòng đời của loại + chi nhánh phiếu, khâu tự thêm tính theo vết (đóng góp)
+  const cauHinh = boDocCauHinh(db, tenantId);
+  const rows = await db.selectFrom('purchase_documents').select(['id', 'kind', 'status', 'doc_no', 'branch_code', 'total', 'created_by', sql<unknown>`data->'duyet'`.as('duyet')])
     .where('tenant_id', '=', tenantId).where('status', 'in', ['pending_approval', 'checked', 'pending_final', 'received', 'invoice_checked']).orderBy('doc_date').orderBy('id').execute();
   const thay = new Set<string>(), viec: OpenTask[] = [];
   for (const r of rows) {
-    const t = buocTiep({ kind: String(r.kind), status: String(r.status), branchCode: r.branch_code, totals: { total: Number(r.total ?? 0) } }, c);
+    const p = { kind: String(r.kind), status: String(r.status), branchCode: r.branch_code, totals: { total: Number(r.total ?? 0) } };
+    const c = await cauHinh(p);
+    const t = buocTiep(p, c, Array.isArray(r.duyet) ? (r.duyet as { buoc: string }[]) : []);
     if (!t) continue;
     thay.add(`purchase_document:${r.id}`);
-    const ten = t.hanhDong === 'escalate' ? 'Duyệt đơn, chuyển GĐCN' : TEN_BUOC[t.buoc];
+    const ten = t.hanhDong === 'escalate' ? 'Duyệt đơn, chuyển GĐCN' : tenBuoc(c, t.buoc);
     viec.push({ key: `purchase_document:${r.id}:${t.buoc}`, source: 'purchase_document', docNo: String(r.doc_no ?? ''), action: ten, branchCode: String(r.branch_code ?? ''),
       path: `/mua-hang/chung-tu?trang-thai=${encodeURIComponent(String(r.status))}`, dueAt: null, createdBy: r.created_by ? String(r.created_by) : null,
-      permission: QUYEN_BUOC[t.buoc] as Permission, kind: t.hanhDong === 'confirm' || t.hanhDong === 'invoice-check' ? 'do' : 'approve' });
+      permission: quyenBuoc(c, t.buoc) as Permission, kind: t.hanhDong === 'confirm' || t.hanhDong === 'invoice-check' ? 'do' : 'approve' });
   }
   return { thay, viec };
 });
@@ -151,6 +154,8 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
   r.get('/api/v1/purchase/orders-open', { preHandler: [requireAuthenticated(), xemCtHoacCho], schema: { tags, summary: 'Đơn đặt hàng đã duyệt chưa nhận đủ hàng', querystring: z.object({ branchCode: z.string().max(64).optional() }) },
     handler: async (req) => { const a = authOf(req); const rows = await openOrdersReport(db, a.tenantId, await ctxOf(a.tenantId), req.query); return ok(rows, { total: rows.length, page: 1, pageSize: rows.length }); } });
   r.get('/api/v1/purchase/documents/:id', { preHandler: xemCT, schema: { tags, summary: 'Một chứng từ + kết quả bộ máy', params: idParamSchema }, handler: async (req) => ok(await purchaseService.get(authOf(req), req.params.id)) });
+  // [2026-12-30 10:39 AM Nguyễn Văn Thủy] VFER-D1 — trình duyệt của một phiếu: toàn bộ bước + người đủ quyền từng bước (đóng góp)
+  r.get('/api/v1/purchase/documents/:id/trinh-duyet', { preHandler: xemCT, schema: { tags, summary: 'Trình duyệt của chứng từ: các bước, ai đã làm, ai đủ quyền làm bước đang chờ / sắp tới', params: idParamSchema }, handler: async (req) => ok(await purchaseService.trinhDuyet(authOf(req), req.params.id)) });
   // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — lịch sử điều chỉnh: phiếu gốc + mọi phiếu điều chỉnh của chuỗi (đóng góp)
   r.get('/api/v1/purchase/documents/:id/lich-su-dieu-chinh', { preHandler: xemCT, schema: { tags, summary: 'Lịch sử điều chỉnh của chứng từ (phiếu gốc → phiếu cuối)', params: idParamSchema }, handler: async (req) => ok(await purchaseService.lichSuDieuChinh(authOf(req), req.params.id)) });
 
@@ -371,7 +376,7 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
 
   // ---------------- Cài đặt, dữ liệu mẫu
   r.get('/api/v1/purchase/settings', { preHandler: read, schema: { tags, summary: 'Cài đặt mua hàng: ngày nghỉ, số dư nhãn đầu kỳ, tài khoản' },
-    handler: async (req) => { const a = authOf(req); const s = await loadSettings(db, a.tenantId); return ok({ ...s, approval: caiDatDuyet(s.approval), resolvedAccounts: await resolveAccounts(db, a.tenantId, s), controlRules: Object.fromEntries(Object.entries(CONTROL_RULES).map(([k, r]) => [k, r.label])), controlLevels: CONTROL_LEVELS }); } });
+    handler: async (req) => { const a = authOf(req); const s = await loadSettings(db, a.tenantId); return ok({ ...s, resolvedAccounts: await resolveAccounts(db, a.tenantId, s), controlRules: Object.fromEntries(Object.entries(CONTROL_RULES).map(([k, r]) => [k, r.label])), controlLevels: CONTROL_LEVELS }); } });
   r.get('/api/v1/purchase/variants', { preHandler: read, schema: { tags, summary: 'Biến thể mặt hàng (MH26): đuôi mã, số mã con, đuôi nào tách riêng khi phân tích đặt hàng' },
     handler: async (req) => ok(await variantOverview(db, authOf(req).tenantId)) });
   // @bizcity-route: công cụ dữ liệu tình huống (cần mật khẩu) — dựng / xoá từng tình huống bằng service ghi sổ, mỗi tình huống một giao dịch, cố ý bỏ qua lỗi từng phần
@@ -441,15 +446,15 @@ export const routesTsWriteActions: AnyActionDef[] = [
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
     handler: (ctx, input) => purchaseService.submitIn(ctx.data.tx, ctx.legacyAuth, input.id),
   }),
-  // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — một lệnh cho các bước duyệt trước ghi sổ (kiểm đơn, chuyển GĐCN, xác nhận nhận hàng, kiểm hoá đơn, trả lại);
+  // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — một lệnh cho các bước duyệt trước ghi sổ (kiểm đơn, chuyển GĐCN, xác nhận nhận hàng, kiểm hoá đơn) — [2026-12-30 10:52 AM Nguyễn Văn Thủy] VFER-D1: bỏ trả lại;
   //   quyền đích danh của bước + vai trò nền kiểm trong service (duyet-nhieu-cap.ts) — lệnh chỉ cần xem được chứng từ (đóng góp)
   defineAction({
-    id: 'mua-hang.purchase.documents-step', title: 'Bước duyệt chứng từ mua (kiểm, chuyển GĐCN, nhận hàng, kiểm hoá đơn, trả lại)', tags,
+    id: 'mua-hang.purchase.documents-step', title: 'Bước duyệt chứng từ mua (kiểm, chuyển GĐCN, nhận hàng, kiểm hoá đơn)', tags,
     get permission() { return perm('mua-hang:document-read'); }, effect: 'write', seat: 'optional', sideEffects: ['documents'], idempotency: 'natural',
-    input: idParamSchema.extend({ action: z.enum(['check', 'escalate', 'confirm', 'invoice-check', 'return']), reason: z.string().trim().max(500).optional() }), output: anyOut,
+    input: idParamSchema.extend({ action: z.enum(['check', 'escalate', 'confirm', 'invoice-check', 'khau']) }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/step' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
-    handler: async (ctx, input) => { await gheToiNoi(ctx, perm('mua-hang:document-read'), false); return purchaseService.stepIn(ctx.data.tx, ctx.legacyAuth, input.id, input.action, input.reason); },
+    handler: async (ctx, input) => { await gheToiNoi(ctx, perm('mua-hang:document-read'), false); return purchaseService.stepIn(ctx.data.tx, ctx.legacyAuth, input.id, input.action); },
   }),
   defineAction({
     id: 'mua-hang.purchase.documents-approve', title: 'Duyệt = ghi sổ (409 nếu còn cảnh báo chặn)', tags,
@@ -484,16 +489,26 @@ export const routesTsWriteActions: AnyActionDef[] = [
     },
   }),
   defineAction({
-    id: 'mua-hang.purchase.documents-cancel', title: 'Huỷ chứng từ (đã ghi sổ: đảo bút toán rồi khoá; body tuỳ chọn { reason })', tags,
+    id: 'mua-hang.purchase.documents-cancel', title: 'Xoá chứng từ chưa duyệt cuối (giữ tên cũ cancel; đã duyệt cuối không huỷ, không xoá)', tags,
     get permission() { return perm('mua-hang:document-cancel'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
     input: idParamSchema.extend({ reason: z.string().trim().max(500).optional() }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/cancel' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
-    handler: (ctx, input) => purchaseService.cancelIn(ctx.data.tx, ctx.legacyAuth, input.id, input.reason ?? ''),
+    // [2026-12-30 10:52 AM Nguyễn Văn Thủy] VFER-D1 — không còn Huỷ: lệnh cũ làm như Xoá (chỉ khi chưa duyệt cuối, xoá mềm còn dấu vết) (đóng góp)
+    handler: (ctx, input) => purchaseService.xoaIn(ctx.data.tx, ctx.legacyAuth, input.id),
+  }),
+  // [2026-12-30 10:52 AM Nguyễn Văn Thủy] VFER-D1 — sửa ghi chú kể cả khi đã ghi sổ (thông tin phụ, không đổi số liệu / sổ / quy trình duyệt) (đóng góp)
+  defineAction({
+    id: 'mua-hang.purchase.documents-ghi-chu', title: 'Sửa ghi chú chứng từ (được cả khi đã ghi sổ)', tags,
+    get permission() { return perm('mua-hang:document-update'); }, effect: 'write', seat: 'optional', sideEffects: ['documents'], idempotency: 'natural', errors: ['CONFLICT', 'NOT_FOUND'],
+    input: idParamSchema.extend({ note: z.string().max(1000) }), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/ghi-chu' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
+    handler: (ctx, input) => purchaseService.ghiChuIn(ctx.data.tx, ctx.legacyAuth, input.id, input.note),
   }),
   // [2026-12-13 Nguyễn Văn Thủy] UXMH — Xoá chứng từ chưa ghi sổ (mềm: Đã huỷ + dấu đã xoá) (đóng góp)
   defineAction({
-    id: 'mua-hang.purchase.documents-xoa', title: '(đã bỏ) Xoá chứng từ — không xoá chứng từ nữa, dùng Huỷ', tags,
+    id: 'mua-hang.purchase.documents-xoa', title: 'Xoá chứng từ chưa duyệt cuối (xoá mềm: còn ở sổ chứng từ, ghi người / giờ xoá)', tags,
     get permission() { return perm('mua-hang:document-cancel'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural', errors: ['CONFLICT', 'NOT_FOUND', 'PERIOD_LOCKED'],
     input: idParamSchema, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/xoa' }, mcp: false, ai: 'deny' },
@@ -556,13 +571,13 @@ export const routesTsWriteActions: AnyActionDef[] = [
   defineAction({
     id: 'mua-hang.policy.lifecycle', title: 'Trình duyệt / rút / từ chối / duyệt / bỏ duyệt / ngừng áp dụng / áp dụng lại chính sách mua hàng', tags,
     permission: 'catalog:write', effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
-    input: idParamSchema.extend({ action: z.enum(['submit', 'recall', 'reject', 'approve', 'unapprove', 'stop', 'resume']), effectiveFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), reason: z.string().trim().max(500).optional() }),
+    input: idParamSchema.extend({ action: z.enum(['submit', 'recall', 'reject', 'approve', 'stop', 'resume']), effectiveFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), reason: z.string().trim().max(500).optional() }),
     output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/policies/:id/lifecycle' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'policy', objectId: (i) => String(i.id) },
     handler: async (ctx, input) => {
       const auth = ctx.legacyAuth;
-      const { before, after } = await doiTrangThaiChinhSach(ctx.data.tx, auth.tenantId, auth.actorName, input.id, input.action, { effectiveFrom: input.effectiveFrom, reason: input.reason });
+      const { before, after } = await doiTrangThaiChinhSach(ctx.data.tx, auth.tenantId, auth.actorName, input.id, input.action, { effectiveFrom: input.effectiveFrom, reason: input.reason, coQuyen: (q) => auth.permissions.has(q as never) }); // [2026-12-30 01:25 PM Nguyễn Văn Thủy] VONG-DOI — kiểm quyền từng khâu (đóng góp)
       const event0 = ({ submit: 'policy_submitted', recall: 'policy_recalled', reject: 'policy_rejected', approve: 'policy_approved', unapprove: 'policy_unapproved', stop: 'policy_stopped', resume: 'policy_resumed' } as const)[input.action];
       // [2026-12-16] CSTM — duyệt một bước (chưa tới bước cuối) ghi riêng để lịch sử hiện đủ từng cấp
       const event = input.action === 'approve' && after.docStatus === 'pending' ? 'policy_step_approved' : event0;
@@ -654,28 +669,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
       return input;
     },
   }),
-  // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — HT12 · Trình duyệt chứng từ (phần Mua hàng): bật từng khâu, kiểu duyệt GĐCN + ngưỡng (chung / từng chi nhánh);
-  //   cài ở Phân quyền nên cần quyền quản trị người dùng; lưu riêng, giữ nguyên mọi mục khác (đóng góp)
-  defineAction({
-    id: 'mua-hang.purchase.settings.approval', title: 'Lưu trình duyệt chứng từ mua', tags,
-    permission: 'users:write', effect: 'write', seat: 'optional', sideEffects: ['documents'], idempotency: 'natural',
-    input: z.object({
-      order: z.object({ check: z.boolean(), final: z.enum(['off', 'over', 'all']), finalFrom: z.number().min(0).max(1e13), finalFromByBranch: z.record(z.string().max(40), z.number().min(0).max(1e13)).prefault({}) }),
-      receipt: z.object({ confirm: z.boolean(), invoiceCheck: z.boolean() }),
-    }), output: anyOut,
-    expose: { http: { method: 'PUT', path: '/api/v1/purchase/settings/approval' }, mcp: false, ai: 'deny' },
-    evidence: { objectType: 'purchase' },
-    handler: async (ctx, input) => {
-      await gheToiNoi(ctx, 'users:write', true);
-      const trx = ctx.data.tx;
-      const a = ctx.legacyAuth;
-      const cu = await loadSettings(trx, a.tenantId);
-      const moi = caiDatDuyet(input);
-      await saveSettings(trx, a.tenantId, { ...cu, approval: moi });
-      await writeAudit(trx, { tenantId: a.tenantId, actor: a.actor, action: 'purchase.approval_settings', objectType: 'purchase', objectId: 'approval', before: { approval: caiDatDuyet(cu.approval) }, after: { approval: moi } });
-      return moi;
-    },
-  }),
+  // [2026-12-30 02:45 PM Nguyễn Văn Thủy] APPROVAL-FLOW — bỏ PUT /purchase/settings/approval: bật / tắt cấp duyệt ở HT12 › Quy trình duyệt (đóng góp)
   // [2026-12-09 07:30 AM Nguyễn Văn Thủy] MH — bật / tắt chế độ Nhập mua trực tiếp ngay ở phiếu nhập (lưu cấu hình mua hàng của đơn vị, giữ nguyên mọi mục khác) (đóng góp)
   defineAction({
     id: 'mua-hang.purchase.settings.simple-receipt', title: 'Bật / tắt nhập mua trực tiếp', tags,
@@ -926,7 +920,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
       const trx = ctx.data.tx;
       const a = ctx.legacyAuth;
       const out = await sameTx(trx, async (trx) => {
-        const r = await transitionContract(trx, a.tenantId, { id: a.actor, name: a.actorName, isOwner: a.role === 'owner' }, input.code, act, input.reason, { ownerApproveFrom: (await loadSettings(trx, a.tenantId)).contractOwnerApproveFrom ?? 0 });
+        const r = await transitionContract(trx, a.tenantId, { id: a.actor, name: a.actorName, isOwner: a.role === 'owner' }, input.code, act, input.reason, { ownerApproveFrom: (await loadSettings(trx, a.tenantId)).contractOwnerApproveFrom ?? 0, coQuyen: (q) => (a.permissions as ReadonlySet<string>).has(q) }); // [2026-12-30 01:55 PM Nguyễn Văn Thủy] VONG-DOI — quyền theo khâu (đóng góp)
         await writeAudit(trx, { tenantId: a.tenantId, actor: a.actor, action: `contract.${act}`, objectType: 'dimension:contract', objectId: input.code, before: { status: r.from }, after: { status: r.to, reason: input.reason || undefined } });
         return r;
       });
@@ -1022,15 +1016,7 @@ export const routesWriteActions: AnyActionDef[] = [
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
     handler: (ctx, input) => purchaseService.tachZIn(ctx.data.tx, ctx.legacyAuth, input.id),
   }),
-  // [2026-11-15 12:00 AM Nguyễn Văn Thủy] sửa phiếu đã ghi sổ bằng bản điều chỉnh: sổ giữ bản cũ tới khi duyệt bản mới (đóng góp)
-  defineAction({
-    id: 'mua-hang.purchase.documents-adjust', title: 'Lập điều chỉnh: phiếu nháp mới (số tiếp theo) sao từ phiếu đã ghi sổ, tham chiếu phiếu trước + phiếu gốc (body { reason })', tags,
-    get permission() { return perm('mua-hang:document-update'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
-    input: idParamSchema.extend({ reason: z.string().trim().min(5).max(500) }), output: anyOut,
-    expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/adjust' }, mcp: false, ai: 'deny' },
-    evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
-    handler: (ctx, input) => purchaseService.startAdjustIn(ctx.data.tx, ctx.legacyAuth, input.id, input.reason),
-  }),
+  // [2026-12-30 02:50 PM Nguyễn Văn Thủy] APPROVAL-FLOW — bỏ lệnh Lập điều chỉnh: ghi sổ rồi là chốt (đóng góp)
   defineAction({
     id: 'mua-hang.purchase.documents-adjust-cancel', title: 'Huỷ điều chỉnh: phiếu về bản đã duyệt, sổ không đổi', tags,
     get permission() { return perm('mua-hang:document-update'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
@@ -1039,15 +1025,7 @@ export const routesWriteActions: AnyActionDef[] = [
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
     handler: (ctx, input) => purchaseService.cancelAdjustIn(ctx.data.tx, ctx.legacyAuth, input.id),
   }),
-  // [2026-11-03 06:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 4: bỏ duyệt trong giao dịch của action (huỷ chứng từ con + về nháp cùng lúc)
-  defineAction({
-    id: 'mua-hang.purchase.documents-unapprove', title: 'Mở lại đơn đặt đã duyệt về nháp (chứng từ đã ghi sổ không bỏ ghi sổ — Lập điều chỉnh / Huỷ) (body tuỳ chọn { reason })', tags,
-    get permission() { return perm('mua-hang:document-unapprove'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
-    input: idParamSchema.extend({ reason: z.string().trim().max(500).optional() }), output: anyOut,
-    expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/unapprove' }, mcp: false, ai: 'deny' },
-    evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
-    handler: (ctx, input) => purchaseService.unapproveIn(ctx.data.tx, ctx.legacyAuth, input.id, input.reason || undefined),
-  }),
+  // [2026-12-30 02:38 PM Nguyễn Văn Thủy] APPROVAL-FLOW — bỏ lệnh Bỏ duyệt / Mở lại đơn: đã Duyệt cuối thì chỉ Lập điều chỉnh (đóng góp)
   defineAction({
     id: 'mua-hang.purchase.document-create', title: 'Thêm chứng từ (nháp); số phiếu trống thì tự cấp', tags,
     get permission() { return perm('mua-hang:document-create'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'required',

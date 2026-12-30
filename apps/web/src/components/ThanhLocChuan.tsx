@@ -73,10 +73,33 @@ export function OChiNhanh({ nguon }: { nguon?: LocChuan['cn'] }) {
     nguon?.onChange(r.cn);
     if (nguon?.kho && r.kho !== khoV) nguon.kho.onChange(r.kho);
   };
+  // [2026-12-30 11:04 AM Nguyễn Văn Thủy] VFER-D1 — Sao chép / Dán chi nhánh đã chọn dạng JSON {chiNhanh, kho}: chọn ở một màn, dán sang màn khác; mã ngoài phạm vi được phép bị bỏ (đóng góp)
+  const [baoCn, setBaoCn] = useState('');
+  const saoChep = async () => {
+    const json = JSON.stringify({ chiNhanh: v && v !== CN_NONE ? v.split(',') : [], kho });
+    try { await navigator.clipboard.writeText(json); setBaoCn(t('ketoan:branch.copied')); } catch { window.prompt(t('ketoan:branch.copy_manual'), json); }
+  };
+  const dan = async (dong: () => void) => {
+    let txt = '';
+    try { txt = await navigator.clipboard.readText(); } catch { txt = window.prompt(t('ketoan:branch.paste_manual'), '') ?? ''; }
+    try {
+      const o = JSON.parse(txt) as { chiNhanh?: unknown; kho?: unknown };
+      const duoc = new Set(all.map((b) => b.code));
+      const cn = (Array.isArray(o.chiNhanh) ? o.chiNhanh : []).map(String).filter((c) => duoc.has(c));
+      nguon?.onChange(cn.join(','));
+      if (nguon?.kho) nguon.kho.onChange((Array.isArray(o.kho) ? o.kho : []).map(String).join(','));
+      setBaoCn(''); dong();
+    } catch { setBaoCn(t('ketoan:branch.paste_invalid')); }
+  };
   return (
     <O icon={<Network size={14} />} nhan="Chi nhánh" tomTat={tomTat + (kho.length ? ` · ${kho.length} kho` : '')} khongDung={!nguon} rong={520}>
       {(dong) => (
         <div className="tlc-cn tlc-pham-vi">
+          <div className="tlc-cn-chep">
+            <button type="button" className="lk" onClick={() => void saoChep()} title={t('ketoan:branch.copy_hint')}>{t('ketoan:branch.copy')}</button>
+            <button type="button" className="lk" onClick={() => void dan(dong)} title={t('ketoan:branch.paste_hint')}>{t('ketoan:branch.paste')}</button>
+            {baoCn ? <span className="muted">{baoCn}</span> : null}
+          </div>
           {pv.nut.length ? (
             <ScopePanel adapter={adapter} initialNodes={pv.nut} value={phamViTuChuoi(v, khoV, pv)} allowNone
               onApply={(x) => { ap(x); dong(); }} onCancel={dong} />

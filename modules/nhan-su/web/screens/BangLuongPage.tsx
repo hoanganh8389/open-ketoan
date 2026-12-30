@@ -48,7 +48,7 @@ export function BangLuongPage() {
       <div className="card">
         <ThanhDanhSach lamMoi={() => void list.refetch()} bang={nb}
           chiNhanh={{ value: branches, onChange: setBranches }}
-          them={can(P.blLap) ? { chinh: { key: 'lap', label: 'Lập bảng lương', onClick: () => { setNotice(null); setCreating(true); } }, luaChon: [] } : undefined}
+          them={{ quyen: P.blLap, chinh: { key: 'lap', label: 'Lập bảng lương', onClick: () => { setNotice(null); setCreating(true); } }, luaChon: [] }}
           boLoc={bl.boLoc(
             <label>Kỳ <input className="input" type="month" value={bl.nhap.period} onChange={(e) => bl.dat('period', e.target.value)} title="Lọc theo kỳ lương" /></label>,
           )}

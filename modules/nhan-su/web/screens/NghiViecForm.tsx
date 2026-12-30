@@ -361,12 +361,9 @@ export function NghiViecForm({ id, onClose, onChanged }: { id: string; onClose: 
               onClick={() => void runStep('gui-duyet', 'Đã gửi duyệt bảng quyết toán', 'Gửi duyệt? Bảng bị khoá; muốn sửa phải nhờ người duyệt trả lại.')}>Gửi duyệt</button>}
             {rs === 'submitted' && canDuyet && <button type="button" className="btn btn-sm btn-primary" disabled={busy} title="Duyệt (người tính và người gửi duyệt không được duyệt)"
               onClick={() => void runStep('duyet', 'Đã duyệt bảng quyết toán')}>{run?.approvalLevels === 2 && !run.approved1By ? 'Duyệt cấp 1' : 'Duyệt'}</button>}
-            {(rs === 'submitted' || rs === 'approved') && canDuyet && <button type="button" className="btn btn-sm" disabled={busy} title="Trả về nháp (nhập lý do)"
-              onClick={() => void runStep('tra-lai', 'Đã trả lại bảng quyết toán', undefined, true)}>Trả lại</button>}
             {rs === 'approved' && canDuyet && <button type="button" className="btn btn-sm btn-primary" disabled={busy} title="Một phiếu kế toán: phép, trợ cấp (Nợ chi phí / Có 33411); thuế (Nợ 33411 / Có 3335); thiếu hụt (Có 1388); bồi thường (Có 711)"
               onClick={() => void runStep('ghi-so', 'Đã ghi sổ bảng quyết toán', 'Ghi sổ bảng quyết toán? Bút toán vào sổ ngay.')}>Ghi sổ</button>}
-            {rs === 'posted' && canDuyet && <button type="button" className="btn btn-sm" disabled={busy} title="Đảo phiếu quyết toán, bảng về nháp — chỉ khi chưa chi"
-              onClick={() => void runStep('bo-ghi-so', 'Đã bỏ ghi sổ bảng quyết toán', 'Bỏ ghi sổ? Bút toán bị đảo.', true)}>Bỏ ghi sổ</button>}
+            {/* [2026-12-30 02:54 PM Nguyễn Văn Thủy] APPROVAL-FLOW — ghi sổ rồi là chốt, không Bỏ ghi sổ (đóng góp) */}
             {run && runDraft && canLap && <button type="button" className="btn btn-sm" disabled={busy} title="Huỷ bảng nháp (nhập lý do); lập lại được"
               onClick={() => void runStep('huy', 'Đã huỷ bảng quyết toán', 'Huỷ bảng quyết toán nháp?', true)}>Huỷ bảng</button>}
           </div>

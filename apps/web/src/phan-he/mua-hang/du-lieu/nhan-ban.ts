@@ -24,18 +24,3 @@ export function nhanBanPhieu(d: PDoc): PDoc {
   };
 }
 
-/**
- * [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — PHIẾU ĐIỀU CHỈNH (đóng góp): chép NGUYÊN phiếu đã ghi sổ (dòng, hoá đơn, chứng từ gốc, lô / hạn dùng,
- * ngày hạch toán) thành phiếu mới chưa ghi — số trống (Ghi thì cấp số tiếp theo của dải), mang adjustOf trỏ phiếu được điều chỉnh + phiếu gốc.
- * Chưa bấm Ghi / Ghi sổ thì chưa có gì: phiếu cũ giữ nguyên.
- */
-export function phieuDieuChinh(goc: PDoc & { adjustOf?: { rootId?: string; rootDocNo?: string } }): PDoc & { adjustOf: { id: string; docNo: string; rootId: string; rootDocNo: string; reason: string } } {
-  const t = Date.now();
-  const bo = new Set(['id', 'docNo', 'status', 'links', 'checks', 'policyTrace', 'adjust', 'adjustments', 'boGhiSo', 'daXoa', 'override', 'adjustOf', 'adjustedBy', 'huy',
-    'approvedAt', 'approvedBy', 'approvedByLabel', 'approvedActor', 'createdAt', 'createdBy', 'createdByName', 'createdByLabel', 'updatedAt', 'totals', 'ledger', 'debt', 'revision', 'isDemo']);
-  const ban = Object.fromEntries(Object.entries(goc as unknown as Record<string, unknown>).filter(([k]) => !bo.has(k))) as unknown as PDoc;
-  return {
-    ...ban, id: `new-${t}`, docNo: '', status: 'draft',
-    adjustOf: { id: goc.id, docNo: goc.docNo, rootId: goc.adjustOf?.rootId || goc.id, rootDocNo: goc.adjustOf?.rootDocNo || goc.docNo, reason: '' },
-  };
-}

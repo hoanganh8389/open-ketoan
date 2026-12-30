@@ -15,6 +15,7 @@
  *   GET /api/v1/documents/flow?from=&to=     luồng chứng từ thật (loại nào sinh loại nào, bao nhiêu) cho Sơ đồ ERP — document-flow.ts
  *   GET /api/v1/documents/people?docRef=     người tham gia chứng từ (lập / sửa / ký / duyệt / huỷ) + đang chờ ai — document-people.ts
  *   GET /api/v1/trinh-duyet                  trình duyệt chứng từ: bước gửi, các cấp duyệt, chính sách cấp theo số tiền — trinh-duyet.ts
+ *   GET/PUT /api/v1/approval-flows[/:type]    quy trình duyệt: các cấp của từng loại chứng từ (tên, vai trò, ngưỡng) — approval-flow.ts
  * Bàn làm việc (việc cần làm theo ghế) là của lõi: GET /api/v1/workspace…; nguồn + bàn theo vai khai ở desks.ts.
  * ============================================================================================================================
  */
@@ -36,6 +37,7 @@ import { documentFlow } from './document-flow.js';
 import { mountActions } from '@bizcity/platform/core/actions';
 import { banLamViecActions, banLamViecRoutes } from './ban-lam-viec.js';
 import { trinhDuyetActions } from './trinh-duyet.js'; // [2026-12-29 08:58 PM Johnny Chu - Chu Hoàng Anh] TRINH-DUYET (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+import { approvalFlowActions } from './approval-flow.js'; // [2026-12-30 02:06 PM Johnny Chu - Chu Hoàng Anh] APPROVAL-FLOW (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 
 /** Loại chứng từ → nơi mở phiếu dở. */
 const OPEN_DOC: Record<string, string> = {
@@ -101,6 +103,7 @@ export const accessFor: AccessFn = async (auth, userId) => {
 export async function permissionRoutes(app: FastifyInstance): Promise<void> {
   mountActions(app, banLamViecActions);
   mountActions(app, trinhDuyetActions);
+  mountActions(app, approvalFlowActions);
   banLamViecRoutes(app);
   app.get('/api/v1/permissions/access', {
     preHandler: requirePermission('catalog:read'),

@@ -9,7 +9,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -21,22 +21,22 @@
         },
         {
           "key": "thue:vat-return-save",
-          "action": "save",
-          "label": "Khai thuế GTGT: Lưu tờ khai",
+          "action": "update",
+          "label": "Lưu tờ khai GTGT",
           "risk": "low",
           "impliedBy": "documents:write"
         },
         {
           "key": "thue:vat-return-supplement",
-          "action": "supplement",
-          "label": "Khai thuế GTGT: Lập tờ khai bổ sung",
+          "action": "create",
+          "label": "Lập tờ khai bổ sung",
           "risk": "low",
           "impliedBy": "documents:write"
         },
         {
           "key": "thue:vat-return-accept",
-          "action": "accept",
-          "label": "Khai thuế GTGT: Đánh dấu cơ quan thuế chấp nhận",
+          "action": "approve",
+          "label": "Đánh dấu cơ quan thuế chấp nhận",
           "risk": "low",
           "impliedBy": "documents:write"
         },
@@ -55,7 +55,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -67,8 +67,8 @@
         },
         {
           "key": "thue:cit-finalization-save",
-          "action": "save",
-          "label": "Quyết toán thuế TNDN: Lưu tờ khai",
+          "action": "update",
+          "label": "Lưu tờ khai quyết toán",
           "risk": "low",
           "impliedBy": "documents:write"
         }
@@ -137,7 +137,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -149,15 +149,15 @@
         },
         {
           "key": "thue:authority-invoice-import",
-          "action": "import",
-          "label": "Hoá đơn từ cơ quan thuế: Nhập hoá đơn từ cổng",
+          "action": "create",
+          "label": "Nhập hoá đơn từ cổng thuế",
           "risk": "low",
           "impliedBy": "documents:write"
         },
         {
           "key": "thue:authority-invoice-reference",
-          "action": "reference",
-          "label": "Hoá đơn từ cơ quan thuế: Chuyển thành chứng từ tham chiếu",
+          "action": "create",
+          "label": "Chuyển thành chứng từ tham chiếu",
           "risk": "low",
           "impliedBy": "documents:write"
         },
@@ -176,7 +176,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -189,7 +189,7 @@
         {
           "key": "thue:risky-invoice-update",
           "action": "update",
-          "label": "Cảnh báo hoá đơn rủi ro: Thêm / sửa người nộp thuế rủi ro",
+          "label": "Cảnh báo hoá đơn rủi ro",
           "risk": "low",
           "impliedBy": "documents:write"
         },
@@ -322,7 +322,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -334,8 +334,8 @@
         },
         {
           "key": "thue:long-term-classification-save",
-          "action": "save",
-          "label": "Phân loại dài hạn (B01): Lưu phần dài hạn",
+          "action": "update",
+          "label": "Lưu phần dài hạn",
           "risk": "low",
           "impliedBy": "documents:write"
         }
@@ -347,13 +347,13 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "thue:vat-flag-clear",
-          "action": "vat-flag-clear",
-          "label": "Bỏ tích Xuất VAT: đổi ô Xuất VAT trên dòng đơn mua, chính sách mua, đơn bán, chính sách bán (cả Mua và Bán)",
+          "action": "update",
+          "label": "Bỏ tích Xuất VAT",
           "risk": "high",
           "note": "Ô Xuất VAT trên dòng đơn mua, chính sách mua, đơn bán, chính sách bán (cả Mua và Bán)."
         }

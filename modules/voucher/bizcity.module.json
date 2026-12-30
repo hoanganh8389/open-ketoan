@@ -6,20 +6,52 @@
   "version": "0.2.0",
   "label": "Voucher",
   "description": "Voucher (NT-BH-026, NT-BH-050): đợt phát tương đương tiền / lần mua sau, mệnh giá hoặc giảm % có trần, TGS hoặc hãng phát; mã gắn SĐT hoặc lô mã, mỗi khách tối đa N mã, cửa hàng; máy bán / BH10 hỏi voucher.order.quote rồi trừ; tự phát lần mua sau; báo cáo.",
-  "owners": ["@hoanganh8389"],
+  "owners": [
+    "@hoanganh8389"
+  ],
   "standard": "^1.0",
   "requires": {
-    "capabilities": ["data.tenant-tx", "data.read-views", "data.migrations.module", "actions.runtime", "actions.idempotency", "evidence.receipt", "events.subscribe", "documents.versions", "documents.links"]
+    "capabilities": [
+      "data.tenant-tx",
+      "data.read-views",
+      "data.migrations.module",
+      "actions.runtime",
+      "actions.idempotency",
+      "evidence.receipt",
+      "events.subscribe",
+      "documents.versions",
+      "documents.links"
+    ]
   },
   "permissions": [
-    { "key": "voucher:read", "label": "Xem voucher: đợt phát, mã, tra cứu mã đã dùng ở đơn nào, báo cáo", "risk": "low" },
-    { "key": "voucher:write", "label": "Lập / sửa / ngừng đợt phát voucher, sinh / nạp mã gắn khách, thu hồi mã", "risk": "low" },
-    { "key": "voucher:use", "label": "Dùng voucher của khách khi bán (máy bán, BH10): xem voucher còn hạn của khách, kiểm mã — vé thu ngân cần quyền này", "risk": "low" }
+    {
+      "key": "voucher:read",
+      "label": "Xem voucher",
+      "risk": "low"
+    },
+    {
+      "key": "voucher:write",
+      "label": "Lập, sửa đợt phát voucher",
+      "risk": "low"
+    },
+    {
+      "key": "voucher:use",
+      "label": "Dùng voucher khi bán",
+      "risk": "low"
+    }
   ],
   "data": {
     "schema": "mod_voucher",
-    "tables": ["campaigns", "codes", "code_log"],
-    "reads": ["bizcity_read.partners", "bizcity_read.products", "bizcity_read.payment_methods"]
+    "tables": [
+      "campaigns",
+      "codes",
+      "code_log"
+    ],
+    "reads": [
+      "bizcity_read.partners",
+      "bizcity_read.products",
+      "bizcity_read.payment_methods"
+    ]
   },
   "actions": [
     "voucher.campaign.list",
@@ -40,12 +72,31 @@
   ],
   "events": {
     "subscribes": [
-      { "type": "pos.order.recorded", "version": 1 },
-      { "type": "pos.order.cancelled", "version": 1 },
-      { "type": "pos.return.recorded", "version": 1 },
-      { "type": "phieu-ban.doc.recorded", "version": 1 },
-      { "type": "phieu-ban.doc.cancelled", "version": 1 }
+      {
+        "type": "pos.order.recorded",
+        "version": 1
+      },
+      {
+        "type": "pos.order.cancelled",
+        "version": 1
+      },
+      {
+        "type": "pos.return.recorded",
+        "version": 1
+      },
+      {
+        "type": "phieu-ban.doc.recorded",
+        "version": 1
+      },
+      {
+        "type": "phieu-ban.doc.cancelled",
+        "version": 1
+      }
     ]
   },
-  "ui": { "icon": "Ticket", "color": "#be185d", "order": 32 }
+  "ui": {
+    "icon": "Ticket",
+    "color": "#be185d",
+    "order": 32
+  }
 }

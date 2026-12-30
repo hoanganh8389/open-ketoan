@@ -134,7 +134,6 @@ export const ckApi = {
   cancel: (id: string, reason: string) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/cancel`, { reason }),
   splitZ: (id: string) => api.post<{ main: CkDoc | null; z: CkDoc }>(`/api/v1/kho/transfers/${id}/split-z`, {}),
   ship: (id: string, receiveNow?: boolean) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/ship`, receiveNow === undefined ? {} : { receiveNow }),
-  adjust: (id: string, reason: string) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/adjust`, { reason }),
   adjustConfirm: (id: string) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/adjust-confirm`, {}),
   adjustApprove: (id: string, einvoiceReplacement?: CkEInvoice) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/adjust-approve`, einvoiceReplacement ? { einvoiceReplacement } : {}),
   adjustCancel: (id: string) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/adjust-cancel`, {}),

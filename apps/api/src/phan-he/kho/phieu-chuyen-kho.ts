@@ -1392,14 +1392,7 @@ export const transferActions: AnyActionDef[] = [
     evidence: { objectType: 'stock_transfer', objectId: (i) => String(i.id) },
     handler: (ctx, i) => tachZTransfer(ctx.data.tx, ctx.legacyAuth, String(i.id)),
   }),
-  defineAction({
-    id: 'kho.transfer.adjust', title: 'Lập điều chỉnh phiếu đã duyệt xuất (khoá nhận; sổ giữ bản cũ tới khi duyệt) — body { reason }', tags,
-    get permission() { return perm('kho:transfer-adjust'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
-    input: z.object({ reason: z.string().trim().min(5).max(500) }).merge(idParamSchema), output: anyOut,
-    expose: { http: { method: 'POST', path: '/api/v1/kho/transfers/:id/adjust' }, mcp: false, ai: 'deny' },
-    evidence: { objectType: 'stock_transfer', objectId: (i) => String(i.id) },
-    handler: (ctx, i) => startAdjust(ctx.data.tx, ctx.legacyAuth, String(i.id), i.reason),
-  }),
+  // [2026-12-30 02:50 PM Nguyễn Văn Thủy] APPROVAL-FLOW — bỏ lệnh Lập điều chỉnh phiếu chuyển kho: ghi sổ rồi là chốt (đóng góp)
   defineAction({
     id: 'kho.transfer.adjust-confirm', title: 'Bên nhận xác nhận đề nghị điều chỉnh hai đầu', tags,
     get permission() { return perm('kho:transfer-receive'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',

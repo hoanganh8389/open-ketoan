@@ -6,30 +6,112 @@
   "version": "0.10.0",
   "label": "Phiếu bán nhập tay",
   "description": "Phiếu bán / trả hàng do kế toán lập (BH10, BH11): nháp → duyệt nộp sổ (sale / sale_return) → bỏ duyệt đảo bút toán (NT-BH-015). Đơn đặt hàng BH20 (NT-BH-023): giữ hàng ở KCB; chuyến giao qua kho KHG, phí ship, COD, copy đơn (NT-BH-032).",
-  "owners": ["@hoanganh8389"],
+  "owners": [
+    "@hoanganh8389"
+  ],
   "standard": "^1.0",
   "requires": {
-    "capabilities": ["ledger.submit", "ledger.cancel", "data.tenant-tx", "data.read-views", "data.migrations.module", "actions.runtime", "actions.idempotency", "evidence.receipt", "events.outbox", "settings.registry", "actions.call", "documents.versions", "documents.links"]
+    "capabilities": [
+      "ledger.submit",
+      "ledger.cancel",
+      "data.tenant-tx",
+      "data.read-views",
+      "data.migrations.module",
+      "actions.runtime",
+      "actions.idempotency",
+      "evidence.receipt",
+      "events.outbox",
+      "settings.registry",
+      "actions.call",
+      "documents.versions",
+      "documents.links"
+    ]
   },
   "permissions": [
-    { "key": "phieu-ban:read", "label": "Xem phiếu bán / trả hàng nhập tay", "risk": "low" },
-    { "key": "phieu-ban:write", "label": "Lập, sửa, duyệt, bỏ duyệt phiếu bán / trả hàng nhập tay", "risk": "low" },
-    { "key": "phieu-ban:einvoice-result", "label": "Website báo kết quả phát hành hoá đơn phiếu bán (NT-BH-130 P3) — khoá cài đặt website, phạm vi documents:write; không gán cho người dùng", "risk": "low" },
-    { "key": "phieu-ban:order-approve", "label": "Duyệt / từ chối đơn đặt hàng chờ duyệt (vượt hạn mức nợ, nợ quá hạn)", "risk": "high" },
-    { "key": "phieu-ban:delivery-create", "label": "Giao hàng đơn đặt hàng — lập chuyến giao (Chờ lấy hàng) (NT-BH-032)", "risk": "low" },
-    { "key": "phieu-ban:wholesale", "label": "Lập / sửa phiếu bán và đơn đặt hàng Loại bán = Bán buôn (NT-BH-079)", "risk": "high" },
-    { "key": "phieu-ban:wholesale-approve", "label": "Ghi sổ phiếu bán buôn (BH32)", "risk": "high" },
-    { "key": "phieu-ban:wholesale-adjust", "label": "Lập điều chỉnh, huỷ phiếu bán buôn đã ghi sổ (BH32)", "risk": "high" },
-    { "key": "phieu-ban:delivery-update", "label": "Giao hàng đơn đặt hàng — cập nhật trạng thái chuyến: Đang giao (chuyển kho sang KHG), Đã giao (sinh phiếu bán nháp), Hoàn (NT-BH-032)", "risk": "low" }
+    {
+      "key": "phieu-ban:read",
+      "label": "Xem phiếu bán / trả hàng nhập tay",
+      "risk": "low"
+    },
+    {
+      "key": "phieu-ban:write",
+      "label": "Lập, sửa phiếu bán / trả",
+      "risk": "low"
+    },
+    {
+      "key": "phieu-ban:einvoice-result",
+      "label": "Website báo kết quả hoá đơn (khoá máy)",
+      "risk": "low"
+    },
+    {
+      "key": "phieu-ban:order-approve",
+      "label": "Duyệt đơn đặt vượt hạn mức nợ",
+      "risk": "high"
+    },
+    {
+      "key": "phieu-ban:delivery-create",
+      "label": "Giao hàng đơn đặt hàng — lập chuyến giao",
+      "risk": "low"
+    },
+    {
+      "key": "phieu-ban:wholesale",
+      "label": "Lập phiếu bán buôn",
+      "risk": "high"
+    },
+    {
+      "key": "phieu-ban:wholesale-approve",
+      "label": "Ghi sổ phiếu bán buôn (BH32)",
+      "risk": "high"
+    },
+    {
+      "key": "phieu-ban:wholesale-adjust",
+      "label": "Điều chỉnh phiếu bán buôn đã ghi sổ",
+      "risk": "high"
+    },
+    {
+      "key": "phieu-ban:delivery-update",
+      "label": "Giao hàng đơn đặt hàng",
+      "risk": "low"
+    },
+    {
+      "key": "phieu-ban:doc-approve-level-1",
+      "label": "Duyệt cấp 1",
+      "risk": "low"
+    },
+    {
+      "key": "phieu-ban:doc-approve",
+      "label": "Duyệt cuối, ghi sổ",
+      "risk": "low"
+    }
   ],
   "data": {
     "schema": "mod_phieu_ban",
-    "tables": ["docs", "code_counters", "orders", "order_events", "order_shipments"],
-    "reads": ["bizcity_read.branches", "bizcity_read.products", "bizcity_read.tax_codes", "bizcity_read.payment_methods", "bizcity_read.partners", "bizcity_read.branch_prices", "bizcity_read.stock_on_hand", "bizcity_read.stock_on_hand_z", "bizcity_read.warehouses", "bizcity_read.item_kinds"]
+    "tables": [
+      "docs",
+      "code_counters",
+      "orders",
+      "order_events",
+      "order_shipments"
+    ],
+    "reads": [
+      "bizcity_read.branches",
+      "bizcity_read.products",
+      "bizcity_read.tax_codes",
+      "bizcity_read.payment_methods",
+      "bizcity_read.partners",
+      "bizcity_read.branch_prices",
+      "bizcity_read.stock_on_hand",
+      "bizcity_read.stock_on_hand_z",
+      "bizcity_read.warehouses",
+      "bizcity_read.item_kinds"
+    ]
   },
   "actions": [
     "phieu-ban.doc.list",
     "phieu-ban.doc.get",
+    "phieu-ban.doc.submit",
+    "phieu-ban.doc.approve-step",
+    "phieu-ban.doc.approval",
     "phieu-ban.doc.einvoice-issue",
     "phieu-ban.doc.einvoice-result",
     "phieu-ban.doc.loyalty-quote",
@@ -38,7 +120,6 @@
     "phieu-ban.doc.delete",
     "phieu-ban.doc.approve",
     "phieu-ban.doc.split-z",
-    "phieu-ban.doc.unapprove",
     "phieu-ban.doc.cancel",
     "phieu-ban.doc.adjust-history",
     "phieu-ban.doc.returnable",
@@ -70,18 +151,47 @@
   ],
   "ledger": {
     "submits": [
-      { "docType": "sale", "contract": "bizcity_ledger_intake@1" },
-      { "docType": "sale_return", "contract": "bizcity_ledger_intake@1" },
-      { "docType": "transfer", "contract": "bizcity_ledger_intake@1" }
+      {
+        "docType": "sale",
+        "contract": "bizcity_ledger_intake@1"
+      },
+      {
+        "docType": "sale_return",
+        "contract": "bizcity_ledger_intake@1"
+      },
+      {
+        "docType": "transfer",
+        "contract": "bizcity_ledger_intake@1"
+      }
     ]
   },
   "events": {
     "emits": [
-      { "type": "phieu-ban.doc.recorded", "version": 1 },
-      { "type": "phieu-ban.doc.cancelled", "version": 1 },
-      { "type": "phieu-ban.einvoice.requested", "version": 1 }
+      {
+        "type": "phieu-ban.doc.recorded",
+        "version": 1
+      },
+      {
+        "type": "phieu-ban.doc.cancelled",
+        "version": 1
+      },
+      {
+        "type": "phieu-ban.einvoice.requested",
+        "version": 1
+      }
     ]
   },
-  "ui": { "icon": "FileText", "color": "#0e7490", "order": 31 },
-  "settings": ["bizcity.phieu_ban.block_negative_stock", "bizcity.phieu_ban.hold_warehouses", "bizcity.phieu_ban.ship_warehouses", "bizcity.phieu_ban.ship_fee_sku", "bizcity.phieu_ban.cod_methods", "bizcity.phieu_ban.wholesale_reason"]
+  "ui": {
+    "icon": "FileText",
+    "color": "#0e7490",
+    "order": 31
+  },
+  "settings": [
+    "bizcity.phieu_ban.block_negative_stock",
+    "bizcity.phieu_ban.hold_warehouses",
+    "bizcity.phieu_ban.ship_warehouses",
+    "bizcity.phieu_ban.ship_fee_sku",
+    "bizcity.phieu_ban.cod_methods",
+    "bizcity.phieu_ban.wholesale_reason"
+  ]
 }

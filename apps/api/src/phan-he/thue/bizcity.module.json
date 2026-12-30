@@ -20,7 +20,7 @@
   "permissions": [
     {
       "key": "thue:vat-flag-clear",
-      "label": "Bỏ tích Xuất VAT: đổi ô Xuất VAT trên dòng đơn mua, chính sách mua, đơn bán, chính sách bán (cả Mua và Bán)",
+      "label": "Bỏ tích Xuất VAT",
       "risk": "high"
     },
     {
@@ -35,17 +35,17 @@
     },
     {
       "key": "thue:vat-return-save",
-      "label": "Khai thuế GTGT: Lưu tờ khai",
+      "label": "Lưu tờ khai GTGT",
       "risk": "low"
     },
     {
       "key": "thue:vat-return-supplement",
-      "label": "Khai thuế GTGT: Lập tờ khai bổ sung",
+      "label": "Lập tờ khai bổ sung",
       "risk": "low"
     },
     {
       "key": "thue:vat-return-accept",
-      "label": "Khai thuế GTGT: Đánh dấu cơ quan thuế chấp nhận",
+      "label": "Đánh dấu cơ quan thuế chấp nhận",
       "risk": "low"
     },
     {
@@ -60,7 +60,7 @@
     },
     {
       "key": "thue:cit-finalization-save",
-      "label": "Quyết toán thuế TNDN: Lưu tờ khai",
+      "label": "Lưu tờ khai quyết toán",
       "risk": "low"
     },
     {
@@ -70,12 +70,12 @@
     },
     {
       "key": "thue:authority-invoice-import",
-      "label": "Hoá đơn từ cơ quan thuế: Nhập hoá đơn từ cổng",
+      "label": "Nhập hoá đơn từ cổng thuế",
       "risk": "low"
     },
     {
       "key": "thue:authority-invoice-reference",
-      "label": "Hoá đơn từ cơ quan thuế: Chuyển thành chứng từ tham chiếu",
+      "label": "Chuyển thành chứng từ tham chiếu",
       "risk": "low"
     },
     {
@@ -90,7 +90,7 @@
     },
     {
       "key": "thue:risky-invoice-update",
-      "label": "Cảnh báo hoá đơn rủi ro: Thêm / sửa người nộp thuế rủi ro",
+      "label": "Cảnh báo hoá đơn rủi ro",
       "risk": "low"
     },
     {
@@ -130,7 +130,7 @@
     },
     {
       "key": "thue:long-term-classification-save",
-      "label": "Phân loại dài hạn (B01): Lưu phần dài hạn",
+      "label": "Lưu phần dài hạn",
       "risk": "low"
     },
     {

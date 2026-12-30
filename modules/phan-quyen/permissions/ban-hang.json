@@ -9,7 +9,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -35,7 +35,7 @@
         },
         {
           "key": "ban-hang:invoice-cancel",
-          "action": "cancel",
+          "action": "delete",
           "label": "Huỷ hoá đơn bán hàng",
           "risk": "low",
           "impliedBy": "documents:write"
@@ -50,7 +50,7 @@
         {
           "key": "ban-hang:invoice-export",
           "action": "export",
-          "label": "Xuất Excel hoá đơn bán hàng (bảng kê bán hàng)",
+          "label": "Xuất Excel hoá đơn bán hàng",
           "risk": "low",
           "impliedBy": "reports:read"
         }
@@ -62,7 +62,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -75,7 +75,7 @@
         {
           "key": "ban-hang:return-create",
           "action": "create",
-          "label": "Lập / sửa phiếu hàng bán trả lại (cửa nạp chứng từ)",
+          "label": "Lập / sửa phiếu hàng bán trả lại",
           "risk": "low",
           "impliedBy": "documents:write"
         },
@@ -88,7 +88,7 @@
         },
         {
           "key": "ban-hang:return-cancel",
-          "action": "cancel",
+          "action": "delete",
           "label": "Huỷ phiếu hàng bán trả lại",
           "risk": "low",
           "impliedBy": "documents:write"
@@ -103,7 +103,7 @@
         {
           "key": "ban-hang:return-export",
           "action": "export",
-          "label": "Xuất Excel phiếu hàng bán trả lại (bảng kê bán hàng)",
+          "label": "Xuất Excel phiếu hàng bán trả lại",
           "risk": "low",
           "impliedBy": "reports:read"
         }
@@ -293,7 +293,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -319,8 +319,8 @@
         },
         {
           "key": "ban-hang:sales-program-limit-update",
-          "action": "limit-update",
-          "label": "Đổi hạn mức chương trình bán theo cửa hàng",
+          "action": "update",
+          "label": "Đổi hạn mức theo cửa hàng",
           "risk": "low",
           "impliedBy": "documents:write"
         }

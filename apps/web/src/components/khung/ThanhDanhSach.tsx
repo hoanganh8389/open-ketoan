@@ -43,7 +43,7 @@ export function TheDanhSach<K extends string>({ ds, chon, onChon }: { ds: readon
 
 type NguonCN = NonNullable<Parameters<typeof OChiNhanh>[0]['nguon']>;
 
-export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, thaoTac, lamMoi, nhapExcel, bang, inDs = true, boLoc, huongDan, thayDauTrang = true, chon, can }: {
+export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, thaoTac, lamMoi, nhapExcel, bang, inDs = true, mauIn, boLoc, huongDan, thayDauTrang = true, chon, can }: {
   /** Ô Chi nhánh dạng cây (giá trị + đổi, có thể kèm phân kho). */
   chiNhanh?: NguonCN;
   /** Ô kỳ: một nút mở lịch chọn khoảng từ – đến. */
@@ -68,6 +68,8 @@ export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, th
   bang?: ReturnType<typeof useNutBang>;
   /** In danh sách (mặc định có). */
   inDs?: boolean;
+  /** [2026-12-30 11:04 AM Nguyễn Văn Thủy] VFER-D1 — màn có nhiều mẫu in: nút In thành "In ▾" chọn mẫu (mục đầu: In danh sách); gác quyền in như nút In (đóng góp) */
+  mauIn?: { key: string; label: string; onClick: () => void }[];
   /** Nút phễu mở ngăn Bộ lọc bên phải (các ô lọc là `children`). */
   boLoc?: BoLocDanhSach;
   /** Mã hướng dẫn của màn (nút Hướng dẫn mở ngăn hướng dẫn). */
@@ -123,7 +125,7 @@ export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, th
       // [2026-12-30 09:42 AM Nguyễn Văn Thủy] VFER-D1 — Nhập ▾: danh sách cách nhập (hiện có Nhập từ Excel), chữ ngắn cho thoáng (đóng góp)
       nhapExcel: nhapExcel && <NutMenu chu nhan={t('ketoan:action.import')} icon={<FileUp size={16} />} khoa={qm.lyDo(['import', 'create', 'update'].find((k) => qm.quyen(k)) ?? 'import')} muc={[{ key: 'excel', label: t('ketoan:action.import_excel'), onClick: nhapExcel }]} />,
       xuat: nb && <NutBang b={nb} cot={false} />,
-      inDs: ve('in'),
+      inDs: inDs && mauIn?.length ? <NutMenu chu nhan={t('ui.print')} icon={<Printer size={16} />} khoa={qm.lyDo('print')} muc={[{ key: 'ds', label: t('ketoan:action.print_list'), onClick: () => window.print() }, ...mauIn]} /> : ve('in'),
       boLoc: boLoc && <NutLocGon soLoc={boLoc.soLoc} onMo={boLoc.onMo} onLoc={boLoc.onLoc} onMacDinh={boLoc.onMacDinh}>{boLoc.children}</NutLocGon>,
       cot: nb && <NutBang b={nb} xuat={false} />,
       huongDan: ve('huong-dan'),

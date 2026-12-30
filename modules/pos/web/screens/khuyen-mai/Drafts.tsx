@@ -225,7 +225,9 @@ export function DraftsTab({ today, onEdit, onMsg, loc, fixedStatus, thanh }: {
  */
 // [2026-11-28 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049: tách hàm để form chương trình duyệt tại chỗ (đóng góp)
 export async function approveAndPublish(api: ReturnType<typeof useApi>, draft: Draft, note?: string): Promise<number> {
-  const d = draft.status === 'approved' ? draft : await api.post<Draft>(`${M}/promo/drafts/${draft.id}/approve`, note?.trim() ? { note: note.trim() } : {});
+  const d = draft.status === 'approved' ? draft : await api.post<Draft & { khau?: string }>(`${M}/promo/drafts/${draft.id}/approve`, note?.trim() ? { note: note.trim() } : {});
+  // [2026-12-30 01:35 PM Nguyễn Văn Thủy] VONG-DOI — lần bấm chỉ làm xong một khâu (HT12 · Vòng đời chứng từ): chưa phát hành (đóng góp)
+  if (d.status !== 'approved') throw new Error(`Đã duyệt khâu "${(d as { khau?: string }).khau ?? ''}" — chương trình còn chờ bước duyệt tiếp theo, chưa phát hành.`);
   const pub = await api.post<{ version: number }>('/api/v1/policies', {
     key: d.key, ruleContract: d.ruleContract, params: d.params, effectiveFrom: d.effectiveFrom,
     ...(d.branchCodes.length ? { scope: { branchCodes: d.branchCodes } } : {}), ...(d.reason ? { reason: d.reason } : {}),

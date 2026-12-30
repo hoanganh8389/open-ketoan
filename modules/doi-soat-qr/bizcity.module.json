@@ -28,12 +28,12 @@
     },
     {
       "key": "doi-soat-qr:reconcile-create",
-      "label": "Đối soát bill QR — lập, bỏ lần tiền về (ghi sổ phiếu chuyển tiền)",
+      "label": "Đối soát bill QR — lập, bỏ lần tiền về",
       "risk": "high"
     },
     {
       "key": "doi-soat-qr:statement-import",
-      "label": "Nhập dòng sao kê ngân hàng để ghép bill QR (BL-18); cặp tài khoản + mã giao dịch đã có thì từ chối",
+      "label": "Nhập sao kê ngân hàng",
       "risk": "high"
     }
   ],

@@ -23,7 +23,8 @@
     "Mua hàng",
     "Máy bán POS",
     "Voucher",
-    "Điểm thành viên"
+    "Điểm thành viên",
+    "Kiểm kê & KSNB"
    ],
    "permissions": [
     "ban-hang:invoice-export",
@@ -38,6 +39,7 @@
     "kho:transfer-export",
     "kho:transfer-print",
     "kho:transfer-receive",
+    "kiem-ke-ksnb:count-entry-create",
     "loyalty:read",
     "mua-hang:max-stock-request-create",
     "mua-hang:max-stock-request-read",
@@ -67,7 +69,9 @@
     "Nhân sự",
     "Quỹ",
     "Voucher",
-    "Đề nghị điều chuyển"
+    "Đề nghị điều chuyển",
+    "Kiểm kê & KSNB",
+    "Kế toán"
    ],
    "permissions": [
     "ban-hang:invoice-approve",
@@ -112,6 +116,10 @@
     "kho:transfer-export",
     "kho:transfer-print",
     "kho:transfer-receive",
+    "kiem-ke-ksnb:alert-explain",
+    "kiem-ke-ksnb:count-entry-create",
+    "kiem-ke-ksnb:count-task-manage",
+    "kiem-ke-ksnb:count-task-read",
     "mua-hang:max-stock-read",
     "mua-hang:max-stock-print",
     "mua-hang:max-stock-export",
@@ -131,6 +139,7 @@
     "nhan-su:timesheet-read",
     "phieu-ban:delivery-create",
     "phieu-ban:delivery-update",
+    "phieu-ban:doc-approve-level-1",
     "phieu-ban:read",
     "phieu-ban:write",
     "pos:cancel",
@@ -161,7 +170,24 @@
     "tra-cuu:exception-work",
     "voucher:read",
     "voucher:use",
-    "voucher:write"
+    "voucher:write",
+    "ke-toan:report-inventory-summary-read",
+    "ke-toan:report-receivable-detail-read",
+    "mua-hang:report-activity-log-read",
+    "quy:bank-credit-create",
+    "quy:bank-credit-read",
+    "quy:bank-credit-update",
+    "quy:bank-debit-create",
+    "quy:bank-debit-read",
+    "quy:bank-debit-update",
+    "quy:bank-transaction-read",
+    "quy:internal-transfer-read",
+    "quy:payment-voucher-create",
+    "quy:payment-voucher-read",
+    "quy:payment-voucher-update",
+    "quy:receipt-voucher-create",
+    "quy:receipt-voucher-read",
+    "quy:receipt-voucher-update"
    ]
   },
   {
@@ -267,7 +293,8 @@
     "Kho",
     "Mua hàng",
     "Phiếu xuất điều chỉnh",
-    "Trace 3"
+    "Trace 3",
+    "Kiểm kê & KSNB"
    ],
    "permissions": [
     "kho:adjustment-create",
@@ -294,6 +321,10 @@
     "kho:transfer-print",
     "kho:transfer-receive",
     "kho:transfer-update",
+    "kiem-ke-ksnb:alert-explain",
+    "kiem-ke-ksnb:count-entry-create",
+    "kiem-ke-ksnb:count-task-manage",
+    "kiem-ke-ksnb:count-task-read",
     "mua-hang:document-read",
     "mua-hang:document-print",
     "mua-hang:document-export",
@@ -326,7 +357,8 @@
     "Kế toán",
     "Mua hàng",
     "Phiếu xuất điều chỉnh",
-    "Trace 3"
+    "Trace 3",
+    "Kiểm kê & KSNB"
    ],
    "permissions": [
     "catalog:write",
@@ -384,6 +416,8 @@
     "kho:transfer-receive",
     "kho:transfer-reject",
     "kho:transfer-update",
+    "kiem-ke-ksnb:count-task-manage",
+    "kiem-ke-ksnb:count-task-read",
     "mua-hang:ai-read",
     "mua-hang:ai-recognize",
     "mua-hang:document-cancel",
@@ -755,7 +789,8 @@
     "Quỹ",
     "Thuế",
     "Tài sản",
-    "Trace 3"
+    "Trace 3",
+    "Kiểm kê & KSNB"
    ],
    "permissions": [
     "ban-hang:invoice-export",
@@ -1025,6 +1060,7 @@
     "kho:transfer-read",
     "kho:transfer-export",
     "kho:transfer-print",
+    "kiem-ke-ksnb:count-task-read",
     "ledger:read",
     "mua-hang:ai-read",
     "mua-hang:contract-read",
@@ -1169,7 +1205,8 @@
     "thue:tax-info-read",
     "thue:taxpayer-read",
     "thue:vat-return-read",
-    "trace3:uid-read"
+    "trace3:uid-read",
+    "phieu-ban:doc-approve"
    ]
   },
   {
@@ -1189,7 +1226,8 @@
     "Quỹ",
     "Thuế",
     "Tài sản",
-    "Trace 3"
+    "Trace 3",
+    "Kiểm kê & KSNB"
    ],
    "permissions": [
     "ban-hang:invoice-approve",
@@ -1476,6 +1514,10 @@
     "kho:transfer-read",
     "kho:transfer-export",
     "kho:transfer-print",
+    "kiem-ke-ksnb:alert-handle",
+    "kiem-ke-ksnb:control-read",
+    "kiem-ke-ksnb:count-task-manage",
+    "kiem-ke-ksnb:count-task-read",
     "ledger:read",
     "mua-hang:ai-read",
     "mua-hang:contract-approve",
@@ -1492,7 +1534,6 @@
     "mua-hang:document-print",
     "mua-hang:document-export",
     "mua-hang:document-submit",
-    "mua-hang:document-unapprove",
     "mua-hang:gift-read",
     "mua-hang:invoice-match-read",
     "mua-hang:invoice-match-print",
@@ -1570,7 +1611,6 @@
     "nhan-su:payroll-approve",
     "nhan-su:payroll-cancel",
     "nhan-su:payroll-read",
-    "nhan-su:payroll-unapprove",
     "nhan-su:personal-income-tax-approve",
     "nhan-su:personal-income-tax-read",
     "nhan-su:productivity-pay-approve",
@@ -1716,7 +1756,8 @@
     "tra-cuu:exception-manage",
     "tra-cuu:exception-read",
     "tra-cuu:exception-work",
-    "trace3:uid-read"
+    "trace3:uid-read",
+    "phieu-ban:doc-approve"
    ]
   },
   {
@@ -1772,7 +1813,8 @@
     "Hệ thống",
     "Kho",
     "Mua hàng",
-    "Trace 3"
+    "Trace 3",
+    "Kiểm kê & KSNB"
    ],
    "permissions": [
     "ban-hang:report-collection-by-method-export",
@@ -1812,6 +1854,7 @@
     "kho:report-transfer-analysis-export",
     "kho:report-transfer-analysis-print",
     "kho:report-transfer-analysis-read",
+    "kiem-ke-ksnb:control-read",
     "mua-hang:ai-read",
     "mua-hang:contract-approve",
     "mua-hang:contract-read",
@@ -1903,7 +1946,8 @@
     "Quỹ",
     "Thuế",
     "Tài sản",
-    "Trace 3"
+    "Trace 3",
+    "Kiểm kê & KSNB"
    ],
    "permissions": [
     "ban-hang:invoice-export",
@@ -2137,6 +2181,9 @@
     "kho:transfer-read",
     "kho:transfer-export",
     "kho:transfer-print",
+    "kiem-ke-ksnb:alert-handle",
+    "kiem-ke-ksnb:control-read",
+    "kiem-ke-ksnb:count-task-read",
     "ledger:read",
     "mua-hang:ai-read",
     "mua-hang:contract-approve",
@@ -2309,7 +2356,8 @@
     "Điểm thành viên",
     "Đề nghị điều chuyển",
     "Đối soát bill QR",
-    "Trace 3"
+    "Trace 3",
+    "Kiểm kê & KSNB"
    ],
    "permissions": [
     "ban-hang:invoice-approve",
@@ -2580,6 +2628,8 @@
     "kho:transfer-read",
     "kho:transfer-export",
     "kho:transfer-print",
+    "kiem-ke-ksnb:control-read",
+    "kiem-ke-ksnb:count-task-read",
     "loyalty:adjustment-approve",
     "loyalty:policy-approve",
     "loyalty:read",
