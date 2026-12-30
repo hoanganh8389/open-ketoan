@@ -281,6 +281,8 @@ dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/documents\/:id(\/(?!confirm-receipt$)[^
 //   chưa khai chi nhánh của bản ghi (tra ở business_documents — app không đọc được bảng riêng của phân hệ) → mọi vai phạm vi chi nhánh 403 phieu-ban:read khi mở phiếu, cả luồng trình duyệt bán kẹt (giao quyền: Nguyễn Văn Thủy đóng dấu thay) (đóng góp)
 dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/m\/phieu-ban\/docs\/:id(\/[^/]+)?$/, tra: async (t, p) => (/^[0-9a-f-]{36}$/i.test(p.id ?? '') ? motMa((await sql<{ c: string }>`
   SELECT branch_code AS c FROM business_documents WHERE tenant_id = ${t} AND doc_ref = ${'phieu-ban.doc:' + p.id}`.execute(db)).rows) : []) });
+// [2026-12-30 08:41 PM Nguyễn Văn Thủy] VFER-V6 — báo giá phiếu bán gọi chi nhánh bằng tham số `branch` (khuôn module) — chưa nhận ⇒ người lập phiếu 403, giá / thuế không tự điền (đóng góp)
+dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/m\/phieu-ban\/quote$/, tra: async (_t, _p, q) => tachMa((q as { branch?: unknown } | null | undefined)?.branch) });
 
 // [2026-12-20 11:23 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — K08 (chủ dự án chốt 20/12): xác nhận / bỏ xác nhận đã nhận tiền là việc của bên NHẬN; lô có một phiếu ngoài phạm vi thì 403 cả lô
 /** Chi nhánh nhận của các phiếu chuyển tiền theo mã sự việc. Mã lạ hay không phải phiếu chuyển tiền → không có dòng, lệnh tự báo lỗi. */
