@@ -28,6 +28,29 @@ Nêu riêng chỗ lệch: PR mã đã merge mà scoreboard chưa đổi, hoặc 
 Nguồn 3, 4 chỉ giữ khoảng hai mươi commit gần nhất, nguồn 5 chỉ mười PR mới nhất. Kết quả test do người làm tự nạp: CI chưa chạy được nên chưa có bên thứ hai kiểm lại. Địa chỉ PR không đăng nhập bị GitHub giới hạn số lần đọc mỗi giờ.
 
 ## Ghi chú tiến độ
+<!-- [2026-12-29 09:36 PM Johnny Chu - Chu Hoàng Anh] NO-LANE2 — tiến độ lane 2 ngày 28–29/12 và nợ chờ phát hành lõi -->
+
+**28–29/12 — lane 1 làm thay lane 2.** Điểm: lane 1 100 · lane 2 **89,7** (từ 82) · lane 3 100 · lane 4 100. Chủ chọn chờ đợt phát hành lõi chung, nên phần còn lại của lane 2 nằm sau đợt đó.
+
+### Nợ chờ phát hành lõi (lane 2)
+
+Lõi open-backend đã merge, chưa phát hành: #1095 (bộ lọc dùng chung nhận vị trí), #1160 + #1175 (SUC-06b khung thẻ / thanh cửa sổ / nháp máy chủ), #1176 (`DutyDef.alsoSeeWith`), #1183 (`DateInput.inputClassName`, CSS `:where()`). Khi app ghim bản có đủ năm PR này:
+
+| # | Việc | Bước | Tệp / ca |
+|---|---|---|---|
+| 1 | UAT80 (BL-28) | Chạy lại API + web BL-28 (ca `skipIf(!LOI_NHAN_VI_TRI)` tự bật), gộp JSON, nạp bảng điểm | `apps/api/test/bl-28-bo-loc-theo-vai.test.ts`, `apps/web/src/components/khung/bl-28-bo-loc-theo-vai.test.tsx` |
+| 2 | L2-02 → ✅ | Chạy lại ca Cửa hàng trưởng xem nghĩa vụ đóng ngày (đang skip) và BA-G3-1 (tự bỏ `pos:report` khi lõi hỗ trợ); đạt thì đổi ✅ | `apps/api/test/l2-02-cua-hang-truong-pos.test.ts`, `apps/api/test/ba-g3-1-dong-ngay.test.ts` |
+| 3 | S047-48 → ✅ | Chạy bài đo Edge `s047-48-do-o-ngay.mjs` (11 vùng) + cả bộ test web; còn ô số có nút ▲▼ dùng bản app và lịch bật ra theo kiểu lõi — rà nhìn | `NgayInput`, `NumInput`, `ngay-input.css` |
+| 4 | S047-50 | App nối vào lõi: `TabWorkspace` (`resolve`, `onRedirect`, `storeKey` + `storeOwner`, `current.nav` / `replace`, `metaOf` + `metaKey`, `status`, `onBlocked`, `confirmFull`, `remote`), `WindowDock` + `useDockWindow(…, kept)` + `keepDockDrafts` + `coreDraftKeeper`, dải ghế đọc `WorkspaceSession`; xoá bản chép (`docThe`, `loadTabs`, `luuThe`) chỉ sau khi UAT67, 68, 70, 71, 72, 81, 82 đạt trên commit xoá. Đặc tả: [SUC-06b](https://github.com/hoanganh8389/open-backend/blob/main/docs/phases/PHASE-008-SILK-UI-CONSOLIDATION/30-SUC-06B-SHELL-SEAMS.md) | `apps/web/src/layout/*`; `lib/ghe.ts`, `lib/phieu-do-may-chu.ts` thuộc dòng KHUNG-ERP — mượn qua CLAIMS |
+| 5 | S047-49 lát 5 | Thay ruột khung chứng từ sang `document-kit` (lõi 0.9.17 đã có), MH11 nhìn không đổi; làm sau S047-48. Không chờ lõi nhưng chưa ai làm; dòng CLAIMS sẽ nhả sau 3 ngày (R-FLOW-6) | `apps/web/src/components/chung-tu/*` |
+| 6 | Bảng điểm | `scoreboard.mjs --write` + `--check`; mọi ca thành CŨ vì đổi ghim thì chạy lại và nạp (gộp JSON API + web) | `SCOREBOARD.md` |
+
+**Lỗi đã thấy, chưa sửa (tệp có chủ):**
+- BH31 chi tiết gốc (quyền `pos:report`) nhận `branch` thay vì `branchCode`: người chỉ được gán ở một chi nhánh mất quyền xem chi tiết.
+- `lib/ghe.ts` và sổ màn vẫn coi `pos:report` là quyền xem BH31: Cửa hàng trưởng đổi ghế thì thẻ BH31 đang mở có thể hiện khoá (menu, route đúng). Dòng HT12 của Thủy.
+- `WS-DESK-MISSING` khi đọc `/api/v1/workspace` thẳng vào lõi cho ghế Cửa hàng trưởng — chưa đo qua đường của app.
+- Đỏ sẵn trên main, không do lane 2: 6 ca test web (o-ngay-goc, i18n, bz-cau-noi), 21 lỗi kiểu ở tệp test API khác.
+
 <!-- [2026-12-27 01:05 AM Johnny Chu - Chu Hoàng Anh] SB-CHAY-LAI — ghi chú tiến độ sau lượt chạy lại 26/12 -->
 
 **26/12 (tối) — chạy lại sau HT12-CHUAN.** #2845 (HT12-CHUAN: chỉ còn vai hệ thống owner / staff, vị trí nền `vitri_…`) đổi khoảng 171 tệp, có nhiều tệp test bằng chứng ⇒ kết quả cũ thành CŨ (G7), điểm lane 2–4 tụt (37 / 51,6 / 34,2) dù không có ca mới đỏ. #2849 sửa cài mới hỏng ở migration 0277. Chạy lại 25 tệp test API + 7 tệp test giao diện trên CSDL mới, main `9af5221dd` (#2850 giữ chỗ):
