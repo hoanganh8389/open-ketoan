@@ -44,7 +44,8 @@ function periods(from: string, to: string, mode: 'ngay' | 'thang'): { from: stri
 export function DoiChieuKhoSoCaiPage() {
   const nb = useNutBang(); // [2026-12-19 12:47 AM Võ Hoàng] PHASE-047 — rà soát MH11 nhóm A (đóng góp)
   const multi = (useBranches().data?.length ?? 0) > 1;
-  const [f, setF] = useState({ from: periodFrom(), to: defaultTo(), account: '156', mode: 'ngay' as 'ngay' | 'thang', branchCodes: '' });
+  // [2026-12-30 09:00 PM Nguyễn Văn Thủy] VFER-V8 — mặc định đối chiếu theo Tháng: theo Ngày mỗi ngày một lần tính nhập xuất tồn (~9 s / lần, 30 lần / tháng); chọn Ngày khi cần soi (đóng góp)
+  const [f, setF] = useState({ from: periodFrom(), to: defaultTo(), account: '156', mode: 'thang' as 'ngay' | 'thang', branchCodes: '' });
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const ps = periods(f.from, f.to, f.mode);
   // [2026-12-30 07:20 PM Nguyễn Văn Thủy] TOC-DO — chỉ cần cộng Nợ / Có theo ngày: đọc sổ gộp theo chứng từ (3,6 s) thay vì từng dòng mã hàng (756 nghìn dòng, 40–90 s); tổng như nhau (đóng góp)
