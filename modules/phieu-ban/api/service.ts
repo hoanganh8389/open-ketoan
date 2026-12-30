@@ -83,6 +83,7 @@ async function apDiemLucDuyet(ctx: ActionContext, r: Pick<DocRow, 'doc_id' | 'br
   return { ...out, loyalty: { ...l0, applied: { rewards: q.rewards ?? [], ...(voucher ? { voucher } : {}) } } };
 }
 // [2026-12-16 11:30 PM Nguyễn Văn Thủy] DIEUCHINH — không bỏ duyệt: Lập điều chỉnh (phiếu mới) + Huỷ (đảo) (đóng góp)
+import { giuVetKhiSua, kiemDuyetCuoi } from './vong-doi.js'; // [2026-12-30 01:30 PM Nguyễn Văn Thủy] VONG-DOI (đóng góp)
 import { chanPhieuTra, chuanBiDieuChinh, datThan, dcCua, phieuSauCua, sauCua, type DieuChinhBan, type HuyBan, type PhieuSauBan } from './dieu-chinh.js';
 import { khachBatBuocCua, khachThieuMessage, khachThieuPhieu, taiKhoanCuaChinhSach } from './domain/khach-bat-buoc.js';
 import { chanHoaDon } from './hoa-don.js';
@@ -491,6 +492,8 @@ export async function saveDraftIn(tx: Tx, ctx: ActionContext, kind: Kind, input:
     partnerCode: body.partner?.code ?? null, originalDocId: null, body, actor: ctx.actor.id, insert: !cur,
   });
   if (dc && !cur) await datThan(tx, dc.id, { adjustedBy: { id: docId, docNo, posted: false } satisfies PhieuSauBan });
+  // [2026-12-30 01:30 PM Nguyễn Văn Thủy] VONG-DOI — lưu đè thân: giữ vết trình duyệt; phiếu đang trình thì về chưa trình (Gửi lại trình duyệt) (đóng góp)
+  if (cur) await giuVetKhiSua(tx, ctx, docId, cur.body);
   return toTradeDoc(await getDoc(tx, docId));
 }
 
@@ -574,6 +577,7 @@ export async function approve(ctx: ActionContext, id: string) {
   const shipFee = String((await ctx.settings.get<unknown>(SHIP_FEE_SKU)) ?? '').trim();
   const head = await ctx.data.module(async (tx) => getDoc(tx, id));
   checkBanBuon(ctx, head, 'approve');
+  await kiemDuyetCuoi(ctx, head); // [2026-12-30 01:30 PM Nguyễn Văn Thủy] VONG-DOI — có khâu đang áp: phải trình và qua hết khâu (đóng góp)
   const giftWh = await giftWarehouseOf(ctx, head.kind, head.branch_code, head.body.lines);
   const prepared = await ctx.data.module(async (tx) => {
     const r = await getDoc(tx, id, true);

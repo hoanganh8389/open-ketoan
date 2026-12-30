@@ -32,6 +32,8 @@ import { PrintButton } from '@/components/print';
 // [2026-12-22 07:47 PM Võ Hoàng] S047-49 — khung chứng từ chung (bố cục MH11) + chân ChanChungTu + cột TK chỉ hiển thị (đóng góp)
 import { ChungTuDuoiLuoi, ChungTuFieldGroup, ChungTuHeader, ChungTuOptions, ChungTuSummary, ChungTuTabs, KhungChungTu, OTaiKhoan, TuyChon, TuyChonNhom, moTroLy, useHienTaiKhoan, type TheChungTu } from '@/components/chung-tu/KhungChungTu';
 import { ChanChungTu, trangThaiCua } from '@/components/chung-tu/ChanChungTu';
+import { NutTrinhDuyet, type NguonTrinhDuyet } from '@/components/khung/TrinhDuyet'; // [2026-12-30 01:55 PM Nguyễn Văn Thủy] VONG-DOI (đóng góp)
+import { thongBao } from '@/components/khung/HopXacNhan';
 import { Bot } from 'lucide-react';
 import { useTaiKhoanDong } from './taiKhoanDong';
 import { TRADE_TEMPLATES } from './printTemplates';
@@ -91,7 +93,7 @@ export function duLieuGuiPhieuBan(d: TradeDoc, voucherCodes: string[]): TradeDoc
 
 /** Phiếu hàng đang mở giữ qua tải lại trang (bản nháp ở máy). */
 export interface GiuPhieuHang { v: TradeDoc; viewing: boolean; startEdit?: boolean }
-export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose, printScreen, helpKey = 'phieu-hang', startEdit, khoiPhuc, giuKey, canApprove = false, approving = false, onApprove, onUnapprove, onLapDieuChinh, onHuy, onMoPhieu, dinhKhoanKey, banBuon = false }: {
+export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose, printScreen, helpKey = 'phieu-hang', startEdit, khoiPhuc, giuKey, canApprove = false, approving = false, onApprove, onUnapprove, onLapDieuChinh, onHuy, onMoPhieu, dinhKhoanKey, banBuon = false, trinhDuyet }: {
   khoiPhuc?: GiuPhieuHang;
   /** BAN-BUON: mở từ màn Bán buôn (BH32) — tiêu đề "Chứng từ bán buôn", ô Lý do (*), Loại bán cố định Bán buôn. */
   banBuon?: boolean;
@@ -111,6 +113,8 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   approving?: boolean;
   /** Duyệt (ghi sổ) từ chân phiếu — `dirty`: phiếu mới / đang sửa chưa ghi → trang Ghi trước rồi Duyệt. */
   onApprove?: (doc: TradeDoc, dirty: boolean) => void;
+  // [2026-12-30 01:55 PM Nguyễn Văn Thủy] VONG-DOI — chứng từ theo vòng đời chung: không Ghi sổ thẳng; nháp đã ghi → Trình duyệt · x/y, Duyệt cuối trong hộp (đóng góp)
+  trinhDuyet?: { nguon: NguonTrinhDuyet; trinh: () => Promise<unknown>; onDone: () => void };
   /** Bỏ duyệt từ chân phiếu (phiếu đã duyệt). */
   onUnapprove?: () => void;
   /** [2026-12-16 11:30 PM Nguyễn Văn Thủy] DIEUCHINH — phiếu bán: Lập điều chỉnh (phiếu đã ghi sổ), Huỷ (nháp / đã ghi sổ), mở phiếu khác trong chuỗi (đóng góp) */
@@ -542,13 +546,15 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
           inSlot={printScreen && TRADE_TEMPLATES[v.docType] && value.id ? <PrintButton screen={printScreen} templates={TRADE_TEMPLATES[v.docType]!} title="In phiếu theo nội dung đã ghi (sửa xong bấm Ghi rồi mới in)" getDocs={() => [value]} /> : undefined}
           onGhi={() => onSave(saleInput(v))}
           onSua={() => setViewing(false)}
-          {...(canApprove && onApprove && !readOnly && v.status !== 'approved' ? { onGhiSo: () => onApprove(saleInput(v), !value.id || (!viewing && v !== value)) } : {})}
+          {...(canApprove && onApprove && !readOnly && v.status !== 'approved' && !(trinhDuyet && value.id) ? { onGhiSo: () => onApprove(saleInput(v), !value.id || (!viewing && v !== value)) } : {})}
           nhanGhiSo={approving ? 'Đang duyệt…' : dcV.adjustOf ? t('chungtu:ghi_so_dc') : 'Duyệt (ghi sổ)'}
           {...(onLapDieuChinh && readOnly && value.status === 'approved' ? { onLapDieuChinh } : {})}
           {...(onHuy && value.id && value.status !== 'cancelled' ? { onHuy } : {})}
           {...(dcV.adjustOf && !value.id ? { onHuyThaoTac: onClose } : {})}
           onThoat={onClose}
-          phai={canApprove && onUnapprove && readOnly ? <button className="btn" disabled={approving} title="Huỷ chứng từ trong sổ (bút toán đảo), phiếu về Nháp để sửa" onClick={onUnapprove}>{approving ? 'Đang bỏ duyệt…' : 'Bỏ duyệt'}</button> : undefined} />
+          phai={trinhDuyet && value.id && value.status === 'draft' && viewing && !readOnly
+            ? <NutTrinhDuyet nguon={trinhDuyet.nguon} moi={false} nhap onTrinh={async () => { try { await trinhDuyet.trinh(); return true; } catch (e) { void thongBao({ tieuDe: 'Chưa trình duyệt được', noiDung: errorText(e) }); return false; } }} onDone={trinhDuyet.onDone} />
+            : canApprove && onUnapprove && readOnly ? <button className="btn" disabled={approving} title="Huỷ chứng từ trong sổ (bút toán đảo), phiếu về Nháp để sửa" onClick={onUnapprove}>{approving ? 'Đang bỏ duyệt…' : 'Bỏ duyệt'}</button> : undefined} />
       )}>
       <DocumentGateBanner advisories={gate.advisories} />
       {!headOpen && (

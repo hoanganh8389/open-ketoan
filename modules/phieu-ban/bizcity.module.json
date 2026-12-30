@@ -30,6 +30,9 @@
   "actions": [
     "phieu-ban.doc.list",
     "phieu-ban.doc.get",
+    "phieu-ban.doc.trinh",
+    "phieu-ban.doc.khau",
+    "phieu-ban.doc.trinh-duyet",
     "phieu-ban.doc.einvoice-issue",
     "phieu-ban.doc.einvoice-result",
     "phieu-ban.doc.loyalty-quote",

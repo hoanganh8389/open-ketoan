@@ -178,7 +178,10 @@ Máy chủ: `workflowOf('kho.transfer').plan(verb, phieu, nguoi)`; giao diện h
 - **Khâu duyệt** khai ở `workflow` (bước duyệt có `levels: [{ "permission": "…" }, …]` = các cấp theo thứ tự). Ai có quyền của cấp tại chi nhánh của phiếu = người duyệt cấp đó.
 - **Số cấp phải duyệt** theo số tiền (nâng cấp theo số lượng / vị trí người lập): chính sách `approval.levels@1`, mã `DUYET.<LOẠI>` (chung) và `DUYET.<LOẠI>.<CHI NHÁNH>` (riêng, thắng chung). Đặt ở **HT12 › Trình duyệt chứng từ**, phát hành có bản + ngày hiệu lực + lý do (`POST /api/v1/policies`, `settings:write`). Chưa phát hành ⇒ phân hệ dùng mặc định của mình.
 - **Phải đi hết các khâu**: chứng từ chỉ Ghi sổ sau khâu duyệt cuối; không có nút tắt bỏ qua khâu. Người lập không tự duyệt khi bước có `sod`.
-- Mua hàng còn bật / tắt các khâu kiểm theo QT.KS.02 (`PUT /api/v1/purchase/settings/approval`). Chứng từ hiện "đang chờ khâu nào", mỗi khâu ghi nhật ký người làm.
+<!-- [2026-12-30 12:50 PM Nguyễn Văn Thủy] VONG-DOI — động cơ vòng đời chung (đóng góp) -->
+- **Vòng đời chứng từ** (động cơ chung `apps/api/src/modules/access/vong-doi.ts`): mỗi loại chứng từ một **danh sách khâu** — tên tự đặt, mã quyền (chọn trong quyền đã khai), bật / tắt, **từ số tiền** (vượt hạn mức mới phải duyệt), chỉ chi nhánh. Lưu bằng chính sách `approval.lifecycle@1`, mã `VONGDOI.<LOẠI>` / `VONGDOI.<LOẠI>.<CHI NHÁNH>`. Đặt ở **HT12 › Trình duyệt chứng từ › Vòng đời chứng từ** (có Nhập / Xuất Excel). API: `GET /api/v1/vong-doi`, `PUT /api/v1/vong-doi/:type` (`settings:write`).
+- Ai làm một khâu = người có vai trò được tích mã quyền của khâu tại chi nhánh phiếu. **Không có bảng "người duyệt" riêng** — khâu chỉ là một chức năng đặt vào vòng đời cho rành mạch.
+- Khâu **có sẵn** của phân hệ (vd Kiểm đơn, GĐCN duyệt thêm, Xác nhận nhận hàng, Kiểm hoá đơn): đổi tên / bật / ngưỡng, giữ mã quyền. Khâu **tự thêm**: mã quyền nào cũng được, chạy theo vết (`data.duyet`, mã `khau:<mã>`) ngay trước Duyệt cuối; Trình duyệt lại / sửa phiếu thì làm lại từ đầu.
 
 <!-- [2026-12-30 11:41 AM Nguyễn Văn Thủy] VFER-D1 — luật Trình duyệt cho MỌI chứng từ (đóng góp) -->
 **Luật chung — mọi chứng từ** (mua, bán, thu, chi, kho, hợp đồng, chính sách, chương trình, nhân sự, ghi tăng / giảm tài sản… và mọi loại thêm sau này):
@@ -199,7 +202,13 @@ Máy chủ: `workflowOf('kho.transfer').plan(verb, phieu, nguoi)`; giao diện h
 - Bật / tắt khâu ở **HT12 › Trình duyệt chứng từ**; không tắt cả quy trình.
 - Mẫu đang chạy: Mua hàng (`phan-he/mua-hang/duyet-nhieu-cap.ts` · `chung-tu/KhauDuyet.tsx`). Hộp Trình duyệt sẽ lên lõi (`web-shell/document-kit`, hiện chỉ có `DocumentActionBar`) qua VFER — phân hệ chỉ khai bước và gọi.
 
-**Thêm một loại chứng từ vào khung** (mẫu: Yêu cầu thanh toán CN05 — `phan-he/quy/payment-requests`):
+**Thêm một loại chứng từ vào Vòng đời** (mẫu: Mua hàng — `phan-he/mua-hang/duyet-nhieu-cap.ts`):
+1. Lúc nạp mã: `dangKyVongDoi({ type: '<module>.<loại>', label, module, moduleLabel, lap: { label, permission }, cuoi: { label: 'Duyệt cuối', permission, ghiSo }, themKhau: true, macDinh: () => [] })`. Loại tự hiện ở HT12.
+2. Lúc chạy: `const v = await vongDoiCua(trx, tenantId, type, { branchCode })`; `const ap = khauApDung(v.khau, { amount, branchCode })`.
+3. Phân hệ không có trạng thái riêng cho từng khâu: `khauDangCho(ap, vet)` cho khâu đang chờ (null = tới Duyệt cuối); người bấm phải có `permission` của khâu; ghi vết `{ buoc: <mã khâu>, by, at }`, lúc Trình duyệt ghi vết `trinh`, lúc sửa ghi `sua`.
+4. Hộp Trình duyệt + nút "Trình duyệt · x/y": dùng bộ ở Mua hàng (`chung-tu/KhauDuyet.tsx`) — sẽ chuyển lên khung chung.
+
+**Cấp duyệt theo số tiền** (mẫu: Yêu cầu thanh toán CN05 — `phan-he/quy/payment-requests`):
 1. Tệp quyền: `group.workflow` có bước gửi duyệt + bước duyệt có `levels`.
 2. Lúc Gửi duyệt hỏi số cấp:
    ```ts

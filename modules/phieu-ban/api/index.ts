@@ -3,6 +3,10 @@
 import { defineModule } from '@bizcity/module-sdk';
 import manifest from '../bizcity.module.json' with { type: 'json' };
 import docApprove from './actions/doc-approve.js';
+// [2026-12-30 01:30 PM Nguyễn Văn Thủy] VONG-DOI — Trình duyệt / làm khâu / hộp trình duyệt (đóng góp)
+import docTrinh from './actions/doc-trinh.js';
+import docKhau from './actions/doc-khau.js';
+import docTrinhDuyet from './actions/doc-trinh-duyet.js';
 import docSplitZ from './actions/doc-split-z.js';
 import docCreate from './actions/doc-create.js';
 import docDelete from './actions/doc-delete.js';
@@ -52,6 +56,6 @@ import orderHold from './actions/order-hold.js';
 // [2026-11-29 11:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-071: lần mua đầu / gần nhất theo khách cho báo cáo khách hàng (đóng góp)
 import customerFirstLast from './actions/customer-first-last.js';
 
-export default defineModule({ manifest, actions: [docList, docGet, docCreate, docUpdate, docDelete, docApprove, docSplitZ, docUnapprove, docCancel, docAdjustHistory, docEinvoiceIssue, docEinvoiceResult, docLoyaltyQuote, docReturnable, docReturnSources, quoteGet,
+export default defineModule({ manifest, actions: [docList, docGet, docCreate, docUpdate, docDelete, docApprove, docTrinh, docKhau, docTrinhDuyet, docSplitZ, docUnapprove, docCancel, docAdjustHistory, docEinvoiceIssue, docEinvoiceResult, docLoyaltyQuote, docReturnable, docReturnSources, quoteGet,
   orderList, orderGet, orderHistory, orderSettings, orderCreate, orderUpdate, orderImport, orderSend, orderApprove, orderReject, orderDeliver, orderClose, orderCancel, channelSummary, customerDocs,
   shipmentCreate, shipmentStatus, orderCopy, voucherCheck, orderTransferSources, orderTransferCreate, orderHold, customerFirstLast], subscribers: [] });

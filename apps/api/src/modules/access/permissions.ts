@@ -58,6 +58,21 @@ export interface PermissionGroup {
   doc?: string;
   permissions: PermissionDef[];
   workflow?: WorkflowDef;
+  // [2026-12-30 01:20 PM Johnny Chu - Chu Hoàng Anh] VONG-DOI — loại chứng từ dùng động cơ vòng đời chung, khai cạnh nhóm quyền (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+  /** Vòng đời chứng từ (modules/access/vong-doi.ts): các loại chứng từ của nhóm đi Ghi nháp → Trình duyệt → khâu → Duyệt cuối. */
+  vongDoi?: VongDoiDef[];
+}
+/** Một loại chứng từ khai vòng đời ở tệp quyền (module SDK không gọi được dangKyVongDoi — app đăng ký từ đây). */
+export interface VongDoiDef {
+  /** Mã loại `<module>.<loại>`. */
+  type: string; label: string;
+  /** Quyền lập & trình duyệt. */
+  lap: string;
+  cuoi: { label?: string; permission: string; ghiSo: boolean };
+  /** Khâu mặc định (thường để trống — đơn vị tự thêm ở HT12). */
+  khau?: { key: string; label: string; permission: string; enabled?: boolean }[];
+  /** Cho thêm khâu tự đặt (mặc định có). */
+  themKhau?: boolean;
 }
 export interface PermissionFile { module: string; label: string; groups: PermissionGroup[] }
 

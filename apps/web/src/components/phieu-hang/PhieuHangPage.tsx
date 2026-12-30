@@ -26,6 +26,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { khoLabel, useKho } from './ChonKho';
 import { ErrorBox, Loading } from '@/components/ui';
 import { PhieuHangForm, type GiuPhieuHang } from './PhieuHangForm';
+import type { NguonTrinhDuyet, QuyTrinhPhieu } from '@/components/khung/TrinhDuyet'; // [2026-12-30 01:55 PM Nguyễn Văn Thủy] VONG-DOI (đóng góp)
 import { banSaoDieuChinhBan, nhanPhieuBan, type DocDc } from './LichSuDieuChinhBan';
 import { hoiNhap } from '@/components/khung/HopXacNhan';
 import { TRADE_TEMPLATES } from './printTemplates';
@@ -254,10 +255,23 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
         error={save.error ?? status.error ?? huy.error} onSave={(d) => save.mutate(d)} onClose={() => { setEditing(null); setKhoiPhuc(undefined); save.reset(); status.reset(); }}
         canApprove={tt.approve && svc.source === 'api'} approving={status.isPending} onApprove={duyet} onUnapprove={dcBan ? undefined : boDuyet}
         {...(dcBan && (!banBuon || tt.adjust) ? { onLapDieuChinh: lapDieuChinh, onHuy: () => huy.mutate(editing), onMoPhieu: (id: string) => { void svc.get(id).then((d) => { setStartEdit(false); setEditing(d); setFormKey((x) => x + 1); }); } } : {})}
-        {...(svc.source === 'api' && editing.id ? { dinhKhoanKey: `phieu-ban:${editing.id}` } : {})} />}
+        {...(svc.source === 'api' && editing.id ? { dinhKhoanKey: `phieu-ban:${editing.id}` } : {})}
+        {...(dcBan && editing.id ? { trinhDuyet: trinhDuyetPhieuBan(editing.id, async () => { await q.refetch(); const d = await svc.get(editing.id); setEditing(d); setFormKey((x) => x + 1); }) } : {})} />}
     </>
   );
 }
+
+// [2026-12-30 01:55 PM Nguyễn Văn Thủy] VONG-DOI — phiếu bán / trả nhập tay (module phieu-ban) theo vòng đời chung: Trình duyệt, làm khâu, Duyệt cuối (= ghi sổ) (đóng góp)
+const trinhDuyetPhieuBan = (id: string, onDone: () => void): { nguon: NguonTrinhDuyet; trinh: () => Promise<unknown>; onDone: () => void } => ({
+  nguon: {
+    key: ['phieu-ban', 'trinh-duyet', id],
+    xem: () => api.get<QuyTrinhPhieu>(`/api/v1/m/phieu-ban/docs/${id}/trinh-duyet`),
+    lam: (b) => api.post(`/api/v1/m/phieu-ban/docs/${id}/${b.hanhDong === 'approve' ? 'approve' : 'khau'}`, {}),
+    nhanTrangThai: (s) => ({ draft: 'Nháp', approved: 'Đã duyệt (đã ghi sổ)', cancelled: 'Đã huỷ' } as Record<string, string>)[s] ?? s,
+  },
+  trinh: () => api.post(`/api/v1/m/phieu-ban/docs/${id}/trinh`, {}),
+  onDone,
+});
 
 /** Tên người theo mã (người lập / người duyệt): chính mình; danh sách người dùng khi có quyền quản lý người dùng; còn lại "Người dùng #id". */
 function useTenNguoi() {

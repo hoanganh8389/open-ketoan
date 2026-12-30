@@ -48,6 +48,17 @@
           "label": "Giao hàng đơn đặt hàng — cập nhật trạng thái chuyến: Đang giao (chuyển kho sang KHG), Đã giao (sinh phiếu bán nháp), Hoàn (NT-BH-032)",
           "risk": "low"
         }
+      ],
+      "vongDoi": [
+        {
+          "type": "phieu-ban.doc",
+          "label": "Phiếu bán / trả hàng nhập tay",
+          "lap": "phieu-ban:write",
+          "cuoi": {
+            "permission": "phieu-ban:write",
+            "ghiSo": true
+          }
+        }
       ]
     },
     {

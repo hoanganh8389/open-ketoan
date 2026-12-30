@@ -54,11 +54,12 @@ export function TrinhDuyetChung({ matrix }: { matrix?: MatrixData }) {
   if (ds.error) return <ErrorBox error={errorText(ds.error)} />;
   const tenQuyen = (k: string) => matrix?.permissions.find((p) => p.key === k)?.label ?? k;
   const khoaGhi = khoa('settings:write');
-  const rows = (ds.data?.items ?? []).slice().sort((a, b) => Number(!!b.duyet) - Number(!!a.duyet) || a.module.localeCompare(b.module) || a.label.localeCompare(b.label));
+  // [2026-12-30 12:40 PM Nguyễn Văn Thủy] VONG-DOI — chỉ loại duyệt nhiều cấp theo số tiền; khâu của loại khác đặt ở bảng Vòng đời chứng từ phía trên (đóng góp)
+  const rows = (ds.data?.items ?? []).filter((r) => r.duyet).sort((a, b) => a.module.localeCompare(b.module) || a.label.localeCompare(b.label));
   return (
     <div className="card card-body" style={{ marginBottom: 12 }}>
-      <h3 style={{ margin: '0 0 4px' }}>Mọi chứng từ</h3>
-      <div className="muted" style={{ marginBottom: 8 }}>Nháp → Gửi duyệt → Duyệt từng cấp theo thứ tự → Đã duyệt. Số cấp phải duyệt đặt ở cột cuối: theo số tiền, nâng thêm khi số lượng lớn hoặc theo vị trí người lập.</div>
+      <h3 style={{ margin: '0 0 4px' }}>Cấp duyệt theo số tiền</h3>
+      <div className="muted" style={{ marginBottom: 8 }}>Chứng từ duyệt nhiều cấp: Trình duyệt → duyệt từng cấp theo thứ tự → Duyệt cuối. Số cấp phải duyệt đặt ở cột cuối: theo số tiền, nâng thêm khi số lượng lớn hoặc theo vị trí người lập.</div>
       <DataGrid<LoaiTrinhDuyet> rows={rows} rowKey={(r) => r.type} footerLabel={false} maxHeight="none" storageKey="ht12-trinh-duyet-chung" columns={[
         { key: 'label', header: 'Chứng từ', width: 180, value: (r) => r.label, render: (r) => <div style={O(170)}><b>{r.label}</b><div className="muted" style={{ fontSize: 12 }}>{r.module}</div></div> },
         { key: 'gui', header: 'Gửi duyệt', width: 200, value: (r) => r.guiDuyet?.permissions.map(tenQuyen).join(', ') ?? '',

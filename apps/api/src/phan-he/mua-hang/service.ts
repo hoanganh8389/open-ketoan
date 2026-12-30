@@ -28,7 +28,7 @@ import { CONTROL_CHECK_CODES, contractTermsAt } from './kiem-soat-hop-dong.js';
 import { ghiKiem } from '@bizcity/platform/core/nhat-ky-kiem';
 import { apXuatVat, xuatVatMacDinhDong } from './xuat-vat-mua.js';
 import { daoChungTuKeToan, lichSuDieuChinh } from './dieu-chinh.js';
-import { buocTiep, caiDatDuyet, coNhieuCap, kiemBuoc, quyTrinh, QUYEN_BUOC, TEN_BUOC, type BuocDuyet, type BuocQuyTrinh, type HanhDong } from './duyet-nhieu-cap.js';
+import { buocTiep, cauHinhDuyet, coNhieuCap, kiemBuoc, quyenBuoc, quyTrinh, tenBuoc, type BuocDuyet, type BuocQuyTrinh, type HanhDong } from './duyet-nhieu-cap.js'; // [2026-12-30 12:25 PM Nguyễn Văn Thủy] VONG-DOI — luật duyệt theo vòng đời chung (đóng góp)
 import { nguoiLamDuoc, type NguoiDuyet } from '../../modules/access/document-people.js'; // [2026-12-30 10:39 AM Nguyễn Văn Thủy] VFER-D1 — người duyệt từng khâu (đóng góp)
 import { accessFor } from '../../modules/access/permission-routes.js'; // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — duyệt nhiều cấp QT.KS.02 (đóng góp)
 
@@ -107,7 +107,7 @@ const LOCKED = new Set([...wf.statesIn('approved'), ...wf.statesIn('done'), ...w
 const DA_DUYET = new Set([...wf.statesIn('approved'), ...wf.statesIn('done')]);
 const QUA_KHAU = new Set(['checked', 'pending_final', 'received', 'invoice_checked']);
 /** Vết duyệt nhiều cấp lưu ở data.duyet của phiếu. */
-interface VetDuyet { buoc: BuocDuyet | 'sua'; hanhDong: HanhDong | 'sua'; tu: string; den: string; by: string; actor: string; at: string; lyDo?: string }
+interface VetDuyet { buoc: BuocDuyet | 'sua' | 'trinh'; hanhDong: HanhDong | 'sua' | 'trinh'; tu: string; den: string; by: string; actor: string; at: string; lyDo?: string }
 const vetCua = (data: Record<string, unknown>): VetDuyet[] => (Array.isArray(data.duyet) ? (data.duyet as VetDuyet[]) : []);
 
 function toPDoc(input: DocInput, id = 'new'): PDoc {
@@ -181,21 +181,22 @@ export const purchaseService = {
     const doc = await getDoc(db, auth.tenantId, id);
     const docs = await listDocsFor(db, auth.tenantId, doc);
     // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — khâu duyệt kế tiếp + vết duyệt (giao diện hiện đúng nút của khâu, dải người đã duyệt) (đóng góp)
-    const cdd = caiDatDuyet((await loadSettings(db, auth.tenantId)).approval);
-    const tiep = buocTiep(doc, cdd);
+    const cdd = await cauHinhDuyet(db, auth.tenantId, doc);
     const row = await db.selectFrom('purchase_documents').select('data').where('id', '=', id).executeTakeFirst();
+    const vet0 = vetCua((row?.data ?? {}) as Record<string, unknown>);
+    const tiep = buocTiep(doc, cdd, vet0);
     // [2026-12-29 04:44 PM Nguyễn Văn Thủy] THANH-NUT-CHUNG — khâu kế tiếp kèm mã quyền của khâu: giao diện khoá nút có lý do khi người xem không giữ quyền (máy chủ vẫn kiểm ở kiemBuoc) (đóng góp)
-    const duyet = { nhieuCap: coNhieuCap(doc.kind, cdd), tiep: tiep ? { ...tiep, ten: TEN_BUOC[tiep.buoc], quyen: QUYEN_BUOC[tiep.buoc] } : null, vet: vetCua((row?.data ?? {}) as Record<string, unknown>) };
+    const duyet = { nhieuCap: coNhieuCap(doc, cdd), tiep: tiep ? { ...tiep, ten: tenBuoc(cdd, tiep.buoc), quyen: quyenBuoc(cdd, tiep.buoc) } : null, vet: vet0 };
     return { doc, analysis: await analyze(db, auth.tenantId, doc, await loadCtx(db, auth.tenantId, docs)), duyet };
   },
 
   // [2026-12-30 10:39 AM Nguyễn Văn Thủy] VFER-D1 — trình duyệt của một phiếu: mọi bước theo cài đặt, bước nào ai làm lúc nào, ai đủ quyền làm bước đang chờ / sắp tới (đóng góp)
-  async trinhDuyet(auth: AuthContext, id: string): Promise<{ doc: { id: string; docNo: string; kind: string; status: string; branchCode: string | null; total: number; createdByName: string }; buoc: (BuocQuyTrinh & { lam?: { by: string; at?: string }; nguoi: NguoiDuyet[] })[]; lichSu: VetDuyet[] }> {
+  async trinhDuyet(auth: AuthContext, id: string): Promise<{ doc: { id: string; docNo: string; kind: string; status: string; branchCode: string | null; total: number; createdByName: string }; buoc: (BuocQuyTrinh & { lam?: { by: string; at?: string }; nguoi: NguoiDuyet[] })[]; lichSu: (VetDuyet & { ten?: string })[] }> {
     const doc = await getDoc(db, auth.tenantId, id);
-    const cdd = caiDatDuyet((await loadSettings(db, auth.tenantId)).approval);
+    const cdd = await cauHinhDuyet(db, auth.tenantId, doc);
     const row = await db.selectFrom('purchase_documents').select('data').where('id', '=', id).executeTakeFirst();
     const vet = vetCua((row?.data ?? {}) as Record<string, unknown>);
-    const ds = quyTrinh(doc, cdd);
+    const ds = quyTrinh(doc, cdd, vet);
     const can = ds.filter((b) => b.trangThai === 'dang' || b.trangThai === 'cho').map((b) => b.quyen).filter((q): q is string => !!q);
     const ai = doc.branchCode ? await nguoiLamDuoc(auth, [...new Set(can)], doc.branchCode, accessFor) : new Map<string, NguoiDuyet[]>();
     return {
@@ -205,7 +206,8 @@ export const purchaseService = {
         const lam = b.trangThai !== 'xong' ? undefined : b.buoc === 'submit' ? { by: doc.createdByName } : v ? { by: v.by, at: v.at } : undefined;
         return { ...b, ...(lam ? { lam } : {}), nguoi: b.trangThai === 'xong' || !b.quyen ? [] : ai.get(b.quyen) ?? [] };
       }),
-      lichSu: vet,
+      // [2026-12-30 12:45 PM Nguyễn Văn Thủy] VONG-DOI — lịch sử kèm tên khâu theo vòng đời (khâu tự thêm không đổi trạng thái) (đóng góp)
+      lichSu: vet.map((v) => (v.buoc === 'sua' || v.buoc === 'trinh' ? v : { ...v, ten: tenBuoc(cdd, v.buoc as BuocDuyet) })),
     };
   },
 
@@ -516,7 +518,9 @@ export const purchaseService = {
       if (!d) throw Errors.notFound('chứng từ mua hàng');
       const step = wf.plan('submit', d, workflowActor(auth));
       const a = await analyze(trx, auth.tenantId, d, await loadCtx(trx, auth.tenantId, docs));
-      await trx.updateTable('purchase_documents').set({ status: step.to, updated_at: new Date() }).where('id', '=', id).execute();
+      // [2026-12-30 12:25 PM Nguyễn Văn Thủy] VONG-DOI — vết "trình duyệt": các khâu tự thêm tính lại từ lần trình này (đóng góp)
+      const trinh: VetDuyet = { buoc: 'trinh', hanhDong: 'trinh', tu: d.status, den: step.to, by: auth.actorName, actor: auth.actor, at: new Date().toISOString() };
+      await sql`UPDATE purchase_documents SET status = ${step.to}, updated_at = now(), data = data || jsonb_build_object('duyet', COALESCE(data->'duyet', '[]'::jsonb) || ${JSON.stringify([trinh])}::jsonb) WHERE id = ${id}`.execute(trx);
       return { doc: await getDoc(trx, auth.tenantId, id), a };
     }).catch((e: { code?: string }) => { if (e?.code === '23505') throw Errors.conflict('Hoá đơn này đã có ở chứng từ khác đang chờ duyệt / đã duyệt'); throw e; });
     await logEvents(auth.tenantId, [{ event: 'doc_submitted', docNo: out.doc.docNo, user: auth.actorName, data: { payable: out.doc.totals.total } }, ...logRowsFor(out.doc, out.a, auth.actorName, false)]);
@@ -539,7 +543,8 @@ export const purchaseService = {
       const d = docs.find((x) => x.id === id);
       if (!d) throw Errors.notFound('chứng từ mua hàng');
       // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — loại phiếu bật duyệt nhiều cấp: chỉ duyệt / ghi sổ ở khâu cuối, người bấm có quyền của khâu (đóng góp)
-      const khauCuoi = kiemBuoc(auth, d, 'approve', caiDatDuyet((await loadSettings(trx, auth.tenantId)).approval));
+      const vetTruoc = vetCua(((await trx.selectFrom('purchase_documents').select('data').where('id', '=', id).executeTakeFirst())?.data ?? {}) as Record<string, unknown>);
+      const khauCuoi = kiemBuoc(auth, d, 'approve', await cauHinhDuyet(trx, auth.tenantId, d), vetTruoc);
       // Duyệt ngoại lệ: quyền payments:approve + lý do bắt buộc (khai ở workflow).
       const step = wf.plan(override ? 'override' : 'approve', d, workflowActor(auth), override);
       const ctx = await loadCtx(trx, auth.tenantId, docs);
@@ -605,14 +610,15 @@ export const purchaseService = {
   async stepIn(trx: ActionTx, auth: AuthContext, id: string, action: HanhDong): Promise<StoredDoc> {
     const out = await sameTx(trx, async (trx: Db) => {
       const d = await getDoc(trx, auth.tenantId, id, true);
-      const cdd = caiDatDuyet((await loadSettings(trx, auth.tenantId)).approval);
+      const cdd = await cauHinhDuyet(trx, auth.tenantId, d);
       if (action === 'approve') throw Errors.validation('Duyệt / ghi sổ dùng nút Duyệt');
-      const buoc = kiemBuoc(auth, d, action, cdd)!;
-      const step = wf.plan(action, d, workflowActor(auth));
       const row = (await trx.selectFrom('purchase_documents').select('data').where('id', '=', id).executeTakeFirstOrThrow()).data as Record<string, unknown>;
-      const vet: VetDuyet = { buoc, hanhDong: action, tu: d.status, den: step.to, by: auth.actorName, actor: auth.actor, at: new Date().toISOString() };
-      await trx.updateTable('purchase_documents').set({ status: step.to, data: JSON.stringify({ ...row, duyet: [...vetCua(row), vet] }), updated_at: new Date() }).where('id', '=', id).execute();
-      await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: `purchase.step_${action}`, objectType: 'purchase_document', objectId: id, before: { status: d.status }, after: { status: step.to } });
+      const buoc = kiemBuoc(auth, d, action, cdd, vetCua(row))!;
+      // [2026-12-30 12:25 PM Nguyễn Văn Thủy] VONG-DOI — khâu tự thêm (HT12 · Vòng đời chứng từ): không đổi trạng thái, chỉ ghi vết; quyền của khâu đã kiểm ở kiemBuoc (đóng góp)
+      const den = action === 'khau' ? d.status : wf.plan(action, d, workflowActor(auth)).to;
+      const vet: VetDuyet = { buoc, hanhDong: action, tu: d.status, den, by: auth.actorName, actor: auth.actor, at: new Date().toISOString() };
+      await trx.updateTable('purchase_documents').set({ status: den, data: JSON.stringify({ ...row, duyet: [...vetCua(row), vet] }), updated_at: new Date() }).where('id', '=', id).execute();
+      await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: `purchase.step_${action}`, objectType: 'purchase_document', objectId: id, before: { status: d.status }, after: { status: den, buoc } });
       return getDoc(trx, auth.tenantId, id);
     });
     await logEvents(auth.tenantId, [{ event: 'doc_step', docNo: out.docNo, user: auth.actorName, data: { action, status: out.status } }]);

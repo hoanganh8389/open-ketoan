@@ -69,6 +69,7 @@ import { unknownActionPermissions } from './core/actions.js'; // [2026-12-06 06:
 import { provideLedgerPort } from '@ketoan/ledger-port'; // [2026-12-05 12:07 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B
 import { provideApprovalPort } from '@ketoan/ledger-port/approval'; // [2026-12-30 01:50 AM Johnny Chu - Chu Hoàng Anh] TRINH-DUYET — cổng cấp duyệt chung (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 import { capDuyet } from './modules/access/trinh-duyet.js';
+import { tinhVongDoi } from './modules/access/vong-doi.js'; // [2026-12-30 01:20 PM Johnny Chu - Chu Hoàng Anh] VONG-DOI (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 import { registerModulePermissions } from '@bizcity/platform/core/auth';
 import { registerAppManifests } from '@bizcity/platform/core/apps';
 import { APP_MANIFESTS } from './ung-dung/index.js';
@@ -191,7 +192,8 @@ export async function assembleApp(app: FastifyInstance, opts: AssembleAppOptions
     allocate: (tx, tenantId, input, actor) => allocateByDocKeysIn(tx, tenantId, input, actor),
   });
   // [2026-12-30 01:50 AM Johnny Chu - Chu Hoàng Anh] TRINH-DUYET — module hỏi số cấp duyệt qua ctx.port(APPROVAL): cùng một capDuyet với phân hệ lõi (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
-  provideApprovalPort((tenantId, type, x) => capDuyet(db, tenantId, type, x));
+  // [2026-12-30 01:20 PM Johnny Chu - Chu Hoàng Anh] VONG-DOI — cùng cổng: vòng đời chung (đọc chính sách bằng kết nối của app) (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+  provideApprovalPort((tenantId, type, x) => capDuyet(db, tenantId, type, x), (tenantId, type, x) => tinhVongDoi(db, tenantId, type, x));
   // [2026-11-02 10:43 AM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.14: app ngoài tiến trình cài trong bản này (manifest kind "app") → registry + subscriber webhook; khoá trùng phân hệ / add-in → dừng
   const sdkModules = discoverSdkModules(opts.modulesDir);
   registerAppManifests([...APP_MANIFESTS], [...MODULE_MANIFESTS.keys(), ...ADDIN_MANIFESTS.keys(), ...sdkModules.map((m) => m.key)]);

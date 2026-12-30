@@ -36,7 +36,7 @@ import { chiTietBanBangGia, dsBanBangGia } from './bang-gia-phien-ban.js';
 import { adoptPricesToContract, deleteSupplierProduct, listSupplierProducts, productCost, saveSupplierProducts, supplierProductSchema, unitsOf } from './gia-mua.js';
 import { sauGiaMua } from './sau-gia-mua.js'; // [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027 (đóng góp)
 import { purchaseService } from './service.js';
-import { buocTiep, caiDatDuyet, gheToiNoi, QUYEN_BUOC, TEN_BUOC } from './duyet-nhieu-cap.js'; // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — duyệt nhiều cấp QT.KS.02 (đóng góp)
+import { boDocCauHinh, buocTiep, caiDatDuyet, gheToiNoi, quyenBuoc, tenBuoc } from './duyet-nhieu-cap.js'; // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — duyệt nhiều cấp QT.KS.02 (đóng góp)
 import { tonSauGhi } from './ton-sau-ghi.js';
 import { stockLedgerBySku, stockOnHandBySku } from './bao-cao-kho.js';
 import { saveVariantSeparate, variantOverview, variantSeparate } from './bien-the.js';
@@ -104,18 +104,21 @@ defineWorkspaceSource({ key: 'mua-hang.purchase-todo', async load(c) {
 // [2026-12-26 11:48 AM Nguyễn Văn Thủy] HT12-CHUAN — khâu duyệt nhiều cấp vào hàng việc chung: phiếu đang ở khâu nào thì việc hiện cho người có quyền khâu đó
 //   tại chi nhánh của phiếu (Việc của tôi trên Bàn làm việc, thanh việc mép phải); tắt khâu thì để hàng việc chung tính như cũ (đóng góp)
 dangKyNguonViec(async (tenantId) => {
-  const c = caiDatDuyet((await loadSettings(db, tenantId)).approval);
-  const rows = await db.selectFrom('purchase_documents').select(['id', 'kind', 'status', 'doc_no', 'branch_code', 'total', 'created_by'])
+  // [2026-12-30 12:25 PM Nguyễn Văn Thủy] VONG-DOI — khâu theo vòng đời của loại + chi nhánh phiếu, khâu tự thêm tính theo vết (đóng góp)
+  const cauHinh = boDocCauHinh(db, tenantId);
+  const rows = await db.selectFrom('purchase_documents').select(['id', 'kind', 'status', 'doc_no', 'branch_code', 'total', 'created_by', sql<unknown>`data->'duyet'`.as('duyet')])
     .where('tenant_id', '=', tenantId).where('status', 'in', ['pending_approval', 'checked', 'pending_final', 'received', 'invoice_checked']).orderBy('doc_date').orderBy('id').execute();
   const thay = new Set<string>(), viec: OpenTask[] = [];
   for (const r of rows) {
-    const t = buocTiep({ kind: String(r.kind), status: String(r.status), branchCode: r.branch_code, totals: { total: Number(r.total ?? 0) } }, c);
+    const p = { kind: String(r.kind), status: String(r.status), branchCode: r.branch_code, totals: { total: Number(r.total ?? 0) } };
+    const c = await cauHinh(p);
+    const t = buocTiep(p, c, Array.isArray(r.duyet) ? (r.duyet as { buoc: string }[]) : []);
     if (!t) continue;
     thay.add(`purchase_document:${r.id}`);
-    const ten = t.hanhDong === 'escalate' ? 'Duyệt đơn, chuyển GĐCN' : TEN_BUOC[t.buoc];
+    const ten = t.hanhDong === 'escalate' ? 'Duyệt đơn, chuyển GĐCN' : tenBuoc(c, t.buoc);
     viec.push({ key: `purchase_document:${r.id}:${t.buoc}`, source: 'purchase_document', docNo: String(r.doc_no ?? ''), action: ten, branchCode: String(r.branch_code ?? ''),
       path: `/mua-hang/chung-tu?trang-thai=${encodeURIComponent(String(r.status))}`, dueAt: null, createdBy: r.created_by ? String(r.created_by) : null,
-      permission: QUYEN_BUOC[t.buoc] as Permission, kind: t.hanhDong === 'confirm' || t.hanhDong === 'invoice-check' ? 'do' : 'approve' });
+      permission: quyenBuoc(c, t.buoc) as Permission, kind: t.hanhDong === 'confirm' || t.hanhDong === 'invoice-check' ? 'do' : 'approve' });
   }
   return { thay, viec };
 });
@@ -448,7 +451,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
   defineAction({
     id: 'mua-hang.purchase.documents-step', title: 'Bước duyệt chứng từ mua (kiểm, chuyển GĐCN, nhận hàng, kiểm hoá đơn)', tags,
     get permission() { return perm('mua-hang:document-read'); }, effect: 'write', seat: 'optional', sideEffects: ['documents'], idempotency: 'natural',
-    input: idParamSchema.extend({ action: z.enum(['check', 'escalate', 'confirm', 'invoice-check']) }), output: anyOut,
+    input: idParamSchema.extend({ action: z.enum(['check', 'escalate', 'confirm', 'invoice-check', 'khau']) }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/step' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
     handler: async (ctx, input) => { await gheToiNoi(ctx, perm('mua-hang:document-read'), false); return purchaseService.stepIn(ctx.data.tx, ctx.legacyAuth, input.id, input.action); },
