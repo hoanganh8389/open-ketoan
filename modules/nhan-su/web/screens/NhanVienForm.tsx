@@ -21,6 +21,7 @@ import { dm04Body, type Dm04Row } from '../dm04';
 import { checkScope } from '../../api/domain/chuc-vu';
 import { capTaiKhoan, khoaTaiKhoan, loadUnits } from '../tai-khoan';
 import { NhanVienQuyen, quyenBanDau } from './NhanVienQuyen';
+import { TaiKhoanPos, useWpStatus, type WpAskResult } from './TaiKhoanPos'; // [2026-12-24 02:25 PM khanhtd] PHASE-044 — B12 §9.4b: tài khoản POS (WordPress) từ hồ sơ (đóng góp)
 import { COST_GROUP, DEP_REG, EMP_KIND, EMP_STATUS, GIAI_THICH_VUNG, M, P, REGION, fieldErrors, focusFirst, type CostGroup, type DanhMuc, type Dependent, type DependentRegStatus, type EmpKind, type EmpStatus, type Employee, type Finding, type WageZone, type Position } from '../lib';
 
 /** Giải thích dấu ? cạnh nhãn từng ô (mỗi ý một dòng). Chỉ ghi điều máy chủ / tài liệu NSU02 thật sự làm. */
@@ -137,8 +138,9 @@ type Row = Dependent & { key: number };
 let seq = 0;
 const blankDep = (): Row => ({ key: ++seq, fullName: '', relation: '', idNumber: '', taxCode: '', fromMonth: '', toMonth: '', regStatus: 'none', regSubmittedOn: '', birthDate: '' });
 
-export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
+export function NhanVienForm({ employee, preset, dm, onClose, onSaved, notice }: {
   employee: Employee | null; preset?: { code: string; fullName: string }; dm: DanhMuc | undefined; onClose: () => void; onSaved: (e: Employee, msg: string) => void;
+  /** Kết quả lần lưu / thao tác vừa xong (trang danh sách giữ), hiện trên đầu cửa sổ. */ notice?: string | null;
 }) {
   const api = useApi();
   const { t } = useT();
@@ -161,6 +163,9 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
   const [confirmPw, setConfirmPw] = useState('');
   const [tamPw, setTamPw] = useState<{ pw: string; email: string; done: () => void } | null>(null);
   const canGrant = can('users:write');
+  const wp = useWpStatus(employee?.id ?? null);
+  const cd = useQuery({ queryKey: ['nhan-su', 'cai-dat'], retry: false, queryFn: () => api.get<Record<string, { value: unknown }>>(`${M}/cai-dat`) });
+  const wpMode = (wp.data?.source ?? cd.data?.accountSource?.value) === 'wordpress';
   const positions = useQuery({ queryKey: ['nhan-su', 'chuc-vu'], retry: false, queryFn: () => api.get<{ items: Position[] }>(`${M}/chuc-vu`) });
   const units = useQuery({ queryKey: ['nhan-su', 'don-vi-co-cau'], retry: false, queryFn: () => loadUnits(api) });
   const [busy, setBusy] = useState(false);
@@ -251,6 +256,16 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
     try {
       if (!same) emp = (await api.post<{ employee: Employee }>(`${M}/nhan-vien/${emp.id}/quyen`, { id: emp.id, version: emp.version, ...want })).employee;
     } catch (e) { return { emp, msg: ` · chưa lưu chức vụ / tài khoản: ${errorText(e)}`, pw: null }; }
+    // Đơn vị tạo tài khoản ở WordPress (POS): không tạo tài khoản mật khẩu riêng của open-ketoan (Q044-14, chốt 24/12) — gửi yêu cầu cho cầu nối.
+    if (wpMode) {
+      const need = !!emp.loginEmail && !!emp.positionId && (emp.scopeCodes ?? []).length > 0 && (!same || ['none', 'failed', undefined].includes(emp.wpAccountState));
+      if (!need) return { emp, msg: '', pw: null };
+      if (!canGrant) return { emp, msg: ` · ${t('nhan-su:tkwp.wait_grant')}`, pw: null };
+      try {
+        const r = await api.post<WpAskResult>(`${M}/nhan-vien/${emp.id}/tai-khoan-wp`, { id: emp.id, version: emp.version, kind: 'tao' });
+        return { emp: r.employee, msg: ` · ${t('nhan-su:tkwp.sent_sync', { code: emp.code })}`, pw: r.temporaryPassword };
+      } catch (e) { return { emp, msg: ` · ${t('nhan-su:tkwp.send_fail', { error: errorText(e) })}`, pw: null }; }
+    }
     if (emp.accountState !== 'pending') return { emp, msg: '', pw: null };
     if (!canGrant) return { emp, msg: ' · tài khoản chờ người có quyền phân quyền cấp', pw: null };
     try {
@@ -265,7 +280,13 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
     if (!window.confirm(t('nhan-su:nvq.lock_confirm', { code: employee.code }))) return;
     setBusy(true); setError(null);
     try {
-      const k = await khoaTaiKhoan(api, employee, confirmPw, `Nghỉ việc / ngừng dùng hồ sơ ${employee.code} (NSU02)`);
+      // [2026-12-24 05:30 PM khanhtd] PHASE-044 — B12 §9.4b: chế độ WordPress — khoá luôn tài khoản POS qua cầu nối; hồ sơ không có người dùng open-ketoan thì chờ cầu nối báo xong (đóng góp)
+      let cur = employee;
+      if (wpMode && cur.wpSub && cur.wpAccountState !== 'locked') {
+        cur = (await api.post<WpAskResult>(`${M}/nhan-vien/${cur.id}/tai-khoan-wp`, { id: cur.id, version: cur.version, kind: 'khoa' })).employee;
+        if (!cur.userId) { await qc.invalidateQueries({ queryKey: ['nhan-su'] }); onSaved(cur, t('nhan-su:tkwp.lock_sent_leave', { code: cur.code })); return; }
+      }
+      const k = await khoaTaiKhoan(api, cur, confirmPw, `Nghỉ việc / ngừng dùng hồ sơ ${cur.code} (NSU02)`);
       await qc.invalidateQueries({ queryKey: ['nhan-su'] });
       onSaved(k.employee, t(k.locked ? 'nhan-su:nvq.lock_ok' : 'nhan-su:nvq.lock_ok_revoked', { n: k.revoked, code: employee.code }));
     } catch (e) { setError(t('nhan-su:nvq.lock_fail', { error: errorText(e) })); } finally { setBusy(false); }
@@ -297,6 +318,7 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
     </>}>
       <div className="full" style={{ display: 'grid', gap: 10, minWidth: 0 }}>
         <ErrorBox error={error} />
+        {notice && !error && <div className="alert alert-ok" role="status">{notice}</div>}
         {warnings.length > 0 && <div className="alert alert-warn" role="status">{warnings.map((w) => <div key={w.code + w.field}>{w.title}</div>)}</div>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px 16px' }}>
           <div data-field="code"><Field label="Mã nhân viên (bắt buộc)" hint={`${isNew ? (inDm04 ? `Đã có ở DM04: ${inDm04.name}${inDm04.isActive ? '' : ' (ngừng dùng)'}` : v.code.trim() ? 'Chưa có ở DM04 — sẽ thêm khi lưu' : 'Trùng mã ở Danh mục nhân viên DM04') : 'Không đổi được sau khi lập · tên và trạng thái dùng tự cập nhật sang DM04 khi lưu'}\n${GT.code}`}>
@@ -369,7 +391,9 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
           </Field></div>
         </div>
         <NhanVienQuyen value={quyen} onChange={setQuyen} employee={employee} positions={positions.data?.items ?? []} units={units.data}
-          editable={editable} canGrant={canGrant} confirmPassword={confirmPw} onConfirmPassword={setConfirmPw} errs={errs} onLock={lockAccount} busy={busy} />
+          editable={editable} canGrant={canGrant} confirmPassword={confirmPw} onConfirmPassword={setConfirmPw} errs={errs} onLock={lockAccount} busy={busy} wpMode={wpMode} />
+        {employee && <TaiKhoanPos employee={employee} busy={busy} onBusy={setBusy} onError={setError}
+          onDone={(r, m) => { const done = () => onSaved(r.employee, m); if (r.temporaryPassword) setTamPw({ pw: r.temporaryPassword, email: r.employee.loginEmail ?? '', done }); else done(); }} />}
         <div data-field="dependents" style={{ minWidth: 0 }}>
           <b title="Người phụ thuộc được giảm trừ gia cảnh khi tính thuế TNCN">Người phụ thuộc</b>
           <div style={{ overflowX: 'auto' }}><div style={{ width: 'max-content', minWidth: '100%' }}><BangDong<(typeof deps)[number]> rows={deps} rowKey={(d) => String(d.key)} rongToiThieu={1200} cot={[
@@ -392,7 +416,7 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
         </div>
       </div>
       {tamPw && (
-        <Modal title="Mật khẩu tạm của tài khoản mới" onClose={() => { const d = tamPw.done; setTamPw(null); d(); }}
+        <Modal title={t('nhan-su:tkwp.pw_title')} onClose={() => { const d = tamPw.done; setTamPw(null); d(); }}
           footer={<button type="button" className="btn btn-primary" onClick={() => { const d = tamPw.done; setTamPw(null); d(); }}>Đã chép, đóng</button>}>
           <div className="alert full">Mật khẩu tạm của {tamPw.email} chỉ hiện <b>một lần</b>. Gửi cho nhân viên qua kênh riêng; nhân viên phải đổi mật khẩu khi đăng nhập lần đầu.</div>
           <Field label="Mật khẩu tạm" full>

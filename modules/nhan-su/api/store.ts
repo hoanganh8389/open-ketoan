@@ -21,9 +21,12 @@ export type EmployeeRow = {
   // [2026-12-22 10:12 AM khanhtd] PHASE-044 — NT-NS-017: chức vụ, nơi làm việc, tài khoản đăng nhập của hồ sơ (đóng góp)
   position_id: string | null; position_name: string | null; position_role: string | null; scope_codes: string[]; login_email: string | null; user_id: string | null;
   account_state: AccountState; account_role: string | null; account_scope: string[]; assignment_ids: string[];
+  wp_sub: string | null; // [2026-12-24 10:30 AM khanhtd] PHASE-044 — B12 / NT-NS-018: danh tính WordPress đã ghép (đóng góp)
+  wp_account_state: WpAccountState; wp_account_error: string | null; // [2026-12-24 01:25 PM khanhtd] PHASE-044 — B12: tài khoản POS (WordPress) của hồ sơ (đóng góp)
   account_revoke_from: string | null; account_locked_at: Date | null; // [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: ngày phải khoá, lúc đã khoá tài khoản (đóng góp)
 };
 export type AccountState = 'none' | 'pending' | 'active' | 'revoke' | 'locked';
+export type WpAccountState = 'none' | 'queued' | 'ready' | 'failed' | 'locked';
 // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: ngày áp số tài khoản mới (đóng góp)
 const EMP_COLS = sql`id::text, code, full_name, branch_code, hire_date::text, wage_region, id_number, personal_tax_code, social_insurance_no, bank_account,
   bank_name, status, is_active, note, row_version, updated_at, union_member, tax_resident, kind, cost_group, org_unit_code, confidential, partner_code,
@@ -31,7 +34,7 @@ const EMP_COLS = sql`id::text, code, full_name, branch_code, hire_date::text, wa
   (SELECT z.code FROM mod_nhan_su.wage_zones z WHERE z.id = wage_zone_id) AS wage_zone_code,
   position_id::text, (SELECT p.name FROM mod_nhan_su.positions p WHERE p.id = position_id) AS position_name,
   (SELECT p.role_key FROM mod_nhan_su.positions p WHERE p.id = position_id) AS position_role,
-  scope_codes, login_email, user_id, account_state, account_role, account_scope, assignment_ids, account_revoke_from::text, account_locked_at`; // [2026-12-22 10:12 AM khanhtd] PHASE-044 — NT-NS-017: chức vụ, nơi làm việc, tài khoản đăng nhập của hồ sơ (đóng góp) // [2026-12-17 11:50 AM khanhtd] PHASE-044 — G14 / NT-NS-002: mục vùng lương của hồ sơ (đóng góp)
+  scope_codes, login_email, user_id, account_state, account_role, account_scope, assignment_ids, account_revoke_from::text, account_locked_at, wp_sub, wp_account_state, wp_account_error`; // [2026-12-22 10:12 AM khanhtd] PHASE-044 — NT-NS-017: chức vụ, nơi làm việc, tài khoản đăng nhập của hồ sơ (đóng góp) // [2026-12-17 11:50 AM khanhtd] PHASE-044 — G14 / NT-NS-002: mục vùng lương của hồ sơ (đóng góp)
 
 export type ContractRow = {
   id: string; employee_id: string; contract_no: string; kind: ContractKind; probation_level: ProbationLevel | null; start_date: string;
@@ -53,7 +56,7 @@ export const toEmployee = (r: EmployeeRow) => ({
   unionMember: r.union_member, taxResident: r.tax_resident, kind: r.kind, costGroup: r.cost_group, orgUnitCode: r.org_unit_code, confidential: r.confidential, partnerCode: r.partner_code,
   annualLeaveBase: r.annual_leave_base, bankChangedOn: r.bank_changed_on, wageZoneCode: r.wage_zone_code,
   birthDate: r.birth_date, jobTitle: r.job_title,
-  positionId: r.position_id, positionName: r.position_name, positionRole: r.position_role, scopeCodes: r.scope_codes ?? [], loginEmail: r.login_email, userId: r.user_id,
+  positionId: r.position_id, positionName: r.position_name, positionRole: r.position_role, scopeCodes: r.scope_codes ?? [], loginEmail: r.login_email, userId: r.user_id, wpSub: r.wp_sub, wpAccountState: r.wp_account_state, wpAccountError: r.wp_account_error,
   accountState: r.account_state, accountRole: r.account_role, accountScope: r.account_scope ?? [], assignmentIds: r.assignment_ids ?? [],
   accountRevokeFrom: r.account_revoke_from, accountLockedAt: iso(r.account_locked_at),
 });
@@ -306,12 +309,13 @@ export async function payrollStaff(tx: Tx, branchCode: string, from: string, to:
     employee_id: string; code: string; full_name: string; wage_region: number; union_member: boolean; tax_resident: boolean;
     contract_id: string; contract_no: string; base_salary: string; ins_allowance: string; insured: boolean; cover_from: string; cover_to: string;
     salary_type: 'gross' | 'net'; ins_salary: string | null; // G20
-    contract_start: string; contract_end: string | null;
+    contract_start: string; contract_end: string | null; contract_kind: ContractKind;
   }>`
     SELECT * FROM (
     SELECT DISTINCT ON (e.id) e.id::text AS employee_id, e.code, e.full_name, e.wage_region, e.union_member, e.tax_resident,
            c.id::text AS contract_id, c.contract_no, c.base_salary::text, c.ins_allowance::text, c.insured, c.salary_type, c.ins_salary::text,
            c.start_date::text AS contract_start, c.end_date::text AS contract_end, -- B9: hợp đồng dưới 3 tháng → khấu trừ vãng lai
+           c.kind AS contract_kind, -- F1 (R35): hợp đồng thử việc riêng → không BH, khấu trừ 10%
            -- B: khoảng hợp đồng phủ trong kỳ (vào / nghỉ giữa tháng → quy tắc đóng BH theo công hưởng lương)
            (SELECT greatest(e.hire_date, min(x.start_date))::text FROM mod_nhan_su.contracts x WHERE x.employee_id = e.id AND x.status IN ('running', 'terminated')
                AND x.start_date <= ${to}::date AND COALESCE(x.ended_on, x.end_date, '9999-12-31'::date) >= ${from}::date) AS cover_from,

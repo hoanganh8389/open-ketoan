@@ -41,7 +41,8 @@ describe('bảng kê 20-ĐKT-TH — chia mục', () => {
       base, { ...base, id: 'b', taxCode: '8000000002', idNumber: null, birthDate: null },
       { ...base, id: 'c', regStatus: 'submitted' }, { ...base, id: 'd', regStatus: 'registered' }, { ...base, id: 'e', needsRegistration: false },
     ]);
-    expect(r.map((x) => [x.id, x.part, x.missing])).toEqual([['a', '3.1', []], ['b', '3.2', []]]);
+    // F12 (kế toán chốt 24/12): mục 3.2 cũng ghi đủ ngày sinh, số định danh → thiếu thì nêu
+    expect(r.map((x) => [x.id, x.part, x.missing])).toEqual([['a', '3.1', []], ['b', '3.2', ['Chưa có số định danh', 'Chưa có ngày sinh']]]);
   });
   it('3.1 thiếu số định danh, ngày sinh; nhân viên chưa có MST → nêu ô còn thiếu', () => {
     const [x] = reg20Rows([{ ...base, idNumber: null, birthDate: null, employeeTaxCode: null }]);

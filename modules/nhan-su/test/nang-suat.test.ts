@@ -6,27 +6,29 @@ const head = (o: Partial<FundHead> = {}): FundHead => ({
   revenue: 900_000_000, target: 900_000_000, ratePct: 3, ...PROD_DEFAULTS, source: 'Báo cáo doanh thu POS tháng 11', ...o,
 });
 
-describe('quỹ năng suất', () => {
-  it('đạt 100% chỉ tiêu: 3% × 900 triệu = 27.000.000 (§8)', () => {
-    const r = fundOf(head());
-    expect(r).toMatchObject({ attainmentPct: 100, eligible: true, capped: false, fund: 27_000_000 });
-    expect(checkFundHead(head())).toEqual([]);
+// [2026-12-24 05:10 PM khanhtd] PHASE-044 — F9: quỹ tính trên phần doanh thu vượt chỉ tiêu (kế toán chốt 24/12) (đóng góp)
+describe('quỹ năng suất — tỷ lệ × phần doanh thu vượt chỉ tiêu (F9)', () => {
+  it('ví dụ kế toán: chỉ tiêu 1 tỷ, doanh thu 1,2 tỷ, tỷ lệ 2% → 2% × 0,2 tỷ = 4.000.000', () => {
+    const h = head({ target: 1_000_000_000, revenue: 1_200_000_000, ratePct: 2 });
+    expect(fundOf(h)).toMatchObject({ attainmentPct: 120, eligible: true, capped: false, excessRevenue: 200_000_000, fund: 4_000_000 });
+    expect(checkFundHead(h)).toEqual([]);
+  });
+  it('đạt đúng 100% chỉ tiêu: không vượt → quỹ 0, cảnh báo NS_NSU_NO_EXCESS', () => {
+    expect(fundOf(head())).toMatchObject({ attainmentPct: 100, eligible: true, excessRevenue: 0, fund: 0 });
+    expect(checkFundHead(head()).map((f) => f.code)).toEqual(['NS_NSU_NO_EXCESS']);
   });
   it('dưới ngưỡng 90% thì không có quỹ (cảnh báo)', () => {
     const h = head({ revenue: 800_000_000 });
     expect(fundOf(h)).toMatchObject({ attainmentPct: 88.89, eligible: false, fund: 0 });
     expect(checkFundHead(h).map((f) => f.code)).toEqual(['NS_NSU_BELOW_THRESHOLD']);
   });
-  it('đúng ngưỡng 90% thì có quỹ', () => {
-    expect(fundOf(head({ revenue: 810_000_000 })).fund).toBe(24_300_000);
-  });
-  it('vượt trần 150%: doanh thu tính tối đa 150% chỉ tiêu', () => {
+  it('vượt trần 150%: doanh thu tính tối đa 150% chỉ tiêu → vượt 450 triệu × 3% = 13.500.000', () => {
     const h = head({ revenue: 2_000_000_000 });
-    expect(fundOf(h)).toMatchObject({ capped: true, countedRevenue: 1_350_000_000, fund: 40_500_000 });
+    expect(fundOf(h)).toMatchObject({ capped: true, countedRevenue: 1_350_000_000, excessRevenue: 450_000_000, fund: 13_500_000 });
     expect(checkFundHead(h).map((f) => f.code)).toEqual(['NS_NSU_CAPPED']);
   });
-  it('hệ số hao hụt và khách hàng bí mật nhân vào quỹ', () => {
-    expect(fundOf(head({ shrinkAdjPct: 90, mysteryAdjPct: 110 })).fund).toBe(26_730_000);
+  it('hệ số hao hụt và khách hàng bí mật nhân vào quỹ: 4.000.000 × 90% × 110% = 3.960.000', () => {
+    expect(fundOf(head({ target: 1_000_000_000, revenue: 1_200_000_000, ratePct: 2, shrinkAdjPct: 90, mysteryAdjPct: 110 })).fund).toBe(3_960_000);
   });
   it('đầu vào sai bị chặn đúng ô', () => {
     const codes = checkFundHead(head({ target: 0, revenue: -1, ratePct: 0, capPct: 50, shrinkAdjPct: 300, source: ' ' })).map((f) => `${f.field}:${f.code}`);

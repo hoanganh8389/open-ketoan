@@ -533,7 +533,7 @@
         "thu hồi quyền",
         "revoke access on termination"
       ],
-      "version": "0.8.1",
+      "version": "0.12.0",
       "spec": "mixed",
       "implementation": "partial",
       "verification": "run",
@@ -542,7 +542,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "57ab3f7676909a82f0f470b11bb996e0aa60352b",
+      "commit": "7fbc07cda7d9799309d2132197f59752459f1211",
       "path": "docs/silk/hr.payroll.silk.md",
       "relations": {
         "requires": [
@@ -1263,14 +1263,14 @@
         "POS",
         "realtime"
       ],
-      "version": "0.8.0",
+      "version": "0.9.0",
       "spec": "proposed",
       "implementation": "partial",
       "verification": "run",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "f97bfe8a61717f5d443012a9112262318614d053",
+      "commit": "300cd3a703a8ae4c036f8dd86c383633ba2a6716",
       "path": "docs/silk/sales.pos-store-day-realtime.silk.md",
       "relations": {
         "requires": [],

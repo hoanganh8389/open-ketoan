@@ -20,6 +20,11 @@ import bangCongLap from './actions/bang-cong-lap.js';
 import bangCongList from './actions/bang-cong-list.js';
 import bangCongMoLai from './actions/bang-cong-mo-lai.js';
 import bangCongNgay from './actions/bang-cong-ngay.js';
+import bangCongLayPos from './actions/bang-cong-lay-pos.js';
+import nhanVienTaiKhoanWp from './actions/nhan-vien-tai-khoan-wp.js';
+import nhanVienTaiKhoanWpGet from './actions/nhan-vien-tai-khoan-wp-get.js';
+import taiKhoanWpYeuCau from './actions/tai-khoan-wp-yeu-cau.js';
+import taiKhoanWpKetQua from './actions/tai-khoan-wp-ket-qua.js';
 import bangCongSua from './actions/bang-cong-sua.js';
 import bangLuongDuyet from './actions/bang-luong-duyet.js';
 import bangLuongGet from './actions/bang-luong-get.js';
@@ -76,11 +81,16 @@ import traThayLuu from './actions/tra-thay-luu.js';
 import traThayHuy from './actions/tra-thay-huy.js';
 import traThayDoiChieu from './actions/tra-thay-doi-chieu.js';
 import lenhChiDaChuyen from './actions/lenh-chi-da-chuyen.js';
+// [2026-12-24 10:30 AM khanhtd] PHASE-044 — B12 / NT-NS-018: chấm công POS (đóng góp)
+import chamCongPosNhan from './actions/cham-cong-pos-nhan.js';
+import chamCongPosList from './actions/cham-cong-pos-list.js';
+import chamCongPosGhep from './actions/cham-cong-pos-ghep.js';
 import donTuDuyet from './actions/don-tu-duyet.js';
 import donTuHuy from './actions/don-tu-huy.js';
 import donTuLap from './actions/don-tu-lap.js';
 import donTuList from './actions/don-tu-list.js';
 import donTuTuChoi from './actions/don-tu-tu-choi.js';
+import nghiBuQuy from './actions/nghi-bu-quy.js';
 import hopDongDuyet from './actions/hop-dong-duyet.js';
 import hopDongHuy from './actions/hop-dong-huy.js';
 import hopDongList from './actions/hop-dong-list.js';
@@ -115,6 +125,8 @@ import nhapHopDong from './actions/nhap-hop-dong.js';
 import nhapNgayCong from './actions/nhap-ngay-cong.js';
 import nhapNguoiPhuThuoc from './actions/nhap-nguoi-phu-thuoc.js';
 import nhapC12 from './actions/nhap-c12.js';
+// [2026-12-22 04:50 PM khanhtd] PHASE-044 — nhập Excel bảng lương (đóng góp)
+import nhapBangLuong from './actions/nhap-bang-luong.js';
 import nhapTraThay from './actions/nhap-tra-thay.js';
 import nhapNhanVien from './actions/nhap-nhan-vien.js';
 import phepNamChot from './actions/phep-nam-chot.js';
@@ -201,6 +213,11 @@ export default defineModule({
     bangCongList,
     bangCongMoLai,
     bangCongNgay,
+    bangCongLayPos,
+    nhanVienTaiKhoanWp,
+    nhanVienTaiKhoanWpGet,
+    taiKhoanWpYeuCau,
+    taiKhoanWpKetQua,
     bangCongSua,
     bangLuongDuyet,
     bangLuongGet,
@@ -211,6 +228,7 @@ export default defineModule({
     bangLuongList,
     bangLuongTinh,
     caList,
+    chamCongPosNhan, chamCongPosList, chamCongPosGhep,
     caSave,
     caiDatGet,
     chiLuongConPhaiChi,
@@ -229,6 +247,7 @@ export default defineModule({
     donTuLap,
     donTuList,
     donTuTuChoi,
+    nghiBuQuy,
     hopDongDuyet,
     hopDongHuy,
     hopDongList,
@@ -258,7 +277,7 @@ export default defineModule({
     nhanVienList,
     nhanVienNgung,
     nhanVienSave,
-    nhapHopDong, nhapNgayCong, nhapNguoiPhuThuoc, nhapNhanVien, nhapC12, nhapTraThay,
+    nhapHopDong, nhapNgayCong, nhapNguoiPhuThuoc, nhapNhanVien, nhapC12, nhapTraThay, nhapBangLuong,
     phepNamChot,
     phepNamGet,
     phepNamList,

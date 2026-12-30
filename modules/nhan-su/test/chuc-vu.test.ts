@@ -96,6 +96,9 @@ describe('nghỉ việc / ngừng dùng hồ sơ: thu hồi quyền, khoá tài 
     expect(exitState({ userId: '7', state: 'pending' })).toBe('revoke');
     expect(exitState({ userId: '7', state: 'locked' })).toBe('locked');
     expect(exitState({ userId: null, state: 'pending' })).toBe('none');
+    expect(exitState({ userId: null, state: 'pending', wpSub: 'wp:4', wpState: 'ready' })).toBe('revoke');
+    expect(exitState({ userId: null, state: 'pending', wpSub: 'wp:4', wpState: 'locked' })).toBe('locked');
+    expect(exitState({ userId: null, state: 'pending', wpSub: null, wpState: 'none' })).toBe('none');
   });
   it('dùng lại: đã khoá → chờ cấp; chưa kịp khoá → tính lại theo hồ sơ; trạng thái khác giữ', () => {
     const base = { loginEmail: 'a@b.vn', userId: '7', roleKey: 'r-ban-hang', scopeCodes: ['CH01'], accountRole: 'r-ban-hang', accountScope: ['CH01'] };

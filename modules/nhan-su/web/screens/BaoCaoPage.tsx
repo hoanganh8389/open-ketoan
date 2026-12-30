@@ -230,7 +230,7 @@ export function BaoCaoPage() {
   const trong = null;
   const giua: RegCol[] = part === '3.1'
     ? [['c_birth', (r) => ngayVn(r.birthDate)], ['c_nation', trong], ['c_id', (r) => r.idNumber ?? '']]
-    : [['c_birth', trong], ['c_tax', (r) => r.taxCode ?? ''], ['c_nation', trong], ['c_id', trong]];
+    : [['c_birth', (r) => ngayVn(r.birthDate)], ['c_tax', (r) => r.taxCode ?? ''], ['c_nation', trong], ['c_id', (r) => r.idNumber ?? '']]; // [2026-12-24 05:30 PM khanhtd] PHASE-044 — F12 (kế toán chốt 24/12): mục 3.2 ghi đủ ngày sinh, số định danh (đóng góp)
   const regSpec: RegCol[] = [
     ['c_stt', (r) => r.stt], ['c_name', (r) => r.name], ...giua,
     ['c_passport', trong], ['c_passport_date', trong], ['c_passport_place', trong], ['c_address', trong], ['c_living', trong],

@@ -1,0 +1,17 @@
+{
+  "format": "bizcity_migrations@0",
+  "files": [
+    {
+      "file": "0001_mod_kiem_ke_ksnb.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "d5af4333d8637a6dabf741a3be7f6de68b4381b94eb507fefa65dcb2580e65f2"
+    },
+    {
+      "file": "0002_canh_bao_huy_kiem_ke.sql",
+      "since": "0.2.0",
+      "reversible": false,
+      "sha256": "49bdb27a92c21a0c6c8ee68a4323ef404270acc8b84f5db5cb3a88dac0915d80"
+    }
+  ]
+}

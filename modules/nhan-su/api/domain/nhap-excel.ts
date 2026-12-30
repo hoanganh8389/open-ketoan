@@ -225,7 +225,7 @@ export function docHopDong(c: Cells): Doc<ContractCells> {
   return {
     value: {
       employeeCode: t(c.employeeCode), contractNo: t(c.contractNo), kind: kind ?? 'probation', probationLevel: level ?? null, startDate: start ?? '',
-      endDate: end || null, baseSalary: salary ?? 0, insAllowance: ins !== undefined && !Number.isNaN(ins) ? ins : 0, insured: insured ?? true, note: opt(c.note),
+      endDate: end || null, baseSalary: salary ?? 0, insAllowance: ins !== undefined && !Number.isNaN(ins) ? ins : 0, insured: insured ?? (kind !== 'probation'), note: opt(c.note), // F1 (R35): ô trống — HĐ thử việc riêng không đóng BH
       salaryType: salaryType ?? 'gross', insSalary: insSalary !== undefined && !Number.isNaN(insSalary) ? insSalary : null,
     },
     errors: e,
@@ -236,7 +236,7 @@ export function docHopDong(c: Cells): Doc<ContractCells> {
 
 export type DayCells = {
   employeeCode: string; date: string; code: (typeof DAY_CODES)[number]; halfCode: (typeof HALF_CODES)[number] | null; shiftCode: string | null;
-  otHours: number; otNightHours: number; nightHours?: number; note?: string;
+  otHours: number; otNightHours: number; nightHours?: number; workHours?: number; note?: string;
 };
 
 const maCong = <T extends string>(v: string | undefined, list: readonly T[]): T | undefined | null => {
@@ -253,7 +253,7 @@ export function docNgayCong(c: Cells): Doc<DayCells> {
   if (!code) e.push(code === null ? `Ký hiệu công "${t(c.code)}" phải là một trong ${DAY_CODES.join(', ')}` : 'Thiếu ký hiệu công');
   const half = maCong(c.halfCode, HALF_CODES);
   if (half === null) e.push(`Nửa ngày còn lại "${t(c.halfCode)}" phải là một trong ${HALF_CODES.join(', ')}`);
-  const num = (k: 'otHours' | 'otNightHours' | 'nightHours', label: string) => {
+  const num = (k: 'otHours' | 'otNightHours' | 'nightHours' | 'workHours', label: string) => {
     const n = oSo(c[k]);
     if (Number.isNaN(n) || (n !== undefined && (n < 0 || n > 24))) { e.push(`${label} "${t(c[k])}" phải là số giờ từ 0 tới 24`); return undefined; }
     return n;
@@ -261,10 +261,11 @@ export function docNgayCong(c: Cells): Doc<DayCells> {
   const ot = num('otHours', 'Giờ làm thêm');
   const otNight = num('otNightHours', 'Giờ làm thêm ban đêm');
   const night = num('nightHours', 'Giờ làm đêm');
+  const work = num('workHours', 'Giờ làm (G)');
   return {
     value: {
       employeeCode: t(c.employeeCode), date: date ?? '', code: code ?? 'X', halfCode: half ?? null, shiftCode: opt(c.shiftCode) ?? null,
-      otHours: ot ?? 0, otNightHours: otNight ?? 0, ...(night !== undefined ? { nightHours: night } : {}), note: opt(c.note),
+      otHours: ot ?? 0, otNightHours: otNight ?? 0, ...(night !== undefined ? { nightHours: night } : {}), ...(work !== undefined ? { workHours: work } : {}), note: opt(c.note),
     },
     errors: e,
   };
@@ -323,4 +324,52 @@ export function docTraThay(c: Cells): Doc<TraThayCells> {
     },
     errors: e,
   };
+}
+
+// ── Đầu vào bảng lương nháp ──────────────────────────────────────────────────────────────────────────────────────────────────────
+// [2026-12-22 04:50 PM khanhtd] PHASE-044 — nhập Excel bảng lương: đọc ô công, làm thêm, khoản nhập nhanh, tạm ứng, khoản trừ (đóng góp)
+
+/** Ô công / giờ (lấy từ bảng công khi bảng công đã chốt). */
+export const BL_DAY_KEYS = ['paidDays', 'unpaidDays', 'otWeekday', 'otWeekend', 'otHoliday', 'nightHours', 'otNightHours'] as const;
+/** Ô tiền trừ / tạm ứng của dòng. */
+export const BL_MONEY_KEYS = ['advance', 'recovery', 'otherDeductions'] as const;
+export type BlDayKey = (typeof BL_DAY_KEYS)[number];
+export type BlMoneyKey = (typeof BL_MONEY_KEYS)[number];
+const BL_TEN: Record<BlDayKey | BlMoneyKey, string> = {
+  paidDays: 'Công hưởng lương', unpaidDays: 'Nghỉ không lương', otWeekday: 'Làm thêm ngày thường', otWeekend: 'Làm thêm ngày nghỉ tuần',
+  otHoliday: 'Làm thêm ngày lễ', nightHours: 'Giờ đêm', otNightHours: 'Làm thêm ban đêm', advance: 'Tạm ứng thêm', recovery: 'Thu hồi bồi thường',
+  otherDeductions: 'Trừ khác',
+};
+export type BangLuongCells = {
+  employeeCode: string;
+  /** Chỉ ô có giá trị; ô trống = giữ số đang có trên bảng nháp. */
+  set: Partial<Record<BlDayKey | BlMoneyKey, number>>;
+  /** Khoản nhập nhanh theo mã (NANG_SUAT, AN_CA, PHU_CAP_KHAC); 0 = bỏ khoản. */
+  quick: Record<string, number>;
+};
+
+/**
+ * Một dòng = một nhân viên của bảng lương nháp. Ô trống giữ số cũ; số âm bị từ chối. Bảng lấy công từ bảng công đã chốt
+ * (`fromTimesheet`) thì ô công / giờ phải để trống — sửa ở bảng công (NSU06), không đè ở đây.
+ */
+export function docBangLuong(c: Cells, quickItems: readonly { code: string; label: string }[], fromTimesheet: boolean): Doc<BangLuongCells> {
+  const e: string[] = [];
+  const set: BangLuongCells['set'] = {};
+  const quick: Record<string, number> = {};
+  const doc = (v: string | undefined, ten: string): number | undefined => {
+    const n = oSo(v);
+    if (n === undefined) return undefined;
+    if (Number.isNaN(n)) { e.push(`${ten} "${t(v)}" không phải số`); return undefined; }
+    if (n < 0) { e.push(`${ten} không được âm`); return undefined; }
+    return n;
+  };
+  for (const k of BL_DAY_KEYS) {
+    const n = doc(c[k], BL_TEN[k]);
+    if (n === undefined) continue;
+    if (fromTimesheet) { e.push(`${BL_TEN[k]}: bảng lương lấy công từ bảng công đã chốt — để trống ô này, sửa ở Bảng công (NSU06)`); continue; }
+    set[k] = n;
+  }
+  for (const k of BL_MONEY_KEYS) { const n = doc(c[k], BL_TEN[k]); if (n !== undefined) set[k] = n; }
+  for (const q of quickItems) { const n = doc(c[q.code], q.label); if (n !== undefined) quick[q.code] = n; }
+  return { value: { employeeCode: t(c.employeeCode), set, quick }, errors: e };
 }

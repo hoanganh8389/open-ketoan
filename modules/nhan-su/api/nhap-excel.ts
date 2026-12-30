@@ -9,14 +9,16 @@
  */
 // [2026-12-16 10:27 PM khanhtd] PHASE-044 — nhập Excel: trình chạy từng dòng trong SAVEPOINT cho hồ sơ, người phụ thuộc, hợp đồng, ngày công (đóng góp)
 import { AppError, Errors, sql, z, type ActionContext } from '@bizcity/module-sdk';
+import { payParams, tinhTx, type LineInput } from './bang-luong.js';
 import { luuC12Tx } from './c12.js';
-import { ngayCongTx, type DayEdit } from './cham-cong.js';
+import { attendanceFor, ngayCongTx, type DayEdit } from './cham-cong.js';
 import {
-  docC12, docHopDong, docNgayCong, docTraThay, docNguoiPhuThuoc, docNhanVien, gopNguoiPhuThuoc, cungNguoi, hoSoGop, hoSoMoi, type Cells,
+  docBangLuong, docC12, docHopDong, docNgayCong, docTraThay, docNguoiPhuThuoc, docNhanVien, gopNguoiPhuThuoc, cungNguoi, hoSoGop, hoSoMoi, type Cells,
 } from './domain/nhap-excel.js';
+import { periodEnd, periodStart, QUICK_ITEMS, type PayPolicy } from './domain/luong.js';
 import type { DependentIn, EmployeeIn } from './domain/rules.js';
-import { chuanBiHopDong, luuHopDongTx, luuNhanVienTx, regionWages, vnToday, type HopDongPrep } from './service.js';
-import { dependentsOf, employeeByCode, getEmployee, toEmployee, type Tx } from './store.js';
+import { assertBranch, chuanBiHopDong, luuHopDongTx, luuNhanVienTx, P, regionWages, vnToday, type HopDongPrep } from './service.js';
+import { confidentialIds, dependentsOf, employeeByCode, getEmployee, getRun, payrollStaff, runLines, toEmployee, type Tx } from './store.js';
 import { unitByCode } from './store-bh.js';
 import { getTimesheet } from './store-cc.js';
 import { luuTraThayTx } from './tra-thay.js';
@@ -280,4 +282,85 @@ export async function nhapTraThay(ctx: ActionContext, i: { rows: NhapRow[]; dryR
     }
     return tong(i.dryRun, out);
   });
+}
+
+// ── Đầu vào bảng lương nháp ──────────────────────────────────────────────────────────────────────────────────────────────────────
+// [2026-12-22 04:50 PM khanhtd] PHASE-044 — nhập Excel bảng lương: ghi đầu vào kỳ của bảng nháp rồi tính lại bằng tinhTx (đóng góp)
+
+/**
+ * Nhập đầu vào kỳ (công, làm thêm, khoản nhập nhanh, tạm ứng thêm, khoản trừ) vào một bảng lương NHÁP rồi tính lại cả bảng — đúng
+ * đường của nút Tính lại (tinhTx), không có bộ tính thứ hai. Mỗi dòng một nhân viên đã có trong bảng; ô trống giữ số đang có.
+ * Cả bảng tính một lần nên lỗi chặn của một dòng làm hỏng lần tính: dòng đó báo lỗi, các dòng còn lại tính lại một lần nữa.
+ */
+export async function nhapBangLuong(ctx: ActionContext, i: { id: string; rows: NhapRow[]; dryRun: boolean }): Promise<NhapKetQua> {
+  const head = await ctx.data.module((tx) => getRun(tx, i.id));
+  if (!head || head.kind !== 'salary') throw Errors.notFound(`bảng lương ${i.id}`);
+  assertBranch(ctx, head.branch_code);
+  const snap = await payParams(ctx, periodEnd(head.period));
+  return ctx.data.module(async (tx) => {
+    const run = await getRun(tx, i.id, true);
+    if (!run || run.kind !== 'salary') throw Errors.notFound(`bảng lương ${i.id}`);
+    if (run.status !== 'draft') throw Errors.conflict(`Bảng lương kỳ ${run.period} không còn là nháp — trả lại / bỏ ghi sổ về nháp rồi mới nhập`, { cause: 'state', status: run.status });
+    const fromTs = (await attendanceFor(tx, run.period, run.branch_code, snap.values.GIO_LAM_VIEC_NGAY))?.state === 'closed';
+    const staff = new Map((await payrollStaff(tx, run.branch_code, periodStart(run.period), periodEnd(run.period))).map((s) => [s.code.toUpperCase(), s]));
+    const cur = new Map((await runLines(tx, run.id)).map((l) => [l.employee_id, l.inputs as LineInput]));
+    const masked = ctx.can(P.baoMat) ? new Set<string>() : await confidentialIds(tx, run.id);
+    const dup = trungKhoa(i.rows, (r) => (r.employeeCode ?? '').trim().toUpperCase());
+    const out = new Map<number, NhapDong>();
+    let lo: { r: NhapRow; key: string; line: LineInput }[] = [];
+    for (const r of i.rows) {
+      const p = docBangLuong(r, QUICK_ITEMS, fromTs);
+      const code = p.value.employeeCode;
+      const key = code;
+      const s = staff.get(code.toUpperCase());
+      const errs = dup.has(r.row) ? [dup.get(r.row)!]
+        : !code ? ['Thiếu mã nhân viên']
+        : !s ? [`${code} không có trong bảng lương này (khác chi nhánh, ngừng dùng hoặc không có hợp đồng đã duyệt trong kỳ)`]
+        : masked.has(s.employee_id) ? [`${code}: lương bảo mật — cần quyền xem lương bảo mật`]
+        : p.errors;
+      if (errs.length) { out.set(r.row, loi(r, key, errs)); continue; }
+      const old = cur.get(s!.employee_id);
+      if (!old) { out.set(r.row, loi(r, key, [`${code}: dòng chưa có đầu vào — bấm Tính lại bảng một lần rồi nhập`])); continue; }
+      const daysSet = Object.keys(p.value.set).some((k) => k !== 'advance' && k !== 'recovery' && k !== 'otherDeductions');
+      const items = [
+        ...old.items.filter((x) => !(x.code in p.value.quick)),
+        ...QUICK_ITEMS.filter((q) => (p.value.quick[q.code] ?? 0) > 0).map((q) => ({ code: q.code, label: q.label, tax: q.tax, amount: p.value.quick[q.code]! })),
+      ];
+      lo.push({ r, key, line: { ...old, ...p.value.set, items, daysEntered: !!old.daysEntered || daysSet } });
+    }
+    const policy = run.policy as unknown as PayPolicy;
+    for (let lan = 0; lan < 2 && lo.length; lan++) {
+      const ver = (await getRun(tx, i.id))!.row_version;
+      const res = await trongSavepoint(tx, i.dryRun, () => tinhTx(ctx, tx, { id: i.id, version: ver, standardDays: Number(run.standard_days), policy, lines: lo.map((x) => x.line) }, snap));
+      if (res.ok) { for (const x of lo) out.set(x.r.row, { row: x.r.row, key: x.key, action: 'update', errors: [], values: giaTri(x.r) }); lo = []; break; }
+      const theoDong = loiTheoDong(res.err, staffIndex(lo, [...staff.values()]));
+      if (!theoDong.size || lan === 1) { lo.forEach((x, k) => out.set(x.r.row, loi(x.r, x.key, theoDong.get(k) ?? res.errors))); lo = []; break; }
+      lo = lo.filter((x, k) => { const e = theoDong.get(k); if (e) out.set(x.r.row, loi(x.r, x.key, e)); return !e; });
+    }
+    return tong(i.dryRun, i.rows.map((r) => out.get(r.row)!));
+  });
+}
+
+/**
+ * Lỗi chặn của bộ tính trỏ `lines[k]` theo thứ tự nhân viên của bảng (payrollStaff), không theo thứ tự lô gửi lên — đổi về chỉ số trong lô.
+ * Trả map: chỉ số nhân viên trong bảng → chỉ số trong lô.
+ */
+function staffIndex(lo: { line: LineInput }[], staff: { employee_id: string }[]): Map<number, number> {
+  const pos = new Map(lo.map((x, k) => [x.line.employeeId, k]));
+  const m = new Map<number, number>();
+  staff.forEach((s, k) => { const j = pos.get(s.employee_id); if (j !== undefined) m.set(k, j); });
+  return m;
+}
+
+/** Lỗi chặn `lines[k].<ô>` của tinhTx → chỉ số dòng trong lô. `NS_BL_LINE_UNKNOWN` trỏ thẳng chỉ số trong lô. */
+function loiTheoDong(e: AppError, staffToLo: Map<number, number>): Map<number, string[]> {
+  const m = new Map<number, string[]>();
+  const f = (e.details as { findings?: { field?: string; code?: string; level: string; title: string }[] } | undefined)?.findings ?? [];
+  for (const x of f) {
+    const k = x.level === 'block' ? x.field?.match(/^lines\[(\d+)\]/)?.[1] : undefined;
+    if (k === undefined) continue;
+    const j = x.code === 'NS_BL_LINE_UNKNOWN' ? Number(k) : staffToLo.get(Number(k));
+    if (j !== undefined) m.set(j, [...(m.get(j) ?? []), x.title]);
+  }
+  return m;
 }

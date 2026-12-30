@@ -1,0 +1,132 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "KK02",
+    "label": "KK02 — Lập / giao nhiệm vụ kiểm kê",
+    "file": "modules/kiem-ke-ksnb/web/screens/NhiemVuForm.tsx",
+    "route": "/app/kiem-ke-ksnb/ke-hoach",
+    "entities": [
+      "kiem-ke-ksnb/nhiem-vu"
+    ]
+  },
+  "actions": [
+    "them",
+    "sua",
+    "huy"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thao tác ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Sáu quyền kiem-ke-ksnb: count-task-read, count-task-manage (lập / giao / chốt / biên bản), count-entry-create (đếm trên điện thoại), control-read, alert-handle (xử lý cảnh báo), alert-explain (cửa hàng giải trình). Không quyền → ẩn nút (useCan), máy chủ vẫn 403 FORBIDDEN; người có vai trò gán theo chi nhánh chỉ thao tác trong chi nhánh của mình."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng sửa thì người lưu sau thấy gì?",
+      "answer": "Nhiệm vụ và cảnh báo gửi kèm phiên bản; phiên bản cũ → CONFLICT 409 'đã được người khác cập nhật — tải lại'."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm hai lần có sinh trùng không?",
+      "answer": "Không: mọi lệnh ghi có Idempotency-Key; lần đếm có clientId riêng, gửi lại không ghi hai lần (hàng đợi ngoại tuyến trên máy); gửi biên bản lần hai cùng phiếu đề nghị không tạo cảnh báo lại."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc, báo lỗi ở đâu?",
+      "answer": "Máy chủ trả mã KK_* kèm field; form tô ô theo field và hiện thông báo của phiếu nghiệm thu (MSG-KK-*, MSG-DB-*)."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát giữa chừng thì dữ liệu còn không?",
+      "answer": "Nhiệm vụ / biên bản lưu khi bấm Lưu; số đếm lưu từng lần, chưa gửi được thì nằm trong hàng đợi trên máy tới khi có mạng."
+    }
+  ],
+  "rows": [
+    {
+      "id": "KK02-01",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Chưa chọn người đếm (KK_NO_COUNTER)",
+      "target": {
+        "kind": "field",
+        "path": "counters"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Vui lòng chọn ít nhất một người đếm.",
+      "test": "apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts#KK_NO_COUNTER",
+      "basis": "Q-CHUNG-06 (ca 2)"
+    },
+    {
+      "id": "KK02-02",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "SKU đang nằm trong nhiệm vụ mở khác (KK_SKU_BUSY)",
+      "target": {
+        "kind": "field",
+        "path": "skus"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "SKU X đang nằm trong nhiệm vụ Y, không thể thêm.",
+      "test": "apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts#KK_SKU_BUSY",
+      "basis": "Q-CHUNG-06 (ca 3)"
+    },
+    {
+      "id": "KK02-03",
+      "action": "sua",
+      "code": "CONFLICT",
+      "level": "block",
+      "when": "Sửa bằng phiên bản cũ hoặc nhiệm vụ đã bắt đầu đếm",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Tải lại nhiệm vụ",
+      "test": "apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts#409",
+      "basis": "Q-CHUNG-03"
+    },
+    {
+      "id": "KK02-04",
+      "action": "huy",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Huỷ không nhập lý do (KK_REASON)",
+      "target": {
+        "kind": "field",
+        "path": "reason"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhập lý do huỷ",
+      "test": "apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts#KK_REASON",
+      "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "KK02-05",
+      "action": "them",
+      "code": "FORBIDDEN",
+      "level": "block",
+      "when": "Lập nhiệm vụ ngoài chi nhánh của mình / thiếu count-task-manage",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhờ người có quyền lập kiểm kê",
+      "test": "apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts#403",
+      "basis": "Q-CHUNG-01"
+    }
+  ]
+}

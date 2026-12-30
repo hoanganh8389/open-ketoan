@@ -12,6 +12,9 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+- 2026-12-30 — <!-- [2026-12-30 02:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-151 (đóng góp) --> Bán hàng: `GET /api/v1/m/pos/promo/quota` thêm tham số tuỳ chọn cho website shop local — `phone` trả lượt theo khách (hạn mức `@khach`) tra theo SĐT (khách chính như máy bán tra SĐT, mọi mã cùng SĐT), `lots=1` trả lô còn tồn ở kho mặc định của chi nhánh, hạn sớm trước (cùng kho / thứ tự Core dự phân lô). Máy bán tra SĐT trùng nhiều khách lấy mã nhỏ nhất (thứ tự cố định). Sổ kho theo chứng từ thêm nguồn tuỳ chọn `ghep-ma`. Không quyền mới (`catalog:read`), không migration, không ghi sổ; không gửi tham số mới thì kết quả như cũ.
+- 2026-12-30 — <!-- [2026-12-30 08:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-150 (đóng góp) --> Mua hàng: `GET /api/v1/purchase/stock-ledger/docs` — sổ kho theo chứng từ (chi tiết MH24, quyền `mua-hang:stock-ledger-read`, chỉ số lượng): chứng từ kho lập ở kế toán của chi nhánh (phiếu nhập / xuất kho khác, kiểm kê, xuất điều chỉnh, mua / trả NCC), dòng theo kho, số lượng có dấu theo ĐVT nhỏ nhất — website shop local chép về đúng kho. Không quyền mới, không migration, không ghi sổ.
+
 - 2026-12-28…29 — <!-- [2026-12-29 09:36 PM Johnny Chu - Chu Hoàng Anh] NO-LANE2 --> Lane 2 (làm thay H-Joyy theo chủ chốt). Phần cần lõi mới chạy theo phát hiện tính năng trên dist lõi đang ghim (0.9.17 chưa có ⇒ giữ hành vi cũ); nợ ghi ở [THEO-DOI › Nợ chờ phát hành lõi](docs/dac-ta-nghiep-vu/chia-viec/THEO-DOI.md#nợ-chờ-phát-hành-lõi-lane-2).
 
 ### Thêm
@@ -37,6 +40,8 @@ Mỗi bản ghi đủ sáu mục:
 <!-- [2026-12-24 02:50 PM Võ Hoàng] NGHIEM-THU — NT-DM-033: bán số lẻ theo đơn vị tính (đóng góp) -->
 
 ### Thêm
+<!-- [2026-12-30 08:55 AM kiennt] NT-KHO-020 (đóng góp) -->
+- **Kiểm kê và kiểm soát nội bộ** (NT-KHO-020, module `kiem-ke-ksnb`): giao nhiệm vụ kiểm kê, đếm trên điện thoại không thấy tồn sổ, đếm lần hai dòng vượt ngưỡng, chốt và gửi biên bản kiểm kê nháp sang KHO02; bảng chỉ số kiểm soát nội bộ KSNB01, xử lý cảnh báo KSNB05, cửa hàng giải trình KSNB06. Module thêm 6 quyền, cấp sẵn theo vị trí. Người đang đếm không thấy tồn sổ kể cả khi là người lập; huỷ nhiệm vụ đã đếm lệch sinh cảnh báo; biên bản KHO02 được đối chiếu trước khi nhiệm vụ Hoàn thành. KSNB01 có tab Phiếu kiểm kê để xem lại và xuất số đếm của mọi cửa hàng, lọc được theo khu vực và nhóm hàng. Migration của module: `0002_canh_bao_huy_kiem_ke.sql`.
 - **Bán số lẻ theo đơn vị tính** (NT-DM-033): cột tích **Cho bán số lẻ** ở DM15 Đơn vị tính (`unit_names.allow_decimal`, migration 0273 — tích sẵn Kg, Lít, Mét, Gam và tên tương đương; nhập Excel cột "Cho bán số lẻ" Có / Không) và công tắc BH17 ⑦ **Bán số lượng lẻ (hàng cân, đong, đo)** (`bizcity.pos.feature_decimal_qty`, mặc định tắt). Bật: ĐVT có tích bán được tới 3 chữ số lẻ (0,3 Kg; 0,155 Kg), ĐVT không tích chỉ số nguyên — máy chủ từ chối dòng sai (`VALIDATION_ERROR`, `details.field = lines.unitQty`). Máy bán nhận `units[].allowDecimal` ở danh mục và `features.decimalQty` ở bootstrap; khung nhìn `bizcity_read.unit_names` thêm `allow_decimal`, `updated_at` (đổi tích là máy bán tải lại danh mục).
 
 ### Sửa

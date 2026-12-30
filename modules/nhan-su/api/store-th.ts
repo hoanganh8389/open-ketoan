@@ -5,6 +5,7 @@
 // [2026-12-11 01:40 PM khanhtd] PHASE-044 — B8 (S044-10): kho trích trước 335, lương cơ bản theo tháng, nhân viên của đợt thưởng (đóng góp)
 import { sql } from '@bizcity/module-sdk';
 import type { BonusKind } from './domain/thuong.js';
+import type { ContractKind } from './domain/rules.js';
 import type { Tx } from './store.js';
 
 export type AccrualRow = {
@@ -92,11 +93,11 @@ export async function releasedRuns(tx: Tx, branchCode: string, kind: string, yea
 export async function bonusStaff(tx: Tx, branchCode: string, from: string, to: string) {
   return (await sql<{
     employee_id: string; code: string; full_name: string; wage_region: number; tax_resident: boolean; contract_id: string; contract_no: string;
-    contract_start: string; contract_end: string | null; salary_type: 'gross' | 'net';
+    contract_start: string; contract_end: string | null; salary_type: 'gross' | 'net'; contract_kind: ContractKind;
   }>`
     SELECT * FROM (
       SELECT DISTINCT ON (e.id) e.id::text AS employee_id, e.code, e.full_name, e.wage_region, e.tax_resident, c.id::text AS contract_id, c.contract_no,
-             c.start_date::text AS contract_start, c.end_date::text AS contract_end, c.salary_type
+             c.start_date::text AS contract_start, c.end_date::text AS contract_end, c.salary_type, c.kind AS contract_kind -- F1 (R35)
         FROM mod_nhan_su.employees e JOIN mod_nhan_su.contracts c ON c.employee_id = e.id
        WHERE e.branch_code = ${branchCode} AND c.status IN ('running', 'terminated')
          AND c.start_date <= ${to}::date AND COALESCE(c.ended_on, c.end_date, '9999-12-31'::date) >= ${from}::date
