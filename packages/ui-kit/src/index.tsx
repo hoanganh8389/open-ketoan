@@ -6,7 +6,7 @@
  *   Thành phần   PageHeader · Loading · ErrorBox · Empty · Field · Modal · Money · StatusBadge · LibraryPicker (ô chọn theo thư viện) · Steps (thanh bước)
  *   Dữ liệu      useApi() — client API có phiên đăng nhập, lệnh ghi tự gắn Idempotency-Key; errorText(err)
  *                useQuery / useMutation / useQueryClient — cùng bộ đệm với khung giao diện
- *   Quyền        useCan()(permission) — ẩn nút theo quyền (máy chủ vẫn kiểm lại)
+ *   Quyền        useCan()(permission) · useKhoaQuyen()(permission) — nút luôn hiện, thiếu quyền thì khoá kèm lý do (máy chủ vẫn kiểm lại)
  *   Chữ          useT() — { t, locale }; bộ dịch là của @bizcity/web-shell (1.7.0-draft, §3e)
  *   Bảng / lọc   DataGrid · KpiCards · FilterLayout · PeriodField · BranchCheckList · ItemPicker · BranchPicker (1.4.0-draft, §3b)
  *   Danh sách    ThanhDanhSach · TheDanhSach · useNutBang · useBoLoc · useChonDong — thanh nút chung như MH11 (1.8.0-draft §3f, 1.9.0-draft §3g; chữ ký ở src/thanh-ds.tsx)
@@ -15,6 +15,7 @@
  *   Ô ngày giờ   NgayInput · GioInput · NgayGioInput — dd/mm/yyyy, 24 giờ, lịch tiếng Việt; thay ô gốc type="date|time|datetime-local"
  *                (1.6.0-draft, §3d; chữ ký ở src/o-ngay.tsx)
  *   Nhập Excel   NhapExcel — trình nhập 4 bước cho một ImportKind của module (1.10.0-draft, §3h; chữ ký ở src/nhap-excel.ts)
+ *   Tệp Excel    luuExcel(file, sheets) · docExcel(file) — ghi khuôn chuẩn / đọc tệp chọn, cho màn tự dựng bảng (bảng kê quyền…)
  *   Mã vạch      Barcode — mã vạch SVG cho tem in (1.12.0-draft, §3j; chữ ký ở src/barcode.ts)
  *   Bảng dòng    BangDong — bảng nhập dòng nhỏ trong form / hộp thoại, không lọc / sắp xếp (1.11.0-draft, §3i; chữ ký ở src/bang-dong.ts)
  *   Lớp CSS      `btn` `btn-primary` `btn-xs` · `card` `card-body` · `grid` (bảng) · `input` · `badge` `badge-ok|warn|bad|info|gray` · `muted`
@@ -82,6 +83,9 @@ export interface UiKitImpl extends UiKitGridImpl, UiKitDocSheetImpl, UiKitONgayI
   useCan(): (permission: string) => boolean;
   // [2026-12-14 09:51 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-18: bộ dịch của lõi; tuỳ chọn để khung cũ vẫn chạy (BIZCITY-EXTENSION §3e)
   useT?(): UiKitI18n;
+  // [2026-12-29 08:28 PM Johnny Chu - Chu Hoàng Anh] BANG-KE-QUYEN — Excel cho màn module: ghi theo khuôn chuẩn của khung (kẻ ô, tiêu đề xám), đọc tệp người dùng chọn (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+  luuExcel?(file: string, sheets: ExcelSheet[]): Promise<void>;
+  docExcel?(file: Blob): Promise<{ name: string; rows: ExcelO[][] }[]>;
 }
 
 /** `t('<vùng>:<khoá>', { tham_số })`; không ghi vùng = chữ khung của lõi (`shell`). */
@@ -231,11 +235,32 @@ export type { BarcodeProps } from './barcode';
 export function useApi(): UiKitApi {
   return kit().api;
 }
+// [2026-12-29 08:28 PM Johnny Chu - Chu Hoàng Anh] BANG-KE-QUYEN — Excel cho màn module: ghi theo khuôn chuẩn của khung (kẻ ô, tiêu đề xám), đọc tệp người dùng chọn (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+export type ExcelO = string | number | boolean | Date | null | undefined;
+/** Một trang tính: dòng 0-based; `merges` = [dòng đầu, cột đầu, dòng cuối, cột cuối]; `headerRows` = dòng tiêu đề cột (nền xám). */
+export interface ExcelSheet { name: string; rows: ExcelO[][]; widths?: number[]; headerRows?: number[]; merges?: [number, number, number, number][]; plainBody?: boolean }
+/** Ghi tệp .xlsx theo khuôn chuẩn của khung (không dùng thư viện Excel trơn ở module). */
+export function luuExcel(file: string, sheets: ExcelSheet[]): Promise<void> {
+  const f = kit().luuExcel;
+  return f ? f(file, sheets) : Promise.reject(new Error('Khung giao diện chưa hỗ trợ xuất Excel'));
+}
+/** Đọc mọi trang của tệp Excel người dùng chọn thành mảng dòng (giữ ô trống là ''). */
+export function docExcel(file: Blob): Promise<{ name: string; rows: ExcelO[][] }[]> {
+  const f = kit().docExcel;
+  return f ? f(file) : Promise.reject(new Error('Khung giao diện chưa hỗ trợ đọc Excel'));
+}
 export function errorText(err: unknown): string {
   return kit().errorText(err);
 }
 export function useCan(): (permission: string) => boolean {
   return kit().useCan();
+}
+// [2026-12-29 08:11 PM Johnny Chu - Chu Hoàng Anh] NUT-KHONG-GIAU — không giấu nút theo quyền: thiếu quyền thì khoá + nêu mã quyền (disabled={!!khoa(p)} title={khoa(p)}) (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+/** Lý do khoá nút theo mã quyền; `undefined` = được bấm. Dùng thay `{can(p) && <button>}`. */
+export function useKhoaQuyen(): (permission: string) => string | undefined {
+  const can = useCan();
+  const { t } = useT();
+  return (p) => (can(p) ? undefined : t('bang:khoa.thieu_ma', { ma: p }));
 }
 
 // [2026-12-14 09:51 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-18: chữ đa ngôn ngữ cho module; khung chưa cấp thì trả chính khoá, không vỡ màn

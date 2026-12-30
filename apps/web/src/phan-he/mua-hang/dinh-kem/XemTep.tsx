@@ -59,7 +59,8 @@ export function XemTep({ file, onClose }: { file: Attachment; onClose: () => voi
         {view?.kind === 'docx' && <WordView buf={view.buf} />}
         {view?.kind === 'html' && <iframe title={file.fileName} sandbox="" srcDoc={view.html} style={{ width: '100%', height: '74vh', border: '1px solid var(--line)', borderRadius: 6, background: '#fff' }} />}
         {view?.kind === 'text' && <pre style={{ maxHeight: '74vh', overflow: 'auto', whiteSpace: 'pre-wrap', fontSize: 12.5 }}>{view.text}</pre>}
-        {view?.kind === 'none' && <div className="alert alert-info">Loại tệp này chưa xem được trên web (vd Word .doc đời cũ) — bấm <b>Tải về</b> để mở bằng phần mềm trên máy.</div>}
+        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
+        {view?.kind === 'none' && <span className="muted">Loại tệp này chưa xem được trên web — bấm <b>Tải về</b> để mở.</span>}
         {view?.kind === 'sheets' && sh && <>
           {view.sheets.length > 1 && <div className="tabs" style={{ padding: 0, marginBottom: 6 }}>{view.sheets.map((s, i) => <button key={s.name} className={`tab ${i === sheet ? 'active' : ''}`} style={s.tabColor ? { boxShadow: `inset 0 -3px 0 ${s.tabColor}` } : undefined} onClick={() => setSheet(i)}>{s.name}</button>)}</div>}
           <SheetView sh={sh} />

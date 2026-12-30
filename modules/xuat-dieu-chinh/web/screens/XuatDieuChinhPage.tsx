@@ -109,7 +109,7 @@ export function XuatDieuChinhPage() {
         <ThanhDanhSach huongDan="xuat-dieu-chinh" lamMoi={() => { void q.refetch(); if (can('documents:read')) void core.refetch(); }} bang={nb}
           chiNhanh={{ value: branches, onChange: setBranches }}
           ky={{ from, to, onChange: (f, t) => { setFrom(f); setTo(t); } }}
-          them={can(P_LAP) ? { chinh: themPhieu, luaChon: [] } : undefined}
+          them={{ quyen: P_LAP, chinh: themPhieu, luaChon: [] }}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
             {ch.so === 1 && <button type="button" className="btn btn-sm" title="Mở phiếu đang chọn" onClick={() => moDong(ch.daChon[0]!)}>Mở phiếu</button>}
             <button type="button" className="btn btn-sm" disabled={!chosen.length} title={chosen.length ? 'In mẫu 02-VT các phiếu BH06 đã chọn' : 'Phiếu cũ của cầu nối không in 02-VT ở đây'} onClick={() => inPhieu02VT(chosen, reasons)}>In 02-VT ({chosen.length})</button>

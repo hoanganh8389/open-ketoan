@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Modal } from '@/components/ui';
 import { api } from '@/lib/api';
+import { useQuyenMan } from '@/lib/auth';
 // [2026-12-27 07:13 PM Võ Hoàng] PHASE-047 — VFER-017 lát 6: thời điểm dd/mm/yyyy HH:mm giờ Việt Nam (`dateTime`, Q-I18N-2) (đóng góp)
 import { dateTime } from '@/lib/format';
 import type { PDoc } from '@bizcity/mua-hang-domain';
@@ -18,6 +19,7 @@ export const nhapLoiDangMo = new Set<string>();
 
 export function NhapLoi({ onOpen }: { onOpen: (d: PDoc) => void }) {
   const qc = useQueryClient();
+  const qm = useQuyenMan('mua-hang.chung-tu'); // [2026-12-29 06:02 PM Nguyễn Văn Thủy] VFER-G4 — Bỏ nháp lỗi: máy chủ cần document-update (đóng góp)
   const q = useQuery({ queryKey: ['mua-hang', 'nhap-loi'], queryFn: () => api.get<NhapLoiRow[]>(`${P}/save-failed`), refetchInterval: 60_000, staleTime: 20_000 });
   const [mo, setMo] = useState(false);
   const ds = q.data ?? [];
@@ -50,7 +52,7 @@ export function NhapLoi({ onOpen }: { onOpen: (d: PDoc) => void }) {
               { key: 'nut', header: '', noFilter: true, noSort: true, noExport: true, render: (r) => (
                 <span style={{ whiteSpace: 'nowrap' }}>
                   <button type="button" className="btn btn-xs btn-primary" title="Mở lại phiếu đúng như lúc lưu lỗi — sửa rồi Ghi" onClick={() => { nhapLoiDangMo.add(r.key); setMo(false); onOpen(r.doc); }}>Mở</button>{' '}
-                  <button type="button" className="btn btn-xs" onClick={() => void bo(r)}>Bỏ</button>
+                  <button type="button" className="btn btn-xs" disabled={!!qm.lyDo('update')} title={qm.lyDo('update')} onClick={() => void bo(r)}>Bỏ</button>
                 </span>
               ) },
             ]} />

@@ -9,6 +9,7 @@ import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
+import { useInXuatMan } from '@/lib/auth';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Loading } from '@/components/ui';
 import { PrintButton } from '@/components/print';
@@ -28,6 +29,7 @@ const GROUPS: [GroupBy, string][] = [['sku', 'Mã hàng'], ['group', 'Nhóm hàn
 
 // [2026-12-19 12:47 AM Võ Hoàng] PHASE-047 — rà soát MH11 nhóm A: `bang` ⇒ lưới gọn, Xuất / Cột nằm trên thanh MH11 của báo cáo (MH23B/C); MH11 kiểu Gom không truyền ⇒ như cũ (đóng góp)
 export function TongHopTheoNhom({ from, to, gomBanDau = 'sku', anThe, chiThe, bang }: { from: string; to: string; bang?: ReturnType<typeof useNutBang>; /** Chỉ hiện các thẻ gom này (báo cáo riêng theo ngành / nhãn / nhóm). */ chiThe?: GroupBy[]; /** Cách gom khi mở. */ gomBanDau?: GroupBy; /** Báo cáo riêng một cách gom (vd theo chi nhánh): ẩn hàng thẻ. */ anThe?: boolean }) {
+  const { khoaXuat } = useInXuatMan(); // [2026-12-29 06:39 PM Nguyễn Văn Thủy] VFER-G4 — nút Xuất Excel tự vẽ theo mã export của màn đang mở (MH23B / MH23C) (đóng góp)
   const names = useNames();
   const [groupBy, setGroupBy] = useState<GroupBy>(gomBanDau);
   const exportRef = useRef<(() => void) | null>(null);
@@ -62,7 +64,7 @@ export function TongHopTheoNhom({ from, to, gomBanDau = 'sku', anThe, chiThe, ba
     <>
         {!anThe && <div className="tabs" style={{ marginBottom: 0 }}>{GROUPS.filter(([k]) => !chiThe || chiThe.includes(k)).map(([k, l]) => <button key={k} className={`tab ${groupBy === k ? 'active' : ''}`} onClick={() => setGroupBy(k)}>Theo {l.toLowerCase()}</button>)}</div>}
         <div className="filters">
-          {!bang && <button className="btn btn-sm" onClick={() => exportRef.current?.()}>Xuất Excel</button>}
+          {!bang && <button className="btn btn-sm" disabled={!!khoaXuat} title={khoaXuat} onClick={() => exportRef.current?.()}>Xuất Excel</button>}
           <PrintButton small screen="MH11" templates={buyTemplates(groupBy)} disabled={!q.data}
             getDocs={() => (q.data ? [{ from, to, groupBy, groupLabel: GROUPS.find((g) => g[0] === groupBy)![1], rows: q.data.rows.map((r) => ({ ...r, label: label(r) })) }] : [])} />
           <span className="muted" style={{ fontSize: 12 }}>Chỉ phiếu đã duyệt (đã vào sổ), kỳ theo Từ ngày / Đến ngày bên trái (bộ lọc NCC, chi nhánh, trạng thái không áp cho kiểu này). Tiền trước thuế.</span>

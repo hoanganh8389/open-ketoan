@@ -33,7 +33,12 @@ export interface Area {
 export interface Placement { area: string; section: string; order: number; zone?: 'reports'; path?: string; name?: string; menuKey?: string }
 
 /** Một nút của màn và mã quyền gác nút. */
-export interface ScreenAction { permission: string; label: string; kind: ActionKind }
+/** Quyền gốc rủi ro thấp mà mã chi tiết được mượn (route-guards BORROW): lệnh dùng chung đòi quyền gốc này, ai có quyền gốc (không bị Cấm mã chi tiết) vẫn làm được. */
+export type QuyenGocMuon = 'catalog:read' | 'catalog:write' | 'documents:read' | 'documents:write';
+/** Một nút của màn và mã quyền gác nút. base: quyền gốc của lệnh dùng chung (chỉ loại mượn được) — nút mở khi có mã chi tiết HOẶC có quyền gốc, đúng như máy chủ. */
+export interface ScreenAction { permission: string; label: string; kind: ActionKind; base?: QuyenGocMuon }
+/** Người dùng bấm được nút: có mã chi tiết, hoặc có quyền gốc mượn được của lệnh (máy chủ vẫn chặn nếu bị Cấm). */
+export const duocBam = (a: { permission: string; base?: string } | undefined, can: (p: string) => boolean): boolean => !a || can(a.permission) || (!!a.base && can(a.base));
 
 export interface Screen {
   /** Bất biến: ghim, bản dịch bám theo. */

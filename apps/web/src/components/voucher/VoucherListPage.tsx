@@ -114,7 +114,8 @@ export function VoucherListPage<R extends { id: string; docKey: string }>({
   const datLoc = (x: Partial<ListFilter>) => { ch.boChon(); setDraft((d) => ({ ...d, ...x })); setF((d) => ({ ...d, ...x })); };
   const nhan = (b: ToolButton) => (typeof b.label === 'string' ? b.label : b.key);
   const moi = (fn: () => void) => () => { setNotice(null); fn(); };
-  const dsThem = canWrite ? addButtons.filter((b) => !b.disabled) : [];
+  // [2026-12-29 10:27 PM Nguyễn Văn Thủy] Đ2 — không lọc nút Thêm / Nhân bản theo canWrite: luôn hiện, thanh khoá theo quyền Thêm của màn (`nut: 'create'`) kèm lý do (đóng góp)
+  const dsThem = addButtons.filter((b) => !b.disabled);
   const chinhThem = dsThem[0];
   const luaChonThem: LuaChonThem[] = [
     ...dsThem.flatMap((b, i) => [...(i > 0 && !b.menu ? [{ key: b.key, label: nhan(b), onClick: b.onClick }] : []), ...(b.menu ?? [])]),
@@ -129,14 +130,14 @@ export function VoucherListPage<R extends { id: string; docKey: string }>({
         <ThanhDanhSach huongDan={helpKey}
           ky={{ from: f.from, to: f.to, onChange: (from, to) => datLoc({ from, to }) }}
           chiNhanh={{ value: f.branchCodes, onChange: (branchCodes) => datLoc({ branchCodes }) }}
-          them={chinhThem || luaChonThem.length ? { ...(chinhThem ? { chinh: { key: chinhThem.key, label: nhan(chinhThem), onClick: moi(chinhThem.onClick) } } : {}), luaChon: luaChonThem } : undefined}
+          them={chinhThem || luaChonThem.length ? { ...(chinhThem ? { chinh: { key: chinhThem.key, label: nhan(chinhThem), onClick: moi(chinhThem.onClick) } } : {}), luaChon: luaChonThem, nut: 'create' } : undefined}
           lamMoi={() => void query.refetch()}
           nhapExcel={nhapExcel}
           bang={nb}
           boLoc={boLoc}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
             <button type="button" className="btn btn-sm" onClick={() => { const r = one(); if (r) run(async () => { openNextInEdit(); await onOpen(r); }); }}>{t('modal.edit')}</button>
-            {onCopy && canWrite && <button type="button" className="btn btn-sm" onClick={() => { const r = one(); if (r) run(async () => { setNotice(null); await onCopy(r); }); }}>{t('ketoan:action.duplicate')}</button>}
+            {onCopy && <button type="button" className="btn btn-sm" disabled={!canWrite} title={canWrite ? undefined : t('act.denied')} onClick={() => { const r = one(); if (r) run(async () => { setNotice(null); await onCopy(r); }); }}>{t('ketoan:action.duplicate')}</button>}
             {thaoTacDong?.(picked, run)}
           </> }} />
         {notice && <div className="alert alert-ok" style={{ margin: 8 }}>{notice}</div>}

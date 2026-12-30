@@ -10,7 +10,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { api, errorText, newIdempotencyKey } from '@/lib/api';
 import { date, dateTime, money, today } from '@/lib/format';
-import { useAuth } from '@/lib/auth';
+import { useQuyenMan } from '@/lib/auth';
+
+const MAN = 'ke-toan.cn-cong-no-yeu-cau-thanh-toan';
 import { PageHeader } from '@/components/PageHeader';
 import { useBranches, BranchPicker } from '@/components/filters';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
@@ -39,7 +41,7 @@ const STATUS: [string, string][] = [['', 'Tất cả'], ['pending', 'Đang chờ
 const parseAmount = (s: string): number => Number(s.replace(/[.,\s]/g, '')) || 0;
 
 export function PaymentRequestsPage() {
-  const { can } = useAuth();
+  const { co } = useQuyenMan(MAN);
   const qc = useQueryClient();
   const [status, setStatus] = useState('');
   const [partnerCode, setPartnerCode] = useState('');
@@ -64,10 +66,10 @@ export function PaymentRequestsPage() {
 />
       <div className="card">
         <ThanhDanhSach huongDan="yeu-cau-thanh-toan" bang={nb} lamMoi={() => void q.refetch()}
-          them={can('documents:write') || can('settings:write') ? {
-            chinh: can('documents:write') ? { key: 'lap', label: 'Lập yêu cầu', onClick: () => setEditing({ requestDate: today(), method: 'bank', items: [] }) } : undefined,
-            luaChon: can('settings:write') ? [{ key: 'cap-2', label: 'Cấp duyệt thứ hai', onClick: editThreshold }] : [],
-          } : undefined}
+          them={{
+            chinh: { key: 'lap', label: 'Lập yêu cầu', nut: 'create', onClick: () => setEditing({ requestDate: today(), method: 'bank', items: [] }) },
+            luaChon: [{ key: 'cap-2', label: 'Cấp duyệt thứ hai', nut: 'threshold', onClick: editThreshold }],
+          }}
           boLoc={bl.boLoc(<>
             <div className="field"><label>Trạng thái</label><select className="select input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value)}>{STATUS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
             <div className="field"><label>Đối tượng</label><PartnerPicker value={bl.nhap.partnerCode} onChange={(c) => bl.dat('partnerCode', c)} placeholder="Tất cả" /></div>
@@ -101,7 +103,7 @@ export function PaymentRequestsPage() {
 }
 
 function RequestForm({ value, onClose, onOpenDoc }: { value: Partial<Req>; onClose: () => void; onOpenDoc: (id: string) => void }) {
-  const { can } = useAuth();
+  const { co, lyDo } = useQuyenMan(MAN);
   const qc = useQueryClient();
   const { data: branches } = useBranches();
   const isNew = !value.id;
@@ -141,19 +143,21 @@ function RequestForm({ value, onClose, onOpenDoc }: { value: Partial<Req>; onClo
   const act = useMutation({ mutationFn: (a: { action: string; body?: unknown }) => api.post(`/api/v1/payment-requests/${value.id}/${a.action}`, a.body ?? {}, a.action === 'pay' ? { idempotencyKey: payKey } : undefined), onSuccess: done });
   // [2026-12-15 11:30 AM kiennt] CN05 — Duyệt / Từ chối / Lập phiếu chi và các ô ngày chi, tài khoản tiền, bộ phận gắn data-view-ok:
   //   mở yêu cầu ở chế độ xem là duyệt, chi được ngay, không phải bấm Sửa trước (đóng góp)
-  const canApprove = (value.status === 'submitted' && can('payments:approve')) || (value.status === 'approved1' && can('payments:approve-final'));
+  // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — trạng thái quyết định nút có hiện; quyền chỉ khoá kèm lý do (đóng góp)
+  const choDuyet = value.status === 'submitted' || value.status === 'approved1';
+  const khoaDuyet = lyDo(value.status === 'approved1' ? 'approveFinal' : 'approve');
   const error = save.error ?? act.error;
   return (
     <Modal viewAgain={viewAgain} viewFirst={!isNew} wide title={isNew ? 'Lập yêu cầu thanh toán' : `Yêu cầu thanh toán ${value.requestNo} — ${value.statusLabel}`} onClose={onClose}
       footer={<>
-        {!isNew && !['paid', 'cancelled'].includes(value.status ?? '') && can('documents:write') && <button data-view-ok className="btn btn-danger" style={{ marginRight: 'auto' }} disabled={act.isPending} onClick={() => window.confirm('Huỷ yêu cầu thanh toán này?') && act.mutate({ action: 'cancel' })}>Huỷ yêu cầu</button>}
+        {!isNew && !['paid', 'cancelled'].includes(value.status ?? '') && <button data-view-ok className="btn btn-danger" style={{ marginRight: 'auto' }} disabled={act.isPending || !co('cancel')} title={lyDo('cancel')} onClick={() => window.confirm('Huỷ yêu cầu thanh toán này?') && act.mutate({ action: 'cancel' })}>Huỷ yêu cầu</button>}
         {!isNew && value.requestNo && <span data-view-ok><PrintButton screen="CN05" templates={PAYMENT_REQUEST_TEMPLATES} title="In yêu cầu theo nội dung đã lưu" getDocs={() => [value as Req]} /></span>}
         <button className="btn" onClick={onClose}>Đóng</button>
-        {editable && can('documents:write') && <button className="btn" disabled={save.isPending || !v.partnerCode || !(total > 0)} onClick={() => save.mutate(false)}>Lưu nháp</button>}
-        {editable && can('documents:write') && <button className="btn btn-primary" disabled={save.isPending || !v.partnerCode || !(total > 0)} onClick={() => save.mutate(true)}>Gửi duyệt</button>}
-        {canApprove && <button data-view-ok className="btn" disabled={act.isPending} onClick={() => { const reason = window.prompt('Lý do từ chối:'); if (reason) act.mutate({ action: 'reject', body: { reason } }); }}>Từ chối</button>}
-        {canApprove && <button data-view-ok className="btn btn-primary" disabled={act.isPending} onClick={() => act.mutate({ action: 'approve' })}>Duyệt{value.status === 'approved1' ? ' cấp 2' : value.levelsRequired === 2 ? ' cấp 1' : ''}</button>}
-        {value.status === 'approved' && can('documents:write') && <button data-view-ok className="btn btn-primary" disabled={act.isPending || !pay.moneyAccount || (canBoPhan && !pay.department)} title={canBoPhan && !pay.department ? `Tài khoản ${value.debitAccount} theo dõi bộ phận — chọn Bộ phận` : undefined} onClick={() => act.mutate({ action: 'pay', body: { docDate: pay.docDate, moneyAccount: pay.moneyAccount, ...(pay.department ? { department: pay.department } : {}) } })}>{pay.moneyAccount.startsWith('112') ? 'Lập phiếu chi tiền gửi' : 'Lập phiếu chi'}</button>}
+        {editable && <button title={lyDo('create')} className="btn" disabled={save.isPending || !co('create') || !v.partnerCode || !(total > 0)} onClick={() => save.mutate(false)}>Lưu nháp</button>}
+        {editable && <button title={lyDo('create')} className="btn btn-primary" disabled={save.isPending || !co('create') || !v.partnerCode || !(total > 0)} onClick={() => save.mutate(true)}>Gửi duyệt</button>}
+        {choDuyet && <button data-view-ok title={khoaDuyet} className="btn" disabled={act.isPending || !!khoaDuyet} onClick={() => { const reason = window.prompt('Lý do từ chối:'); if (reason) act.mutate({ action: 'reject', body: { reason } }); }}>Từ chối</button>}
+        {choDuyet && <button data-view-ok title={khoaDuyet} className="btn btn-primary" disabled={act.isPending || !!khoaDuyet} onClick={() => act.mutate({ action: 'approve' })}>Duyệt{value.status === 'approved1' ? ' cấp 2' : value.levelsRequired === 2 ? ' cấp 1' : ''}</button>}
+        {value.status === 'approved' && <button data-view-ok className="btn btn-primary" disabled={act.isPending || !co('pay') || !pay.moneyAccount || (canBoPhan && !pay.department)} title={lyDo('pay') ?? (canBoPhan && !pay.department ? `Tài khoản ${value.debitAccount} theo dõi bộ phận — chọn Bộ phận` : undefined)} onClick={() => act.mutate({ action: 'pay', body: { docDate: pay.docDate, moneyAccount: pay.moneyAccount, ...(pay.department ? { department: pay.department } : {}) } })}>{pay.moneyAccount.startsWith('112') ? 'Lập phiếu chi tiền gửi' : 'Lập phiếu chi'}</button>}
       </>}>
       <Field label="Ngày yêu cầu"><NgayInput className="input" value={v.requestDate} disabled={!editable} onChange={(e) => set({ requestDate: e.target.value })} /></Field>
       <Field label="Chi nhánh">
@@ -210,7 +214,7 @@ function RequestForm({ value, onClose, onOpenDoc }: { value: Partial<Req>; onClo
           {value.paidDocumentId ? <> · đã chi bằng phiếu <button className="btn btn-sm" onClick={() => onOpenDoc(value.paidDocumentId!)}>{value.paidDocNo}</button></> : null}
         </div>
       )}
-      {value.status === 'approved' && can('documents:write') && (
+      {value.status === 'approved' && co('pay') && (
         <>
           <Field label="Ngày chi"><div data-view-ok><NgayInput className="input" value={pay.docDate} onChange={(e) => setPay((p) => ({ ...p, docDate: e.target.value }))} /></div></Field>
           <Field label="Chi từ tài khoản tiền" hint="111… lập phiếu chi; 112… lập phiếu chi tiền gửi">

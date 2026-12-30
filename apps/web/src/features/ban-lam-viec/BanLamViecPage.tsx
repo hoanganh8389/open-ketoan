@@ -29,7 +29,7 @@ import { quyenTai } from '@/lib/ghe';
 import { ROLE_LABELS, type Role } from '@ketoan/contracts';
 import { AREAS, SCREENS, laManCuaToi, type Screen } from '@/screens';
 import { AnKhoi, KhoiDaAn, SoPhamVi, ViecCuaToi } from './KhoiBan';
-import { LY_DO_BAN, useBanLamViec, type MucViec as Muc, type Viec as ViecDto } from './useBanLamViec';
+import { lyDoBan, useBanLamViec, type MucViec as Muc, type Viec as ViecDto } from './useBanLamViec';
 // [2026-12-23 04:20 AM Nguyễn Văn Thủy] BL-25 — dải "Bạn phụ trách trong luồng ERP": các bước của Sơ đồ ERP thuộc quyền tôi ở chi nhánh đang làm (đóng góp)
 import { LuongCuaToi } from '../so-do-erp/LuongCuaToi';
 
@@ -84,7 +84,7 @@ export function BanLamViecPage() {
           <div className="blv-chinh">
             <LuongCuaToi />
             {ban.state && ban.state !== 'ok'
-              ? <section className="blv-khoi"><h3>Việc cần làm</h3><div className="muted blv-trong">{LY_DO_BAN[ban.state]}</div></section>
+              ? <section className="blv-khoi"><h3>Việc cần làm</h3><div className="muted blv-trong">{lyDoBan(ban.state, ban.reason)}</div></section>
               : <ViecCanLam viec={ban.viec} phanHe={phanHe} />}
             {/* [2026-12-23 09:30 PM Nguyễn Văn Thủy] BL-25 — khối theo mẫu bàn của vai: Việc của tôi (mọi ghế), Số của phạm vi, khối đã ẩn (đóng góp) */}
             <ViecCuaToi />

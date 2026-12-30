@@ -33,15 +33,15 @@ export const thue: AreaFile = {
       id: 'thue.bo-sung-thong-tin', code: 'ACC78', name: 'Bổ sung thông tin thuế', menuKey: 'bo-sung-thue', kind: 'document', area: 'thue', section: 'Khai thuế', order: 102, module: 'thue', path: '/thue/bo-sung-thong-tin', status: 'active',
       actions: {
         read: { permission: 'thue:tax-info-read', label: 'Xem', kind: 'read' },
-        update: { permission: 'thue:tax-info-update', label: 'Ghi thông tin thuế', kind: 'write' },
-        delete: { permission: 'thue:tax-info-delete', label: 'Xoá thông tin thuế', kind: 'cancel' },
+        update: { permission: 'thue:tax-info-update', label: 'Ghi thông tin thuế', kind: 'write', base: 'documents:write' },
+        delete: { permission: 'thue:tax-info-delete', label: 'Xoá thông tin thuế', kind: 'cancel', base: 'documents:write' },
       },
     },
     {
       id: 'thue.nguoi-nop-thue', code: 'TT01', name: 'Thông tin người nộp thuế', menuKey: 'nguoi-nop-thue', kind: 'document', area: 'thue', section: 'Khai thuế', order: 103, module: 'thue', path: '/thue/nguoi-nop-thue', status: 'active',
       actions: {
         read: { permission: 'thue:taxpayer-read', label: 'Xem', kind: 'read' },
-        update: { permission: 'thue:taxpayer-update', label: 'Sửa', kind: 'write' },
+        update: { permission: 'thue:taxpayer-update', label: 'Sửa', kind: 'write', base: 'catalog:write' },
       },
     },
     {
@@ -57,8 +57,8 @@ export const thue: AreaFile = {
       id: 'thue.hoa-don-rui-ro', code: 'THUE02', name: 'Danh sách hoá đơn, NCC có rủi ro', menuKey: 'hd-rui-ro', kind: 'document', area: 'thue', section: 'Hoá đơn', order: 201, module: 'thue', path: '/thue/hoa-don-rui-ro', status: 'active',
       actions: {
         read: { permission: 'thue:risky-invoice-read', label: 'Xem', kind: 'read' },
-        update: { permission: 'thue:risky-invoice-update', label: 'Thêm / sửa người nộp thuế rủi ro', kind: 'write' },
-        delete: { permission: 'thue:risky-invoice-delete', label: 'Xoá người nộp thuế rủi ro', kind: 'cancel' },
+        update: { permission: 'thue:risky-invoice-update', label: 'Thêm / sửa người nộp thuế rủi ro', kind: 'write', base: 'catalog:write' },
+        delete: { permission: 'thue:risky-invoice-delete', label: 'Xoá người nộp thuế rủi ro', kind: 'cancel', base: 'catalog:write' },
       },
     },
     {

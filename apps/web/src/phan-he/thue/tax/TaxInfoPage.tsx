@@ -8,7 +8,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { DOC_TYPE_LABELS, type DocType } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
 import { date, defaultFrom, defaultTo, money, num } from '@/lib/format';
-import { useAuth } from '@/lib/auth';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — ghi / xoá thông tin thuế theo thao tác màn ACC78 (đóng góp)
 import { useScreenActions } from '@/lib/screenActions';
 import { PageHeader } from '@/components/PageHeader';
@@ -122,9 +121,8 @@ export function TaxInfoPage() {
 function TaxInfoDialog({ row, onClose }: { row: Row; onClose: () => void }) {
   const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const qc = useQueryClient();
-  const { can } = useAuth();
   const tt = useScreenActions('thue.bo-sung-thong-tin');
-  const readOnly = !can('documents:write') || !tt.update;
+  const readOnly = !tt.update;
   const p = row.patch;
   const [inv, setInv] = useState<Record<string, string>>({
     no: p?.invoice.no ?? '', serial: p?.invoice.serial ?? '', form: p?.invoice.form ?? '', date: p?.invoice.date ?? '',

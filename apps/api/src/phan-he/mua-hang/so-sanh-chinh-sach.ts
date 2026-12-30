@@ -35,8 +35,11 @@ function maTrong(v: unknown, out = new Set<string>()): Set<string> {
   return out;
 }
 
-export async function soSanhChinhSach(trx: Db, tenantId: string, q: { side: 'purchase' | 'sale'; brand?: string; at: string }) {
-  const branches = await trx.selectFrom('branches').select(['code', 'name']).where('tenant_id', '=', tenantId).where('is_active', '=', true).orderBy('code').execute();
+// [2026-12-29 05:36 PM Nguyễn Văn Thủy] VFER-G3B — branchCodes: phạm vi chi nhánh người xem (tầng quyền ép), chỉ so sánh trong phạm vi (đóng góp)
+export async function soSanhChinhSach(trx: Db, tenantId: string, q: { side: 'purchase' | 'sale'; brand?: string; at: string; branchCodes?: string[] }) {
+  let qb = trx.selectFrom('branches').select(['code', 'name']).where('tenant_id', '=', tenantId).where('is_active', '=', true);
+  if (q.branchCodes?.length) qb = qb.where('code', 'in', q.branchCodes);
+  const branches = await qb.orderBy('code').execute();
   let rows: (DongSoSanh & { skus: string[]; brands: string[]; caDon: boolean })[] = [];
   if (q.side === 'purchase') {
     const ds = (await listPolicies(trx, tenantId)).filter((p) => p.isActive && (!p.validFrom || p.validFrom <= q.at) && (!p.validTo || p.validTo >= q.at));
@@ -80,7 +83,8 @@ export async function soSanhChinhSach(trx: Db, tenantId: string, q: { side: 'pur
 // [2026-12-16 Nguyễn Văn Thủy] SSCS2 — MH39 thẻ Bán hàng: hiệu quả từng chương trình khuyến mại theo chi nhánh (thiết kế MH39 · So sánh chính sách bán hàng) (đóng góp)
 //   doanh thu kỳ khuyến mại / kỳ gốc (bán − trả lại, trước thuế) và chiết khấu đã giảm trên mã hàng của chương trình (mã khai, hoặc nhãn / nhóm khai),
 //   chỉ chi nhánh được áp chương trình (không khai chi nhánh = mọi chi nhánh có bán). Lãi gộp tăng thêm do màn tính theo biên lãi gộp người dùng chọn.
-export async function hieuQuaKhuyenMai(trx: Db, tenantId: string, q: { key: string; kFrom: string; kTo: string; bFrom: string; bTo: string }) {
+// [2026-12-29 05:36 PM Nguyễn Văn Thủy] VFER-G3B — branchCodes: phạm vi chi nhánh người xem (tầng quyền ép), chỉ so sánh trong phạm vi (đóng góp)
+export async function hieuQuaKhuyenMai(trx: Db, tenantId: string, q: { key: string; kFrom: string; kTo: string; bFrom: string; bTo: string; branchCodes?: string[] }) {
   const ds = (await dsChinhSachBan(trx, tenantId, { at: q.kTo, domain: 'sale' })).items;
   const i = ds.find((x) => x.policyKey === q.key) ?? (await dsChinhSachBan(trx, tenantId, { at: q.kFrom, domain: 'sale' })).items.find((x) => x.policyKey === q.key);
   if (!i) return { key: q.key, rows: [] as { branch: string; name: string; km: number; goc: number; ck: number; slKm: number; slGoc: number }[] };
@@ -101,7 +105,7 @@ export async function hieuQuaKhuyenMai(trx: Db, tenantId: string, q: { key: stri
       FROM sales_lines l JOIN branches br ON br.id = l.branch_id JOIN accounting_events d ON d.id = l.event_id
      WHERE l.tenant_id = ${tenantId} AND (d.payload #>> '{extra,exportAdjust}') IS DISTINCT FROM 'true'
        AND ((l.doc_date BETWEEN ${q.kFrom}::date AND ${q.kTo}::date) OR (l.doc_date BETWEEN ${q.bFrom}::date AND ${q.bTo}::date))
-       AND ${hang} ${cn.length ? sql`AND br.code = ANY(${cn}::text[])` : sql``}
+       AND ${hang} ${cn.length ? sql`AND br.code = ANY(${cn}::text[])` : sql``} ${q.branchCodes?.length ? sql`AND br.code = ANY(${q.branchCodes}::text[])` : sql``}
      GROUP BY br.code ORDER BY br.code`.execute(trx);
   return { key: q.key, rows: res.rows.map((r) => ({ branch: r.branch, name: r.name, km: Number(r.km), goc: Number(r.goc), ck: Number(r.ck), slKm: Number(r.sl_km), slGoc: Number(r.sl_goc) })) };
 }
@@ -110,7 +114,7 @@ export async function hieuQuaKhuyenMai(trx: Db, tenantId: string, q: { key: stri
 //   doanh thu = dòng không phải quà, trước thuế, bán − trả; doanh thu gốc quy đổi = gốc × L_KM / L_gốc; chi phí KM = chiết khấu trên dòng + giá vốn quà;
 //   biên lãi gộp = 1 − giá vốn / doanh thu mã chương trình kỳ gốc (chưa có giá vốn → tạm 25%); lãi gộp tăng thêm = (KM − gốc quy đổi) × biên − chi phí KM.
 const soNgay = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000) + 1;
-export async function soSanhKhuyenMai(trx: Db, tenantId: string, q: { kmFrom: string; kmTo: string; baseFrom: string; baseTo: string; group?: string }) {
+export async function soSanhKhuyenMai(trx: Db, tenantId: string, q: { kmFrom: string; kmTo: string; baseFrom: string; baseTo: string; group?: string; branchCodes?: string[] }) {
   const lKm = soNgay(q.kmFrom, q.kmTo); const lGoc = Math.max(1, soNgay(q.baseFrom, q.baseTo));
   const gom = new Map<string, Awaited<ReturnType<typeof dsChinhSachBan>>['items'][number]>();
   for (const at of [q.kmTo, q.kmFrom]) for (const i of (await dsChinhSachBan(trx, tenantId, { at, domain: 'sale' })).items) if (i.params && !gom.has(i.policyKey)) gom.set(i.policyKey, i);
@@ -143,7 +147,7 @@ export async function soSanhKhuyenMai(trx: Db, tenantId: string, q: { kmFrom: st
              COUNT(DISTINCT l.event_id) FILTER (WHERE ${km}) AS don
         FROM sales_lines l JOIN branches br ON br.id = l.branch_id JOIN accounting_events d ON d.id = l.event_id
        WHERE l.tenant_id = ${tenantId} AND d.status <> 'cancelled' AND (d.payload #>> '{extra,exportAdjust}') IS DISTINCT FROM 'true'
-         AND ((${km}) OR (${goc})) AND ${hang} ${cn.length ? sql`AND br.code = ANY(${cn}::text[])` : sql``}
+         AND ((${km}) OR (${goc})) AND ${hang} ${cn.length ? sql`AND br.code = ANY(${cn}::text[])` : sql``} ${q.branchCodes?.length ? sql`AND br.code = ANY(${q.branchCodes}::text[])` : sql``}
        GROUP BY br.code ORDER BY br.code`.execute(trx);
     const units = res.rows.map((r) => {
       const revenueKm = Math.round(Number(r.dt_km)); const revenueBase = Math.round(Number(r.dt_goc)); const quyDoi = Math.round((revenueBase * lKm) / lGoc);

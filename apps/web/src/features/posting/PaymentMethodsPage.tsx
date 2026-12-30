@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useT } from '@bizcity/web-shell/i18n';
 import { api, errorText } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useQuyenMan } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -25,7 +25,7 @@ interface Method { code: string; name: string; accountCode: string; bankAccountC
 export function PaymentMethodsPage() {
   const { t } = useT();
   const { can } = useAuth();
-  const canWrite = can('settings:write');
+  const qm_canWrite = useQuyenMan(); const canWrite = qm_canWrite.co('update');
   const [editing, setEditing] = useState<(Partial<Method> & { isNew?: boolean }) | null>(null);
   const [nhapExcel, setNhapExcel] = useState(false);
   const nb = useNutBang();
@@ -40,17 +40,17 @@ export function PaymentMethodsPage() {
       <PageHeader title="Hình thức thanh toán" code="DM05" subtitle="Mỗi hình thức ứng với một tài khoản hạch toán (tiền mặt, tài khoản ngân hàng…)" helpKey="hinh-thuc-thanh-toan" />
       <div className="card">
         <ThanhDanhSach huongDan="hinh-thuc-thanh-toan"
-          them={canWrite ? { chinh: { key: 'them', label: 'Hình thức thanh toán', onClick: () => setEditing({ isNew: true, isActive: true }) }, luaChon: [] } : undefined}
+          them={{ chinh: { key: 'them', label: 'Hình thức thanh toán', onClick: () => setEditing({ isNew: true, isActive: true }) }, luaChon: [] }}
           lamMoi={() => { void q.refetch(); void tr.refetch(); }}
           // [2026-11-18 10:40 AM kiennt] NT-DM-005 — nút Nhập Excel (khứ hồi với tệp Xuất) (đóng góp)
-          nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+          nhapExcel={() => setNhapExcel(true)}
           bang={nb}
           boLoc={bl.boLoc(<OXemThungRac value={bl.nhap.xem} onChange={(v) => bl.dat('xem', v)} so={tr.so} />)}
           chon={tr.dangXoa ? tr.chon : { so: ch.so, boChon: ch.boChon, thaoTac: <>
-            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={t('ketoan:hint.select_row')} onClick={() => mot && setEditing(mot)}>{t('modal.edit')}</button>}
+            <button type="button" className="btn btn-sm" disabled={(!mot) || !!qm_canWrite.lyDo('update')} title={qm_canWrite.lyDo('update') ?? (t('ketoan:hint.select_row'))} onClick={() => mot && setEditing(mot)}>{t('modal.edit')}</button>
             {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp) */}
-            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={t('ketoan:hint.select_row')}
-              onClick={() => mot && setEditing({ ...mot, code: '', isNew: true, isActive: true })}>{t('ketoan:action.duplicate')}</button>}
+            <button type="button" className="btn btn-sm" disabled={(!mot) || !!qm_canWrite.lyDo('update')} title={qm_canWrite.lyDo('update') ?? (t('ketoan:hint.select_row'))}
+              onClick={() => mot && setEditing({ ...mot, code: '', isNew: true, isActive: true })}>{t('ketoan:action.duplicate')}</button>
             {tr.nutXoa(ch.daChon.map((m) => ({ key: m.code, label: m.name })), ch.so === rows.length, ch.boChon)}
           </> }} />
         <ErrorBox error={q.error ? errorText(q.error) : null} />

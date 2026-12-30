@@ -64,7 +64,7 @@ export function NhapTonPage() {
       .flatMap((r) => { const k = docKhoaPhieu(r.docKey); return k ? [{ ...r, kho: k.kho, luc: k.luc }] : []; }),
   });
 
-  const quyTac = useQuery({ queryKey: ['catalog-code-rule'], queryFn: () => api.get<{ rule: 'segmented' | 'free' }>('/api/v1/catalog/code-rule') });
+  // [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp)
   const khoQ = useQuery({ queryKey: ['nhap-ton-khoi-dau', 'kho'], queryFn: () => api.get<Kho[]>('/api/v1/warehouses') });
   const giaQ = useQuery({ queryKey: ['nhap-ton-khoi-dau', 'bang-gia'], queryFn: () => api.get<BangGia[]>('/api/v1/catalog/price-lists') });
   const dvtQ = useQuery({ queryKey: ['nhap-ton-khoi-dau', 'dvt'], queryFn: () => api.get<Dvt[]>('/api/v1/unit-names') });
@@ -243,7 +243,7 @@ export function NhapTonPage() {
       <PageHeader title={T('title')} code="TI17" subtitle={T('subtitle')} helpKey="nhap-ton-khoi-dau" />
       {/* [2026-12-21 09:30 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018: nút đọc tệp nằm trên thanh danh sách khuôn MH11 — thanh đầu trang bị ẩn khi thẻ khác có thanh thay đầu trang (khung.css) (đóng góp) */}
       <ThanhDanhSach huongDan="nhap-ton-khoi-dau" nhapExcel={dang ? undefined : () => setDoc(true)} bang={coDong ? nb : undefined}
-        lamMoi={() => { void khoQ.refetch(); void giaQ.refetch(); void dvtQ.refetch(); void nhomQ.refetch(); void quyTac.refetch(); }}
+        lamMoi={() => { void khoQ.refetch(); void giaQ.refetch(); void dvtQ.refetch(); void nhomQ.refetch(); }}
         trai={dongs.length > 0 && soChan > 0 ? <button type="button" className="lk text-bad" onClick={() => setTab('ghi')}>{T('ghi.chua_xong', { n: soChan })}</button> : undefined}
         boLoc={coDong ? bl.boLoc(<>
           <Field label={T('loc.nhom')}>
@@ -268,7 +268,6 @@ export function NhapTonPage() {
             <option value="">{T('chon.dich')}</option>{DICH.map((x) => <option key={x} value={x}>{T(`dich.${x}`)}</option>)}
           </select>
         </> } : undefined} />
-      {quyTac.data?.rule === 'segmented' && <div className="alert alert-warn">{T('quy_tac.segmented')} <a href="/he-thong/cau-hinh">{T('quy_tac.link')}</a></div>}
       {doc && <NhapExcel loai={loaiTep} onClose={() => setDoc(false)} />}
       {dongs.length > 0 && (
           <KpiCards items={[
@@ -307,7 +306,6 @@ export function NhapTonPage() {
                   </Field>
                 </FormGrid>
                 {chan.length > 0 && <div className="alert alert-warn">{T('chan.title')}: {[...new Set(chan.map(ten))].map((k) => T(`chan.${k}`, { n: chan.filter((x) => ten(x) === k).length })).join('; ')}</div>}
-                {kh.lech.length > 0 && <div className="alert alert-warn">{T('cap.lech_ghi', { n: kh.lech.length, ma: kh.lech.slice(0, 5).join(', ') })}</div>}
                 {dang && <p className="muted">{dang}</p>}
                 <div className="row" style={{ gap: 8 }}>
                   <button type="button" className="btn btn-primary" disabled={chan.length > 0 || Boolean(dang)} onClick={() => setHoi(true)}>{T('ghi.button')}</button>

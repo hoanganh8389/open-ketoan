@@ -5,9 +5,10 @@
  * Lưu: PUT /api/v1/purchase/settings/approval. Đọc: GET /api/v1/purchase/settings (approval đã chuẩn hoá). Vai trò có quyền: ma trận /api/v1/roles/matrix.
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { DataGrid, ErrorBox, Loading, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
-import { laVaiTroNen, roleLabel, type MatrixData } from '../lib/matrix';
+import { DataGrid, ErrorBox, Loading, errorText, useApi, useKhoaQuyen, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import type { MatrixData } from '../lib/matrix';
 import type { DonVi } from '../lib/cay-phan-cong';
+import { TrinhDuyetChung, VaiCoQuyen } from './TrinhDuyetChung'; // [2026-12-29 09:01 PM Nguyễn Văn Thủy] TRINH-DUYET — khung chung mọi chứng từ ở trên, Mua hàng thêm khâu kiểm riêng ở dưới (đóng góp)
 
 interface CaiDat {
   order: { check: boolean; final: 'off' | 'over' | 'all'; finalFrom: number; finalFromByBranch: Record<string, number> };
@@ -24,6 +25,7 @@ interface Khau { so: number; ten: string; ai: string; quyen: string | null; bat?
 export function TrinhDuyetTab() {
   const api = useApi();
   const qc = useQueryClient();
+  const khoaLuu = useKhoaQuyen()('users:write'); // [2026-12-29 09:01 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — PUT purchase/settings/approval gác users:write (đóng góp)
   const st = useQuery({ queryKey: ['phan-quyen', 'trinh-duyet'], queryFn: () => api.get<{ approval: CaiDat }>('/api/v1/purchase/settings') });
   const matrix = useQuery({ queryKey: ['phan-quyen', 'matrix'], queryFn: () => api.get<MatrixData>('/api/v1/roles/matrix') });
   const branches = useQuery({ queryKey: ['phan-quyen', 'branches'], queryFn: () => api.get<DonVi[]>('/api/v1/branches') });
@@ -38,15 +40,7 @@ export function TrinhDuyetTab() {
   const doi = JSON.stringify(c) !== goc;
   const sua = (f: (x: CaiDat) => CaiDat) => { setDaLuu(false); setC((x) => f(structuredClone(x))); };
 
-  /** Vai trò (không tính Chủ đơn vị, quyền riêng) đang có quyền `k` — nền trước, biến thể sau. */
-  const coQuyen = (k: string | null): ReactNode => {
-    if (!k || !matrix.data) return null;
-    const ds = matrix.data.roles.filter((r) => !r.system && r.isActive && !r.code.startsWith('r-rieng') && matrix.data!.cells[r.id]?.allow.includes(k));
-    if (!ds.length) return <span style={{ color: '#b45309' }}>Chưa vai trò nào có — vào Danh sách vai trò tích quyền</span>;
-    return ds.sort((a, b) => Number(laVaiTroNen(b.code)) - Number(laVaiTroNen(a.code))).map((r) => (
-      <span key={r.id} className="badge" style={{ marginRight: 4, background: laVaiTroNen(r.code) ? '#e0f2fe' : '#f1f5f9', color: laVaiTroNen(r.code) ? '#075985' : '#334155' }}>{roleLabel(r)}</span>
-    ));
-  };
+  const coQuyen = (k: string | null): ReactNode => <VaiCoQuyen k={k} matrix={matrix.data} />;
   const tenQuyen = (k: string | null) => (k ? matrix.data?.permissions.find((p) => p.key === k)?.label ?? k : '—');
 
   const donNhieuCap = c.order.check || c.order.final !== 'off';
@@ -127,11 +121,12 @@ export function TrinhDuyetTab() {
   };
   return (
     <div>
+      <TrinhDuyetChung matrix={matrix.data} />
       <div className="card card-body row" style={{ gap: 8, alignItems: 'center' }}>
-        <h3 style={{ margin: 0, flex: 1 }}>Trình duyệt chứng từ <Hoi text={'Chứng từ đi qua các khâu đã bật theo thứ tự rồi mới ghi sổ.\nAi có quyền của khâu thì bấm được khâu đó tại chi nhánh mình làm việc — quyền từ vai trò nền hay biến thể đều được.\nMỗi lần bấm khâu / trả lại (kèm lý do) đều ghi vào nhật ký của chứng từ.'} /></h3>
+        <h3 style={{ margin: 0, flex: 1 }}>Mua hàng — khâu kiểm thêm <Hoi text={'Chứng từ đi qua các khâu đã bật theo thứ tự rồi mới ghi sổ.\nAi có quyền của khâu thì bấm được khâu đó tại chi nhánh mình làm việc — quyền từ vai trò nền hay biến thể đều được.\nMỗi lần bấm khâu / trả lại (kèm lý do) đều ghi vào nhật ký của chứng từ.'} /></h3>
         {daLuu && !doi ? <span style={{ color: '#15803d' }}>Đã lưu</span> : null}
         <button type="button" className="btn btn-sm" disabled={!doi} title={!doi ? 'Chưa đổi gì' : undefined} onClick={() => { setC(goc ? JSON.parse(goc) : TAT); setLoi(null); }}>Hoàn tác</button>
-        <button type="button" className="btn btn-sm btn-primary" disabled={!doi} title={!doi ? 'Chưa đổi gì để lưu' : undefined} onClick={() => void luu()}>Lưu</button>
+        <button type="button" className="btn btn-sm btn-primary" disabled={!doi || !!khoaLuu} title={khoaLuu ?? (!doi ? 'Chưa đổi gì để lưu' : undefined)} onClick={() => void luu()}>Lưu</button>
       </div>
       {loi ? <ErrorBox error={loi} /> : null}
       {bang('Đơn đặt hàng nhà cung cấp', don, donNhieuCap ? 'Đơn chỉ thành Đã duyệt sau khâu cuối đang bật.' : 'Đang tắt các khâu kiểm: Gửi duyệt → Duyệt như cũ.')}

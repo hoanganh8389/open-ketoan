@@ -10,10 +10,14 @@
  */
 import { defineAction, type AnyActionDef } from '../../core/actions.js';
 import { notifyMineAction, notifyReadAction } from '@bizcity/platform/core/notify-rules';
+import { SIGNED_IN } from '@bizcity/platform/core/actions';
 
 const tags = ['Thông báo'];
 
+// [2026-12-30 05:20 AM Johnny Chu - Chu Hoàng Anh] VFER-D1 — hộp thông báo là việc cá nhân: lõi đã tự lọc theo người nhận + đối tượng người gọi đủ quyền
+//   (audiencesOf(ctx.can)), cổng documents:read chỉ chặn oan nhân viên không có quyền chứng từ (giám đốc chi nhánh, KT hàng hoá… mọi màn 403).
+//   Cổng = SIGNED_IN như các action cá nhân khác (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 export const notifyActions: AnyActionDef[] = [
-  defineAction({ ...notifyMineAction, tags, aliases: ['core.notification.list'] }),
-  defineAction({ ...notifyReadAction, tags, aliases: ['core.notification.read'] }),
+  defineAction({ ...notifyMineAction, permission: SIGNED_IN, tags, aliases: ['core.notification.list'] }),
+  defineAction({ ...notifyReadAction, permission: SIGNED_IN, tags, aliases: ['core.notification.read'] }),
 ];

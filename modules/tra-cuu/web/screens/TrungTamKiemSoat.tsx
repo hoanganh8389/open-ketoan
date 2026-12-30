@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import { DataGrid, Empty, ErrorBox, KpiCards, Loading, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import type { DoiSoatCap, HangCho } from '../lib/kiem-soat-noi-bo';
-import { cayHien, daiDoDu, duLieuToi, ngayDoDu, soHanhDong, type CtKpi, type DoDuNgay, type DongCtKpi, type KiemSoatChuoi, type SoDonVi, type ThamSo } from '../lib/trung-tam-kiem-soat';
+import { cayHien, duLieuToi, ngayDoDu, soHanhDong, type CtKpi, type DoDuNgay, type DongCtKpi, type KiemSoatChuoi, type SoDonVi, type ThamSo } from '../lib/trung-tam-kiem-soat';
 
 const homNayVn = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
 const maLoi = (e: unknown) => (e as { status?: number } | null)?.status;
@@ -30,11 +30,10 @@ export function TrungTamKiemSoat({ f, dat, hang, cap, onMoChungTu }: {
   const qk = useQuery({ queryKey: ['tra-cuu', 'm01', 'khong-ai-lam'], retry: false, staleTime: 120_000, queryFn: () => api.get<{ items: unknown[] }>('/api/v1/queue/unassigned') });
   const doDu = qd.data ?? (maLoi(qd.error) === 404 ? 'absent' : qd.error ? 'denied' : null);
   const so = soHanhDong({ doDu, hang: hang ?? null, cap: cap ?? null, khongAiLam: qk.data ?? (qk.error ? 'denied' : null) });
-  const dai = daiDoDu(qd.data ?? null);
 
   return (
     <div style={{ marginBottom: 12 }}>
-      {dai && <div className="alert alert-warn" role="status" data-testid="m01-do-du">{dai}</div>}
+      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
       <ErrorBox error={qc.error ? errorText(qc.error) : null} />
       {qc.isLoading ? <Loading /> : c && (
         <>

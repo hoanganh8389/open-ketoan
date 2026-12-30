@@ -6,7 +6,7 @@
  *              so với cả hàm của luồng (bản chép công thức) và levels_required thật của yêu cầu lập qua API
  *   T031-AP-3  đồng bộ: lần đầu tạo phong bì (store = settings, store_ref = khoá); gọi lại không trùng; đổi khoá → bản mới, bản cũ đóng;
  *              ngày hiệu lực tương lai; phiên bản ghi lùi → drift, không tự sửa; GET /api/v1/policies đọc được nội dung (khớp băm)
- *   T031-AP-4  quyền: người không có settings:write → 403; approval.* không phát hành inline
+ *   T031-AP-4  quyền: người không có settings:write → 403; approval.* phát hành inline cho khung trình duyệt (DUYET.<LOẠI>)
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
@@ -111,7 +111,8 @@ describe('T031-AP-1: Rule Contract approval.levels@1', () => {
     expect(bad([{ from: 0, levels: L }, { from: 10, levels: L }])).toMatch(/phải có "đến"/);
     expect(bad([{ from: 0, to: 10, levels: L }])).toMatch(/Dải cuối/);
     expect(bad([{ from: 0, to: 0, levels: L }, { from: 0, levels: L }])).toMatch(/phải lớn hơn/);
-    expect(bad([{ from: 0, levels: [...L, ...L] }])).toMatch(/lặp/);
+    // [2026-12-30 02:03 AM Nguyễn Văn Thủy] TRINH-DUYET — hai cấp cùng một quyền hợp lệ (bảng lương, đợt thưởng…): tách người do vòng đời kiểm (đóng góp)
+    expect(bad([{ from: 0, levels: [...L, ...L] }])).toBe('');
     expect(approvalLevels.params.safeParse({ bands: [] }).success).toBe(false);
     expect(evaluateApprovalLevels(thresholdToBands(5), { amount: Number.NaN })).toMatchObject({ indeterminate: true, count: 0 });
   });
@@ -215,9 +216,41 @@ describe('T031-AP-4: quyền và phát hành inline', () => {
     expect(await rows()).toHaveLength(before);
   });
 
-  it('approval.levels@1 không phát hành inline (nội dung ở setting_values)', async () => {
-    const r = await call(ctx, 'POST', '/api/v1/policies', { key: 'AP-INLINE', ruleContract: 'approval.levels@1', params: thresholdToBands(1), effectiveFrom: today });
-    expect(r.status).toBe(400);
-    expect(JSON.stringify(r.body)).toMatch(/chưa có module chủ/);
+  // [2026-12-29 08:59 PM Johnny Chu - Chu Hoàng Anh] TRINH-DUYET — miền approval có module chủ phan-quyen: khung trình duyệt chung phát hành
+  // inline DUYET.<LOẠI>[.<CN>] (trinh-duyet.ts); khoá ngưỡng cũ của CN05 vẫn ở setting_values (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+  it('approval.levels@1 phát hành inline cho khung trình duyệt (module chủ phan-quyen); capDuyet theo số tiền; GET /api/v1/trinh-duyet', async () => {
+    const two = { bands: [{ from: 0, to: 1_000_000, levels: [{ permission: 'payments:approve' }] }, { from: 1_000_000, levels: [{ permission: 'payments:approve' }, { permission: 'payments:approve-final' }] }] };
+    const r = await call(ctx, 'POST', '/api/v1/policies', { key: 'DUYET.QUY.PAYMENT-REQUEST', ruleContract: 'approval.levels@1', params: two, effectiveFrom: today });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    const { capDuyet } = await import('../src/modules/access/trinh-duyet.js');
+    expect((await capDuyet(db, tenantId, 'quy.payment-request', { amount: 500_000 }))?.count).toBe(1);
+    expect((await capDuyet(db, tenantId, 'quy.payment-request', { amount: 2_000_000, branchCode: 'HN' }))?.count).toBe(2);
+    expect(await capDuyet(db, tenantId, 'quy.khong-co', { amount: 1 })).toBeNull();
+    const ds = await call(ctx, 'GET', '/api/v1/trinh-duyet');
+    expect(ds.status).toBe(200);
+    const pr = (ds.body.data.items as { type: string; duyet: { levels: string[] } | null; chinhSach: { policyKey: string }[] }[]).find((i) => i.type === 'quy.payment-request');
+    expect(pr?.duyet?.levels).toEqual(['payments:approve', 'payments:approve-final']);
+    expect(pr?.chinhSach.map((c) => c.policyKey)).toContain('DUYET.QUY.PAYMENT-REQUEST');
+    // [2026-12-30 02:18 AM Nguyễn Văn Thủy] TRINH-DUYET — bảng lương duyệt 2 lần cùng một quyền: đủ 2 cấp, không gộp (đóng góp)
+    const bl = (ds.body.data.items as { type: string; duyet: { levels: string[] } | null }[]).find((i) => i.type === 'nhan-su.bang-luong');
+    expect(bl?.duyet?.levels).toEqual(['nhan-su:payroll-approve', 'nhan-su:payroll-approve']);
+  });
+
+  // [2026-12-30 01:11 AM Nguyễn Văn Thủy] VFER-D8 — luật nâng cấp raise: người lập thuộc vị trí (PD-002), số lượng ≥ ngưỡng (PD-004); bản riêng chi nhánh (đóng góp)
+  it('raise: người lập giữ vị trí kế toán tổng hợp hoặc số lượng ≥ 1.000 → hai cấp dù số tiền nhỏ; người khác / ít hàng → một cấp', async () => {
+    const lv = (...p: string[]) => p.map((permission) => ({ permission }));
+    const params = { bands: [{ from: 0, levels: lv('payments:approve') }], raise: [{ creatorRoles: [VI_TRI.keToanTongHop], levels: lv('payments:approve', 'payments:approve-final') }, { minQuantity: 1000, levels: lv('payments:approve', 'payments:approve-final') }] };
+    const r = await call(ctx, 'POST', '/api/v1/policies', { key: 'DUYET.QUY.PAYMENT-REQUEST.NA', ruleContract: 'approval.levels@1', params, effectiveFrom: today });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    const { capDuyet } = await import('../src/modules/access/trinh-duyet.js');
+    const ktId = String((await db.selectFrom('users').select('id').where('tenant_id', '=', tenantId as never).where('email', '=', 'kt-ap@ketoan.local').executeTakeFirstOrThrow()).id);
+    const chuId = String((await db.selectFrom('users').select('id').where('tenant_id', '=', tenantId as never).where('email', '!=', 'kt-ap@ketoan.local').orderBy('id').executeTakeFirstOrThrow()).id);
+    expect((await capDuyet(db, tenantId, 'quy.payment-request', { amount: 100_000, branchCode: 'NA', nguoiLap: `user:${ktId}` }))?.count).toBe(2);
+    expect((await capDuyet(db, tenantId, 'quy.payment-request', { amount: 100_000, branchCode: 'NA', nguoiLap: `user:${chuId}` }))?.count).toBe(1);
+    expect((await capDuyet(db, tenantId, 'quy.payment-request', { amount: 100_000, branchCode: 'NA', quantity: 1500 }))?.count).toBe(2);
+    expect((await capDuyet(db, tenantId, 'quy.payment-request', { amount: 100_000, branchCode: 'NA', quantity: 10 }))?.count).toBe(1);
+    // Luật thiếu điều kiện → bị từ chối lúc phát hành
+    const sai = await call(ctx, 'POST', '/api/v1/policies', { key: 'DUYET.QUY.PAYMENT-REQUEST.HN', ruleContract: 'approval.levels@1', params: { bands: params.bands, raise: [{ levels: lv('payments:approve') }] }, effectiveFrom: today });
+    expect(sai.status).toBe(400);
   });
 });

@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
+import { useQuyenMan } from '@/lib/auth';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Loading } from '@/components/ui';
 import { num } from '@/lib/format';
@@ -34,6 +35,7 @@ const CACH: [string, string][] = [['ncc_giam', 'NCC điều chỉnh giảm'], ['
 const tien = (v: number | null | undefined) => (v === null || v === undefined ? '' : num(v, 0));
 
 export function SoBonBen({ from, to, partner }: { from: string; to: string; partner: string }) {
+  const qm = useQuyenMan('mua-hang.doi-chieu'); // [2026-12-29 06:02 PM Nguyễn Văn Thủy] VFER-G4 — Chốt theo khai báo màn MH21 (đóng góp)
   const q = useQuery({ queryKey: ['mua-hang', 'order-four-way', from, to, partner], queryFn: () => api.get<Res>(`${P}/order-four-way`, { from: from || undefined, to: to || undefined, partnerCode: partner || undefined }) });
   const [cach, setCach] = useState<Record<string, string>>({});
   const [loi, setLoi] = useState<string | null>(null);
@@ -73,7 +75,7 @@ export function SoBonBen({ from, to, partner }: { from: string; to: string; part
           <select className="select input" value={cach[r.o.orderId] ?? 'ncc_giam'} title="Cách xử lý phần hoá đơn vượt thực nhận" onChange={(e) => setCach({ ...cach, [r.o.orderId]: e.target.value })}>
             {CACH.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
-          <button type="button" className="btn btn-sm" onClick={() => void chot(r.o)}>Chốt</button>
+          <button type="button" className="btn btn-sm" disabled={!!qm.lyDo('orderClose')} title={qm.lyDo('orderClose')} onClick={() => void chot(r.o)}>Chốt</button>
         </span>)) },
   ];
   const cols = coGia ? cot : cot.filter((c) => c.type !== 'money' && c.type !== 'price' && c.key !== 'chot');

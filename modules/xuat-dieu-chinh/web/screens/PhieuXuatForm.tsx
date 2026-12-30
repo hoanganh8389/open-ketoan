@@ -9,7 +9,7 @@
 // [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-044: form lập phiếu xuất điều chỉnh BH06 (đóng góp)
 import { useEffect, useMemo, useRef, useState } from 'react';
 // [2026-12-20 10:26 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt C: bảng dòng hàng dùng BangDong của @ketoan/ui-kit (§3i), chữ qua t() (đóng góp)
-import { BangDong, BranchPicker, ErrorBox, Field, ItemPicker, Modal, errorText, useApi, useCan, useQuery, useQueryClient, useT, NgayInput } from '@ketoan/ui-kit';
+import { BangDong, BranchPicker, ErrorBox, Field, ItemPicker, Modal, errorText, useApi, useCan, useKhoaQuyen, useQuery, useQueryClient, useT, NgayInput } from '@ketoan/ui-kit';
 import { M, P_HUY, P_LAP, excluded, statusText, fieldErrors, money, type DanhMuc, type HangInfo, type Phieu, type Reason } from '../lib';
 import { inPhieu02VT } from './In02VT';
 
@@ -39,6 +39,7 @@ export function PhieuXuatForm({ phieu, copyFrom, branchCode, reasons, onClose, o
   const api = useApi();
   const { t } = useT();
   const can = useCan();
+  const khoa = useKhoaQuyen(); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const src = phieu ?? copyFrom ?? null;
   const readOnly = !!phieu && phieu.status !== 'draft';
@@ -188,11 +189,11 @@ export function PhieuXuatForm({ phieu, copyFrom, branchCode, reasons, onClose, o
     <Modal wide title={title} onClose={close} footer={
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
         {phieu && <button type="button" className="btn" onClick={() => inPhieu02VT([phieu], reasons)}>In 02-VT</button>}
-        {phieu?.status === 'posted' && can(P_LAP) && <button type="button" className="btn" disabled={busy} onClick={() => onCopy(phieu)}>Chép thành phiếu mới</button>}
-        {phieu?.status === 'posted' && can(P_HUY) && <button type="button" className="btn" disabled={busy} onClick={() => setAskCancel(true)}>Huỷ phiếu</button>}
-        {phieu?.status === 'draft' && can(P_LAP) && <button type="button" className="btn" disabled={busy} onClick={removeDraft}>Xoá nháp</button>}
-        {!readOnly && can(P_LAP) && <button type="button" className="btn" disabled={busy} onClick={() => save('draft')}>Lưu nháp</button>}
-        {!readOnly && can(P_LAP) && <button type="button" className="btn btn-primary" disabled={busy} onClick={() => save('post')}>{busy ? 'Đang lưu…' : 'Lưu (ghi sổ)'}</button>}
+        {phieu?.status === 'posted' && <button title={khoa(P_LAP)} type="button" className="btn" disabled={(busy) || !!khoa(P_LAP)} onClick={() => onCopy(phieu)}>Chép thành phiếu mới</button>}
+        {phieu?.status === 'posted' && <button title={khoa(P_HUY)} type="button" className="btn" disabled={(busy) || !!khoa(P_HUY)} onClick={() => setAskCancel(true)}>Huỷ phiếu</button>}
+        {phieu?.status === 'draft' && <button title={khoa(P_LAP)} type="button" className="btn" disabled={(busy) || !!khoa(P_LAP)} onClick={removeDraft}>Xoá nháp</button>}
+        {!readOnly && <button title={khoa(P_LAP)} type="button" className="btn" disabled={(busy) || !!khoa(P_LAP)} onClick={() => save('draft')}>Lưu nháp</button>}
+        {!readOnly && <button title={khoa(P_LAP)} type="button" className="btn btn-primary" disabled={(busy) || !!khoa(P_LAP)} onClick={() => save('post')}>{busy ? 'Đang lưu…' : 'Lưu (ghi sổ)'}</button>}
         <button type="button" className="btn" onClick={close}>Đóng</button>
       </div>
     }>

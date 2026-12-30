@@ -7,7 +7,7 @@
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: màn Kênh bán hàng + báo cáo bán theo kênh (đóng góp)
 // [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useState } from 'react';
-import { useT, DataGrid, ErrorBox, Field, KpiCards, Loading, Modal, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useMutation, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { useT, DataGrid, ErrorBox, Field, KpiCards, Loading, Modal, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useKhoaQuyen, useChonDong, useMutation, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { M, ky } from '../lib';
 
 type Kind = 'online' | 'offline';
@@ -70,6 +70,7 @@ function ChannelList() {
   const { t } = useT();
   const api = useApi();
   const can = useCan();
+  const khoa = useKhoaQuyen(); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['pos-kenh-ban'], queryFn: () => api.get<{ defaultCode: string; items: Channel[] }>(`${M}/channels`) });
   const [form, setForm] = useState<{ edit: Channel | null } | null>(null);
@@ -101,10 +102,10 @@ function ChannelList() {
         {...(can('pos:sales-channel-create') ? { them: { chinh: themKenh, luaChon: [] } } : {})}
         chon={{ so: ch.so, boChon: ch.boChon, thaoTac: (
           <>
-            {can('pos:sales-channel-update') && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Sửa kênh đã chọn (hoặc bấm đúp dòng)' : 'Chọn một kênh để sửa'} onClick={() => mot && setForm({ edit: mot })}>{t('modal.edit')}</button>}
-            {can('pos:sales-channel-delete') && <button type="button" className="btn btn-sm" disabled={!dangDung.length || toggle.isPending}
-              title="Không xoá kênh: kênh đã dùng chỉ ngừng dùng. Máy bán lấy danh sách kênh đang dùng khi khởi động." onClick={() => toggle.mutate(dangDung)}>Ngừng dùng{dangDung.length ? ` (${dangDung.length})` : ''}</button>}
-            {can('pos:sales-channel-update') && <button type="button" className="btn btn-sm" disabled={!daNgung.length || toggle.isPending} onClick={() => toggle.mutate(daNgung)}>Dùng lại{daNgung.length ? ` (${daNgung.length})` : ''}</button>}
+            <button type="button" className="btn btn-sm" disabled={(!mot) || !!khoa('pos:sales-channel-update')} title={khoa('pos:sales-channel-update') ?? (mot ? 'Sửa kênh đã chọn (hoặc bấm đúp dòng)' : 'Chọn một kênh để sửa')} onClick={() => mot && setForm({ edit: mot })}>{t('modal.edit')}</button>
+            <button type="button" className="btn btn-sm" disabled={(!dangDung.length || toggle.isPending) || !!khoa('pos:sales-channel-delete')}
+              title={khoa('pos:sales-channel-delete') ?? "Không xoá kênh: kênh đã dùng chỉ ngừng dùng. Máy bán lấy danh sách kênh đang dùng khi khởi động."} onClick={() => toggle.mutate(dangDung)}>Ngừng dùng{dangDung.length ? ` (${dangDung.length})` : ''}</button>
+            <button title={khoa('pos:sales-channel-update')} type="button" className="btn btn-sm" disabled={(!daNgung.length || toggle.isPending) || !!khoa('pos:sales-channel-update')} onClick={() => toggle.mutate(daNgung)}>Dùng lại{daNgung.length ? ` (${daNgung.length})` : ''}</button>
           </>
         ) }} />
       {msg && <div className="alert alert-ok" style={{ margin: '0 12px 6px' }}>{msg}</div>}

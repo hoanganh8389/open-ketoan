@@ -14,12 +14,13 @@
  *   GET /api/v1/documents/my-drafts?branch=  phiếu nháp / chờ duyệt do chính tôi lập (khối `my-drafts` của bàn làm việc)
  *   GET /api/v1/documents/flow?from=&to=     luồng chứng từ thật (loại nào sinh loại nào, bao nhiêu) cho Sơ đồ ERP — document-flow.ts
  *   GET /api/v1/documents/people?docRef=     người tham gia chứng từ (lập / sửa / ký / duyệt / huỷ) + đang chờ ai — document-people.ts
+ *   GET /api/v1/trinh-duyet                  trình duyệt chứng từ: bước gửi, các cấp duyệt, chính sách cấp theo số tiền — trinh-duyet.ts
  * Bàn làm việc (việc cần làm theo ghế) là của lõi: GET /api/v1/workspace…; nguồn + bàn theo vai khai ở desks.ts.
  * ============================================================================================================================
  */
 import type { FastifyInstance } from 'fastify';
 import { sql } from 'kysely';
-import { requirePermission, type AuthContext } from '@bizcity/platform/core/auth';
+import { requireAuthenticated, requirePermission, type AuthContext } from '@bizcity/platform/core/auth';
 import { ok } from '../../core/http.js';
 import { Errors } from '../../core/errors.js';
 import { db } from '../../db/client.js';
@@ -34,6 +35,7 @@ import { documentFlow } from './document-flow.js';
 // [2026-12-23 09:30 PM Nguyễn Văn Thủy] BL-25 — bàn làm việc theo vai: việc gom theo ghế, số của phạm vi, mẫu bàn, khối ẩn (đóng góp)
 import { mountActions } from '@bizcity/platform/core/actions';
 import { banLamViecActions, banLamViecRoutes } from './ban-lam-viec.js';
+import { trinhDuyetActions } from './trinh-duyet.js'; // [2026-12-29 08:58 PM Johnny Chu - Chu Hoàng Anh] TRINH-DUYET (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 
 /** Loại chứng từ → nơi mở phiếu dở. */
 const OPEN_DOC: Record<string, string> = {
@@ -98,6 +100,7 @@ export const accessFor: AccessFn = async (auth, userId) => {
 
 export async function permissionRoutes(app: FastifyInstance): Promise<void> {
   mountActions(app, banLamViecActions);
+  mountActions(app, trinhDuyetActions);
   banLamViecRoutes(app);
   app.get('/api/v1/permissions/access', {
     preHandler: requirePermission('catalog:read'),
@@ -166,8 +169,10 @@ export async function permissionRoutes(app: FastifyInstance): Promise<void> {
     },
   });
 
+  // [2026-12-30 12:29 AM Johnny Chu - Chu Hoàng Anh] VFER-G3B — phiếu dở CỦA CHÍNH MÌNH (khối bắt buộc của bàn làm việc): chỉ cần đăng nhập; trước gác documents:read
+  //   nên kế toán quỹ, giám đốc chi nhánh… (không có quyền chung đó) mở bàn làm việc bị 403. Lệnh tự lọc người lập = mình, trong phạm vi chi nhánh (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
   app.get('/api/v1/documents/my-drafts', {
-    preHandler: requirePermission('documents:read'),
+    preHandler: requireAuthenticated(),
     schema: { tags: ['Phân quyền'], summary: 'Phiếu nháp / chờ duyệt do chính tôi lập, trong phạm vi chi nhánh đang làm' },
     handler: async (req) => {
       const auth = req.auth;

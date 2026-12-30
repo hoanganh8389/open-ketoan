@@ -26,7 +26,6 @@ import { LOAI_VAN_BAN, aiApi, tepBase64, type VanBanGan } from '@/lib/ai';
 import { LapTuScan } from './LapTuScan';
 import { hopDongTrong } from './mau';
 import { DanhMucMauDk, DieuKhoanBoSung, loiDieuKhoan } from './DieuKhoanBoSung';
-import { useAuth } from '@/lib/auth';
 import { DanhSachDonViCay } from '@/components/ChonDonViCay';
 import { useMyBranches } from '@/components/ChiNhanhLamViec';
 import { useCayDonVi } from '@/lib/cayDonVi';
@@ -144,7 +143,6 @@ export function HopDongMuaPage({ embedded, partner, allTypes }: { embedded?: boo
   const mot = ch.so === 1 ? ch.daChon[0] : undefined;
   const [moNhap, setMoNhap] = useState(false);
   const [moMauDk, setMoMauDk] = useState(false); // [2026-12-16 Nguyễn Văn Thủy] HD-DK — danh mục mẫu điều khoản (đóng góp)
-  const { can } = useAuth();
   const loaiNhap = base !== DM_BASE ? nhapLoai('hop-dong-mua') : undefined;
   const nb = useNutBang();
   const dsThe: MucTrangThai<typeof the>[] = ([['', 'Tất cả', 'Mọi hợp đồng'], ['draft', 'Nháp', 'Đang soạn, chưa gửi duyệt'], ['pending', 'Chờ duyệt', 'Đã gửi, chờ người có quyền duyệt'], ['active', 'Đang hiệu lực', 'Đã duyệt, còn hạn trên 30 ngày'], ['soon', 'Sắp hết hiệu lực', 'Hết hiệu lực trong 30 ngày tới hoặc đã hết hạn mà chưa thanh lý']] as [typeof the, string, string][])
@@ -155,7 +153,7 @@ export function HopDongMuaPage({ embedded, partner, allTypes }: { embedded?: boo
       <div className={embedded ? '' : 'card'}>
         <ThanhDanhSach huongDan={allTypes ? 'hop-dong' : 'mua-hang-hop-dong'} thayDauTrang={!embedded} inDs={false} bang={nb}
           lamMoi={() => { void q.refetch(); if (theoDv) void qDv.refetch(); }}
-          them={tt.update ? { chinh: themHd, luaChon: can('settings:write') ? [{ key: 'mau-dk', label: 'Mẫu điều khoản bổ sung', onClick: () => setMoMauDk(true) }] : [] } : undefined}
+          them={tt.update ? { chinh: themHd, luaChon: tt.termTemplate ? [{ key: 'mau-dk', label: 'Mẫu điều khoản bổ sung', onClick: () => setMoMauDk(true) }] : [] } : undefined}
           /* [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — nhập hàng loạt hợp đồng mua từ Excel (đóng góp) */
           nhapExcel={tt.update && loaiNhap ? () => setMoNhap(true) : undefined}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: tt.update ? <>
@@ -298,7 +296,6 @@ function ChiTietHopDong() {
   const [dkMoi, setDkMoi] = useState<DieuKhoanTam>(DK_TRONG);
   const lyDo = useHoiLyDo();
   const branchList = useBranches().data ?? [];
-  const cayPv = useCayDonVi();
   // Nạp lại khi đổi hợp đồng / sau khi ghi.
   const loadedFor = useRef('');
   const nhanBan = isNew ? params.get('nhan-ban') ?? '' : '';
@@ -456,26 +453,16 @@ function ChiTietHopDong() {
           <button type="button" className="btn btn-sm" onClick={() => setLapTay(true)}>Lập thủ công</button>
         </div>}
       </div>}
-      {c && co?.hasSchedule && !kyTrong && <div style={{ marginTop: laMua ? 14 : 0 }}><KyThanhToan batDauSua={lapTay} code={code} value={c.value} readOnly={c.status === 'liquidated' || !tt.update} hieuLuc={!['draft', 'pending', 'cancelled'].includes(c.status)} co={{ hasAcceptance: co?.hasAcceptance, hasReconcile: co?.hasReconcile, hasDeposit: co?.hasDeposit, group: co?.group }} hd={{ partnerCode: c.partnerCode, partnerName: c.partnerName, deposit: c.deposit, startDate: c.startDate, custom: c.custom }} /></div>}
+      {c && co?.hasSchedule && !kyTrong && <div style={{ marginTop: laMua ? 14 : 0 }}><KyThanhToan batDauSua={lapTay} code={code} value={c.value} readOnly={c.status === 'liquidated' || !tt.update || !tt.paymentSchedule} hieuLuc={!['draft', 'pending', 'cancelled'].includes(c.status)} co={{ hasAcceptance: co?.hasAcceptance, hasReconcile: co?.hasReconcile, hasDeposit: co?.hasDeposit, group: co?.group }} hd={{ partnerCode: c.partnerCode, partnerName: c.partnerName, deposit: c.deposit, startDate: c.startDate, custom: c.custom }} /></div>}
       {!c && (laMua || co?.hasSchedule) && canGhi(laMua ? 'Bảng giá mua, chính sách (chiết khấu, thưởng)' : 'Kỳ thanh toán')}
     </>,
   } : null;
-  // [2026-12-10 kiennt] NT-MH-056 — đổi phạm vi mà giá / chính sách của hợp đồng đã khai cho đơn vị nay ngoài phạm vi: cảnh báo, vẫn ghi (đóng góp)
-  const ngoaiPhamVi = (() => {
-    const gom = cayPv.phamVi(v.branchCodes);
-    if (!gom || !det.data) return [];
-    const dem = new Map<string, { gia: number; cs: number }>();
-    const them = (b: string, k: 'gia' | 'cs') => { if (gom.includes(b)) return; const x = dem.get(b) ?? { gia: 0, cs: 0 }; x[k]++; dem.set(b, x); };
-    for (const r of det.data.prices) if (r.branchCode) them(r.branchCode, 'gia');
-    for (const p of det.data.policies) for (const b of scopeBranches(p.scope)) them(b, 'cs');
-    return [...dem].map(([b, x]) => `${b}${cayPv.index.get(b) ? ` ${cayPv.index.get(b)!.name}` : ''} (${[x.gia && `${x.gia} dòng giá`, x.cs && `${x.cs} chính sách`].filter(Boolean).join(', ')})`);
-  })();
+  // [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp)
   const phanPhamVi: PhanTaiLieu = {
     id: 'chi-nhanh', ten: 'Phạm vi áp dụng', ...(v.branchCodes.length && !isNew ? { trangThai: 'xong' as const } : {}), phuDe: 'Đơn vị được thực hiện hợp đồng', tomTat: v.branchCodes.length ? `Đơn vị thực hiện: ${v.branchCodes.join(', ')}` : 'Tất cả chi nhánh (mặc định)', moTa: v.branchCodes.length ? `${v.branchCodes.length} đơn vị` : 'Tất cả chi nhánh (mặc định)',
     ...(isNew ? { tiepTuc: tt.update ? { nhan: 'Ghi hợp đồng', onClick: ghi, chinh: true, goiY: 'Khai xong thông tin, điều khoản, phạm vi: ghi hợp đồng (trạng thái Nháp) để lập bảng giá, chính sách' } : false } : {}),
     noiDung: <>
       {khungSua(<div className="hd-grid"><BranchMultiSelect label="Đơn vị được thực hiện hợp đồng" value={v.branchCodes.join(',')} onChange={(x) => set({ branchCodes: x ? x.split(',') : [] })} branches={branchList} /></div>)}
-      {ngoaiPhamVi.length > 0 && <div className="alert alert-warn" style={{ marginTop: 10 }}>Giá / chính sách đã khai cho đơn vị ngoài phạm vi áp dụng: {ngoaiPhamVi.join('; ')}. Vẫn ghi được — sửa hoặc ngừng các dòng đó ở phần Giá và chính sách nếu không còn dùng.</div>}
       {c && (co?.hasApplications
         ? <div style={{ marginTop: 14 }}><h4 className="mh-h4">Đăng ký thực hiện hợp đồng</h4><DangKyApDung contract={c} coSua={Boolean(tt.update)} coDuyet={Boolean(tt.approve)} /></div>
         : <div className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>Loại hợp đồng không yêu cầu đăng ký thực hiện: các đơn vị trong phạm vi áp dụng theo điều kiện áp dụng chung.</div>)}
@@ -995,7 +982,7 @@ function ThanhLyHopDong({ c, docs, onClose, onDone }: { c: ContractRow; docs: St
             { key: 'tt', ten: 'Tình trạng', o: ([, , n]) => <span className={`badge ${n > 0 ? 'badge-warn' : 'badge-ok'}`}>{n > 0 ? 'Chưa hoàn tất' : 'Hoàn tất'}</span> },
           ]}
         />
-        <div className={`alert ${conLai ? 'alert-warn' : 'alert-ok'}`} style={{ marginBottom: 10 }}>{conLai ? `Còn ${conLai} nghĩa vụ chưa hoàn tất — vẫn thanh lý được; các khoản còn lại xử lý theo quy chế, giữ liên kết với hợp đồng.` : 'Đã hoàn tất các nghĩa vụ — đủ điều kiện thanh lý.'}</div>
+        {!conLai && <div className="alert alert-ok" style={{ marginBottom: 10 }}>Đã hoàn tất các nghĩa vụ — đủ điều kiện thanh lý.</div>}
         <div className="hd-grid">
           <Field label="Ngày thanh lý (*)"><NgayInput className="input" value={ngay} min={c.startDate ?? undefined} onChange={(e) => setNgay(e.target.value)} /></Field>
           <Field label="Nội dung thanh lý (*)" full error={loi}><textarea className="input" rows={3} maxLength={1000} value={noiDung} placeholder="vd Hết thời hạn hiệu lực, đã đối chiếu công nợ, quyết toán thưởng quý IV" onChange={(e) => setNoiDung(e.target.value)} /></Field>

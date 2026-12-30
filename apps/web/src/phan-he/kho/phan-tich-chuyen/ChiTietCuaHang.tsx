@@ -67,12 +67,12 @@ export function ChiTietCuaHang({ d, shop, duocLap, onVe, onKho, onPhieu, onMoPhi
         </div>
         <DataGrid gon rows={rows} columns={cols} rowKey={(l) => l.sku} storageKey="kho13-chi-tiet" onRowClick={(l) => doiTich(l.sku)} rowClassName={(l) => (tich.has(l.sku) ? 'ptck-chon' : '')} exportName={`can-chuyen-${shop.code}`} emptyText="Cửa hàng đã đủ tồn max." />
       </div>
-      {duyet && <XemLai d={d} shop={shop} dong={chon.map((l) => ({ ...l, sl: sl(l) }))} soNhap={phieu.filter((p) => p.status === 'draft').length} onKho={onKho} onClose={() => setDuyet(false)} onXong={(id) => { setDuyet(false); setTich(new Set()); setSua({}); onMoPhieu(id, true); }} />}
+      {duyet && <XemLai d={d} shop={shop} dong={chon.map((l) => ({ ...l, sl: sl(l) }))} onKho={onKho} onClose={() => setDuyet(false)} onXong={(id) => { setDuyet(false); setTich(new Set()); setSua({}); onMoPhieu(id, true); }} />}
     </>
   );
 }
 
-function XemLai({ d, shop, dong, soNhap, onKho, onClose, onXong }: { d: PhanTich; shop: CuaHang; dong: (Dong & { sl: number })[]; soNhap: number; onKho: (w: string) => void; onClose: () => void; onXong: (id: string) => void }) {
+function XemLai({ d, shop, dong, onKho, onClose, onXong }: { d: PhanTich; shop: CuaHang; dong: (Dong & { sl: number })[]; onKho: (w: string) => void; onClose: () => void; onXong: (id: string) => void }) {
   const qc = useQueryClient();
   const lich = d.lich.find((l) => l.code === shop.code)?.lich;
   const [ghiChu, setGhiChu] = useState(`Chuyển hàng đủ tồn max cho ${shop.code} ${shop.name}${lich ? [lich.phuTrach && ` · Phụ trách xe: ${lich.phuTrach}`, lich.soXe && ` · Xe ${lich.soXe}`].filter(Boolean).join('') : ''}`);
@@ -89,7 +89,7 @@ function XemLai({ d, shop, dong, soNhap, onKho, onClose, onXong }: { d: PhanTich
       <div className="field"><label>Kho xuất</label><select className="select input" value={d.fromWarehouse} onChange={(e) => onKho(e.target.value)}>{d.warehouses.map((w) => <option key={w.code} value={w.code}>{w.code} · {w.name}</option>)}</select></div>
       <div className="field"><label>Cửa hàng nhận</label><input className="input" readOnly value={`${shop.code} · ${shop.name}`} /></div>
       <div className="field full"><label>Diễn giải</label><input className="input" value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} /></div>
-      {soNhap > 0 && <div className="full alert alert-warn">Cửa hàng này đang có {soNhap} phiếu nháp. Kiểm tra trước khi tạo thêm.</div>}
+      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
       {vuot.length > 0 && <div className="full alert alert-warn">{vuot.length} mặt hàng vượt tồn kho xuất: {vuot.slice(0, 5).map((l) => l.sku).join(', ')}{vuot.length > 5 ? '…' : ''}</div>}
       <div className="full"><ErrorBox error={lap.error ? errorText(lap.error) : null} />
         <BangNho rows={dong} rowKey={(l) => l.sku} columns={[

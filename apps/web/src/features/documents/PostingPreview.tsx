@@ -51,21 +51,8 @@ export function PostingPreview({ id, version, auto, docLabel }: { id: string; ve
         )}
         {p?.ok && !p.cancel && (
           <>
-            {(p.willReverse > 0 || (p.willKeep ?? 0) > 0) && (
-              <div className="alert alert-warn" style={{ marginBottom: 6 }}>
-                {auto ? 'Định khoản' : 'Nếu định khoản lại'}: {p.willKeep ? `giữ nguyên ${p.willKeep} bút toán không đổi; ` : ''}
-                {p.willReverse ? `đảo ${p.willReverse} bút toán đã đổi (ghi số âm, có liên kết) rồi ghi các bút toán mới dưới đây.` : p.entries!.length ? 'ghi thêm các bút toán dưới đây.' : 'không có gì thay đổi.'}
-              </div>
-            )}
-            {p.entries!.length === 0 && (p.movements!.some((m) => m.amount === null)
-              ? (
-                <div className="alert alert-info" style={{ marginBottom: 6 }}>
-                  Phiếu kho chỉ có <b>số lượng</b> (chuyển kho, điều chỉnh): định khoản ghi ngay hàng vào / ra thẻ kho (bảng dưới).
-                  <b> Bút toán giá trị</b> (Nợ / Có 1579, 156, 3381, 1381…) ghi khi chạy <b>Tính giá vốn</b> của tháng (ACC49), theo đơn giá bình quân
-                  — hai đầu chuyển kho cùng một đơn giá nên tài khoản hàng đang chuyển về 0.
-                </div>
-              )
-              : p.movements!.length > 0 && p.willReverse === 0 && (p.willKeep ?? 0) === 0
+            {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
+            {p.entries!.length === 0 && (!p.movements!.some((m) => m.amount === null) && p.movements!.length > 0 && p.willReverse === 0 && (p.willKeep ?? 0) === 0
                 ? (
                   <div className="alert alert-warn" style={{ marginBottom: 6 }}>
                     <b>Chứng từ có hàng nhưng tiền bằng 0</b> (đơn giá trên phiếu = 0): định khoản chỉ ghi số lượng vào thẻ kho, <b>không có bút toán</b>.

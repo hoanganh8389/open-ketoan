@@ -9,7 +9,8 @@ import { ChevronDown, Plus } from 'lucide-react';
 import { useT } from '@bizcity/web-shell/i18n';
 import { CreateMenu, RowActionMenu, type ActionDef } from '@bizcity/web-shell/list-actions';
 
-export interface LuaChonThem { key: string; label: string; onClick: () => void; /** Quyền cần có để thấy lựa chọn này (hỏi qua `can` của thanh). */ quyen?: string }
+// [2026-12-29 04:45 PM Nguyễn Văn Thủy] THANH-NUT-CHUNG — `nut`: tên nút đã khai ở màn (src/screens), thanh tự lấy mã quyền (đóng góp)
+export interface LuaChonThem { key: string; label: string; onClick: () => void; /** Quyền cần có để thấy lựa chọn này (hỏi qua `can` của thanh). */ quyen?: string; /** Tên nút đã khai ở màn (`create`, `update`…): thanh lấy mã quyền từ khai báo màn. */ nut?: string }
 
 /**
  * Nút thêm chứng từ: phần chính lập `chinh` (loại phiếu của thẻ đang xem); không có `chinh` (thẻ Tất cả) thì phần chính mở danh sách.
@@ -17,9 +18,10 @@ export interface LuaChonThem { key: string; label: string; onClick: () => void; 
  * Vẽ bằng `CreateMenu` của lõi (G3, S047-46): bàn phím (mũi tên, Esc), không chạy hai lần; lớp `ct-them*` / `pbtn-menu` giữ nhìn MH11.
  */
 // [2026-12-23 09:58 AM Võ Hoàng] S047-46 — Đợt 2: Thêm ▾ = CreateMenu của lõi 0.9.11 (lớp MH11 qua className / mainClass / caretClass / menuClass); `moSan` mở sẵn danh sách (test, xem trước) (đóng góp)
-export function NutThemChungTu({ chinh, luaChon, can, moSan }: { chinh?: LuaChonThem; luaChon: LuaChonThem[]; can?: (quyen: string) => boolean; /** Mở sẵn danh sách loại (test / xem trước). */ moSan?: boolean }) {
+// [2026-12-29 07:50 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — thiếu quyền: nút Thêm / lựa chọn vẫn hiện, khoá kèm lý do (`lyDo`), không ẩn (đóng góp)
+export function NutThemChungTu({ chinh, luaChon, can, lyDo, moSan }: { chinh?: LuaChonThem; luaChon: LuaChonThem[]; can?: (quyen: string) => boolean; /** Lý do khoá theo mã quyền. */ lyDo?: (quyen: string) => string | undefined; /** Mở sẵn danh sách loại (test / xem trước). */ moSan?: boolean }) {
   const { t } = useT();
-  const def = (l: LuaChonThem, label = l.label): ActionDef => ({ id: `them:${l.key}`, label, permission: l.quyen, run: () => l.onClick() });
+  const def = (l: LuaChonThem, label = l.label): ActionDef => ({ id: `them:${l.key}`, label, permission: l.quyen, keepWhenDenied: true, deniedReason: l.quyen ? lyDo?.(l.quyen) : undefined, run: () => l.onClick() });
   const coChinh = !!chinh && (!chinh.quyen || !can || can(chinh.quyen));
   return (
     <CreateMenu
@@ -63,7 +65,8 @@ function nghePhimDongMenu() {
 // [2026-12-02 02:58 PM kiennt] NT-MH-039 — nút gom các cách lấy hàng của bảng hàng thành một menu (Lấy từ hợp đồng, Điền mặt hàng của NCC, Chép từ phiếu…, Quà ngoài chương trình) (đóng góp)
 export interface MucMenu { key: string; label: string; title?: string; onClick: (nut?: DOMRect) => void }
 // [2026-12-02 03:04 PM kiennt] NT-MH-039 — icon: nút chỉ có biểu tượng (tên hiện khi rê chuột, data-tip), canh phải; mục menu nhận vị trí nút (đóng góp)
-export function NutMenu({ nhan, muc, icon }: { nhan: string; muc: MucMenu[]; icon?: ReactNode }) {
+// [2026-12-30 09:42 AM Nguyễn Văn Thủy] VFER-D1 — chu: nút thanh có biểu tượng + chữ ngắn + mũi tên nhỏ (Nhập ▾, Xuất ▾); khoa: khoá kèm lý do (đóng góp)
+export function NutMenu({ nhan, muc, icon, chu, khoa }: { nhan: string; muc: MucMenu[]; icon?: ReactNode; chu?: boolean; khoa?: string }) {
   const [mo, setMo] = useState(false);
   const [at, setAt] = useState<{ top: number; left?: number; right?: number }>({ top: 0, left: 0 });
   const ref = useRef<HTMLButtonElement>(null);
@@ -85,9 +88,9 @@ export function NutMenu({ nhan, muc, icon }: { nhan: string; muc: MucMenu[]; ico
   if (!muc.length) return null;
   return (
     <>
-      <button ref={ref} type="button" className={`btn btn-sm${icon ? ' btn-icon nut-icon' : ''}`} data-view-ok aria-expanded={mo} aria-label={nhan} data-tip={icon ? nhan : undefined}
-        onClick={() => { const r = ref.current?.getBoundingClientRect(); if (r) setAt(icon ? { top: r.bottom + 4, right: window.innerWidth - r.right } : { top: r.bottom + 4, left: r.left }); setMo((v) => !v); }}>
-        {icon ?? <>{nhan} <ChevronDown size={13} /></>}
+      <button ref={ref} type="button" className={chu ? 'btn btn-sm btn-icon nut-co-chu nut-co-mui' : `btn btn-sm${icon ? ' btn-icon nut-icon' : ''}`} data-view-ok aria-expanded={mo} aria-label={nhan} data-tip={icon && !chu ? nhan : undefined} disabled={!!khoa} title={khoa}
+        onClick={() => { const r = ref.current?.getBoundingClientRect(); if (r) setAt(icon && !chu ? { top: r.bottom + 4, right: window.innerWidth - r.right } : { top: r.bottom + 4, left: r.left }); setMo((v) => !v); }}>
+        {chu ? <>{icon}<span className="nut-chu">{nhan}</span><ChevronDown size={12} className="nut-mui" /></> : icon ?? <>{nhan} <ChevronDown size={13} /></>}
       </button>
       {mo && createPortal(
         <div ref={menuRef} className="pbtn-menu" role="menu" style={at}>

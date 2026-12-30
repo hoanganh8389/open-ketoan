@@ -2561,7 +2561,8 @@ td:is(.o-loi, .bz-invalid):is(.o-loi, .bz-invalid) { background: color-mix(in sr
 .bz-modal.modal .bz-modal-help { display: inline-block; height: auto; }
 .bz-modal.modal .bz-modal-x { padding: 1px 6px; }
 .bz-modal.modal > .bz-modal-foot { align-items: normal; }
-:where(.modal) > div.bz-modal-body > :not(.bz-field, .full, .bz-field-full) { grid-column: auto; }
+/* [2026-12-30 08:25 AM Nguyễn Văn Thủy] VFER-D1 — trừ cả .fgroup: nhóm ô chiếm cả hàng (luật .fgroup ở trên); thiếu thì mọi hộp thoại rộng ép nhóm ô vào một cột (DM10 Thêm hàng hoá) (đóng góp) */
+:where(.modal) > div.bz-modal-body > :not(.bz-field, .full, .bz-field-full, .fgroup) { grid-column: auto; }
 .bz-strong { font-weight: 700; }
 body div.bz-field :where(input, select) { width: auto; }
 body div.bz-field :where(input.o-tg[data-o-tg="date"]) { width: 9em; }

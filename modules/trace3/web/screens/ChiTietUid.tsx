@@ -41,7 +41,7 @@ export function ChiTietUid({ code, onClose, onLot }: { code: string; onClose: ()
           <dl style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '6px 16px', margin: 0 }}>
             {facts.map(([k, v]) => [<dt key={k} className="muted">{k}</dt>, <dd key={`${k}-v`} style={{ margin: 0 }}>{v}</dd>])}
           </dl>
-          {u.docGone && <div className="alert alert-warn">{t('trace3:lookup.gone', { no: u.goneDocNo ?? '' })}</div>}
+          {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
           <b>{t('trace3:lookup.history')}</b>
           <BangDong rows={u.history} cot={cols} rowKey={(_e, i) => String(i)} rongToiThieu={900} />
         </>}

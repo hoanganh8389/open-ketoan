@@ -20,15 +20,10 @@ export function HopDuoiGiaNhap({ dong, onGhi, onXemLai }: { dong: DongDuoiGiaNha
         <button type="button" className="btn" autoFocus onClick={onXemLai}>{t('ketoan:price.below_cost.review')}</button>
       </>}>
       <div className="full" style={{ display: 'grid', gap: 8, minWidth: 0 }} data-no-dirty>
-        <div className="alert alert-warning" style={{ margin: 0 }}>{t('ketoan:price.below_cost.note')}</div>
+        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
         <DataGrid gon storageKey="dm14-duoi-gia-nhap-v1" rows={dong} rowKey={(r) => `${r.sku}|${r.unit}`} maxHeight="45vh" footerLabel={false} columns={columns} />
       </div>
     </Modal>
   );
 }
 
-/** Dòng nhắc ở bước kiểm tra của trình nhập Excel. */
-export function NhacDuoiGiaNhap({ so }: { so: number }) {
-  const { t } = useT();
-  return <div className="full alert alert-warning" style={{ margin: '6px 0' }}>{t('ketoan:price.below_cost.import_note', { n: so })}</div>;
-}

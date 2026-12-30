@@ -4,8 +4,9 @@
  */
 // [2026-12-20 09:41 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-23: màn đối soát
 // [2026-12-24 05:06 AM Nguyễn Văn Thủy] BL-18 — nhập sao kê, ghép bill với một dòng báo có kèm phí, cột phí / sao kê / lý do bỏ (đóng góp)
+// [2026-12-29 10:31 PM Nguyễn Văn Thủy] O-NGAY — ô gốc ngày / giờ → NgayInput / NgayGioInput theo rào o-ngay-goc (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, Field, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useCan, useChonDong, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Field, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useCan, useChonDong, useNutBang, useQuery, type GridColumn, NgayInput } from '@ketoan/ui-kit';
 
 const M = '/api/v1/m/doi-soat-qr';
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -142,7 +143,7 @@ export function DoiSoatPage() {
             </>
           ) : (
             <>
-              <Field label="Ngày tiền về"><input className="input" type="date" value={moneyDate} onChange={(e) => setMoneyDate(e.target.value)} /></Field>
+              <Field label="Ngày tiền về"><NgayInput className="input" value={moneyDate} onChange={(e) => setMoneyDate(e.target.value)} /></Field>
               <Field label="Tài khoản ngân hàng nhận">
                 <select className="input" value={bank} onChange={(e) => setBank(e.target.value)}>
                   <option value="">— chọn —</option>

@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-29 05:33 PM Johnny Chu - Chu Hoàng Anh] VFER-G3B — duyệt sửa tệp khung: một khuôn tham số lọc chi nhánh dùng chung (thamSoChiNhanh) cho mọi lệnh đọc (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-26 12:39 PM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt sửa tệp khung: không gian làm việc (thu hẹp quyền), việc theo khâu duyệt vào hàng việc, phạm vi bàn làm việc gọn (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-11 08:26 PM Johnny Chu - Chu Hoàng Anh] SIG-1-KY — chữ ký kiến trúc (R-SIG-1, SC-SIG-1); tệp do người đóng góp viết, chủ dự án ký nhận vào framework 11/12
 // [2026-11-14 09:30 PM kiennt] NT-HT-003 — chuyển từ phan-he/ sang modules/access (lớp P, chốt mục 8 câu 3) (đóng góp)
@@ -34,6 +35,7 @@
 import { createHash } from 'node:crypto';
 import fp from 'fastify-plugin';
 import { sql } from 'kysely';
+import { z } from 'zod';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { currentRequest } from '@bizcity/platform/core/request-context';
 import type { Role } from '@ketoan/contracts';
@@ -92,7 +94,6 @@ export async function dsNhayCam(tenantId: string): Promise<string[]> {
 
 // [2026-12-26 05:21 PM Nguyễn Văn Thủy] HT12-CHUAN — bỏ công tắc branch_scope / mức chặt / danh sách Toàn đơn vị: gán vị trí tại chi nhánh là làm ở chi nhánh đó, gán toàn đơn vị là làm mọi nơi (đóng góp)
 /** Người có vị trí (vai trò đơn vị, không phải Hạn chế) gán TOÀN ĐƠN VỊ còn hiệu lực hôm nay ⇒ làm việc ở mọi chi nhánh. */
-// [2026-12-28 07:39 PM Johnny Chu - Chu Hoàng Anh] BA-G3-1-KY — chỉ lần gán làm việc (operate) mở phạm vi; lần gán ký duyệt (approve) đi kèm, không tự mở chi nhánh
 async function coViTriToanDonVi(tenantId: string, uid: string): Promise<boolean> {
   const { rows } = await sql<{ co: boolean }>`
     SELECT EXISTS (SELECT 1 FROM user_role_assignments a JOIN tenant_roles r ON r.id = a.tenant_role_id AND r.tenant_id = a.tenant_id
@@ -378,6 +379,9 @@ async function chiNhanhCuaYeuCau(req: FastifyRequest, auth: AuthContext, phamVi:
 
 /** Tên tham số lọc chi nhánh trong querystring: nhiều mã (cách nhau dấu phẩy) và một mã. Lệnh danh sách / báo cáo mới đặt đúng tên này. */
 export const THAM_SO_CHI_NHANH = { nhieu: ['branchCodes', 'branches'], mot: ['branchCode'] } as const;
+// [2026-12-29 05:33 PM Nguyễn Văn Thủy] VFER-G3B — khuôn chung cho tham số nhiều chi nhánh: nhận 'A,B' hoặc mảng, trả mảng mã (trống = không lọc). Lệnh đọc khai `branchCodes: thamSoChiNhanh` là đủ: tầng này tự điền / ép phạm vi người xem (đóng góp)
+export const thamSoChiNhanh = z.union([z.string(), z.array(z.string())]).optional()
+  .transform((v) => { const ds = tachMa(v); return ds.length ? ds : undefined; });
 
 type ZodLike = { safeParse?: (v: unknown) => { success: boolean; data?: unknown }; shape?: Record<string, unknown>; _def?: { schema?: unknown; innerType?: unknown } };
 function shapeOf(s: unknown): Record<string, unknown> | null {
@@ -436,6 +440,25 @@ registerCoreSetting({
 export const HEADER_GHE = 'x-bizcity-seat';
 const PHUONG_THUC_DOC = new Set(['GET', 'HEAD', 'OPTIONS']);
 /** Không áp: đăng nhập, ghế và phạm vi của chính mình, báo lỗi hệ thống, quản trị site (Q-SEAT-3: không gắn chi nhánh). */
+// [2026-12-29 08:51 PM Johnny Chu - Chu Hoàng Anh] DOC-CHUNG — lệnh ĐỌC không theo chi nhánh vì là cấu hình chung toàn đơn vị hoặc của riêng người gọi
+//   (đo 29/12: kế toán trưởng vùng bị chặn nhầm cả khung trang). Thêm lệnh mới vào đây chỉ khi nó KHÔNG trả số liệu chứng từ / sổ theo chi nhánh (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+const DOC_CHUNG: readonly RegExp[] = [
+  /^\/api\/v1\/notifications$/, /^\/api\/v1\/queue\/(summary|items|mine)$/, /^\/api\/v1\/documents\/my-drafts$/,
+  /^\/api\/v1\/accounting\/profile$/, /^\/api\/v1\/posting\/policy\/versions$/, /^\/api\/v1\/payment-request-settings$/, /^\/api\/v1\/purchase\/settings$/,
+  /^\/api\/v1\/voucher-templates$/, /^\/api\/v1\/connections$/, /^\/api\/v1\/stock\/hierarchy$/, /^\/api\/v1\/periods$/,
+  // [2026-12-29 10:11 PM Johnny Chu - Chu Hoàng Anh] DOC-CHUNG — đo lại 22:08: thêm cấu hình / danh mục chung (chia sẻ bộ lọc, sao lưu, kiểm chuẩn, bảng rà soát,
+  //   danh mục nhân sự, cài đặt phiếu bán / POS). Số liệu nhân sự / POS theo chi nhánh KHÔNG vào đây — phân hệ khai branchCodes (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+  /^\/api\/v1\/views\/share-roles$/, /^\/api\/v1\/default-data\/backups$/, /^\/api\/v1\/conformance\/(runs|runs\/latest|rulepacks)$/, /^\/api\/v1\/system\/review-board$/, /^\/api\/v1\/evidence\/verify$/,
+  // [2026-12-30 03:28 AM Johnny Chu - Chu Hoàng Anh] VFER-D1 — quét 403: đợt trả lương (lịch các đợt, panel của màn Cài đặt nhân sự) là cấu hình chung như cai-dat, bị sót (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+  /^\/api\/v1\/m\/nhan-su\/(ca|cai-dat|danh-muc|don-vi-bhxh|vung-luong|chuc-vu|dot-tra-luong)$/, /^\/api\/v1\/m\/phieu-ban\/order-settings$/, /^\/api\/v1\/m\/pos\/(admin\/settings|sale-settings)$/,
+  // [2026-12-30 12:38 AM Johnny Chu - Chu Hoàng Anh] VFER-G3B — khối phạm vi của bàn làm việc (/ban-lam-viec/pham-vi, /so-pham-vi) tự giới hạn theo ghế của người xem (seatWhere): quyền tại chi nhánh đang làm
+  //   phải có mặt cho lệnh con (khối Số của phạm vi gọi pos.report.data-completeness — GĐCN có pos:report theo chi nhánh mà khối báo thiếu) (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+  /^\/api\/v1\/ban-lam-viec\/(pham-vi|so-pham-vi)$/,
+  // [2026-12-30 05:03 AM Johnny Chu - Chu Hoàng Anh] VFER-D1 — quét 403 GĐCN: cài đặt + nhật ký cài đặt hoá đơn điện tử, tổng quan chính sách điểm là cấu hình chung
+  //   của đơn vị (không số liệu chứng từ chi nhánh) — đọc bằng quyền tại chi nhánh đang làm. Báo cáo điểm khai branchCodes nên không vào đây (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+  /^\/api\/v1\/m\/hoa-don-dien-tu\/(cai-dat|nhat-ky)$/, /^\/api\/v1\/m\/loyalty\/policies$/,
+];
+const laDocChung = (req: FastifyRequest): boolean => DOC_CHUNG.some((r) => r.test(req.routeOptions?.url ?? ''));
 const MIEN_GHE: readonly RegExp[] = [/^\/api\/v1\/auth\//, /^\/api\/v1\/quyen-chi-nhanh(\/|$)/, /^\/api\/v1\/system\/loi\//, /^\/_sites\//];
 const MUC_DICH = ['operate', 'approve', 'report', 'export'] as const;
 let routeCaNhan: Set<string> | null = null;
@@ -593,6 +616,9 @@ async function apChiNhanh(req: FastifyRequest, auth: AuthContext, ve: string | n
   if (q.branches && req.method === 'GET' && nguon !== 'ban-ghi') {
     const loc = locThamSoChiNhanh(req, q.branches, yc.dangLam);
     if (loc) ma = loc;
+    // [2026-12-29 08:51 PM Johnny Chu - Chu Hoàng Anh] DOC-CHUNG — lệnh đọc cấu hình chung / của riêng mình: quyền tại chi nhánh đang làm việc (trong phạm vi),
+    //   không tước quyền đọc — không trả số liệu chứng từ / sổ của chi nhánh nào (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+    else if (laDocChung(req)) ma = q.branches.includes(yc.dangLam) ? [yc.dangLam] : q.branches.slice(0, 1);
     else { ma = []; khongLocDuoc = true; } // header không cấp quyền đọc cho lệnh trả dữ liệu mọi chi nhánh
   }
   if (ve) ma = [...new Set([...ma, ...thamSoBranch(req)])]; // SEC-08: phiên vé máy bán nêu chi nhánh khác qua `branch` → chặn ở bước dưới
@@ -670,6 +696,16 @@ async function dangHieuLuc(alias: 'a' | 'o') {
   if (!(await loiCoGioPhut())) return ngay;
   return sql`${ngay} AND (${c('valid_from_at')} IS NULL OR ${c('valid_from_at')} <= now()) AND (${c('valid_until')} IS NULL OR ${c('valid_until')} > now())`;
 }
+// [2026-12-30 01:11 AM Johnny Chu - Chu Hoàng Anh] VFER-D8 — mã vai trò đang hiệu lực của một người (`user:<id>`), dùng cho luật nâng cấp duyệt theo vị trí người lập (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+/** Mã các vai trò đang hiệu lực của người `actor` (`user:<id>`), mọi nơi gán. Không phải người dùng → []. */
+export async function vaiCuaNguoi(tenantId: string, actor: string): Promise<string[]> {
+  const uid = actor.startsWith('user:') ? actor.slice(5) : '';
+  if (!/^\d+$/.test(uid)) return [];
+  const { rows } = await sql<{ ma: string }>`
+    SELECT DISTINCT r.code AS ma FROM user_role_assignments a JOIN tenant_roles r ON r.tenant_id = a.tenant_id AND r.id = a.tenant_role_id
+     WHERE a.tenant_id = ${tenantId} AND a.user_id::text = ${uid} AND a.revoked_at IS NULL AND r.is_active AND ${await dangHieuLuc('a')}`.execute(db);
+  return rows.map((r) => r.ma);
+}
 /** Ngày (giờ Việt Nam) → thời điểm 00:00 của ngày đó. */
 const nuaDemVN = (ngay: ReturnType<typeof sql>) => sql`(${ngay})::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'`;
 const isoMs = (ms: number | null): string | null => (ms === null ? null : new Date(Math.round(ms)).toISOString());
@@ -744,8 +780,8 @@ async function vaiTroThem(tenantId: string): Promise<Record<string, { ma: string
 }
 
 // [2026-12-22 10:20 AM Nguyễn Văn Thủy] HT12-CHUAN — P1-1: phân công còn hiệu lực của mọi người (nhóm quyền + nơi làm việc) cho bảng Tài khoản ảnh 01 — một câu truy vấn, không gọi từng người (đóng góp)
-// [2026-12-28 07:39 PM Johnny Chu - Chu Hoàng Anh] BA-G3-1-KY — chủ dự án chốt 28/12 phương án (a): mỗi dòng là lần gán làm việc (operate); kyDuyetId = lần gán ký duyệt (approve) cùng vai, cùng nơi nếu có
-export interface PhanCong { id: string; ma: string | null; ten: string; tenantRoleId: string | null; scopeType: string; scopeId: string | null; noi: string | null; den: string | null; kyDuyetId: string | null }
+// [2026-12-29 07:57 PM Johnny Chu - Chu Hoàng Anh] HT12-GON — bỏ ô Ký duyệt: quyền duyệt nằm trong vai trò (mã *-approve), phân công chỉ còn lần gán làm việc (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+export interface PhanCong { id: string; ma: string | null; ten: string; tenantRoleId: string | null; scopeType: string; scopeId: string | null; noi: string | null; den: string | null }
 async function phanCongHienTai(tenantId: string): Promise<Record<string, PhanCong[]>> {
   const { rows } = await sql<{ id: string; user_id: string; role: string | null; tenant_role_id: string | null; label: string | null; scope_type: string; scope_id: string | null; noi: string | null; valid_to: string | null; purpose: string }>`
     SELECT a.id::text, a.user_id::text AS user_id, a.purpose, a.role, a.tenant_role_id::text AS tenant_role_id, r.label, a.scope_type, a.scope_id::text AS scope_id,
@@ -754,15 +790,12 @@ async function phanCongHienTai(tenantId: string): Promise<Record<string, PhanCon
                              ELSE (SELECT b.code || ' · ' || b.name FROM branches b WHERE b.tenant_id = a.tenant_id AND b.id::text = a.scope_id::text) END AS noi,
            a.valid_to::text AS valid_to
       FROM user_role_assignments a LEFT JOIN tenant_roles r ON r.id = a.tenant_role_id AND r.tenant_id = a.tenant_id
-     WHERE a.tenant_id = ${tenantId} AND a.revoked_at IS NULL AND a.purpose IN ('operate', 'approve')
+     WHERE a.tenant_id = ${tenantId} AND a.revoked_at IS NULL AND a.purpose = 'operate'
        AND ${await dangHieuLuc('a')} AND (a.tenant_role_id IS NULL OR r.is_active)
      ORDER BY a.user_id, a.id`.execute(db);
-  const khoa = (x: (typeof rows)[number]) => [x.user_id, x.role ?? '', x.tenant_role_id ?? '', x.scope_type, x.scope_id ?? ''].join('|');
-  const ky = new Map(rows.filter((x) => x.purpose === 'approve').map((x) => [khoa(x), x.id]));
   const out: Record<string, PhanCong[]> = {};
   for (const x of rows) {
-    if (x.purpose !== 'operate') continue;
-    (out[x.user_id] ??= []).push({ id: x.id, ma: x.role, ten: x.label ?? x.role ?? '', tenantRoleId: x.tenant_role_id, scopeType: x.scope_type, scopeId: x.scope_id, noi: x.noi, den: x.valid_to, kyDuyetId: ky.get(khoa(x)) ?? null });
+    (out[x.user_id] ??= []).push({ id: x.id, ma: x.role, ten: x.label ?? x.role ?? '', tenantRoleId: x.tenant_role_id, scopeType: x.scope_type, scopeId: x.scope_id, noi: x.noi, den: x.valid_to });
   }
   return out;
 }
