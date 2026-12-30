@@ -162,4 +162,23 @@ describe('NT-BH-150 — sổ kho theo chứng từ cho website shop local', () =
       (env as { WP_SSO_SECRET: string }).WP_SSO_SECRET = old;
     }
   });
+
+  // [2026-12-30 02:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-151: nguồn tuỳ chọn ghep-ma — mặc định không trả, ghi rõ sources=ghep-ma mới trả (đóng góp)
+  it('#10 (NT-BH-151) phiếu chuyển mã ghép mã hàng NCC: mặc định không trả; sources=ghep-ma trả mã tạm −, mã của mình + cùng kho', async () => {
+    await sql`INSERT INTO stock_purposes (tenant_id, code, name, direction, account_code, is_active) VALUES (${tid}, 'GM-N150', 'Ghép mã thử', 'both', '1561', true) ON CONFLICT DO NOTHING`.execute(db);
+    ok(await call(ctx, 'PUT', '/api/v1/catalog/products/N150-SUA2?new=1', { name: 'Sữa N150 mã mình', unit: 'Hộp', taxInCode: 'V08', units: [{ unit: 'Hộp', ratio: 1, isDefault: true }] }));
+    const gm = await call(ctx, 'POST', '/api/v1/documents', { docType: 'stock_adjustment', docKey: 'mua-hang.ghep-ma:150-1', version: 1, branchCode: 'N150', docNo: 'GM-150-1',
+      docDate: '2026-12-10', direction: 'mixed', purposeCode: 'GM-N150', lines: [
+        { lineKey: 'tam', sku: SKU, name: 'Sữa N150', unit: 'Hộp', qty: -2, amount: 20_000, warehouseCode: 'N150-BAN' },
+        { lineKey: 'minh', sku: 'N150-SUA2', name: 'Sữa N150 mã mình', unit: 'Hộp', qty: 2, amount: 20_000, warehouseCode: 'N150-BAN' }],
+      totals: { total: 40_000 } });
+    expect(gm.status, JSON.stringify(gm.body).slice(0, 400)).toBeLessThan(300);
+    expect(tim(await doc(), 'mua-hang.ghep-ma:150-1')).toBeUndefined();
+    const chi = await doc(`${KY}&branchCodes=N150&sources=ghep-ma`);
+    expect(chi.map((p) => p.docKey)).toEqual(['mua-hang.ghep-ma:150-1']);
+    expect(chi[0]).toMatchObject({ docType: 'stock_adjustment', source: 'ghep-ma', status: 'posted' });
+    expect(chi[0]!.lines.map((l) => [l.sku, l.warehouseCode, l.qty])).toEqual([[SKU, 'N150-BAN', -2], ['N150-SUA2', 'N150-BAN', 2]]);
+    const ca = await doc(`${KY}&branchCodes=N150&sources=kho,ghep-ma`);
+    expect(ca.some((p) => p.source === 'kho') && ca.some((p) => p.source === 'ghep-ma')).toBe(true);
+  });
 });

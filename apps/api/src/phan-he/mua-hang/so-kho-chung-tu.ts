@@ -9,13 +9,15 @@
  * Dùng cho: website shop `local` (cầu nối open-ketoan-bridge) kéo các chứng từ kho LẬP Ở KẾ TOÁN của chi nhánh để chép vào sổ website
  * đúng kho (chi nhánh nhiều kho: kho bán, kho quà KKM, kho hàng lỗi KTL, kho phụ). Vé thu ngân đã mang quyền này (màn Sổ kho của máy bán).
  *
- * Nguồn (`sources`, mặc định tất cả) — chỉ chứng từ lập ở kế toán, theo khoá chứng từ:
+ * Nguồn (`sources`, mặc định bốn nguồn dưới) — chỉ chứng từ lập ở kế toán, theo khoá chứng từ:
  *   kho             phiếu nhập kho khác / phiếu xuất kho khác lập ở Kho (kho:nk:, kho:xk:)
  *   kiem-ke         chênh lệch kiểm kê + chuyển hàng kém phẩm chất sang kho cách ly (erp:kk:)
  *   xuat-dieu-chinh phiếu xuất điều chỉnh BH06 (xuat-dieu-chinh:)
  *   mua-hang        phiếu nhập mua / trả hàng nhà cung cấp / nhận quà lập ở Mua hàng (mh:)
  * KHÔNG trả: chứng từ do website gửi sang (btsoft:), chuyển kho KHO01 (erp:ck:), phiếu bán / trả (phieu-ban:, pos:) — đã có đường chép
- * riêng. Cân tồn đầu kỳ (khoi-dau:) và ghép mã (mua-hang.ghep-ma:) chưa trả (chờ chốt).
+ * riêng. Cân tồn đầu kỳ (khoi-dau:) không trả (website có tồn lịch sử riêng — chốt 30/12).
+ * [2026-12-30 02:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-151: nguồn TUỲ CHỌN (phải ghi rõ trong `sources`, mặc định không trả):
+ *   ghep-ma         phiếu chuyển mã khi ghép mã hàng NCC (mua-hang.ghep-ma:) — mã tạm −, mã của mình + cùng kho; website chép khi biết cả hai mã
  *
  * Dòng đọc thẳng từ sổ kho đang hiệu lực (inventory_movements): số lượng theo ĐVT nhỏ nhất, CÓ DẤU (nhập +, xuất −), mã kho ghi trên dòng
  * (trống = kho mặc định của chi nhánh). Chứng từ huỷ / chờ duyệt / đã bị phiếu điều chỉnh thay vẫn trả đầu phiếu với `lines: []` để bên
@@ -39,9 +41,13 @@ export const NGUON_SO_KHO = {
   'kiem-ke': ['erp:kk:'],
   'xuat-dieu-chinh': ['xuat-dieu-chinh:'],
   'mua-hang': ['mh:'],
+  // [2026-12-30 02:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-151: ghép mã hàng NCC — nguồn tuỳ chọn, không nằm trong mặc định (đóng góp)
+  'ghep-ma': ['mua-hang.ghep-ma:'],
 } as const;
 export type NguonSoKho = keyof typeof NGUON_SO_KHO;
 const NGUON = Object.keys(NGUON_SO_KHO) as NguonSoKho[];
+/** Nguồn trả khi không ghi `sources` (giữ như NT-BH-150): bỏ nguồn tuỳ chọn. */
+const NGUON_MAC_DINH = NGUON.filter((n) => n !== 'ghep-ma');
 /** Loại chứng từ có dòng sổ kho (xuất điều chỉnh có giá là `sale` nội bộ). */
 const LOAI_KHO = ['purchase', 'purchase_return', 'stock_adjustment', 'transfer', 'sale', 'sale_return'];
 const TOI_DA_PHIEU = 5000;
@@ -56,7 +62,7 @@ export async function soKhoTheoChungTu(trx: Db, tenantId: string, q: { from: str
   if (q.from > q.to) throw Errors.validation('Từ ngày phải trước hoặc bằng đến ngày');
   if ((Date.parse(q.to) - Date.parse(q.from)) / 86_400_000 > TOI_DA_NGAY) throw Errors.validation(`Khoảng ngày tối đa ${TOI_DA_NGAY} ngày`);
   if (!q.branchCodes.length) throw Errors.validation('Chọn chi nhánh (branchCodes)');
-  const nguon = q.sources?.length ? q.sources : NGUON;
+  const nguon = q.sources?.length ? q.sources : NGUON_MAC_DINH;
   const mau = nguon.flatMap((n) => NGUON_SO_KHO[n].map((p) => `${p}%`));
   const dau = (await sql<{ id: string; doc_key: string; doc_type: string; doc_no: string; doc_date: string; status: string; version: number; branch_code: string }>`
     SELECT e.id::text AS id, e.doc_key, e.doc_type, e.doc_no, e.doc_date::text AS doc_date, e.status, e.version, COALESCE(b.code, '') AS branch_code
