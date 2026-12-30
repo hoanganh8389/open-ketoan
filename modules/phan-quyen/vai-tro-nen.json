@@ -51,7 +51,8 @@
     "pos:sell",
     "pos:shift-deposit-confirm",
     "voucher:read",
-    "voucher:write"
+    "voucher:write",
+    "phieu-ban:read"
    ]
   },
   {
