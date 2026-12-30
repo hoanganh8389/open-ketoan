@@ -54,12 +54,14 @@ describe('nhập Excel — màn nhân sự', () => {
     const doc = docNhanVien(Object.fromEntries(hs.fields.map((f) => [f.key, f.example ?? ''])));
     expect(doc.errors).toEqual([]);
     const ts = { id: '9', period: '2026-12', branchCode: 'CN01' } as Timesheet;
-    const { api } = apiGia(() => ({ ...ts, employees: [{ employeeCode: 'NV1', employeeName: 'A', days: [{ date: '2026-12-02', code: 'X/2', halfCode: 'P', shiftCode: null, otHours: 1.5, otNightHours: 0, note: '' }] }] }));
+    const { api } = apiGia(() => ({ ...ts, employees: [{ employeeCode: 'NV1', employeeName: 'A', days: [{ date: '2026-12-02', code: 'X/2', halfCode: 'P', shiftCode: null, otHours: 1.5, otNightHours: 0, note: '' }, { date: '2026-12-03', code: 'G', halfCode: null, shiftCode: null, otHours: 0, otNightHours: 0, workHours: 3, note: '' }] }] }));
     const k = nhapNgayCong(api, ts, '');
     const mau = await k.mau!();
-    expect(mau).toEqual([['NV1', 'A', '02/12/2026', 'X/2', 'P', '', '1,5', '', '', '']]);
+    expect(mau).toEqual([['NV1', 'A', '02/12/2026', 'X/2', 'P', '', '1,5', '', '', '', ''], ['NV1', 'A', '03/12/2026', 'G', '', '', '', '', '', '3', '']]);
     const cells = Object.fromEntries(k.fields.map((f, i) => [f.key, mau[0]![i]]));
     expect(docNgayCong(cells)).toMatchObject({ errors: [], value: { date: '2026-12-02', code: 'X/2', halfCode: 'P', otHours: 1.5 } });
+    const g = Object.fromEntries(k.fields.map((f, i) => [f.key, mau[1]![i]]));
+    expect(docNgayCong(g)).toMatchObject({ errors: [], value: { date: '2026-12-03', code: 'G', workHours: 3 } });
     expect(k.dich).toBe('Bảng công kỳ 12/2026 · chi nhánh CN01');
   });
 });

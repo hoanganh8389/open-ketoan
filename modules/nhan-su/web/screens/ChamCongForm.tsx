@@ -95,7 +95,7 @@ const H = {
   ].join('\n'),
 };
 
-type Edit = Pick<TsDay, 'code' | 'halfCode' | 'shiftCode' | 'otHours' | 'nightHours' | 'otNightHours' | 'note'> & { supportBranch?: string | null };
+type Edit = Pick<TsDay, 'code' | 'halfCode' | 'shiftCode' | 'otHours' | 'nightHours' | 'otNightHours' | 'note' | 'workHours'> & { supportBranch?: string | null };
 const isHt = (d: Pick<Edit, 'code' | 'halfCode'>) => d.code === 'HT' || d.halfCode === 'HT';
 const wd = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
 const daysIn = (period: string) => { const [y, m] = period.split('-').map(Number) as [number, number]; return new Date(Date.UTC(y, m, 0)).getUTCDate(); };
@@ -128,6 +128,8 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
   const [reason, setReason] = useState('');
   const [dirty, setDirty] = useState<Map<string, Edit & { employeeId: string; date: string }>>(new Map());
   const [cell, setCell] = useState<{ employeeId: string; date: string } | null>(null);
+  // [2026-12-30 09:19 AM khanhtd] PHASE-044 — ô giờ làm (G) giữ chữ đang gõ để nhập được số lẻ, nhận cả dấu phẩy (đóng góp)
+  const [whText, setWhText] = useState<{ k: string; v: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errs, setErrs] = useState<Record<string, string>>({});
@@ -169,6 +171,8 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
       if (d.code === 'L' && !hol.has(d.date)) e[`days[${k}].code`] = `Ngày ${d.date} không phải ngày lễ của bảng`;
       if (d.otNightHours > d.otHours) e[`days[${k}].otNightHours`] = 'Giờ làm thêm đêm không quá giờ làm thêm';
       if (d.halfCode && (d.code === 'N' || d.code === 'L')) e[`days[${k}].halfCode`] = 'Ngày nghỉ tuần / lễ không chia nửa ngày';
+      if (d.code === 'G' && !((d.workHours ?? 0) > 0 && (d.workHours ?? 0) <= 24)) e[`days[${k}].workHours`] = t('nhan-su:g.hours_need');
+      if (d.code === 'G' && d.halfCode) e[`days[${k}].halfCode`] = t('nhan-su:g.no_half');
       if (isHt(d) && d.supportBranch && d.supportBranch === ts?.branchCode) e[`days[${k}].supportBranch`] = `Cửa hàng được hỗ trợ phải khác chi nhánh nhà ${ts?.branchCode}`;
     });
     return e;
@@ -217,7 +221,7 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
     if (Object.keys(pre).length) { focusFirst(pre); return; }
     await run(() => api.post(`${M}/bang-cong/${ts.id}/ngay`, {
       version: ts.version, days: dirtyList.map((d) => ({ employeeId: d.employeeId, date: d.date, code: d.code, halfCode: d.halfCode, shiftCode: d.shiftCode || null,
-        otHours: d.otHours, nightHours: d.nightHours, otNightHours: d.otNightHours, note: d.note, supportBranch: isHt(d) ? d.supportBranch || null : null })),
+        otHours: d.otHours, nightHours: d.nightHours, otNightHours: d.otNightHours, note: d.note, supportBranch: isHt(d) ? d.supportBranch || null : null, workHours: d.code === 'G' ? d.workHours ?? 0 : 0 })),
     }), `Đã lưu ${dirty.size} ngày công`);
   }
   async function layPos() {
@@ -338,7 +342,7 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
               ...dates.map((d): GridColumn<TsEmployee> => ({
                 key: `d${d}`, noSort: true, noFilter: true, title: `${d}${hol.has(d) ? ' — ngày lễ' : ''}`,
                 header: <span className={hol.has(d) || weeklyOff.includes(wd(d)) ? 'muted' : ''}>{Number(d.slice(8))}<br />{WEEKDAY[wd(d)]}</span>,
-                value: (e) => { const x = dayOf(e.employeeId, d); return x ? `${x.code}${x.halfCode ? `/${x.halfCode}` : ''}` : ''; },
+                value: (e) => { const x = dayOf(e.employeeId, d); return x ? `${x.code}${x.code === 'G' ? String(x.workHours ?? '').replace('.', ',') : ''}${x.halfCode ? `/${x.halfCode}` : ''}` : ''; },
                 render: (e) => {
                   const x = dayOf(e.employeeId, d);
                   if (!x) return <span className="muted" title="Ngoài thời gian hợp đồng">·</span>;
@@ -347,14 +351,14 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
                   return (
                     <span role="button" tabIndex={0} onClick={() => setCell({ employeeId: e.employeeId, date: d })}
                       onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') setCell({ employeeId: e.employeeId, date: d }); }}
-                      title={[`${d}: ${DAY_CODE[x.code]}${x.halfCode ? ` + ½ ${DAY_CODE[x.halfCode]}` : ''}`, x.otHours ? `làm thêm ${x.otHours}h` : '', ...bad].filter(Boolean).join('\n')}
+                      title={[`${d}: ${DAY_CODE[x.code]}${x.code === 'G' ? ` ${String(x.workHours ?? 0).replace('.', ',')}h` : ''}${x.halfCode ? ` + ½ ${DAY_CODE[x.halfCode]}` : ''}`, x.otHours ? `làm thêm ${x.otHours}h` : '', ...bad].filter(Boolean).join('\n')}
                       style={{ display: 'block', cursor: 'pointer', outline: on ? '2px solid var(--accent, #0f766e)' : undefined, background: bad.length ? 'var(--danger-bg, #fde2e2)' : dirty.has(key(e.employeeId, d)) ? 'var(--warn-bg, #fff4d6)' : undefined }}>
-                      {x.code}{x.halfCode ? `/${x.halfCode}` : ''}{x.otHours ? <sup>+{x.otHours}</sup> : null}
+                      {x.code}{x.code === 'G' ? String(x.workHours ?? '').replace('.', ',') : ''}{x.halfCode ? `/${x.halfCode}` : ''}{x.otHours ? <sup>+{x.otHours}</sup> : null}
                     </span>
                   );
                 },
               })),
-              { key: 'paid', header: 'Công', title: 'Công hưởng lương (X + X/2 + P + L + R + HT)', type: 'qty', value: (e) => e.summary.paidDays },
+              { key: 'paid', header: 'Công', title: 'Công hưởng lương (X + X/2 + P + L + R + HT + NB; G = giờ ÷ giờ làm việc/ngày)', type: 'qty', value: (e) => e.summary.paidDays },
               { key: 'unpaid', header: 'KL', title: 'Không làm, không hưởng lương (RO + Ô + TS + V)', type: 'qty', value: (e) => e.summary.unpaidDays },
               { key: 'annual', header: 'P', title: 'Phép năm', type: 'qty', value: (e) => e.summary.annualDays },
               { key: 'ot', header: 'LT', title: 'Giờ làm thêm: ngày thường / nghỉ tuần / lễ', value: (e) => `${e.summary.otWeekday}/${e.summary.otWeekend}/${e.summary.otHoliday}`,
@@ -369,7 +373,7 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
         {ts && cell && sel && <div className="card card-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '10px 16px' }}>
           <div style={{ gridColumn: 'span 4' }}><b>{selEmp?.employeeCode} {selEmp?.employeeName} — {cell.date} ({WEEKDAY[wd(cell.date)]}{hol.has(cell.date) ? ', ngày lễ' : ''})</b></div>
           <Field label="Mã công" hint={H.code}><select className="input" value={sel.code} disabled={!canEdit} title="Mã công cả ngày (hoặc nửa ngày đầu)"
-            onChange={(e) => edit(cell.employeeId, cell.date, { code: e.target.value as DayCode })}>
+            onChange={(e) => edit(cell.employeeId, cell.date, { code: e.target.value as DayCode, ...(e.target.value === 'G' ? { halfCode: null } : { workHours: 0 }) })}>
             {(Object.keys(DAY_CODE) as DayCode[]).map((c) => <option key={c} value={c}>{c} — {DAY_CODE[c]}</option>)}
           </select></Field>
           <Field label="Nửa ngày sau" hint={H.halfCode}><select className="input" value={sel.halfCode ?? ''} disabled={!canEdit} title="Chia đôi ngày: nửa sau theo mã này"
@@ -382,6 +386,13 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
             <option value="">— không —</option>
             {(shifts.data?.items ?? []).filter((s) => s.isActive).map((s) => <option key={s.code} value={s.code}>{s.code} — {s.name} ({s.startTime}–{s.endTime})</option>)}
           </select></Field>
+          {sel.code === 'G' && (() => {
+            const ck = key(cell.employeeId, cell.date);
+            const ek = `days[${dirtyList.findIndex((x) => x.employeeId === cell.employeeId && x.date === cell.date)}].workHours`;
+            return <div data-field="workHours"><Field label={t('nhan-su:g.label')} hint={t('nhan-su:g.hint')}><input className={`input${errs[ek] ? ' o-loi' : ''}`} inputMode="decimal"
+              value={whText?.k === ck ? whText.v : sel.workHours ? String(sel.workHours).replace('.', ',') : ''} disabled={!canEdit}
+              onChange={(e) => { const v = e.target.value.replace(/[^\d.,]/g, ''); setWhText({ k: ck, v }); edit(cell.employeeId, cell.date, { workHours: Number(v.replace(',', '.')) || 0 }); }} /></Field>{box(ek)}</div>;
+          })()}
           <Field label="Giờ làm thêm" hint={H.otHours}><input className="input" inputMode="decimal" value={sel.otHours} disabled={!canEdit} title="Giờ làm thêm trong ngày; loại tính theo lịch (thường / nghỉ tuần / lễ)"
             onChange={(e) => edit(cell.employeeId, cell.date, { otHours: Number(e.target.value.replace(/[^\d.]/g, '') || 0) })} /></Field>
           <Field label="Giờ làm đêm" hint={H.nightHours}><input className="input" inputMode="decimal" value={sel.nightHours} disabled={!canEdit} title="Giờ làm ban đêm (22h–6h), kể cả làm thêm ban đêm"
