@@ -23,6 +23,7 @@ import { defineAction } from '@bizcity/platform/core/actions';
 import { settingsToday } from '@bizcity/platform/core/settings';
 import type { Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
+import { workspaceWhere } from '@bizcity/module-sdk';
 import { listPolicies, publishPolicy } from '../system/rule-contracts/policy-service.js';
 import { approvalLifecycle, levelApplies, type ApprovalLifecycleParams } from '../system/rule-contracts/approval-lifecycle.js';
 import { permissionDef, permissionFiles } from './permissions.js';
@@ -171,6 +172,9 @@ export const approvalFlowActions = [
     expose: { http: { method: 'PUT', path: '/api/v1/approval-flows/:type' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'policy', objectId: (input) => flowPolicyKey(input.type) },
     handler: async (ctx, input) => {
+      // [2026-12-30 05:34 PM Johnny Chu - Chu Hoàng Anh] APPROVAL-FLOW — khai ghế (SC-ACT-3): quy trình duyệt là cấu hình cả đơn vị ⇒ cần quyền cài đặt toàn đơn vị (như core.role.base-sync) (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+      await workspaceWhere(ctx, 'settings:write', { branch: 'branch_id' });
+      if (!ctx.legacyAuth.permissions.has('settings:write')) throw Errors.forbidden('Quy trình duyệt là cấu hình của cả đơn vị — cần quyền cài đặt toàn đơn vị');
       const d = flowDecl(input.type);
       if (!d) throw Errors.notFound(`quy trình duyệt "${input.type}"`);
       const la = [...Object.keys(input.levels), ...Object.keys(input.amounts)].filter((k) => !d.levels.some((l) => l.key === k));

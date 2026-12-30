@@ -70,7 +70,8 @@
     "Quỹ",
     "Voucher",
     "Đề nghị điều chuyển",
-    "Kiểm kê & KSNB"
+    "Kiểm kê & KSNB",
+    "Kế toán"
    ],
    "permissions": [
     "ban-hang:invoice-approve",
@@ -169,7 +170,24 @@
     "tra-cuu:exception-work",
     "voucher:read",
     "voucher:use",
-    "voucher:write"
+    "voucher:write",
+    "ke-toan:report-inventory-summary-read",
+    "ke-toan:report-receivable-detail-read",
+    "mua-hang:report-activity-log-read",
+    "quy:bank-credit-create",
+    "quy:bank-credit-read",
+    "quy:bank-credit-update",
+    "quy:bank-debit-create",
+    "quy:bank-debit-read",
+    "quy:bank-debit-update",
+    "quy:bank-transaction-read",
+    "quy:internal-transfer-read",
+    "quy:payment-voucher-create",
+    "quy:payment-voucher-read",
+    "quy:payment-voucher-update",
+    "quy:receipt-voucher-create",
+    "quy:receipt-voucher-read",
+    "quy:receipt-voucher-update"
    ]
   },
   {

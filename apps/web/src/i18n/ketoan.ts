@@ -96,6 +96,8 @@ export const CHU_KETOAN = {
     // [2026-12-30 05:20 PM Nguyễn Văn Thủy] APPROVAL-FLOW — hộp Trình duyệt (đóng góp)
     'approval.nobody': 'Chưa ai có quyền này tại chi nhánh {branch}', 'approval.related_users': 'Người dùng liên quan ({n})',
     'approval.submit': 'Trình duyệt', 'approval.status': 'Trạng thái:', 'approval.created_by': 'Người lập',
+    'approval.sending': 'Đang gửi — chờ máy chủ trả lời', 'approval.history': 'Lịch sử ({n})', 'approval.view_flow': 'Xem quy trình',
+    'approval.waiting_step': 'Đang chờ khâu "{step}" — bấm để xem quy trình và làm khâu này', 'approval.submit_hint': 'Gửi phiếu vào quy trình duyệt — đi lần lượt từng khâu tới Duyệt cuối',
     'erp.my_flow_none': 'Chưa có bước nào thuộc quyền của bạn ở chi nhánh này — nhờ quản trị phân công ở HT12.',
     'action.click_to_select': 'Bấm để chọn',
     'action.copy': 'Chép',
@@ -873,6 +875,8 @@ export const CHU_KETOAN = {
     'erp.open_map': 'Open ERP map',
     'approval.nobody': 'Nobody holds this permission at branch {branch}', 'approval.related_users': 'Related users ({n})',
     'approval.submit': 'Submit for approval', 'approval.status': 'Status:', 'approval.created_by': 'Created by',
+    'approval.sending': 'Sending — waiting for the server', 'approval.history': 'History ({n})', 'approval.view_flow': 'View approval flow',
+    'approval.waiting_step': 'Waiting for step "{step}" — click to view the flow and act on it', 'approval.submit_hint': 'Send the document into the approval flow — step by step to final approval',
     'erp.my_flow_none': 'No step is within your permissions at this branch yet — ask an administrator to assign one in HT12.',
     'action.click_to_select': 'Click to select',
     'action.copy': 'Copy',

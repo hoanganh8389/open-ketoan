@@ -112,7 +112,7 @@ export function HopTrinhDuyet({ nguon, onClose, onDone, them }: { nguon: NguonTr
                     {(b.trangThai === 'dang' || b.trangThai === 'cho') && b.nguoi ? <NguoiLienQuan ds={b.nguoi} branch={d.branchCode} /> : null}
                     {b.trangThai === 'dang' && b.hanhDong ? (
                       <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 8, flexWrap: 'wrap' }}>
-                        <button type="button" className="btn btn-sm btn-primary" disabled={ban || !!thieu} title={ban ? 'Đang gửi — chờ máy chủ trả lời' : thieu ?? undefined} onClick={() => void bam(b)}>{b.ten}</button>
+                        <button type="button" className="btn btn-sm btn-primary" disabled={ban || !!thieu} title={ban ? t('ketoan:approval.sending') : thieu ?? undefined} onClick={() => void bam(b)}>{b.ten}</button>
                       </div>
                     ) : null}
                     {b.trangThai === 'dang' && thieu ? <div className="muted" style={{ fontSize: 12.5, marginTop: 4 }}>{thieu}</div> : null}
@@ -123,7 +123,7 @@ export function HopTrinhDuyet({ nguon, onClose, onDone, them }: { nguon: NguonTr
           </ol>
           {q.data!.lichSu.length ? (
             <details>
-              <summary className="muted" style={{ fontSize: 12.5 }}>Lịch sử ({q.data!.lichSu.length})</summary>
+              <summary className="muted" style={{ fontSize: 12.5 }}>{t('ketoan:approval.history', { n: q.data!.lichSu.length })}</summary>
               {q.data!.lichSu.map((r, i) => <div key={i} className="muted" style={{ fontSize: 12.5 }}>{gio(r.at)} · {r.by} · {dongLichSu(r, tt)}</div>)}
             </details>
           ) : null}
@@ -149,6 +149,7 @@ export function NutTrinhDuyet({ nguon, moi, dangTrinh, nhap, onTrinh, onDone }: 
   const q = useQuery({ queryKey: [...nguon.key], queryFn: nguon.xem, enabled: !moi && (Boolean(dangTrinh) || nhap), staleTime: 5_000 });
   const [mo, setMo] = useState(false);
   const [ban, setBan] = useState(false);
+  const { t } = useT();
   const dt = dangTrinh ?? Boolean(q.data?.doc.dangTrinh);
   if (moi || (!dt && !nhap)) return null;
   const ds = q.data?.buoc ?? [];
@@ -161,7 +162,7 @@ export function NutTrinhDuyet({ nguon, moi, dangTrinh, nhap, onTrinh, onDone }: 
   };
   return <>
     <button type="button" className="btn btn-primary" disabled={ban} onClick={() => void bam()}
-      title={dt ? (dang ? `Đang chờ khâu "${dang.ten}" — bấm để xem quy trình và làm khâu này` : 'Xem quy trình') : 'Gửi phiếu vào quy trình duyệt — đi lần lượt từng khâu tới Duyệt cuối'}>
+      title={dt ? (dang ? t('ketoan:approval.waiting_step', { step: dang.ten }) : t('ketoan:approval.view_flow')) : t('ketoan:approval.submit_hint')}>
       {!dt && q.data?.lichSu.length ? 'Gửi lại trình duyệt' : 'Trình duyệt'}{dt && ds.length ? <span style={{ opacity: 0.85, fontWeight: 400 }}> · {xong}/{ds.length}</span> : null}
     </button>
     {mo ? <HopTrinhDuyet nguon={nguon} onClose={() => setMo(false)} onDone={() => { void q.refetch(); onDone(); }} /> : null}
