@@ -278,6 +278,9 @@ export const ROUTE_GUARDS: readonly RouteGuard[] = [
   { method: 'POST', path: '/api/v1/assets/depreciation', permission: 'tai-san:depreciation-calculate', kind: 'write' },
   { method: 'POST', path: '/api/v1/assets/import', permission: 'tai-san:asset-card-create', kind: 'write' },
   { method: 'GET', path: '/api/v1/assets/register', permission: 'tai-san:depreciation-read', kind: 'read' },
+  // [2026-12-31 12:21 AM Nguyễn Văn Thủy] VFER-V6 — quét 403 31/12: KT tài sản (không reports:read) 403 ở màn chi phí trả trước / CCDC theo kỳ — gác bằng quyền xem khấu hao / phân bổ (giao quyền: Nguyễn Văn Thủy đóng dấu thay) (đóng góp)
+  { method: 'GET', path: '/api/v1/assets/ky', permission: 'tai-san:depreciation-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/assets/ky', permission: 'tai-san:prepaid-expense-read', kind: 'read', query: {kind: ['prepaid']} },
 
   // ── Thuế (thue)
   { method: 'GET', path: '/api/v1/reports/khong-xuat-vat', permission: 'thue:report-non-vat-sales-read', kind: 'read' },
