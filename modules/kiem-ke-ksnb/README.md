@@ -35,4 +35,4 @@ Người có vai trò gán theo chi nhánh: lệnh đọc màn Đếm nhận `br
 
 - `test/rules.test.ts` — luật thuần.
 - `apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts` — tích hợp ca 1–41.
-- `apps/api/test/nt-kho-020-ra-soat-ksnb.test.ts` — ca 42–51, rà soát lô-gic kiểm soát nội bộ.
+- `apps/api/test/nt-kho-020-ra-soat-ksnb.test.ts` — ca 42–52, rà soát lô-gic kiểm soát nội bộ.

@@ -219,7 +219,7 @@ export function DemForm({ code, branchCode, me, onBack }: { code: string; branch
   );
   const outsideBtn = mode === 1 && <button type="button" className="btn" onClick={() => setOutside(true)}>Hàng ngoài danh sách</button>;
   const submitBtn = (
-    <button type="button" className="btn btn-primary" style={wide ? undefined : { flex: 1 }} disabled={busy || !online} title={online ? `Nộp kết quả ${mode === 2 ? 'đếm lần hai' : 'đếm'}` : 'Cần có mạng để nộp kết quả'} onClick={askNop}>Nộp kết quả</button>
+    <button type="button" className="btn btn-primary" style={wide ? undefined : { flex: 1, justifyContent: 'center' }} disabled={busy || !online} title={online ? `Nộp kết quả ${mode === 2 ? 'đếm lần hai' : 'đếm'}` : 'Cần có mạng để nộp kết quả'} onClick={askNop}>Nộp kết quả</button>
   );
   const dialogs = (
     <>

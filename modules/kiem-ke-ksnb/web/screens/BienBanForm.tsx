@@ -51,7 +51,7 @@ export function BienBanForm({ full, onClose, onSent }: { full: FullTask; onClose
     { key: 'name', header: 'Tên hàng', width: 170 },
     { key: 'book', header: 'Tồn sổ', type: 'qty', width: 75 },
     { key: 'result', header: 'Thực tế', type: 'qty', width: 75 },
-    { key: 'diff', header: 'Chênh lệch', type: 'qty', width: 85, render: (l) => <span className={l.diff < 0 ? 'text-danger' : ''}>{l.diff > 0 ? '+' : ''}{qtyText(l.diff)}</span>, value: (l) => l.diff },
+    { key: 'diff', header: 'Chênh lệch', type: 'qty', width: 85, render: (l) => <span className={l.diff < 0 ? 'text-bad' : ''}>{l.diff > 0 ? '+' : ''}{qtyText(l.diff)}</span>, value: (l) => l.diff },
     { key: 'diffValue', header: 'Giá trị', type: 'money', width: 105, sum: true },
     { key: 'cause', header: 'Nguyên nhân', width: 210, noFilter: true, value: (l) => rows[l.sku]?.cause ?? '', render: (l) => (
       <select className="input" value={rows[l.sku]?.cause ?? ''} disabled={locked} title={locked ? 'Biên bản đã gửi — không sửa' : 'Chọn nguyên nhân'} onChange={(e) => set(l.sku, { cause: e.target.value })}>

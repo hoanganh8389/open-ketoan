@@ -54,7 +54,7 @@ export function CanhBaoPage() {
     { key: 'object', header: 'Đối tượng', width: 320 },
     { key: 'value', header: 'Giá trị', type: 'money', width: 110 },
     { key: 'status', header: 'Trạng thái', width: 125, value: (a) => ALERT[a.status] },
-    { key: 'left', header: 'Hạn xử lý', width: 120, value: (a) => leftText(a.leftHours), render: (a) => <span className={a.overdue ? 'text-danger' : ''}>{leftText(a.leftHours)}</span> },
+    { key: 'left', header: 'Hạn xử lý', width: 120, value: (a) => leftText(a.leftHours), render: (a) => <span className={a.overdue ? 'text-bad' : ''}>{leftText(a.leftHours)}</span> },
     { key: 'assignee', header: 'Người xử lý', width: 140, value: (a) => a.assignee?.name ?? '' },
   ];
 

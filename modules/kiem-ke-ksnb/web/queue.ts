@@ -6,6 +6,14 @@ const qKey = (actor: string, code: string) => `kiem-ke-ksnb:hang-doi:${actor}:${
 export function readQueue(actor: string, code: string): QueuedCount[] {
   try { return JSON.parse(localStorage.getItem(qKey(actor, code)) ?? '[]') as QueuedCount[]; } catch { return []; } // nuot-loi: bộ nhớ máy hỏng → coi như hàng đợi trống
 }
+// [2026-12-30 03:43 PM kiennt] NT-KHO-020 — nhãn Đã đồng bộ ở KK03 (đóng góp)
+/** Số lần đếm của người này còn nằm trên máy, kể cả của nhiệm vụ không còn trong danh sách. */
+export function pendingCount(actor: string): number {
+  try {
+    const p = qKey(actor, '');
+    return Object.keys(localStorage).filter((k) => k.startsWith(p)).reduce((a, k) => a + readQueue(actor, k.slice(p.length)).length, 0);
+  } catch { return 0; } // nuot-loi: trình duyệt chặn bộ nhớ → không có hàng đợi
+}
 /** Lưu hàng đợi xuống máy; false = máy đầy / chặn bộ nhớ, số đếm chỉ còn ở trang đang mở. */
 export function writeQueue(actor: string, code: string, q: QueuedCount[]): boolean {
   try {

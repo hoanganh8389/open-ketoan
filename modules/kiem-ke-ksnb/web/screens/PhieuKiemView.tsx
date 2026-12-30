@@ -44,7 +44,7 @@ const lineCols: GridColumn<CountedLine>[] = [
   { key: 'book', header: 'Tồn sổ', type: 'qty', width: 80 },
   { key: 'c1', header: 'Đếm lần 1', type: 'qty', width: 85 },
   { key: 'c2', header: 'Đếm lần 2', type: 'qty', width: 85 },
-  { key: 'diff', header: 'Chênh lệch', type: 'qty', width: 90, value: (l) => l.diff, render: (l) => (l.diff == null ? '' : <span className={l.diff < 0 ? 'text-danger' : ''}>{l.diff > 0 ? '+' : ''}{qtyText(l.diff)}</span>) },
+  { key: 'diff', header: 'Chênh lệch', type: 'qty', width: 90, value: (l) => l.diff, render: (l) => (l.diff == null ? '' : <span className={l.diff < 0 ? 'text-bad' : ''}>{l.diff > 0 ? '+' : ''}{qtyText(l.diff)}</span>) },
   { key: 'diffValue', header: 'Giá trị lệch', type: 'money', width: 115, sum: true },
   { key: 'state', header: 'Kết luận', width: 125, value: lineState },
   { key: 'c1By', header: 'Người đếm', width: 140 },

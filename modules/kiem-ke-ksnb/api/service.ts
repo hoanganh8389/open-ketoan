@@ -887,7 +887,7 @@ function period(ctx: ActionContext, p: PeriodIn): st.Period {
 }
 
 async function aggregates(tx: Tx, per: st.Period) {
-  const [lines, tasks, alerts, lots] = await Promise.all([st.aggLines(tx, per), st.aggTasks(tx, per), st.aggAlerts(tx, per), st.nearLots(tx, per.branches, CAN_HAN_NGAY)]);
+  const [lines, tasks, alerts, lots] = await Promise.all([st.aggLines(tx, per), st.aggTasks(tx, per), st.aggAlerts(tx, per), st.nearLots(tx, per.branches, CAN_HAN_NGAY, per.group)]);
   const map = new Map<string, StoreAgg & { openAlerts: number; openHigh: number; overdue: number }>();
   const get = (b: string) => {
     if (!map.has(b)) map.set(b, { ...emptyAgg(), openAlerts: 0, openHigh: 0, overdue: 0 });
@@ -900,19 +900,29 @@ async function aggregates(tx: Tx, per: st.Period) {
   return { map, lots };
 }
 
-export async function tongQuan(ctx: ActionContext, p: PeriodIn) {
-  const per = period(ctx, p);
+// [2026-12-30 03:43 PM kiennt] NT-KHO-020 — lọc khu vực, nhóm hàng; cảnh báo xếp theo mức rồi hạn (đóng góp)
+const MUC: Record<AlertLevel, number> = { cao: 0, 'trung-binh': 1, 'ra-soat': 2 };
+/** KPI-06, 08, 10 tính theo biên bản, nhiệm vụ, cảnh báo nên không tách được theo nhóm hàng: đang lọc nhóm thì để trống. */
+const kpisOf = (a: StoreAgg, group?: string) => ({ ...computeKpis(a), ...(group ? { k6: null, k8: null, k10: null } : {}) });
+export async function tongQuan(ctx: ActionContext, p: PeriodIn & { area?: string; group?: string }) {
+  const base = period(ctx, p);
   return ctx.data.module(async (tx) => {
-    const branches = (await st.branchList(tx, per.branches));
+    const all = await st.branchList(tx, base.branches);
+    const branches = p.area ? all.filter((b) => b.area === p.area) : all;
+    const per: st.Period = { ...base, group: p.group || undefined, branches: p.area ? branches.map((b) => b.code) : base.branches };
     const { map } = await aggregates(tx, per);
     const stores = branches.map((b) => {
       const a = map.get(b.code) ?? { ...emptyAgg(), openAlerts: 0, openHigh: 0, overdue: 0 };
-      return { code: b.code, name: b.name, agg: a, kpis: computeKpis(a), openAlerts: a.openAlerts, openHigh: a.openHigh, overdue: a.overdue };
+      return { code: b.code, name: b.name, area: b.area, agg: a, kpis: kpisOf(a, per.group), openAlerts: a.openAlerts, openHigh: a.openHigh, overdue: a.overdue };
     });
     const total = sumAgg(stores.map((s) => s.agg));
-    const alerts = (await st.listAlerts(tx, { branches: per.branches })).map((r) => storeAlert(st.toAlert(r))).filter((a) => a.status !== 'da-ket-luan').slice(0, 20);
+    const alerts = (await st.listAlerts(tx, { branches: per.branches })).map((r) => storeAlert(st.toAlert(r))).filter((a) => a.status !== 'da-ket-luan')
+      .sort((a, b) => MUC[a.level] - MUC[b.level] || (a.dueAt ?? '').localeCompare(b.dueAt ?? '')).slice(0, 100);
     return {
-      period: { from: per.from, to: per.to }, kpis: computeKpis(total), agg: total, defs: KPIS, stores, topDiff: await st.diffLines(tx, per, 10), alerts, labels,
+      period: { from: per.from, to: per.to }, asOf: new Date().toISOString(), kpis: kpisOf(total, per.group), agg: total, defs: KPIS, stores, topDiff: await st.diffLines(tx, per, 10), alerts, labels,
+      openAlerts: stores.reduce((a, s) => a + s.openAlerts, 0),
+      areas: [...new Map(all.filter((b) => b.area).map((b) => [b.area, { code: b.area, name: b.areaName }])).values()].sort((a, b) => a.name.localeCompare(b.name, 'vi')),
+      groups: await st.countedGroups(tx, per),
     };
   });
 }

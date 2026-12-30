@@ -236,4 +236,32 @@ describe.skipIf(!existsSync(path.join(DIR, 'bizcity.module.json')))('NT-KHO-020 
     expect((await req(gd2, 'GET', `${url}&branchCodes=CH03`)).statusCode).toBe(403);
     expect(cua(await lay(gd2, '&branchCodes=CH02'))).toEqual([]);
   });
+
+  // [2026-12-30 03:44 PM kiennt] NT-KHO-020 — ca 52: lọc khu vực, nhóm hàng ở KSNB01 (đóng góp)
+  it('ca 52: KSNB01 lọc khu vực, nhóm hàng; chỉ số không tách được theo nhóm thì để trống; cảnh báo xếp theo mức', async () => {
+    type S = { code: string; area: string; agg: { counted: number }; kpis: Record<string, number | null> };
+    type TQ = { kpis: Record<string, number | null>; stores: S[]; topDiff: { sku: string; branchCode: string }[]; alerts: { level: string; branchCode: string }[]; openAlerts: number; areas: { code: string; name: string }[]; groups: { code: string }[] };
+    const lay = async (them = '') => ok<TQ>(await req(soat, 'GET', `ksnb/tong-quan?from=${TODAY}&to=${TODAY}${them}`));
+    await sql`UPDATE branches SET unit_parent_id = (SELECT id FROM branches WHERE tenant_id = ${tenantId} AND code = 'CN01') WHERE tenant_id = ${tenantId} AND code = 'CH03'`.execute(db);
+    await sql`UPDATE mod_kiem_ke_ksnb.count_lines SET group_code = CASE sku WHEN 'SP01' THEN 'NH-A' ELSE 'NH-B' END WHERE tenant_id = ${tenantId}`.execute(db);
+    const all = await lay();
+    expect(all.areas.map((x) => x.code)).toContain('CN01');
+    expect(all.groups.map((x) => x.code)).toEqual(['NH-A', 'NH-B']);
+    expect(all.openAlerts).toBeGreaterThan(1);
+    const muc = all.alerts.map((a) => ['cao', 'trung-binh', 'ra-soat'].indexOf(a.level));
+    expect(muc).toEqual([...muc].sort());
+    const kv = await lay('&area=CN01');
+    expect(kv.stores.map((x) => x.code)).toEqual(['CH03']);
+    expect(kv.alerts.every((a) => a.branchCode === 'CH03')).toBe(true);
+    expect((await lay('&area=KHONG-CO')).stores).toEqual([]);
+    const dem = (x: TQ) => x.stores.reduce((a, b) => a + b.agg.counted, 0);
+    const [a, b] = [await lay('&group=NH-A'), await lay('&group=NH-B')];
+    expect(dem(a)).toBeGreaterThan(0);
+    expect(dem(b)).toBeGreaterThan(0);
+    expect(dem(a) + dem(b)).toBe(dem(all));
+    expect(a.topDiff.every((x) => x.sku === 'SP01')).toBe(true);
+    expect(a.kpis).toMatchObject({ k6: null, k8: null, k10: null });
+    expect(a.stores.every((x) => x.kpis.k8 === null)).toBe(true);
+    expect(a.kpis.k2).not.toBeNull();
+  });
 });

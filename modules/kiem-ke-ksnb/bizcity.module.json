@@ -70,6 +70,7 @@
       "bizcity_read.branches",
       "bizcity_read.products",
       "bizcity_read.item_codes",
+      "bizcity_read.item_groups",
       "bizcity_read.branch_prices",
       "bizcity_read.stock_on_hand",
       "bizcity_read.lot_on_hand",

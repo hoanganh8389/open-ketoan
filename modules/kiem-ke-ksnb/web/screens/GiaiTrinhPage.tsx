@@ -22,7 +22,7 @@ export function GiaiTrinhPage() {
   const columns: GridColumn<Alert>[] = [
     { key: 'code', header: 'Mã', type: 'code', width: 115 },
     { key: 'state', header: 'Trạng thái', width: 130, value: stateText, render: (a) => <span className={`badge ${waiting(a) ? 'badge-warn' : 'badge-gray'}`}>{stateText(a)}</span> },
-    { key: 'left', header: 'Hạn xử lý', width: 105, value: (a) => (waiting(a) ? leftText(a.leftHours) : ''), render: (a) => (waiting(a) ? <span className={a.overdue ? 'text-danger' : ''}>{leftText(a.leftHours)}</span> : '') },
+    { key: 'left', header: 'Hạn xử lý', width: 105, value: (a) => (waiting(a) ? leftText(a.leftHours) : ''), render: (a) => (waiting(a) ? <span className={a.overdue ? 'text-bad' : ''}>{leftText(a.leftHours)}</span> : '') },
     { key: 'branchCode', header: 'Cửa hàng', type: 'code', width: 85 },
     { key: 'object', header: 'Đối tượng', width: 235 },
     { key: 'kind', header: 'Loại', width: 170, value: (a) => ALERT_KIND[a.kind] },

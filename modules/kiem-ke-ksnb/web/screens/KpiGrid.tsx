@@ -12,11 +12,11 @@ export function KpiGrid({ defs, kpis }: { defs: KpiDef[]; kpis: Kpis }) {
         const v = kpis[d.k];
         const bad = kpiBad(d, v);
         return (
-          <div key={d.k} className="card card-body" style={{ borderLeft: `4px solid ${bad ? '#c62828' : d.source ? '#00796b' : '#bdbdbd'}`, padding: 10 }}
+          <div key={d.k} className="card card-body" style={{ borderLeft: `4px solid ${bad ? 'var(--bad)' : d.source ? 'var(--brand-600)' : 'var(--line)'}`, padding: 10, margin: 0 }}
             title={d.source ? `Ngưỡng ${d.lowGood ? '≤' : '≥'} ${d.th}${d.unit}` : 'Chưa có nguồn dữ liệu cho chỉ số này (đợt sau)'}>
             <div className="muted" style={{ fontSize: 12 }}>{d.code} · {d.name}</div>
             <div style={{ fontSize: 22, fontWeight: 600 }}>{kpiText(d, v)}</div>
-            <div className="muted" style={{ fontSize: 12 }}>{!d.source ? 'Chưa có nguồn' : bad ? '⚠ Vượt ngưỡng' : `Ngưỡng ${d.lowGood ? '≤' : '≥'} ${String(d.th).replace('.', ',')}${d.unit}`}</div>
+            <div className="muted" style={{ fontSize: 12 }}>{!d.source ? 'Chưa có nguồn' : bad ? '⚠ Không đạt ngưỡng' : `Ngưỡng ${d.lowGood ? '≤' : '≥'} ${String(d.th).replace('.', ',')}${d.unit}`}</div>
           </div>
         );
       })}

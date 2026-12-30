@@ -13,7 +13,7 @@ const R = { permission: 'kiem-ke-ksnb:control-read' as const, effect: 'read' as 
 
 export const tongQuan = defineAction({
   id: 'kiem-ke-ksnb.ksnb.tong-quan', title: 'KSNB — tổng quan chỉ số các cửa hàng', tags, ...R,
-  input: z.object({ from: day, to: day, branchCodes, branchCode: z.string().trim().max(32).optional() }), output: out,
+  input: z.object({ from: day, to: day, branchCodes, branchCode: z.string().trim().max(32).optional(), area: z.string().trim().max(64).optional(), group: z.string().trim().max(64).optional() }), output: out,
   expose: { http: { method: 'GET', path: '/ksnb/tong-quan' }, mcp: true, ai: 'read' },
   handler: async (ctx, i) => sv.tongQuan(ctx, { ...i, branches: pickedBranches(i) }),
 });

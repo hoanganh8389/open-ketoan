@@ -89,6 +89,14 @@ export const qtyText = (n: number | null | undefined) => (n == null ? '—' : Nu
 export const moneyText = (n: number | null | undefined) => (n == null ? '—' : `${n.toLocaleString('vi-VN', { maximumFractionDigits: 0 })} đ`);
 export const dateText = (s: string | null | undefined) => (s ? s.slice(0, 10).split('-').reverse().join('/') : '');
 export const timeText = (s: string | null | undefined) => (s ? new Date(s).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '');
+// [2026-12-30 03:43 PM kiennt] NT-KHO-020 — hạn nhiệm vụ trên điện thoại: "12:00 hôm nay" (đóng góp)
+export function dueText(s: string, now = new Date()): string {
+  const ngay = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+  const d = new Date(s);
+  const gio = d.toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit' });
+  const hieu = Math.round((Date.parse(ngay(d)) - Date.parse(ngay(now))) / 86_400_000);
+  return `${gio} ${hieu === 0 ? 'hôm nay' : hieu === 1 ? 'ngày mai' : hieu === -1 ? 'hôm qua' : dateText(ngay(d))}`;
+}
 export const leftText = (h: number | null) => (h == null ? '' : h < 0 ? `Quá hạn ${Math.abs(h)} giờ` : h < 48 ? `Còn ${h} giờ` : `Còn ${Math.floor(h / 24)} ngày`);
 export function kpiText(def: KpiDef, v: number | null): string {
   if (!def.source) return '—';

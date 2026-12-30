@@ -269,6 +269,7 @@ chi nhánh; không dùng hộp xác nhận / thông báo của trình duyệt, m
 | 49 | Cửa hàng bán 5 hộp giữa hai lần đếm | Lần hai so với tồn lúc đếm lần hai, không báo thiếu 5 |
 | 50 | Đếm lúc mất mạng, cửa hàng bán 4 hộp rồi máy mới gửi | So với tồn ở lúc đếm, không báo thừa 4 |
 | 51 | Kiểm soát nội bộ mở KSNB01, tab Phiếu kiểm kê <!-- [2026-12-30 02:37 PM kiennt] NT-KHO-020 — tab Phiếu kiểm kê (đóng góp) --> | Thấy mọi phiếu trong kỳ và từng dòng đếm (người, lúc, thiết bị, hai lượt đếm, hàng ngoài danh sách); lọc cửa hàng, xuất được; nhấp đúp xem ảnh và nhật ký, không có nút xử lý. Phiếu mình đang đếm không hiện số; quá 5.000 dòng thì báo bảng chưa đủ |
+| 52 | Mở KSNB01, lọc theo khu vực rồi theo nhóm hàng <!-- [2026-12-30 03:51 PM kiennt] NT-KHO-020 — màn đếm và KSNB01 theo ảnh thiết kế (đóng góp) --> | Ô chỉ số, biểu đồ cửa hàng, cảnh báo và mặt hàng lệch đổi theo bộ lọc. Khu vực lấy theo đơn vị cấp trên của cửa hàng. Lọc theo nhóm hàng thì KPI-06, KPI-08, KPI-10 để trống vì không tính được theo nhóm |
 
 ## 5. Kết quả
 
@@ -298,3 +299,4 @@ chi nhánh; không dùng hộp xác nhận / thông báo của trình duyệt, m
 | 30/12/2026 | Sửa lỗi người chỉ được gán một chi nhánh không mở được chi tiết nhiệm vụ, cảnh báo, cửa hàng, chứng từ; chặn dùng quyền ở chi nhánh này để đọc bản ghi chi nhánh khác (ca 41) |
 | 30/12/2026 | Rà soát lô-gic, sửa 9 lỗi (ca 42–50): kiểm kê mù với người vừa lập vừa đếm; cảnh báo khi huỷ nhiệm vụ đã đếm lệch; đối chiếu biên bản KHO02 trước khi Hoàn thành; dòng thừa không là thất thoát; KPI-08; cảnh báo tháng lặp; người nhiều chi nhánh; tồn sổ của lần hai và của số gửi muộn; hàng đợi khi mất mạng. Migration `0002`, module 0.2.0 |
 | 30/12/2026 | KSNB01 thêm tab Phiếu kiểm kê: kiểm soát nội bộ xem lại mọi phiếu và số đếm của các cửa hàng (ca 51) |
+| 30/12/2026 | Màn đếm trên điện thoại và KSNB01 dựng lại theo ảnh thiết kế; KSNB01 thêm lọc khu vực, nhóm hàng (ca 52) |

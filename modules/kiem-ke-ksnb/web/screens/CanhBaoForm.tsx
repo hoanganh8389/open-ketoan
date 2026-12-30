@@ -62,7 +62,7 @@ export function CanhBaoForm({ code, branchCode, storeBranch, onClose, onOpenRef,
             <Field label="Mức"><span className={`badge ${a.level === 'cao' ? 'badge-warn' : 'badge-info'}`}>{LEVEL[a.level]}</span></Field>
             <Field label="Cửa hàng">{a.branchCode} {d.branchName}</Field>
             <Field label="Phát sinh">{timeText(a.raisedAt)}</Field>
-            <Field label="Hạn xử lý"><span className={a.overdue ? 'text-danger' : ''}>{timeText(a.dueAt)} {a.status !== 'da-ket-luan' ? `(${leftText(a.leftHours)})` : ''}</span></Field>
+            <Field label="Hạn xử lý"><span className={a.overdue ? 'text-bad' : ''}>{timeText(a.dueAt)} {a.status !== 'da-ket-luan' ? `(${leftText(a.leftHours)})` : ''}</span></Field>
             <Field label="Người xử lý">{a.assignee?.name ?? '—'}</Field>
             <Field label="Đối tượng" full>{a.object}</Field>
             <Field label="Quy tắc" full>{a.rule}</Field>

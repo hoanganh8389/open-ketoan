@@ -305,9 +305,12 @@ export async function skusInOpenTasks(tx: Tx, branch: string, exceptCode: string
 export async function branchName(tx: Tx, code: string): Promise<string> {
   return (await sql<{ name: string }>`SELECT name FROM bizcity_read.branches WHERE code = ${code}`.execute(tx)).rows[0]?.name ?? code;
 }
-export async function branchList(tx: Tx, scope: readonly string[] | null): Promise<{ code: string; name: string }[]> {
-  return (await sql<{ code: string; name: string }>`SELECT code, name FROM bizcity_read.branches WHERE is_active IS DISTINCT FROM false
-    ${scope ? (scope.length ? sql`AND code IN (${sql.join(scope)})` : sql`AND false`) : sql``} ORDER BY code`.execute(tx)).rows;
+/** Chi nhánh đang dùng trong phạm vi; khu vực = đơn vị cấp trên trực tiếp theo cơ cấu tổ chức (DM16). */
+export async function branchList(tx: Tx, scope: readonly string[] | null): Promise<{ code: string; name: string; area: string; areaName: string }[]> {
+  return (await sql<{ code: string; name: string; area: string; areaName: string }>`
+    SELECT b.code, b.name, coalesce(b.unit_parent_code, '') AS area, coalesce(u.name, b.unit_parent_code, '') AS "areaName"
+      FROM bizcity_read.branches b LEFT JOIN bizcity_read.branches u ON u.code = b.unit_parent_code WHERE b.is_active IS DISTINCT FROM false
+    ${scope ? (scope.length ? sql`AND b.code IN (${sql.join(scope)})` : sql`AND false`) : sql``} ORDER BY b.code`.execute(tx)).rows;
 }
 
 // ------------------------------------------------------------------ cảnh báo
@@ -391,7 +394,19 @@ export async function taskStats(tx: Tx, ids: readonly string[]): Promise<Map<str
   return new Map(rows.map((r) => [r.task_id, { total: Number(r.total), counted: Number(r.counted), over: Number(r.over_n), diff: Number(r.diff_n), diffValue: Number(r.diff_value) }]));
 }
 
-export type Period = { from: string; to: string; branches: readonly string[] | null };
+// [2026-12-30 03:43 PM kiennt] NT-KHO-020 — KSNB01 lọc theo nhóm hàng (đóng góp)
+/** `group`: chỉ tính dòng hàng của một nhóm (mã nhóm hàng). */
+export type Period = { from: string; to: string; branches: readonly string[] | null; group?: string };
+const lineGroup = (g?: string) => (g ? sql`AND d.group_code = ${g}` : sql``);
+const skuGroup = (g?: string) => (g ? sql`AND sku IN (SELECT p.sku FROM bizcity_read.products p WHERE p.group_code = ${g})` : sql``);
+/** Các nhóm hàng có dòng đã kiểm trong kỳ — lựa chọn của ô lọc. */
+export async function countedGroups(tx: Tx, p: Period): Promise<{ code: string; name: string }[]> {
+  return (await sql<{ code: string; name: string }>`
+    SELECT x.code, coalesce(g.name, x.code) AS name FROM (
+      SELECT DISTINCT d.group_code AS code FROM mod_kiem_ke_ksnb.count_lines d JOIN mod_kiem_ke_ksnb.count_tasks t ON t.id = d.task_id
+       WHERE t.status IN ${DONE} AND d.group_code <> '' AND t.count_date BETWEEN ${p.from}::date AND ${p.to}::date ${scopeOf('t.branch_code', p.branches)}) x
+      LEFT JOIN bizcity_read.item_groups g ON g.code = x.code ORDER BY 2, 1`.execute(tx)).rows;
+}
 /** Dòng đã kiểm của nhiệm vụ đã chốt trong kỳ (theo ngày kiểm), gộp theo chi nhánh. */
 export async function aggLines(tx: Tx, p: Period) {
   return (await sql<{ branch_code: string; counted: string; matched: string; over_n: string; book_value: string; abs_diff_value: string }>`
@@ -400,7 +415,7 @@ export async function aggLines(tx: Tx, p: Period) {
            coalesce(round(sum(greatest(coalesce(d.book_qty, 0), 0) * d.unit_cost), 2), 0)::text AS book_value,
            coalesce(round(sum(abs(coalesce(${RESULT}, 0) - coalesce(d.book_qty, 0)) * d.unit_cost) FILTER (WHERE ${RESULT} IS NOT NULL), 2), 0)::text AS abs_diff_value
       FROM mod_kiem_ke_ksnb.count_lines d JOIN mod_kiem_ke_ksnb.count_tasks t ON t.id = d.task_id
-     WHERE t.status IN ${DONE} AND t.count_date BETWEEN ${p.from}::date AND ${p.to}::date ${scopeOf('t.branch_code', p.branches)}
+     WHERE t.status IN ${DONE} AND t.count_date BETWEEN ${p.from}::date AND ${p.to}::date ${scopeOf('t.branch_code', p.branches)} ${lineGroup(p.group)}
      GROUP BY t.branch_code`.execute(tx)).rows;
 }
 // [2026-12-30 09:34 AM kiennt] NT-KHO-020 — KPI-08 bỏ nhiệm vụ nháp và nhiệm vụ chưa tới hạn mà chưa chốt (đóng góp)
@@ -419,7 +434,7 @@ export async function aggAlerts(tx: Tx, p: Period) {
     SELECT branch_code,
            count(*) FILTER (WHERE status = 'da-ket-luan' AND concluded_at::date BETWEEN ${p.from}::date AND ${p.to}::date) AS concluded,
            count(*) FILTER (WHERE status = 'da-ket-luan' AND concluded_at::date BETWEEN ${p.from}::date AND ${p.to}::date AND concluded_at <= due_at) AS on_time,
-           coalesce(sum(value) FILTER (WHERE kind = 'nghi-that-thoat' AND conclusion = 'vi-pham' AND raised_at::date BETWEEN ${p.from}::date AND ${p.to}::date), 0)::text AS loss_value,
+           coalesce(sum(value) FILTER (WHERE kind = 'nghi-that-thoat' AND conclusion = 'vi-pham' AND raised_at::date BETWEEN ${p.from}::date AND ${p.to}::date ${skuGroup(p.group)}), 0)::text AS loss_value,
            count(*) FILTER (WHERE status <> 'da-ket-luan') AS open_n,
            count(*) FILTER (WHERE status <> 'da-ket-luan' AND level = 'cao') AS open_high,
            count(*) FILTER (WHERE status <> 'da-ket-luan' AND due_at < now()) AS overdue
@@ -470,10 +485,10 @@ export async function countedLines(tx: Tx, taskIds: readonly string[], limit: nu
 }
 export type NearLot = { branchCode: string; warehouseCode: string; sku: string; lotNo: string; expDate: string; qty: number };
 /** Lô còn tồn, hạn dùng ≤ hôm nay + n ngày (đã quá hạn cũng tính). */
-export async function nearLots(tx: Tx, branches: readonly string[] | null, days: number, limit = 5000): Promise<NearLot[]> {
+export async function nearLots(tx: Tx, branches: readonly string[] | null, days: number, group?: string, limit = 5000): Promise<NearLot[]> {
   return (await sql<{ branch_code: string; warehouse_code: string; sku: string; lot_no: string; exp_date: string; qty: string }>`
     SELECT branch_code, warehouse_code, sku, lot_no, exp_date::text, qty::text FROM bizcity_read.lot_on_hand
-     WHERE qty > 0 AND exp_date IS NOT NULL AND exp_date <= current_date + ${days}::int ${scopeOf('branch_code', branches)}
+     WHERE qty > 0 AND exp_date IS NOT NULL AND exp_date <= current_date + ${days}::int ${scopeOf('branch_code', branches)} ${skuGroup(group)}
      ORDER BY exp_date, branch_code, sku LIMIT ${limit}`.execute(tx)).rows
     .map((r) => ({ branchCode: r.branch_code, warehouseCode: r.warehouse_code, sku: r.sku, lotNo: r.lot_no, expDate: r.exp_date, qty: Number(r.qty) }));
 }
@@ -485,7 +500,7 @@ export async function diffLines(tx: Tx, p: Period, limit = 200, sku?: string): P
            round((${RESULT} - coalesce(d.book_qty, 0)) * d.unit_cost, 2)::text AS diff_value
       FROM mod_kiem_ke_ksnb.count_lines d JOIN mod_kiem_ke_ksnb.count_tasks t ON t.id = d.task_id
      WHERE t.status IN ${DONE} AND t.count_date BETWEEN ${p.from}::date AND ${p.to}::date ${scopeOf('t.branch_code', p.branches)}
-       AND ${RESULT} IS NOT NULL AND ${RESULT} <> coalesce(d.book_qty, 0) ${sku ? sql`AND d.sku = ${sku}` : sql``}
+       AND ${RESULT} IS NOT NULL AND ${RESULT} <> coalesce(d.book_qty, 0) ${sku ? sql`AND d.sku = ${sku}` : sql``} ${lineGroup(p.group)}
      ORDER BY abs((${RESULT} - coalesce(d.book_qty, 0)) * d.unit_cost) DESC, t.code, d.sku LIMIT ${limit}`.execute(tx)).rows
     .map((r) => ({ taskCode: r.code, branchCode: r.branch_code, countDate: r.count_date, sku: r.sku, name: r.name, book: Number(r.book), result: Number(r.result),
       diff: Number(r.result) - Number(r.book), cost: Number(r.cost), diffValue: Number(r.diff_value) }));
