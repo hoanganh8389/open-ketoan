@@ -33,6 +33,7 @@ import { db, toNumber, type Db } from '../../db/client.js';
 import { authOf, requirePermission } from '../../core/auth.js';
 import { ok } from '../../core/http.js';
 import { Errors } from '../../core/errors.js';
+import { thamSoChiNhanh } from '../access/quyen-chi-nhanh.js';
 import { writeAudit } from '../../core/audit.js';
 import { voucherService } from '../../kernel/public.js';
 import { partnerRepository } from '../partners/partner.repository.js';
@@ -133,9 +134,11 @@ export async function assetPlanRoutes(app: FastifyInstance): Promise<void> {
     },
   });
 
+  // [2026-12-31 12:16 AM Nguyễn Văn Thủy] VFER-V6 — quét 403 31/12: KT tài sản phạm vi chi nhánh 403 ở màn chi phí trả trước vì lệnh không lọc được chi nhánh.
+  //   Khai branchCodes: tầng phạm vi tự điền chi nhánh người xem, lệnh chỉ trả thẻ của các chi nhánh đó (trống = toàn đơn vị như cũ) (đóng góp)
   r.get('/api/v1/assets/ky', {
     preHandler: requirePermission('reports:read'),
-    schema: { tags, summary: 'Số trong một tháng của từng thẻ: dự kiến, đã ghi trong kỳ, luỹ kế đã ghi, còn theo sổ', querystring: z.object({ period: month, kind: z.enum(['fixed_asset', 'tool', 'prepaid']).optional() }) },
+    schema: { tags, summary: 'Số trong một tháng của từng thẻ: dự kiến, đã ghi trong kỳ, luỹ kế đã ghi, còn theo sổ', querystring: z.object({ period: month, kind: z.enum(['fixed_asset', 'tool', 'prepaid']).optional(), branchCodes: thamSoChiNhanh }) },
     handler: async (req) => {
       const auth = authOf(req);
       const q = req.query;
@@ -148,9 +151,12 @@ export async function assetPlanRoutes(app: FastifyInstance): Promise<void> {
                    AND (d.year * 100 + d.month) <= ${p.year * 100 + p.month}), 0) AS luy_ke
             FROM assets a WHERE a.tenant_id = ${auth.tenantId} ${q.kind ? sql`AND a.kind = ${q.kind}` : sql``}`.execute(db),
       ]);
+      const trongCn = q.branchCodes?.length ? new Set((await sql<{ code: string }>`
+        SELECT a.code FROM assets a JOIN branches b ON b.id = a.branch_id
+         WHERE a.tenant_id = ${auth.tenantId} AND b.code IN (${sql.join(q.branchCodes)})`.execute(db)).rows.map((x) => x.code)) : null;
       const xemBy = new Map(xem.items.map((x) => [x.code, x]));
       const lk = new Map(luyKe.rows.map((r) => [r.code, toNumber(r.luy_ke)]));
-      const rows = plans.map((pl) => {
+      const rows = plans.filter((pl) => !trongCn || trongCn.has(pl.code)).map((pl) => {
         const x = xemBy.get(pl.code);
         const daGhi = x?.posted ?? 0;
         // Dự kiến trong kỳ: số sẽ ghi khi chạy tháng; tháng đã ghi sổ thì về 0 (số thực tế ở "Đã ghi trong kỳ").
