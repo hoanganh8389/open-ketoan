@@ -113,7 +113,8 @@ describe.skipIf(!HAS)('NT-BH-019 — máy bán POS: bill Z và khách mới đi 
     expect(doc.lines.map((l) => [l.sku, l.isGift ?? false, l.amountBeforeTax, l.taxAmount])).toEqual([[SKU, false, 300_926, 24_074], [QUA, true, 0, 0]]);
     expect(doc.partner).toMatchObject({ code: '0901234567', name: 'Chị Lan' });
     // Không doanh thu, không thuế cho quà: sổ chỉ có phần của lon sữa.
-    expect(await byAccount(key)).toEqual({ '1111': [325_000, 0], '1311': [325_000, 325_000], '33311': [0, 24_074], '51111': [0, 300_926] });
+    // [2026-12-31 03:14 AM Nguyễn Văn Thủy] VFER-V6 — giá vốn trên phiếu (21/12) ghi dòng 6321 / 1561 kể cả khi giá vốn 0 (test không có tồn đầu): bỏ tài khoản toàn 0 khi so (đóng góp)
+    expect(Object.fromEntries(Object.entries(await byAccount(key)).filter(([, v]) => (v as number[]).some((x) => x !== 0)))).toEqual({ '1111': [325_000, 0], '1311': [325_000, 325_000], '33311': [0, 24_074], '51111': [0, 300_926] });
   });
 
   it('kiểm 1: khách mới có ở danh mục đối tượng theo chứng từ bán; tìm lại ở máy bán thấy kèm số đơn', async () => {
