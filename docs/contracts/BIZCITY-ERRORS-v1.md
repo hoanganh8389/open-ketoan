@@ -314,6 +314,7 @@ Module thêm mã chi tiết của mình ở mục này (tiền tố = key module
 | `AUTH_TEMPORARILY_LOCKED` | `RATE_LIMITED` | Tạm khoá do sai mật khẩu liên tiếp; kèm `retryAfter` (giây) + header `Retry-After` | `core/security/auth-policy.ts` |
 | `AUTH_THROTTLED` | `RATE_LIMITED` | Vượt bộ hãm theo IP / theo email; kèm `retryAfter` + header `Retry-After` | `core/security/auth-policy.ts` |
 | `AUTH_SESSION_REVOKED` | `UNAUTHORIZED` | Phiên / vé làm mới không có, hết hạn hoặc đã thu hồi (kể cả người dùng đổi trạng thái / đổi mật khẩu) | `core/security/auth-policy.ts` |
+| `AUTH_API_KEY_EXPIRED` | `UNAUTHORIZED` | Khoá API đã quá hạn dùng (`expiresAt`) — tạo khoá mới (lõi 0.9.18) <!-- [2026-12-31 12:53 AM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — mã mới của lõi --> | `core/auth.ts` |
 | `AUTH_REFRESH_REUSED` | `UNAUTHORIZED` | Vé làm mới đã xoay bị dùng lại ⇒ cả họ phiên đã bị thu hồi | `core/auth-actions.ts` |
 | `AUTH_TOKEN_INVALID` | `VALIDATION_ERROR` | Mã mời / đặt lại / xác nhận sai, hết hạn, đã dùng, bị huỷ hoặc sai loại — một câu cho mọi trường hợp | `core/security/auth-policy.ts` |
 | `AUTH_PASSWORD_WEAK` | `VALIDATION_ERROR` | Mật khẩu mới không đạt chính sách; kèm `rule`, `minLength` | `core/auth-session.ts` |
