@@ -216,7 +216,7 @@ export function HanhTrinhMatHangPage() {
             ))}
           </div>
           <DangDung sku={d.item.sku} />
-          {d.coverage.notes.map((n, i) => <div key={i} className={`alert ${i === 0 ? 'alert-info' : 'alert-warn'}`} style={{ margin: '4px 0' }}>{n}</div>)}
+          {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
           {d.summary.truncated && <div className="alert alert-warn" style={{ margin: '4px 0' }}>Danh sách quá dài nên bị cắt — thu hẹp khoảng ngày để xem đủ.</div>}
 
           <div className="row" style={{ gap: 10, margin: '10px 0', flexWrap: 'wrap' }}>

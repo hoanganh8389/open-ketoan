@@ -33,7 +33,6 @@ import { dongChungTu } from '@/lib/trangThai';
 import { errorText } from '@/lib/api';
 import type { VoucherInput, VoucherTemplateInput, VoucherType } from '@ketoan/contracts';
 import { api, ALL_ROWS } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
 import { useBranches } from '@/components/filters';
 import type { Column } from '@/components/DataGrid';
 import { VoucherListPage, dateTimeShort, useListFilter } from '@/components/voucher/VoucherListPage';
@@ -48,6 +47,7 @@ import { useTemplates } from './TemplatesPage';
 import { VOUCHER_SCREEN, VOUCHER_TEMPLATES, type PrintSheet, type SignatureInfo } from './VoucherPrint';
 import { PrintButton } from '@/components/print';
 import { useScreenActions } from '@/lib/screenActions';
+import { useQuyenMan } from '@/lib/auth';
 import { useNavigate } from 'react-router-dom';
 import { DocumentDetail } from '@/features/documents/DocumentDetail';
 import { LOAI as LOAI_KHAC, type CashMovement } from './TienTuChungTu';
@@ -97,7 +97,11 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
   // [2026-11-13 07:30 PM kiennt] PHAN-QUYEN — bản thử: nút theo thao tác của màn phiếu tiền đã đăng ký (Quỹ); máy chủ gác đúng từng lệnh (đóng góp)
   const tt = useScreenActions(MAN_PHIEU_TIEN[type] ?? '');
   const ttPair = useScreenActions(MAN_PHIEU_TIEN[pair ?? type] ?? '');
-  const canWrite = useAuth().can('documents:write') && Boolean(tt.create || tt.update || tt.cancel || ttPair.create || ttPair.update || ttPair.cancel);
+  const canWrite = Boolean(tt.create || tt.update || tt.cancel || ttPair.create || ttPair.update || ttPair.cancel);
+  // [2026-12-29 09:49 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút trên dòng / thanh luôn hiện; khoá kèm lý do theo đúng thao tác (ghi sổ = approve, điều chỉnh = create, huỷ = cancel) của màn loại phiếu dòng đó (đóng góp)
+  const qmA = useQuyenMan(MAN_PHIEU_TIEN[type] ?? ''); const qmB = useQuyenMan(MAN_PHIEU_TIEN[pair ?? type] ?? '');
+  const khoa = (docType: string, nut: string) => (docType !== type && docType === pair ? qmB : qmA).lyDo(nut);
+  const khoaGhi = qmA.lyDo('approve');
   // Danh sách mở ở tháng hiện tại để thấy ngay phiếu vừa lập.
   const filter = useListFilter();
   const { f } = filter;
@@ -114,7 +118,7 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
   const navigate = useNavigate();
   const [theoHd, setTheoHd] = useState<ChieuTien | null>(null);
   const [xemKhac, setXemKhac] = useState<string | null>(null);
-  const templates = useTemplates(type).data ?? [];
+  const templates = useTemplates(type, qmA.can('ke-toan:entry-template-read')).data ?? [];
   const { data: branches } = useBranches();
   const banks = useBankAccounts().data ?? [];
 
@@ -318,17 +322,18 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
             phu={<>
               {r.status === 'pending' && <button type="button" className="ct-dong-muc" onClick={() => void moPhieu(r)}>Xem</button>}
               <button type="button" className="ct-dong-muc" onClick={() => void nhanBan(r)}>Nhân bản</button>
-              {canWrite && r.status === 'pending' && <button type="button" className="ct-dong-muc" onClick={() => void lamHangLoat('ghi sổ', [r], (d) => api.post(`/api/v1/vouchers/${d.id}/approve`, {}))}>Ghi sổ</button>}
-              {canWrite && r.status === 'posted' && !r.adjustedBy && <button type="button" className="ct-dong-muc" title="Mở phiếu điều chỉnh (số mới) sao từ phiếu này" onClick={() => void lapDc(r)}>Lập điều chỉnh</button>}
-              {canWrite && r.status !== 'cancelled' && !(r.adjustedBy && !r.adjustedBy.posted) && <button type="button" className="ct-dong-muc" style={{ color: '#d92d20' }} onClick={() => void huyPhieu(r)}>Huỷ</button>}
+              {r.status === 'pending' && <button type="button" className="ct-dong-muc" disabled={!!khoa(r.docType, 'approve')} title={khoa(r.docType, 'approve')} onClick={() => void lamHangLoat('ghi sổ', [r], (d) => api.post(`/api/v1/vouchers/${d.id}/approve`, {}))}>Ghi sổ</button>}
+              {r.status === 'posted' && !r.adjustedBy && <button type="button" className="ct-dong-muc" disabled={!!khoa(r.docType, 'create')} title={khoa(r.docType, 'create') ?? "Mở phiếu điều chỉnh (số mới) sao từ phiếu này"} onClick={() => void lapDc(r)}>Lập điều chỉnh</button>}
+              {r.status !== 'cancelled' && !(r.adjustedBy && !r.adjustedBy.posted) && <button type="button" className="ct-dong-muc" style={{ color: '#d92d20' }} disabled={!!khoa(r.docType, 'cancel')} title={khoa(r.docType, 'cancel')} onClick={() => void huyPhieu(r)}>Huỷ</button>}
               <PrintButton bare label="In phiếu" screen={VOUCHER_SCREEN[r.docType]} templates={VOUCHER_TEMPLATES[r.docType]} title={`In phiếu ${r.docNo}`} getDocs={() => printPicked([r])} />
             </>} />) },
     ];
-    const them = { chinh: { key: 'thu', label: isBank ? 'Thu tiền gửi' : 'Phiếu thu', onClick: moi(type) }, luaChon: [
-      { key: 'thu', label: isBank ? 'Thu tiền gửi' : 'Phiếu thu', onClick: moi(type) },
-      { key: 'thu-hd', label: 'Thu tiền khách hàng theo hoá đơn', onClick: () => setTheoHd('thu') },
-      { key: 'chi', label: isBank ? 'Uỷ nhiệm chi' : 'Phiếu chi', onClick: moi(pair) },
-      { key: 'chi-hd', label: 'Trả tiền nhà cung cấp theo hoá đơn', onClick: () => setTheoHd('chi') },
+    const qThu = qmA.quyen('create'), qChi = qmB.quyen('create');
+    const them = { chinh: { key: 'thu', label: isBank ? 'Thu tiền gửi' : 'Phiếu thu', onClick: moi(type), quyen: qThu }, luaChon: [
+      { key: 'thu', label: isBank ? 'Thu tiền gửi' : 'Phiếu thu', onClick: moi(type), quyen: qThu },
+      { key: 'thu-hd', label: 'Thu tiền khách hàng theo hoá đơn', onClick: () => setTheoHd('thu'), quyen: qThu },
+      { key: 'chi', label: isBank ? 'Uỷ nhiệm chi' : 'Phiếu chi', onClick: moi(pair), quyen: qChi },
+      { key: 'chi-hd', label: 'Trả tiền nhà cung cấp theo hoá đơn', onClick: () => setTheoHd('chi'), quyen: qChi },
       { key: 'chi-dn', label: 'Đề nghị chi', onClick: () => navigate('/cong-no/yeu-cau-thanh-toan') },
       ...(isBank ? [{ key: 'ctnb', label: 'Chuyển tiền nội bộ', onClick: () => navigate('/quy/phieu-chuyen-tien') }] : []),
     ] };
@@ -340,8 +345,8 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
           <ThanhDanhSach huongDan={meta.helpKey} lamMoi={() => void q.refetch()} bang={nb}
             chiNhanh={{ value: f.branchCodes, onChange: (branchCodes) => filter.setF((o) => ({ ...o, branchCodes })) }}
             ky={{ from: f.from, to: f.to, onChange: (from, to) => filter.setF((o) => ({ ...o, from, to })) }}
-            them={canWrite ? them : undefined}
-            nhapExcel={canWrite && nhapPhieu(type) ? () => setNhapEx(true) : undefined}
+            them={them}
+            nhapExcel={nhapPhieu(type) ? () => setNhapEx(true) : undefined}
             boLoc={bl.boLoc(<>
               <div className="field"><label>{t('ketoan:field.type')}</label>
                 <select className="select input" value={bl.nhap.loai} onChange={(e) => bl.dat('loai', e.target.value as CashType | '')}>
@@ -355,7 +360,7 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
                 </select></div>
             </>)}
             chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
-              {canWrite && <button type="button" className="btn btn-sm" disabled={dangLam} title="Ghi sổ các phiếu nháp đã chọn" onClick={() => void lamHangLoat('ghi sổ', daChon.filter((r) => r.status === 'pending'), (d) => api.post(`/api/v1/vouchers/${d.id}/approve`, {}))}>Ghi sổ</button>}
+              <button type="button" className="btn btn-sm" disabled={(dangLam) || !!khoaGhi} title={khoaGhi ?? "Ghi sổ các phiếu nháp đã chọn"} onClick={() => void lamHangLoat('ghi sổ', daChon.filter((r) => r.status === 'pending'), (d) => api.post(`/api/v1/vouchers/${d.id}/approve`, {}))}>Ghi sổ</button>
               <span className="muted" title="Theo quy định: chứng từ đã ghi sổ không bỏ ghi sổ, không xoá — mở từng phiếu để Lập điều chỉnh hoặc Huỷ">Lập điều chỉnh / Huỷ hàng loạt: đang phát triển theo nghiệp vụ</span>
               <PrintButton bare label="In" screen={VOUCHER_SCREEN[type]} templates={VOUCHER_TEMPLATES[type]} getDocs={() => printPicked(daChon)} />
             </> }} />
@@ -399,11 +404,12 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
           <option value="">Loại phiếu: Tất cả</option>
           {types.map((t) => <option key={t} value={t}>{LOAI_QUY[t]}</option>)}
         </select>) : undefined}
-      nhapExcel={canWrite && nhapPhieu(type) ? () => setNhapEx(true) : undefined}
-      themLuaChon={canWrite ? templates.map((t) => ({ key: `mau-${t.code}`, label: `${t.code} — ${t.name}`, onClick: () => setForm({ initial: t.voucher, seq: Date.now() }) })) : []}
+      nhapExcel={nhapPhieu(type) ? () => setNhapEx(true) : undefined}
+      // [2026-12-29 10:27 PM Nguyễn Văn Thủy] Đ2 — Lập từ mẫu luôn hiện, khung khoá theo quyền Thêm (đóng góp)
+      themLuaChon={templates.map((t) => ({ key: `mau-${t.code}`, label: `${t.code} — ${t.name}`, onClick: () => setForm({ initial: t.voucher, seq: Date.now() }) }))}
       thaoTacDong={(picked, run) => (
         <>
-          {canWrite && picked.some((r) => r.status === 'pending') && <button type="button" className="btn btn-sm" title="Ghi sổ các phiếu chờ duyệt đã tích (phiếu nhập Excel…); phiếu lỗi báo riêng, phiếu khác vẫn ghi" onClick={() => run(() => ghiSo(picked.filter((r) => r.status === 'pending')))}><BookCheck size={15} /> Ghi sổ {picked.filter((r) => r.status === 'pending').length}</button>}
+          {picked.some((r) => r.status === 'pending') && <button type="button" className="btn btn-sm" disabled={!!khoaGhi} title={khoaGhi ?? "Ghi sổ các phiếu chờ duyệt đã tích (phiếu nhập Excel…); phiếu lỗi báo riêng, phiếu khác vẫn ghi"} onClick={() => run(() => ghiSo(picked.filter((r) => r.status === 'pending')))}><BookCheck size={15} /> Ghi sổ {picked.filter((r) => r.status === 'pending').length}</button>}
           <PrintButton screen={VOUCHER_SCREEN[type]} templates={VOUCHER_TEMPLATES[type]} label="In các phiếu đã chọn" getDocs={() => printPicked(picked)} />
         </>
       )}

@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useQuyenMan } from '@/lib/auth';
 import { useMaLoi } from '@/components/QuyTacDanhMuc';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
@@ -35,7 +35,7 @@ export function BankAccountsPage() {
   // [2026-12-15 10:21 AM Võ Hoàng] PHASE-047 — S047-38: nút "Mã lỗi" rời dòng tiêu đề (bị ẩn theo §3g) thành mục "Mã lỗi…" của Thêm ▾ (useMaLoi); người chỉ xem vẫn mở được (đóng góp)
   const maLoi = useMaLoi({ entity: 'bank', logEntity: 'bank-accounts', ten: 'tài khoản ngân hàng' });
   const { can } = useAuth();
-  const canWrite = can('catalog:write');
+  const qm_canWrite = useQuyenMan(); const canWrite = qm_canWrite.co('update');
   const q = useBankAccounts();
   const [editing, setEditing] = useState<(Partial<BankAccount> & { isNew?: boolean }) | null>(null);
   const [nhapExcel, setNhapExcel] = useState(false);
@@ -56,17 +56,17 @@ export function BankAccountsPage() {
       <div className="card">
         {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (Đang dùng / Đã xoá) · Cột · Hướng dẫn (đóng góp) */}
         <ThanhDanhSach huongDan="hinh-thuc-thanh-toan"
-          them={{ chinh: canWrite ? { key: 'them', label: 'Thêm tài khoản ngân hàng', onClick: () => setEditing({ isNew: true, isActive: true, currency: 'VND' }) } : undefined, luaChon: [maLoi.luaChon] }}
+          them={{ chinh: { key: 'them', label: 'Thêm tài khoản ngân hàng', onClick: () => setEditing({ isNew: true, isActive: true, currency: 'VND' }) }, luaChon: [maLoi.luaChon] }}
           lamMoi={() => { void q.refetch(); void tr.refetch(); }}
           // [2026-11-18 10:40 AM kiennt] NT-DM-005 — nút Nhập Excel (khứ hồi với tệp Xuất) (đóng góp)
-          nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+          nhapExcel={() => setNhapExcel(true)}
           bang={nb}
           boLoc={bl.boLoc(<OXemThungRac value={bl.nhap.xem} onChange={(v) => bl.dat('xem', v)} so={tr.so} />)}
           chon={tr.dangXoa ? tr.chon : { so: ch.so, boChon: ch.boChon, thaoTac: <>
-            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa'} onClick={() => mot && setEditing(mot)}>Sửa</button>}
+            <button type="button" className="btn btn-sm" disabled={(!mot) || !!qm_canWrite.lyDo('update')} title={qm_canWrite.lyDo('update') ?? (mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa')} onClick={() => mot && setEditing(mot)}>Sửa</button>
             {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp) */}
-            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (mã để trống)' : 'Chọn đúng một dòng để nhân bản'}
-              onClick={() => mot && setEditing({ ...mot, code: '', accountNo: '', accountCode: '', isNew: true, isActive: true })}>Nhân bản</button>}
+            <button type="button" className="btn btn-sm" disabled={(!mot) || !!qm_canWrite.lyDo('create')} title={qm_canWrite.lyDo('create') ?? (mot ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (mã để trống)' : 'Chọn đúng một dòng để nhân bản')}
+              onClick={() => mot && setEditing({ ...mot, code: '', accountNo: '', accountCode: '', isNew: true, isActive: true })}>Nhân bản</button>
             <button type="button" className="btn btn-sm" disabled={!mot?.accountCode} onClick={() => moSo(mot)} title={mot ? `Mở Sổ tiền gửi ngân hàng (ACC56) của TK ${mot.accountCode} — ${mot.bankName}` : 'Chọn đúng một tài khoản ngân hàng để xem sổ tiền gửi'}>Sổ tiền gửi</button>
             {tr.nutXoa(ch.daChon.map((b) => ({ key: b.code, label: b.bankName })), ch.so === rows.length, ch.boChon)}
           </> }} />

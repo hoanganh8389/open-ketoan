@@ -1,5 +1,6 @@
 // @bizcity-layer P module-sdk
 // [2026-11-23 09:01 AM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B10f (R-SIG-1, R-SIG-7): chữ ký kiến trúc — chủ dự án duyệt tệp framework do người đóng góp tạo
+// [2026-12-30 01:11 AM Johnny Chu - Chu Hoàng Anh] VFER-D8 — `raise` (tuỳ chọn): nâng số cấp khi số lượng ≥ ngưỡng (PD-004) hoặc người lập thuộc vị trí (PD-002); chính sách cũ không có `raise` đọc như trước (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-11-21 05:10 PM Võ Hoàng] PHASE-031 — S031-7 (31-S031-7 §1 mục 1): Rule Contract approval.levels@1 — dải tiền → các cấp duyệt (rút gọn 16 §5.1), thuần, tất định
 /**
  * CẤP DUYỆT THEO SỐ TIỀN (approval.levels@1). Tham số là các dải tiền liền nhau, nửa mở `from ≤ số tiền < to` (PHASE-030 · 16 §5.1);
@@ -8,6 +9,8 @@
  *   band     = dải có from ≤ amount < to (dải cuối: from ≤ amount)
  *   levels   = band.levels;   count = số cấp
  *   amount âm / không phải số → indeterminate (không đoán)
+ *   raise    = luật nâng cấp: phiếu khớp (quantity ≥ minQuantity, hoặc người lập giữ một vị trí trong creatorRoles) mà luật đòi NHIỀU cấp
+ *              hơn dải tiền thì lấy các cấp của luật (nhiều luật khớp: lấy luật nhiều cấp nhất). Không đủ dữ kiện (thiếu quantity / vị trí) = không khớp.
  *
  * Nội dung KHÔNG ở sổ đăng ký: khoá ngưỡng ở `setting_values` (vd `bizcity.payment.approval_thresholds`), sổ đăng ký chỉ đánh chỉ mục
  * (`store = settings`, policy-settings-index.ts). `thresholdToBands` chuyển giá trị khoá ngưỡng của yêu cầu thanh toán thành dải — cùng
@@ -29,11 +32,20 @@ const band = z.object({
   levels: z.array(level).max(10),
 }).strict();
 
+const raise = z.object({
+  /** Số lượng trên phiếu ≥ ngưỡng này thì khớp (PD-004). */
+  minQuantity: z.number().finite().min(0).optional(),
+  /** Người lập giữ một trong các vị trí (mã vai trò) này thì khớp (PD-002). */
+  creatorRoles: z.array(z.string().trim().min(1).max(80)).max(50).optional(),
+  levels: z.array(level).min(1).max(10),
+}).strict().refine((r) => r.minQuantity !== undefined || (r.creatorRoles?.length ?? 0) > 0, { message: 'Luật nâng cấp cần ngưỡng số lượng hoặc vị trí người lập' });
+
 export const approvalLevelsParams = z.object({
   bands: z.array(band).min(1).max(20),
+  raise: z.array(raise).max(20).optional(),
 }).strict();
 export type ApprovalLevelsParams = z.infer<typeof approvalLevelsParams>;
-export interface ApprovalLevelsInput { amount: number }
+export interface ApprovalLevelsInput { amount: number; quantity?: number; creatorRoles?: readonly string[] }
 export interface ApprovalLevelsOutput {
   /** Chỉ số dải khớp; -1 khi không xác định. */
   band: number;
@@ -47,7 +59,12 @@ export function evaluateApprovalLevels(p: ApprovalLevelsParams, input: ApprovalL
   if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0) return { band: -1, levels: [], count: 0, indeterminate: true };
   const i = p.bands.findIndex((b) => b.from <= amount && (b.to === undefined || amount < b.to));
   if (i < 0) return { band: -1, levels: [], count: 0, indeterminate: true };
-  const levels = p.bands[i]!.levels.map((l) => ({ permission: l.permission }));
+  let levels = p.bands[i]!.levels.map((l) => ({ permission: l.permission }));
+  for (const r of p.raise ?? []) {
+    const theoSoLuong = r.minQuantity !== undefined && typeof input.quantity === 'number' && input.quantity >= r.minQuantity;
+    const theoNguoiLap = !!r.creatorRoles?.length && !!input.creatorRoles?.some((v) => r.creatorRoles!.includes(v));
+    if ((theoSoLuong || theoNguoiLap) && r.levels.length > levels.length) levels = r.levels.map((l) => ({ permission: l.permission }));
+  }
   return { band: i, levels, count: levels.length };
 }
 
@@ -65,8 +82,8 @@ export function approvalPublishChecks(p: ApprovalLevelsParams): { path: string; 
     if (next && x.to !== undefined && next.from !== x.to) {
       issues.push({ path: `bands.${i + 1}.from`, message: next.from < x.to ? `Dải ${i + 1} và ${i + 2} chồng nhau` : `Hở giữa dải ${i + 1} và ${i + 2} (${x.to} → ${next.from})` });
     }
-    const perms = x.levels.map((l) => l.permission);
-    if (new Set(perms).size !== perms.length) issues.push({ path: `bands.${i}.levels`, message: `Dải ${i + 1}: một quyền lặp ở hai cấp` });
+    // [2026-12-30 02:03 AM Johnny Chu - Chu Hoàng Anh] TRINH-DUYET — hai cấp cùng một quyền là hợp lệ (bảng lương, đợt thưởng… khai vậy ở vòng đời):
+    //   người duyệt cấp sau phải khác cấp trước do vòng đời / phân hệ kiểm, không phải nội dung chính sách (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
   });
   return issues;
 }
@@ -107,6 +124,9 @@ export const approvalLevelsVectors = [
   { name: 'ba dải (16 §5.1): dưới 50 tr không cần duyệt', params: three, input: { amount: 10_000_000 }, output: { band: 0, levels: [], count: 0 } },
   { name: 'ba dải: 120 tr một cấp', params: three, input: { amount: 120_000_000 }, output: { band: 1, levels: [{ permission: 'ban-hang:invoice-approve' }], count: 1 } },
   { name: 'ba dải: 200 tr hai cấp', params: three, input: { amount: 200_000_000 }, output: { band: 2, levels: [{ permission: 'ban-hang:invoice-approve' }, { permission: 'settings:write' }], count: 2 } },
+  { name: 'nâng cấp: số lượng ≥ 1.000 thì thêm cấp (PD-004)', params: { ...two, raise: [{ minQuantity: 1000, levels: two.bands[1]!.levels }] }, input: { amount: 100_000, quantity: 1500 }, output: { band: 0, levels: two.bands[1]!.levels.map((l) => ({ permission: l.permission })), count: 2 } },
+  { name: 'nâng cấp: người lập là vị trí mới (PD-002)', params: { ...two, raise: [{ creatorRoles: ['vitri_moi'], levels: two.bands[1]!.levels }] }, input: { amount: 100_000, creatorRoles: ['vitri_moi'] }, output: { band: 0, levels: two.bands[1]!.levels.map((l) => ({ permission: l.permission })), count: 2 } },
+  { name: 'nâng cấp: không khớp thì theo dải tiền', params: { ...two, raise: [{ minQuantity: 1000, creatorRoles: ['vitri_moi'], levels: two.bands[1]!.levels }] }, input: { amount: 100_000, quantity: 10, creatorRoles: ['vitri_khac'] }, output: out(0, 1) },
   { name: 'số tiền âm: không xác định (không đoán)', params: two, input: { amount: -1 }, output: { band: -1, levels: [], count: 0, indeterminate: true } },
 ] satisfies Array<{ name: string; params: ApprovalLevelsParams; input: ApprovalLevelsInput; output: ApprovalLevelsOutput }>;
 
@@ -133,13 +153,19 @@ export const approvalLevels: RuleContract<ApprovalLevelsParams, ApprovalLevelsIn
       { name: 'bands[].to', type: 'number ≥ 0', required: false, doc: 'Số tiền đến (không gồm); bỏ trống ở dải cuối = tới vô cùng' },
       { name: 'bands[].levels', type: 'array (0..10) of { permission }', required: true, doc: 'Các cấp duyệt theo thứ tự; rỗng = không cần duyệt' },
       { name: 'bands[].levels[].permission', type: 'string', required: true, doc: 'Quyền người duyệt cấp này phải có, vd payments:approve' },
+      { name: 'raise', type: 'array (0..20) of { minQuantity?, creatorRoles?, levels[] }', required: false, doc: 'Luật nâng cấp: phiếu khớp mà luật đòi nhiều cấp hơn dải tiền thì lấy các cấp của luật' },
+      { name: 'raise[].minQuantity', type: 'number ≥ 0', required: false, doc: 'Số lượng trên phiếu ≥ ngưỡng này thì khớp (PD-004)' },
+      { name: 'raise[].creatorRoles', type: 'array of string', required: false, doc: 'Người lập giữ một trong các vị trí (mã vai trò) này thì khớp (PD-002)' },
+      { name: 'raise[].levels', type: 'array (1..10) of { permission }', required: true, doc: 'Các cấp duyệt theo thứ tự khi luật khớp' },
+      { name: 'raise[].levels[].permission', type: 'string', required: true, doc: 'Quyền người duyệt cấp này phải có' },
     ],
     spec: {
-      input: '{ amount: number } — số tiền của chứng từ (đ)',
+      input: '{ amount: number; quantity?: number; creatorRoles?: string[] } — số tiền (đ), số lượng, mã vai trò của người lập',
       steps: [
         'amount không phải số hữu hạn hoặc < 0 → { band: -1, levels: [], count: 0, indeterminate: true }',
         'band = chỉ số dải đầu tiên có from ≤ amount và (to không có hoặc amount < to) — so nửa mở, một kiểu cho mọi nơi (16 §5.1)',
         'levels = bands[band].levels; count = số phần tử của levels',
+        'mỗi luật raise khớp (quantity ≥ minQuantity, hoặc creatorRoles giao vai trò người lập) mà có nhiều cấp hơn → levels = raise.levels',
       ],
       output: '{ band, levels[], count, indeterminate? }',
       note: 'Nội dung ở setting_values (store = settings); khoá bizcity.payment.approval_thresholds = N > 0 ↔ bands [{0, N, [payments:approve]}, {N, —, [payments:approve, payments:approve-final]}]; 0 / không có ↔ [{0, —, [payments:approve]}].',

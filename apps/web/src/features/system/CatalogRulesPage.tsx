@@ -75,10 +75,8 @@ function AutoCreateSection({ canWrite }: { canWrite: boolean }) {
             </div>
           )}
           {canWrite && (
-            <div className="alert alert-info" style={{ marginTop: 8 }}>
-              {next === 'off'
-                ? <>Khi <b>tắt</b>: hệ thống bán hàng vẫn bán bình thường, chứng từ vẫn được nhận nhưng <b>chưa vào sổ</b> nếu có mã hàng mới. Kế toán sẽ có việc mới là kích hoạt mặt hàng nháp (có nút kích hoạt hàng loạt ở danh mục mặt hàng). Nên báo trước bên tích hợp POS đồng bộ danh mục trước khi gửi chứng từ.</>
-                : <>Khi <b>bật lại</b>: mã hàng lạ vào sổ ngay theo nhóm mặc định, không qua kiểm — đơn vị tính / nhóm hạch toán sai sẽ làm sai kho và giá vốn.</>}
+            // [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp)
+            <div style={{ marginTop: 8 }}>
               <Field label={`Lý do (bắt buộc, ≥ ${WARN_ACK_MIN_REASON} ký tự — ghi vào nhật ký)`} full>
                 <input className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={next === 'off' ? 'vd đã báo bên POS ngày 03/11' : 'vd tạm bật trong đợt nhập danh mục đầu kỳ'} />
               </Field>

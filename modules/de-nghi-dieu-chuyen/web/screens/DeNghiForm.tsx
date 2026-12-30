@@ -6,7 +6,7 @@
 // [2026-11-28 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-056: form đề nghị điều chuyển (đóng góp)
 import { useMemo, useState } from 'react';
 // [2026-12-20 10:24 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt C: bảng dòng hàng dùng BangDong của @ketoan/ui-kit (§3i), chữ qua t() (đóng góp)
-import { BangDong, BranchPicker, ErrorBox, Field, ItemPicker, Modal, errorText, useApi, useCan, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
+import { BangDong, BranchPicker, ErrorBox, Field, ItemPicker, Modal, errorText, useApi, useCan, useKhoaQuyen, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
 import { KHO_TRANSFERS, M, P_DUYET, P_LAP, STATUS, qtyText, today, type DanhMuc, type Hang, type Phieu } from '../lib';
 
 type Row = { key: number; sku: string; name: string; unit: string; qty: string; note: string; lotNo: string; expDate: string };
@@ -25,6 +25,7 @@ const fieldErrors = (err: unknown): Record<string, string> => {
 export function DeNghiForm({ phieu, branchCode, onClose, onSaved }: { phieu: Phieu | null; branchCode: string; onClose: () => void; onSaved: (p: Phieu, msg?: string) => void }) {
   const api = useApi();
   const can = useCan();
+  const khoa = useKhoaQuyen(); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const { t } = useT();
   const [branch, setBranch] = useState(phieu?.branchCode ?? branchCode);
@@ -90,14 +91,14 @@ export function DeNghiForm({ phieu, branchCode, onClose, onSaved }: { phieu: Phi
   });
 
   const title = phieu ? `Đề nghị điều chuyển ${phieu.docNo} · ${STATUS[phieu.status]}` : 'Lập đề nghị điều chuyển';
-  const canApprove = !!phieu && pending && can(P_DUYET);
+  const canApprove = !!phieu && pending; const khoaDuyet = khoa(P_DUYET); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — trạng thái quyết định nút hiện, quyền chỉ khoá kèm lý do (đóng góp)
   return (
     <Modal wide title={title} onClose={onClose} footer={<>
       {editable && <button type="button" className="btn" disabled={busy} onClick={save} title="Lưu đề nghị (Chờ duyệt) — máy chủ kiểm lại tồn kho xuất">Ghi</button>}
-      {canApprove && <button type="button" className="btn btn-primary" disabled={busy || !dm.data?.canCreateTransfer}
-        title={dm.data?.canCreateTransfer ? 'Lập phiếu chuyển kho KHO01 (xuất luôn, chờ chi nhánh nhận xác nhận)' : 'Cần thêm quyền Lập phiếu chuyển kho (KHO01)'}
+      {canApprove && <button type="button" className="btn btn-primary" disabled={(busy || !dm.data?.canCreateTransfer) || !!khoaDuyet}
+        title={khoaDuyet ?? (dm.data?.canCreateTransfer ? 'Lập phiếu chuyển kho KHO01 (xuất luôn, chờ chi nhánh nhận xác nhận)' : 'Cần thêm quyền Lập phiếu chuyển kho (KHO01)')}
         onClick={approve}>Duyệt (lập chuyển kho)</button>}
-      {canApprove && <button type="button" className="btn" disabled={busy} onClick={() => setAskReject(true)} title="Từ chối đề nghị (lý do bắt buộc)">Từ chối</button>}
+      {canApprove && <button type="button" className="btn" disabled={(busy) || !!khoaDuyet} onClick={() => setAskReject(true)} title={khoaDuyet ?? "Từ chối đề nghị (lý do bắt buộc)"}>Từ chối</button>}
       {phieu && editable && <button type="button" className="btn" disabled={busy} onClick={cancel} title="Huỷ đề nghị đang chờ">Huỷ đề nghị</button>}
       <button type="button" className="btn" onClick={onClose}>Thoát</button>
     </>}>

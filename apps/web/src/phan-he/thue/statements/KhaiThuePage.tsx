@@ -16,7 +16,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { date, money, today } from '@/lib/format';
-import { useAuth } from '@/lib/auth';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — nút khai thuế GTGT theo thao tác màn ACC66 (luu / boSung / chapNhan) (đóng góp)
 import { useScreenActions } from '@/lib/screenActions';
 import { PageHeader } from '@/components/PageHeader';
@@ -67,9 +66,8 @@ const kyText = (k: Kind, y: number, p: number) => (k === 'month' ? `Tháng ${p} 
 export function KhaiThuePage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const { can } = useAuth();
   const tt = useScreenActions('thue.to-khai-gtgt');
-  const write = can('documents:write') && Boolean(tt.save);
+  const write = Boolean(tt.save);
   const list = useQuery({ queryKey: ['vat-returns'], queryFn: () => api.get<Saved[]>('/api/v1/vat-returns') });
   const [chon, setChon] = useState(false);
   const [open, setOpen] = useState<Open | null>(null);
@@ -128,9 +126,9 @@ export function KhaiThuePage() {
             }}
             chon={{ so: ch.so, boChon: ch.boChon, thaoTac: mot && <>
               <button type="button" className="btn btn-sm" onClick={() => { xem(mot); ch.boChon(); }}>{t('ketoan:action.view')}</button>
-              {can('documents:write') && tt.accept && mot.status !== 'final' && <button type="button" className="btn btn-sm" onClick={() => { if (confirm(`Đánh dấu cơ quan thuế đã chấp nhận tờ khai ${kyText(mot.periodKind, mot.year, mot.period)}? Sau đó muốn sửa số phải lập tờ khai bổ sung.`)) { act.mutate({ s: mot, kind: 'accept' }); ch.boChon(); } }}>Đánh dấu TCT chấp nhận</button>}
+              {tt.accept && mot.status !== 'final' && <button type="button" className="btn btn-sm" onClick={() => { if (confirm(`Đánh dấu cơ quan thuế đã chấp nhận tờ khai ${kyText(mot.periodKind, mot.year, mot.period)}? Sau đó muốn sửa số phải lập tờ khai bổ sung.`)) { act.mutate({ s: mot, kind: 'accept' }); ch.boChon(); } }}>Đánh dấu TCT chấp nhận</button>}
               {/* [2026-12-23 10:50 PM Nguyễn Văn Thủy] LOI-HDSD-#62 — xoá tờ khai chưa nộp (máy chủ chặn tờ khai đã được TCT chấp nhận) (đóng góp) */}
-              {can('documents:write') && tt.delete && mot.status !== 'final' && <button type="button" className="btn btn-sm btn-danger" disabled={act.isPending} onClick={() => { if (confirm(`Xoá tờ khai ${kyText(mot.periodKind, mot.year, mot.period)} (${mot.revision ? `bổ sung lần ${mot.revision}` : 'lần đầu'}, chưa nộp)?`)) { act.mutate({ s: mot, kind: 'delete' }); ch.boChon(); } }}>Xoá</button>}
+              {tt.delete && mot.status !== 'final' && <button type="button" className="btn btn-sm btn-danger" disabled={act.isPending} onClick={() => { if (confirm(`Xoá tờ khai ${kyText(mot.periodKind, mot.year, mot.period)} (${mot.revision ? `bổ sung lần ${mot.revision}` : 'lần đầu'}, chưa nộp)?`)) { act.mutate({ s: mot, kind: 'delete' }); ch.boChon(); } }}>Xoá</button>}
               {tt.supplement && write && mot.status === 'final' && <button type="button" className="btn btn-sm" title="Lập tờ khai bổ sung cho kỳ đã được cơ quan thuế chấp nhận" onClick={() => { setBs(mot); ch.boChon(); }}>Khai bổ sung</button>}
             </> }} />
           {list.isLoading ? <Loading /> : (
@@ -200,7 +198,6 @@ function ChonKy({ defaults, onClose, onOk }: { defaults: { year: number; month: 
 function ToKhai({ o, existing, onClose, onSaved }: { o: Open; existing?: Saved; onClose: () => void; onSaved: () => void }) {
   const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const qc = useQueryClient();
-  const { can } = useAuth();
   const tt = useScreenActions('thue.to-khai-gtgt');
   const [appx, setAppx] = useState<Appx[]>(o.appendices);
   const [tab, setTab] = useState<'TK' | Appx>('TK');
@@ -234,7 +231,7 @@ function ToKhai({ o, existing, onClose, onSaved }: { o: Open; existing?: Saved; 
     mutationFn: () => api.put('/api/v1/vat-returns', { periodKind: o.kind, year: o.year, period: o.period, status: 'draft', manual, info: { ...info, appendices: appx, excluded: excluded ?? info.excluded ?? [] } }),
     onSuccess: () => { onSaved(); void qc.invalidateQueries({ queryKey: ['vat-return'] }); },
   });
-  const editable = (k?: string) => Boolean(k && (MANUAL as readonly string[]).includes(k)) && can('documents:write') && Boolean(tt.save) && !final;
+  const editable = (k?: string) => Boolean(k && (MANUAL as readonly string[]).includes(k)) && Boolean(tt.save) && !final;
   const cell = (k?: string): ReactNode => {
     if (!k) return null;
     if (k === '21') return <input type="checkbox" checked={Boolean(manual['21'])} disabled={!editable(k)} title={editable(k) ? undefined : t("bang:khoa.tax_manual")} onChange={(e) => setManual((m) => ({ ...m, '21': e.target.checked ? 1 : 0 }))} />;

@@ -9,7 +9,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Plus, Trash2 } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { date, defaultTo, money, num } from '@/lib/format';
-import { useAuth } from '@/lib/auth';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — lưu phần dài hạn theo thao tác màn B01D (đóng góp)
 import { useScreenActions } from '@/lib/screenActions';
 import { PageHeader } from '@/components/PageHeader';
@@ -276,7 +275,6 @@ interface Draft { accountCode: string; partnerCode: string; amount: string; note
 export function LongTermPage() {
   const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const qc = useQueryClient();
-  const { can } = useAuth();
   const [asOf, setAsOf] = useState(defaultTo());
   const q = useQuery({ queryKey: ['long-term', asOf], queryFn: () => api.get<LtData>('/api/v1/long-term-balances', { asOf }) });
   const rules = useQuery({ queryKey: ['long-term-rules'], queryFn: () => api.get<Rule[]>('/api/v1/long-term-balances/rules'), staleTime: Infinity });
@@ -289,7 +287,7 @@ export function LongTermPage() {
   const setLine = (i: number, p: Partial<Draft>) => setLines((xs) => xs.map((x, j) => (j === i ? { ...x, ...p } : x)));
   const info = (l: Draft) => q.data?.rows.find((r) => r.accountCode === l.accountCode && (r.partnerCode ?? '') === l.partnerCode);
   const tt = useScreenActions('thue.phan-loai-dai-han');
-  const readOnly = !can('documents:write') || !tt.save;
+  const readOnly = !tt.save;
   return (
     <>
       <PageHeader title="Phân loại dài hạn" code="B01D" subtitle="Phần còn trên 12 tháng của phải thu, phải trả, vay tại ngày lập Báo cáo tình hình tài chính" helpKey="phan-loai-dai-han"

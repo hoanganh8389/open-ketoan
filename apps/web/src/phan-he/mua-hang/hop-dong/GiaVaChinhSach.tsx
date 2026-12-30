@@ -106,9 +106,8 @@ export function GiaVaChinhSach({ partnerCode, contractCode, brands, skus, start,
         {!readOnly && <button type="button" className="btn btn-sm btn-primary" title="Chọn chi nhánh / đơn vị để khai giá mua, chính sách riêng của đơn vị đó" onClick={() => setMoChon((n) => n + 1)}><Building2 size={13} /> {donVi ? 'Chuyển sang đơn vị khác' : 'Chuyển sang khai cho đơn vị'}</button>}
         {donVi && <button type="button" className="btn btn-sm" title="Khai giá, chính sách chung của Công ty (áp mọi đơn vị)" onClick={() => setDonVi('')}>Về khai giá Công ty</button>}
       </div>
-      {donVi
-        ? <div className="alert alert-warn hd-khai-canh"><b>Đang khai cho đơn vị {nhanDv}</b> — giá, chính sách thêm mới chỉ thuộc đơn vị này (và đơn vị cấp dưới). Dòng của đơn vị khác hiện mờ; cột Đơn vị khai đổi được khi sửa bảng giá.</div>
-        : <GoiY style={{ marginBottom: 8 }}>Đang khai giá <b>Công ty</b> (áp mọi đơn vị). Chi nhánh có giá, chính sách riêng: bấm <b>Chuyển sang khai cho đơn vị</b> rồi chọn chi nhánh.</GoiY>}
+      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
+      {!donVi && <GoiY style={{ marginBottom: 8 }}>Đang khai giá <b>Công ty</b> (áp mọi đơn vị). Chi nhánh có giá, chính sách riêng: bấm <b>Chuyển sang khai cho đơn vị</b> rồi chọn chi nhánh.</GoiY>}
       {!readOnly && <DuaGiaVaoHd partnerCode={partnerCode} contractCode={contractCode} onDone={reload} />}
       {/* [2026-12-03 09:00 AM Nguyễn Văn Thủy] HD — đóng / mở thông minh: dải nhảy nhanh Giá mua · Chính sách; mỗi khối thu gọn được (thu gọn vẫn thấy số dòng);
           bảng giá nhiều dòng cuộn trong khung — không phải kéo hết bảng giá mới tới chính sách (đóng góp) */}

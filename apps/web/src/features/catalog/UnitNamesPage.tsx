@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useQuyenMan } from '@/lib/auth';
 import { useMaLoi } from '@/components/QuyTacDanhMuc';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
@@ -33,7 +33,7 @@ export function UnitNamesPage() {
   // [2026-12-15 10:21 AM Võ Hoàng] PHASE-047 — S047-38: nút "Mã lỗi" rời dòng tiêu đề (bị ẩn theo §3g) thành mục "Mã lỗi…" của Thêm ▾ (useMaLoi); người chỉ xem vẫn mở được (đóng góp)
   const maLoi = useMaLoi({ entity: 'unit', logEntity: 'unit-names', ten: 'đơn vị tính' });
   const { can } = useAuth();
-  const canWrite = can('catalog:write');
+  const qm_canWrite = useQuyenMan(); const canWrite = qm_canWrite.co('update');
   const [editing, setEditing] = useState<(Partial<UnitName> & { isNew?: boolean }) | null>(null);
   const [nhapExcel, setNhapExcel] = useState(false);
   const nb = useNutBang();
@@ -54,16 +54,16 @@ export function UnitNamesPage() {
         {/* [2026-11-16 kiennt] bỏ thẻ Tất cả / Đang có mặt hàng dùng / Chưa dùng: luôn hiện tất cả, lọc ở cột Số mặt hàng dùng (đóng góp) */}
         {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (Đang dùng / Đã xoá) · Cột · Hướng dẫn (đóng góp) */}
         <ThanhDanhSach huongDan="danh-muc-dvt"
-          them={{ chinh: canWrite ? { key: 'them', label: 'Thêm đơn vị tính', onClick: () => setEditing({ isNew: true, isActive: true }) } : undefined, luaChon: [maLoi.luaChon] }}
+          them={{ chinh: { key: 'them', label: 'Thêm đơn vị tính', onClick: () => setEditing({ isNew: true, isActive: true }) }, luaChon: [maLoi.luaChon] }}
           lamMoi={() => { void q.refetch(); void tr.refetch(); }}
-          nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+          nhapExcel={() => setNhapExcel(true)}
           bang={nb}
           boLoc={bl.boLoc(<OXemThungRac value={bl.nhap.xem} onChange={(v) => bl.dat('xem', v)} so={tr.so} />)}
           chon={tr.dangXoa ? tr.chon : { so: ch.so, boChon: ch.boChon, thaoTac: <>
-            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa'} onClick={() => mot && setEditing(mot)}>Sửa</button>}
+            <button type="button" className="btn btn-sm" disabled={(!mot) || !!qm_canWrite.lyDo('update')} title={qm_canWrite.lyDo('update') ?? (mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa')} onClick={() => mot && setEditing(mot)}>Sửa</button>
             {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp) */}
-            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (tên để trống)' : 'Chọn đúng một dòng để nhân bản'}
-              onClick={() => mot && setEditing({ ...mot, id: undefined, name: '', products: 0, isNew: true, isActive: true })}>Nhân bản</button>}
+            <button type="button" className="btn btn-sm" disabled={(!mot) || !!qm_canWrite.lyDo('create')} title={qm_canWrite.lyDo('create') ?? (mot ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (tên để trống)' : 'Chọn đúng một dòng để nhân bản')}
+              onClick={() => mot && setEditing({ ...mot, id: undefined, name: '', products: 0, isNew: true, isActive: true })}>Nhân bản</button>
             {tr.nutXoa(ch.daChon.map((u) => ({ key: String(u.id), label: u.name })), ch.so === rows.length, ch.boChon)}
           </> }} />
         <ErrorBox error={q.error ? errorText(q.error) : null} />

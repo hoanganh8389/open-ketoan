@@ -353,7 +353,7 @@ export function CashFlowPage() {
           {q.isLoading ? <Loading /> : !d ? <Empty /> : (
             <>
               {d.check.difference !== 0 && <div className="alert alert-bad" style={{ margin: 12 }}>Tiền cuối kỳ theo báo cáo lệch <Money value={d.check.difference} blankZero={false} /> so với số dư tài khoản tiền (<Money value={d.check.actualClosing} blankZero={false} />). Kiểm tra các dòng tiền chưa gán đúng chỉ tiêu.</div>}
-              {d.guessedAmount !== 0 && <div className="alert alert-info" style={{ margin: 12 }}>Có <Money value={d.guessedAmount} blankZero={false} /> dòng tiền chưa gán mã chỉ tiêu (trên phiếu hoặc trên lý do); phần mềm tự xếp theo tài khoản đối ứng.</div>}
+              {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
               <DataGrid
                 storageKey="acc13-v2"
                 rows={rows}

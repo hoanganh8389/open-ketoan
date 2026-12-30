@@ -42,13 +42,13 @@ describe('ThanhDanhSach với khung lưới chính', () => {
   function CoBang() { const b = useNutBang(); return <ThanhDanhSach bang={b} inDs={false} />; }
   it('màn tự nối `bang` ⇒ vẫn có Xuất Excel + Thiết lập cột như trước', () => {
     const h = ve(<KhungBangChinh><CoBang /></KhungBangChinh>);
-    expect(h).toContain('aria-label="Xuất Excel"');
-    expect(h).toContain('aria-label="Thiết lập cột"');
+    expect(h).toMatch(/aria-label="(Xuất|ketoan:action.export)"/); // [2026-12-30 09:46 AM Nguyễn Văn Thủy] VFER-D1 — chữ ngắn Xuất ▾ · Cột (đóng góp)
+    expect(h).toContain('aria-label="Cột"');
   });
   it('không `bang`, chưa có lưới chính ⇒ không vẽ nút Xuất / Cột rỗng', () => {
     const h = ve(<KhungBangChinh><ThanhDanhSach inDs={false} /></KhungBangChinh>);
-    expect(h).not.toContain('Xuất Excel');
-    expect(h).not.toContain('Thiết lập cột');
+    expect(h).not.toMatch(/aria-label="(Xuất|ketoan:action.export)"/);
+    expect(h).not.toContain('aria-label="Cột"');
   });
   it('ngoài khung (màn nhúng, test) ⇒ chạy như cũ', () => {
     expect(ve(<ThanhDanhSach inDs={false} />)).toContain('ct-toolbar');

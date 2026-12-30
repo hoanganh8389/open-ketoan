@@ -8,7 +8,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { REFERENCE_DOC_KINDS } from '@ketoan/contracts';
 import { api, errorText, ALL_ROWS } from '@/lib/api';
 import { date, money } from '@/lib/format';
-import { useAuth } from '@/lib/auth';
+import { useQuyenMan } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { Empty, ErrorBox, Loading, Modal } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -29,7 +29,7 @@ function useReferenceDocs(params: Record<string, string | number | undefined>) {
 }
 
 export function ReferenceDocsPage() {
-  const { can } = useAuth();
+  const { co } = useQuyenMan('ke-toan.cn-cong-no-chung-tu-nguon');
   const qc = useQueryClient();
   const [f, setF] = useState({ kind: '', status: 'open', partnerCode: '', search: '', page: 1 });
   const [docId, setDocId] = useState<string | null>(null);
@@ -60,7 +60,7 @@ export function ReferenceDocsPage() {
             <div className="field"><label>Đối tượng</label><PartnerPicker value={bl.nhap.partnerCode} onChange={(partnerCode) => bl.dat('partnerCode', partnerCode)} placeholder="Tất cả" /></div>
             <div className="field"><label>Tìm số chứng từ, nội dung</label><input className="input w-lg" value={bl.nhap.search} onChange={(e) => bl.dat('search', e.target.value)} /></div>
           </>)}
-          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: can('documents:write') && <>
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: co('update') && <>
             {dong.length > 0 && <button type="button" className="btn btn-sm" onClick={() => danhDau(dong, 'closed')}>Đóng</button>}
             {moLai.length > 0 && <button type="button" className="btn btn-sm" onClick={() => danhDau(moLai, 'open')}>Mở lại</button>}
           </> }} />

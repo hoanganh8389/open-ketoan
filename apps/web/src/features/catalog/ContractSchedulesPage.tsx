@@ -8,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CONTRACT_TYPES } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
 import { date, money, today, num } from '@/lib/format';
-import { useAuth } from '@/lib/auth';
+import { useQuyenMan } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { Empty, ErrorBox, Field, Loading, Modal, Money } from '@/components/ui';
 import { useBranches, BranchPicker } from '@/components/filters';
@@ -34,7 +34,7 @@ const plusDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + 
 
 export function ContractSchedulesPage() {
   const qc = useQueryClient();
-  const { can } = useAuth();
+  const { co, lyDo } = useQuyenMan('ke-toan.cn-bao-cao-lich-thanh-toan-hop-dong');
   const [f, setF] = useState({ to: plusDays(60), status: 'pending', type: '' });
   const [reqFor, setReqFor] = useState<Row | null>(null);
   const [macDinhDen] = useState(() => plusDays(60));
@@ -78,12 +78,12 @@ export function ContractSchedulesPage() {
             </div>
           </>)}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
-            {can('catalog:write') && <button type="button" className="btn btn-sm" disabled={!mot || mot.status !== 'pending' || mark.isPending}
-              title={!mot ? 'Chọn đúng một kỳ để đánh dấu đã trả' : mot.status !== 'pending' ? 'Kỳ này không còn ở trạng thái Chưa trả' : 'Đánh dấu đã trả (ghi số phiếu chi)'}
-              onClick={() => { if (mot) { pay(mot); ch.boChon(); } }}>Đánh dấu đã trả</button>}
-            {can('documents:write') && <button type="button" className="btn btn-sm" disabled={!mot || mot.status !== 'pending' || !mot.partnerCode || Boolean(mot.paymentRequestNo)}
-              title={!mot ? 'Chọn đúng một kỳ để lập yêu cầu thanh toán' : mot.paymentRequestNo ? `Đã có yêu cầu ${mot.paymentRequestNo}` : mot.status !== 'pending' ? 'Kỳ này không còn ở trạng thái Chưa trả' : !mot.partnerCode ? 'Hợp đồng chưa có đối tượng' : 'Lập yêu cầu thanh toán (CN05) cho kỳ này'}
-              onClick={() => mot && setReqFor(mot)}>Lập yêu cầu TT</button>}
+            <button type="button" className="btn btn-sm" disabled={(!mot || mot.status !== 'pending' || mark.isPending) || !!lyDo('markPaid')}
+              title={lyDo('markPaid') ?? (!mot ? 'Chọn đúng một kỳ để đánh dấu đã trả' : mot.status !== 'pending' ? 'Kỳ này không còn ở trạng thái Chưa trả' : 'Đánh dấu đã trả (ghi số phiếu chi)')}
+              onClick={() => { if (mot) { pay(mot); ch.boChon(); } }}>Đánh dấu đã trả</button>
+            <button type="button" className="btn btn-sm" disabled={(!mot || mot.status !== 'pending' || !mot.partnerCode || Boolean(mot.paymentRequestNo)) || !!lyDo('paymentRequest')}
+              title={lyDo('paymentRequest') ?? (!mot ? 'Chọn đúng một kỳ để lập yêu cầu thanh toán' : mot.paymentRequestNo ? `Đã có yêu cầu ${mot.paymentRequestNo}` : mot.status !== 'pending' ? 'Kỳ này không còn ở trạng thái Chưa trả' : !mot.partnerCode ? 'Hợp đồng chưa có đối tượng' : 'Lập yêu cầu thanh toán (CN05) cho kỳ này')}
+              onClick={() => mot && setReqFor(mot)}>Lập yêu cầu TT</button>
           </> }} />
         <ErrorBox error={q.error ? errorText(q.error) : mark.error ? errorText(mark.error) : null} />
         {q.isLoading ? <Loading /> : !rows.length ? <Empty text="Không có kỳ thanh toán nào trong khoảng này. Lịch khai ở Danh mục hợp đồng (ACC25)." /> : (

@@ -68,6 +68,20 @@
           "risk": "low",
           "impliedBy": "documents:write",
           "requires": "payments:approve"
+        },
+        {
+          "key": "mua-hang:document-print",
+          "action": "print",
+          "label": "In chứng từ mua hàng",
+          "risk": "low",
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "mua-hang:document-export",
+          "action": "export",
+          "label": "Xuất Excel chứng từ mua hàng",
+          "risk": "low",
+          "impliedBy": "documents:read"
         }
       ],
       "workflow": {
@@ -340,7 +354,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -370,6 +384,20 @@
           "label": "Sửa hoá đơn đầu vào của NCC, xoá cách ghi mã đã học",
           "risk": "low",
           "impliedBy": "documents:write"
+        },
+        {
+          "key": "mua-hang:supplier-invoice-print",
+          "action": "print",
+          "label": "In hoá đơn đầu vào",
+          "risk": "low",
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "mua-hang:supplier-invoice-export",
+          "action": "export",
+          "label": "Xuất Excel hoá đơn đầu vào",
+          "risk": "low",
+          "impliedBy": "documents:read"
         }
       ]
     },
@@ -379,13 +407,27 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "mua-hang:invoice-match-read",
           "action": "read",
           "label": "Xem đối chiếu hoá đơn (MH31): phiếu nhập theo tình trạng hoá đơn NCC",
+          "risk": "low",
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "mua-hang:invoice-match-print",
+          "action": "print",
+          "label": "In nhận hoá đơn",
+          "risk": "low",
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "mua-hang:invoice-match-export",
+          "action": "export",
+          "label": "Xuất Excel nhận hoá đơn",
           "risk": "low",
           "impliedBy": "documents:read"
         }
@@ -397,7 +439,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -413,6 +455,13 @@
           "label": "Điều chỉnh hạn mức công nợ nhãn: phân bổ theo tuần, điều chuyển giữa chi nhánh",
           "risk": "low",
           "impliedBy": "documents:write"
+        },
+        {
+          "key": "mua-hang:credit-limit-print",
+          "action": "print",
+          "label": "In hạn mức NCC",
+          "risk": "low",
+          "impliedBy": "documents:read"
         }
       ]
     },
@@ -422,7 +471,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -459,6 +508,20 @@
           "label": "Huỷ phiếu đăng ký tồn max",
           "risk": "low",
           "impliedBy": "documents:write"
+        },
+        {
+          "key": "mua-hang:max-stock-request-print",
+          "action": "print",
+          "label": "In đăng ký tồn max",
+          "risk": "low",
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "mua-hang:max-stock-request-export",
+          "action": "export",
+          "label": "Xuất Excel đăng ký tồn max",
+          "risk": "low",
+          "impliedBy": "documents:read"
         }
       ]
     },
@@ -468,7 +531,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -484,6 +547,20 @@
           "label": "Ghi tồn max / min, cài riêng từng mã",
           "risk": "low",
           "impliedBy": "documents:write"
+        },
+        {
+          "key": "mua-hang:max-stock-print",
+          "action": "print",
+          "label": "In tồn max",
+          "risk": "low",
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "mua-hang:max-stock-export",
+          "action": "export",
+          "label": "Xuất Excel tồn max",
+          "risk": "low",
+          "impliedBy": "documents:read"
         }
       ]
     },
@@ -550,7 +627,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -580,6 +657,20 @@
           "label": "Huỷ đề nghị chuyển hàng xuống shop",
           "risk": "low",
           "impliedBy": "documents:write"
+        },
+        {
+          "key": "mua-hang:store-transfer-print",
+          "action": "print",
+          "label": "In chuyển hàng giữa shop",
+          "risk": "low",
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "mua-hang:store-transfer-export",
+          "action": "export",
+          "label": "Xuất Excel chuyển hàng giữa shop",
+          "risk": "low",
+          "impliedBy": "documents:read"
         }
       ]
     },
@@ -625,13 +716,20 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "mua-hang:lot-expiry-read",
           "action": "read",
           "label": "Xem lô & hạn dùng",
+          "risk": "low",
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "mua-hang:lot-expiry-print",
+          "action": "print",
+          "label": "In lô / hạn dùng",
           "risk": "low",
           "impliedBy": "documents:read"
         }
@@ -791,13 +889,27 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "mua-hang:order-match-read",
           "action": "read",
           "label": "Xem đối chiếu đơn đặt ↔ phiếu nhập",
+          "risk": "low",
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "mua-hang:order-match-print",
+          "action": "print",
+          "label": "In tình hình thực hiện đơn",
+          "risk": "low",
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "mua-hang:order-match-export",
+          "action": "export",
+          "label": "Xuất Excel tình hình thực hiện đơn",
           "risk": "low",
           "impliedBy": "documents:read"
         }
@@ -910,7 +1022,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -940,6 +1052,20 @@
           "label": "Duyệt / từ chối hợp đồng",
           "risk": "low",
           "impliedBy": "documents:write"
+        },
+        {
+          "key": "mua-hang:purchase-price-list-print",
+          "action": "print",
+          "label": "In bảng giá mua",
+          "risk": "low",
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "mua-hang:purchase-price-list-export",
+          "action": "export",
+          "label": "Xuất Excel bảng giá mua",
+          "risk": "low",
+          "impliedBy": "documents:read"
         }
       ]
     },
@@ -949,7 +1075,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -985,6 +1111,13 @@
           "action": "approve",
           "label": "Duyệt / bỏ duyệt, ngừng / áp lại chính sách mua hàng",
           "risk": "high"
+        },
+        {
+          "key": "mua-hang:policy-export",
+          "action": "export",
+          "label": "Xuất Excel chính sách mua hàng",
+          "risk": "low",
+          "impliedBy": "documents:read"
         }
       ]
     },

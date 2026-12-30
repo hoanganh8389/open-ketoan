@@ -6,6 +6,7 @@
 import { useMemo, useState } from 'react';
 import { invoicesOf } from '@bizcity/mua-hang-domain';
 import { api, errorText } from '@/lib/api';
+import { useQuyenMan } from '@/lib/auth';
 import { ErrorBox, Loading, Modal } from '@/components/ui';
 import { P, STATUS_LABEL, useMuaHang, vnd, type StoredDoc } from '../du-lieu';
 import { dmy } from '../chung';
@@ -16,6 +17,7 @@ export const phieuChoHoaDon = (docs: StoredDoc[], ncc: string) =>
   docs.filter((d) => d.kind === 'receipt' && d.status !== 'cancelled' && d.partnerCode === ncc && !invoicesOf(d).length && d.invoicePlan?.mode !== 'none' && d.invoicePlan?.mode !== 'list');
 
 export function NhanHoaDon({ inv, onClose, onSaved }: { inv: { id: string; no: string; series?: string; date: string; partnerCode: string; total: number }; onClose: () => void; onSaved: () => void }) {
+  const khoa = useQuyenMan('mua-hang.hoa-don-ncc').lyDo('attachInvoice'); // [2026-12-29 06:02 PM Nguyễn Văn Thủy] VFER-G4 (đóng góp)
   const mh = useMuaHang();
   const ds = useMemo(() => phieuChoHoaDon(mh.data?.docs ?? [], inv.partnerCode).sort((a, b) => Math.abs(a.totals.total - inv.total) - Math.abs(b.totals.total - inv.total)), [mh.data, inv]);
   const [chon, setChon] = useState<string[] | null>(null);
@@ -36,7 +38,7 @@ export function NhanHoaDon({ inv, onClose, onSaved }: { inv: { id: string; no: s
   };
   return (
     <Modal small title="Nhận hoá đơn" onClose={onClose} helpKey="mua-hang-hoa-don-ncc" footer={<>
-      <button className="btn btn-primary" disabled={dang || !daChon.length} title={!daChon.length ? 'Chọn ít nhất một phiếu nhập' : dang ? 'Đang ghi…' : undefined} onClick={() => void ghi()}>{dang ? 'Đang ghi…' : 'Nhận hoá đơn'}</button>
+      <button className="btn btn-primary" disabled={!!khoa || dang || !daChon.length} title={khoa ?? (!daChon.length ? 'Chọn ít nhất một phiếu nhập' : dang ? 'Đang ghi…' : undefined)} onClick={() => void ghi()}>{dang ? 'Đang ghi…' : 'Nhận hoá đơn'}</button>
       <button className="btn" onClick={onClose}>Huỷ</button>
     </>}>
       <div className="full tc-lap">

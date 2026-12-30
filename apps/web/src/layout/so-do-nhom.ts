@@ -84,7 +84,7 @@ export const SO_DO_V2: Record<string, SoDo> = {
           { label: 'Bảng giá bán', path: '/danh-muc/bang-gia' }, { label: 'Chương trình khuyến mại', path: '/app/pos/khuyen-mai' },
           { label: 'Cài đặt máy bán', path: '/app/pos/cai-dat' }] },
         { nhom: 'Bán hàng', icon: 'ShoppingCart', ghiChu: 'Phiếu bán, máy bán POS, ca bán', items: [
-          { label: 'Phiếu bán hàng', path: '/ban-hang/phieu-ban' }, { label: 'Đơn bán máy POS', path: '/app/pos/don-ban' },
+          { label: 'Phiếu bán hàng', path: '/ban-hang/phieu-ban' }, { label: 'Đơn bán máy POS', path: '/ban-hang/phieu-ban?nguon=pos' },
           { label: 'Ca bán', path: '/app/pos/ca-ban' }, { label: 'Bán lẻ tại quầy (BH29)', path: '/ban-hang/bieu-do?the=ban-le' } /* NT-BH-123 */] },
         { nhom: 'Thu tiền & công nợ', icon: 'Wallet', ghiChu: 'Thu theo hình thức, đối chiếu', items: [
           { label: 'Thu tiền theo hình thức thanh toán', path: '/ban-hang/thu-tien' }, { label: 'Thu tiền mặt', path: '/nghiep-vu/phieu-thu' },
@@ -92,7 +92,7 @@ export const SO_DO_V2: Record<string, SoDo> = {
       ],
       nhanh: [
         { nhom: 'Trả lại hàng', icon: 'RotateCcw', items: [
-          { label: 'Hàng bán trả lại', path: '/ban-hang/tra-lai' }, { label: 'Trả hàng máy POS', path: '/app/pos/tra-hang' }] },
+          { label: 'Hàng bán trả lại', path: '/ban-hang/tra-lai' }, { label: 'Trả hàng máy POS', path: '/ban-hang/tra-lai?nguon=pos' }] },
         { nhom: 'Doanh số, lãi gộp', icon: 'ChartColumn', items: [
           { label: 'Báo cáo bán hàng', path: '/ban-hang/bao-cao' }, { label: 'Tổng hợp bán hàng', path: '/ban-hang/tong-hop' },
           { label: 'Lãi gộp', path: '/ban-hang/lai-gop' }, { label: 'Báo cáo thu tiền bán hàng', path: '/ban-hang/thu-tien-ban-hang' },

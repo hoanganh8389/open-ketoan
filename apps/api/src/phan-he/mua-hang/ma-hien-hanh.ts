@@ -8,5 +8,6 @@ import { sql, type RawBuilder } from 'kysely';
 
 /** Điều kiện: dòng kho thuộc các mặt hàng mang những mã này (mã cũ, mã đã gộp đều tính). `cot` = cột item_id của bảng / bí danh đang đọc. */
 export function theoMa(tenantId: string, skus: readonly string[], cot = 'item_id'): RawBuilder<boolean> {
-  return sql<boolean>`${sql.ref(cot)} IN (SELECT bizcity_items_of_codes(${tenantId}::bigint, ${[...skus]}::text[]))`;
+  // [2026-12-29 02:47 PM Nguyễn Văn Thủy] TOC-DO-MH — = ANY(ARRAY(...)): Postgres đi chỉ mục (tenant_id, item_id, doc_date); IN (SELECT hàm) làm quét cả sổ kho mỗi mã (phiếu nhiều dòng mất vài phút) (đóng góp)
+  return sql<boolean>`${sql.ref(cot)} = ANY(ARRAY(SELECT bizcity_items_of_codes(${tenantId}::bigint, ${[...skus]}::text[])))`;
 }

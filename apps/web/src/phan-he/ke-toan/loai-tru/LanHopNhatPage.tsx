@@ -44,10 +44,7 @@ export function LanHopNhatPage() {
           <Field label="Năm"><input className="input" type="number" value={year} onChange={(e) => setYear(Number(e.target.value) || new Date().getFullYear())} style={{ width: 90 }} /></Field>
           {tt.create && <button type="button" className="btn btn-primary" onClick={() => setChon('moi')}>Lập lần hợp nhất</button>}
         </div>
-        <div className="alert alert-info" style={{ margin: '8px 0 0' }}>
-          <b>Cách dùng:</b> duyệt Bảng loại trừ nội bộ của kỳ trước (ACC99L) → <b>Lập lần hợp nhất</b>: chọn kỳ, chi nhánh gộp, bảng đã duyệt, các loại loại trừ, quyết định cặp lệch → <b>Ghi</b> → <b>Gửi duyệt</b> → kế toán trưởng <b>Duyệt</b>.
-          {' '}Một kỳ chỉ một lần đã duyệt có hiệu lực; duyệt lần mới thì lần cũ thành <b>Bị thay</b>. Không ghi vào sổ.
-        </div>
+        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
       </div>
       {chon === 'moi' && <LanHopNhatForm key="moi" lan={null} tt={tt} actor={actor} onSaved={(id) => setChon(id)} onClose={() => setChon(null)} />}
       {typeof chon === 'number' && (mot.error ? <ErrorBox error={errorText(mot.error)} /> : mot.isLoading || !mot.data ? <Loading /> : (

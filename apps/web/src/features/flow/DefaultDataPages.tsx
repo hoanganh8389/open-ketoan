@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { RotateCcw } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useQuyenMan } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Loading, Modal } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -140,7 +140,7 @@ export function RestoreDefaultsButton({ datasetKey, title }: { datasetKey: strin
 const AN_DI = new Set(['posting_defaults', 'posting_groups', 'reasons']);
 
 export function DefaultDataPage() {
-  const { can } = useAuth();
+  const { co } = useQuyenMan('ke-toan.cn-tien-ich-du-lieu-goc');
   const q = useQuery({ queryKey: ['default-data'], queryFn: () => api.get<{ datasets: Dataset[]; seedItems: number; seedsSource?: 'bundled' | 'custom' }>('/api/v1/default-data') });
   const [view, setView] = useState<{ d: Dataset; file: 'main' | 'items' } | null>(null);
   const [allOpen, setAllOpen] = useState(false);
@@ -154,7 +154,7 @@ export function DefaultDataPage() {
       {allOpen && <RestorePreviewModal scope="all" title="toàn bộ danh mục (theo thứ tự trong bảng)" onClose={() => setAllOpen(false)} />}
       <div className="card">
         <ThanhDanhSach huongDan="du-lieu-goc" bang={nb} lamMoi={() => void q.refetch()}
-          them={can('settings:write') ? { luaChon: [{ key: 'tat-ca', label: 'Quay về toàn bộ', onClick: () => setAllOpen(true) }] } : undefined}
+          them={{ nut: 'restore', luaChon: [{ key: 'tat-ca', label: 'Quay về toàn bộ', onClick: () => setAllOpen(true) }] }}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: mot && <>
             {mot.file.endsWith('.jsonl') && <button className="btn btn-sm" onClick={() => setView({ d: mot, file: 'main' })}>Xem tệp</button>}
             {mot.key === 'posting_groups' && <button className="btn btn-sm" onClick={() => setView({ d: mot, file: 'items' })}>Xem mặt hàng</button>}
@@ -162,13 +162,8 @@ export function DefaultDataPage() {
           </> }} />
         <div className="card-body" style={{ paddingBottom: 0 }}>
           {/* [2026-11-14 01:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-11: dải báo bộ dữ liệu gốc đang đọc */}
-          {q.data && (q.data.seedsSource === 'custom'
-            ? <div className="alert alert-ok" style={{ marginBottom: 8 }}>Đang đọc <b>bộ danh mục của công ty</b> (máy chủ đặt <span className="mono">SEEDS_DIR</span>).</div>
-            : q.data.datasets.some((d) => d.synthetic) && (
-              <div className="alert alert-warn" style={{ marginBottom: 8 }}>
-                Đang đọc <b>bộ dữ liệu mẫu giả lập</b> đóng kèm phần mềm: các bộ có nhãn <i>giả lập</i> chứa đối tượng, nhân viên, chi nhánh, kho, mặt hàng <b>giả</b>.
-                Đơn vị đã có sổ thì không quay về được các bộ đó. Bản cài thật: người quản trị máy chủ đặt <span className="mono">SEEDS_DIR</span> tới bộ danh mục của công ty (xem tài liệu <i>Sao lưu và khôi phục</i>).
-              </div>))}
+          {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
+          {q.data?.seedsSource === 'custom' && <div className="alert alert-ok" style={{ marginBottom: 8 }}>Đang đọc <b>bộ danh mục của công ty</b> (máy chủ đặt <span className="mono">SEEDS_DIR</span>).</div>}
           <p className="muted" style={{ margin: 0 }}>
             Dữ liệu gốc nằm trong thư mục <b className="mono">db/seeds</b> của phần mềm (hoặc thư mục máy chủ đặt ở <span className="mono">SEEDS_DIR</span>) (mỗi bộ một tệp, dòng đầu mô tả tệp). Danh mục đang dùng nằm trong cơ sở dữ liệu
             vì chứng từ, sổ cái trỏ tới. Người dùng thêm, sửa, xoá thoải mái; bấm <b>Khôi phục dữ liệu chuẩn</b> để chép đè bộ đó từ tệp về.

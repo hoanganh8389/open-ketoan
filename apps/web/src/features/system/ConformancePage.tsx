@@ -12,7 +12,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useQuyenMan } from '@/lib/auth';
 import { dateTime } from '@/lib/format';
 import {
   ENTITY_LABEL, LAYERS, REGIME_LABEL, RESULT, STATUS, STATUS_ORDER, hasEvidence, todoForCase, useLatestRun, useProfile, useRulepacks, useRuns,
@@ -24,6 +24,7 @@ const who = (actor: string) => (actor === 'system:nightly' ? 'lịch đêm' : ac
 
 export function ConformancePage() {
   const { can } = useAuth();
+  const khoaChay = useQuyenMan().lyDoMa('conformance:run');
   const latest = useLatestRun();
   const runs = useRuns();
   const profile = useProfile();
@@ -41,11 +42,10 @@ export function ConformancePage() {
       <PageHeader title="Kiểm chuẩn" code="HT06" subtitle="Đơn vị đáp ứng đến đâu theo bộ quy định có hiệu lực — phân tích để bạn quyết định, không chặn ghi sổ"
         actions={<>
           <Link className="btn" to="/he-thong/ho-so-ke-toan">Hồ sơ kế toán</Link>
-          {can('conformance:run') && (
-            <button type="button" className="btn btn-primary" disabled={run.isPending} onClick={() => run.mutate()} title="Chỉ đọc sổ; lưu thêm một ảnh chụp kết quả">
-              {run.isPending ? 'Đang kiểm…' : 'Chạy kiểm chuẩn'}
-            </button>
-          )}
+          {/* [2026-12-30 06:45 AM Nguyễn Văn Thủy] VFER-D2 — nút không giấu: thiếu quyền thì hiện mờ + lý do (đóng góp) */}
+          <button type="button" className="btn btn-primary" disabled={!can('conformance:run') || run.isPending} onClick={() => run.mutate()} title={khoaChay ?? 'Chỉ đọc sổ; lưu thêm một ảnh chụp kết quả'}>
+            {run.isPending ? 'Đang kiểm…' : 'Chạy kiểm chuẩn'}
+          </button>
         </>} />
       {run.error && <ErrorBox error={errorText(run.error)} />}
       {latest.isLoading ? <Loading /> : latest.error ? <ErrorBox error={errorText(latest.error)} /> : !r ? (

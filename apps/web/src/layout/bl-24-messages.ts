@@ -26,7 +26,6 @@ export const CHU_PHIEU_DO = {
     'khong_du_quyen': 'Người này không làm được bước này ở nơi của phiếu (cần quyền {quyen}). Chọn người khác.',
     'khong_co_nguoi': 'Không có người dùng này đang hoạt động trong đơn vị.',
     'chinh_minh': 'Không bàn giao cho chính mình.',
-    'chua_co_may_chu': 'Máy chủ chưa có phiếu dở theo người (chờ nâng lõi): phiếu dở chỉ giữ trên máy này, chưa bàn giao được.',
     'ket_phien': 'Kết phiên',
     'dong': 'Đóng',
     'dang_day': 'Đang đẩy phiếu dở lên máy chủ…',
@@ -41,7 +40,6 @@ export const CHU_PHIEU_DO = {
     'nhan.cot_cho_luc_luu': 'Còn chờ lúc lưu',
     'nhan.cot_cho_nay': 'Còn chờ bây giờ',
     'nhan.cot_nhap_do': 'Đã nhập dở',
-    'nhan.tu_phieu_do': 'Mở từ phiếu dở đã lưu.',
   },
   en: {
     'menu': 'Drafts, handover',
@@ -67,7 +65,6 @@ export const CHU_PHIEU_DO = {
     'khong_du_quyen': 'This person cannot do this step at the draft\'s place (needs permission {quyen}). Choose someone else.',
     'khong_co_nguoi': 'No active user with this ID in the organisation.',
     'chinh_minh': 'You cannot hand a draft to yourself.',
-    'chua_co_may_chu': 'The server does not keep personal drafts yet (core upgrade pending): drafts stay on this computer only and cannot be handed over.',
     'ket_phien': 'End session',
     'dong': 'Close',
     'dang_day': 'Sending drafts to the server…',
@@ -82,6 +79,5 @@ export const CHU_PHIEU_DO = {
     'nhan.cot_cho_luc_luu': 'Pending when saved',
     'nhan.cot_cho_nay': 'Pending now',
     'nhan.cot_nhap_do': 'Entered in draft',
-    'nhan.tu_phieu_do': 'Opened from a saved draft.',
   },
 } as const;

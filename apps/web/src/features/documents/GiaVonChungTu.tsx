@@ -9,7 +9,7 @@ import { api, errorText } from '@/lib/api';
 import { dateTime } from '@/lib/format';
 import { ErrorBox, Loading, NumInput, Hoi } from '@/components/ui';
 import { BangNho } from '@/components/khung';
-import { useAuth } from '@/lib/auth';
+import { useQuyenMan } from '@/lib/auth';
 import { useT } from '@bizcity/web-shell/i18n';
 
 interface CogsLine { entryId: string; pairNo: number; branchCode: string; sku: string | null; name: string; debitAccount: string; creditAccount: string; amount: number; qty: number | null; unitCost: number | null }
@@ -20,7 +20,8 @@ const MODE: Record<string, string> = { post: 'Ghi lần đầu', fill: 'Tính gi
 export function GiaVonChungTu({ eventId }: { eventId: string }) {
   const { t } = useT();
   const qc = useQueryClient();
-  const canEdit = useAuth().can('periods:lock');
+  // [2026-12-29 09:51 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — Sửa giá vốn luôn hiện, thiếu quyền periods:lock thì khoá kèm lý do (đóng góp)
+  const khoaSua = useQuyenMan().lyDoMa('periods:lock');
   const q = useQuery({ queryKey: ['document-cogs', eventId], queryFn: () => api.get<{ lines: CogsLine[]; history: CogsHist[] }>(`/api/v1/inventory/document-cogs/${eventId}`) });
   const [sua, setSua] = useState<Record<string, number> | null>(null);
   const [note, setNote] = useState('');
@@ -46,7 +47,7 @@ export function GiaVonChungTu({ eventId }: { eventId: string }) {
         <span>Lần tính giá vốn cuối: <b>{last ? `#${last.runId} · ${dateTime(last.at)}` : 'chưa tính (giá vốn ước tính lúc ghi)'}</b></span>
         <Hoi text="Giá vốn ghi ngay trên phiếu: lúc ghi lấy đơn giá lần tính gần nhất (chưa có thì 0). Tính giá vốn (ACC49) ghi đè số tiền, không đảo bút toán." />
         <span style={{ flex: 1 }} />
-        {canEdit && lines.length > 0 && !sua && <button className="btn btn-sm" onClick={() => setSua(Object.fromEntries(lines.map((l) => [key(l), l.amount])))}>Sửa giá vốn</button>}
+        {lines.length > 0 && !sua && <button className="btn btn-sm" disabled={!!khoaSua} title={khoaSua} onClick={() => setSua(Object.fromEntries(lines.map((l) => [key(l), l.amount])))}>Sửa giá vốn</button>}
       </div>
       {lines.length === 0 ? <div className="muted">Phiếu không có dòng giá vốn.</div> : (
         <BangNho<CogsLine> rows={lines} rowKey={key} footerLabel="Cộng" columns={[

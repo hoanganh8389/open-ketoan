@@ -42,7 +42,9 @@ export function traiCay(cc: Pick<CC, 'units' | 'roots' | 'kids' | 'khoCua' | 'bp
   return out;
 }
 
-export function BangGon({ cc, sel, canWrite, mo }: { cc: CC; sel: string | null; canWrite: boolean; mo: (h: HopThoai) => void }) {
+// [2026-12-29 08:20 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nhận lý do khoá (khoa) thay cờ canWrite: nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
+export function BangGon({ cc, sel, khoa, mo }: { cc: CC; sel: string | null; khoa?: string; mo: (h: HopThoai) => void }) {
+  const canWrite = !khoa;
   const [loc, setLoc] = useState<LocGon>({ q: '', kho: false, boPhan: false, hienNgung: false });
   const [nhanh, setNhanh] = useState<Set<string>>(() => new Set(cc.roots.filter((u) => cc.kids.get(u.code)?.length).map((u) => u.code)));
   // Vừa lưu một đơn vị: mở các cấp trên để thấy ngay dòng đó.
@@ -80,7 +82,7 @@ export function BangGon({ cc, sel, canWrite, mo }: { cc: CC; sel: string | null;
     { key: '_cn', header: 'Chức năng', width: 110, ...khongLoc, noExport: true, ghim: 'phai', value: () => '', render: (d) => (
       <span className="ccg-cn">
         <button type="button" className="ccm-link" onClick={(e) => { e.stopPropagation(); sua(d); }}>{canWrite ? 'Sửa' : 'Phát sinh'}</button>
-        {canWrite && <button type="button" className="ccm-link ccg-mui" aria-label={`Thao tác khác với ${d.name}`} title="Thao tác khác" onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setMenu({ d, x: window.innerWidth - r.right, y: Math.min(r.bottom + 4, window.innerHeight - 200) }); }}><ChevronDown size={15} /></button>}
+        <button disabled={!!khoa} type="button" className="ccm-link ccg-mui" aria-label={`Thao tác khác với ${d.name}`} title={khoa ?? "Thao tác khác"} onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setMenu({ d, x: window.innerWidth - r.right, y: Math.min(r.bottom + 4, window.innerHeight - 200) }); }}><ChevronDown size={15} /></button>
       </span>) },
   ];
   const goc = cc.roots[0]?.code ?? null;
@@ -91,7 +93,7 @@ export function BangGon({ cc, sel, canWrite, mo }: { cc: CC; sel: string | null;
   return (
     <div className="ccm-the-trang ccg">
       <div className="ccg-thanh">
-        {canWrite && <NutTao onClick={() => mo({ loai: 'donvi', code: null, cha: goc })} menu={[{ key: 'kho', label: 'Thêm phân kho', onClick: () => mo({ loai: 'kho', code: null, donVi: goc }) }, { key: 'bp', label: 'Thêm bộ phận', onClick: () => mo({ loai: 'bophan', code: null, donVi: goc }) }]}>Thêm</NutTao>}
+        <NutTao disabled={!!khoa} title={khoa} onClick={() => mo({ loai: 'donvi', code: null, cha: goc })} menu={[{ key: 'kho', label: 'Thêm phân kho', onClick: () => mo({ loai: 'kho', code: null, donVi: goc }) }, { key: 'bp', label: 'Thêm bộ phận', onClick: () => mo({ loai: 'bophan', code: null, donVi: goc }) }]}>Thêm</NutTao>
         <button type="button" className="btn btn-sm" onClick={() => setSoDo((x) => !x)}>{soDo ? <List size={15} /> : <Network size={15} />} {soDo ? 'Xem bảng' : 'Xem sơ đồ'}</button>
         {!soDo && <><div className="ccm-tim"><Search size={15} /><input placeholder="Tìm kiếm" aria-label="Tìm theo mã, tên, MST" value={loc.q} onChange={(e) => setLoc((x) => ({ ...x, q: e.target.value }))} />{loc.q && <button type="button" onClick={() => setLoc((x) => ({ ...x, q: '' }))} title="Xoá ô tìm"><X size={13} /></button>}</div>
         <span className="spacer" />

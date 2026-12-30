@@ -17,7 +17,7 @@ import { duongDanChungTu } from '../moChungTu';
 import { api, errorText, newIdempotencyKey } from '@/lib/api';
 import { today } from '@/lib/format';
 import { workBranch } from '@/lib/workBranch';
-import { useAuth } from '@/lib/auth';
+import { useQuyenMan } from '@/lib/auth';
 import { dongChungTu } from '@/lib/trangThai';
 import { PageHeader } from '@/components/PageHeader';
 import { BranchPicker } from '@/components/filters';
@@ -41,6 +41,8 @@ import { KhungXemNhanh, useCaoBangKeo } from '@/components/BangXemNhanh';
 import { BangNho } from '@/components/khung';
 
 type Huong = 'nhap' | 'xuat';
+/** Màn chủ theo hướng phiếu (VFER-G4). */
+const MAN_HUONG: Record<Huong, string> = { nhap: 'kho.cn-phieu-nhap', xuat: 'kho.cn-phieu-xuat' };
 interface Parent { ref: string; type: string; no: string; title: string }
 interface Phieu { ref: string; docKey: string; docNo: string; docDate: string; branchCode: string; partner: string; total: number; status: string; lines: number; source: string; reason: string; purposeCode: string | null; direct: boolean; parents: Parent[]; unpriced: number; parentNo: string;
   /** DIEUCHINH: phiếu này điều chỉnh cho phiếu số …; phiếu điều chỉnh của phiếu này (posted = đã ghi sổ). */ adjustOfNo?: string | null; adjustedBy?: { docNo: string; posted: boolean } | null;
@@ -92,8 +94,8 @@ export function PhieuKhoPage({ huong }: { huong: Huong }) {
   const nhap = huong === 'nhap';
   const nav = useNavigate();
   const qc = useQueryClient();
-  const { can } = useAuth();
-  const coLap = can('kho:adjustment-create');
+  const qm = useQuyenMan(MAN_HUONG[huong]); // [2026-12-29 06:51 PM Nguyễn Văn Thủy] VFER-G4 — nút theo khai báo màn KHO08 / KHO09 (đóng góp)
+  const coLap = qm.co('create');
   const [f, setF] = useState({ from: monthStart(), to: today(), branchCodes: '' });
   const [tt, setTt] = useState('');
   const [sel, setSel] = useState<Phieu | null>(null);
@@ -243,7 +245,7 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved, anGia: anGiaDs = false }
   const [dangSua, setDangSua] = useState(false);
   const xem = Boolean(phieu) && !dangSua;
   const tieuDe = nhap ? 'Phiếu nhập kho' : 'Phiếu xuất kho';
-  const { can } = useAuth();
+  const qm = useQuyenMan(MAN_HUONG[huong]); // [2026-12-29 06:51 PM Nguyễn Văn Thủy] VFER-G4 — nút theo khai báo màn KHO08 / KHO09 (đóng góp)
   const nav = useNavigate();
   const [key, setKey] = useState(() => (phieu?.direct ? phieu.docKey.replace(/^kho:(nk|xk):/, '') : `${nhap ? 'nk' : 'xk'}-${newIdempotencyKey()}`));
   /** DIEUCHINH: đang lập phiếu điều chỉnh cho phiếu đang xem (số mới, khoá mới). */
@@ -333,12 +335,12 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved, anGia: anGiaDs = false }
   // Xem: phiếu lập ở Kho — chờ duyệt: Sửa / Huỷ / Duyệt; đã ghi sổ: Bỏ duyệt.
   const choDuyet = Boolean(phieu?.direct) && phieu?.status === 'pending';
   const daGhi = Boolean(phieu?.direct) && phieu?.status === 'done';
-  const coHuy = choDuyet && can('kho:adjustment-cancel');
-  const coSua = choDuyet && can('kho:adjustment-create') && Boolean(nd);
-  const coDc = daGhi && !phieu?.adjustedBy && can('kho:adjustment-create') && Boolean(nd);
-  const coHuyGhi = daGhi && can('kho:adjustment-cancel') && !(phieu?.adjustedBy && !phieu.adjustedBy.posted);
+  const coHuy = choDuyet && qm.co('cancel');
+  const coSua = choDuyet && qm.co('create') && Boolean(nd);
+  const coDc = daGhi && !phieu?.adjustedBy && qm.co('create') && Boolean(nd);
+  const coHuyGhi = daGhi && qm.co('cancel') && !(phieu?.adjustedBy && !phieu.adjustedBy.posted);
   const dcTruoc = ct.data?.adjustOf ?? null;
-  const coQuyenDuyet = can('kho:adjustment-approve');
+  const coQuyenDuyet = qm.co('approve');
   const lamVoi = async (duongDan: string, body: Record<string, unknown>, loiTieuDe: string) => {
     setBusy(true);
     try { await api.post(duongDan, body); onSaved(); }
@@ -386,13 +388,13 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved, anGia: anGiaDs = false }
         {choDuyet && <button className="btn btn-primary" disabled={!coQuyenDuyet || busy}
           title={busy ? 'Đang xử lý…' : !coQuyenDuyet ? 'Chưa có quyền duyệt phiếu kho (kho:adjustment-approve)' : `Ghi sổ: ${nhap ? 'tăng' : 'giảm'} tồn kho, hạch toán theo lý do`}
           onClick={() => void duyet()}>Ghi sổ</button>}
-        {choDuyet && <button className="btn" disabled={!coSua || busy} title={!can('kho:adjustment-create') ? 'Chưa có quyền lập phiếu điều chỉnh kho (kho:adjustment-create)' : 'Sửa phiếu nháp (giữ số phiếu)'} onClick={batSua}>Sửa</button>}
+        {choDuyet && <button className="btn" disabled={!coSua || busy} title={!qm.co('create') ? 'Chưa có quyền lập phiếu điều chỉnh kho (kho:adjustment-create)' : 'Sửa phiếu nháp (giữ số phiếu)'} onClick={batSua}>Sửa</button>}
         {choDuyet && <button className="btn btn-danger" disabled={!coHuy || busy} title={busy ? 'Đang huỷ…' : !coHuy ? 'Chưa có quyền huỷ phiếu kho (kho:adjustment-cancel)' : 'Huỷ phiếu nháp (chưa vào sổ)'} onClick={() => void huy()}>Huỷ</button>}
         {daGhi && <button className="btn" disabled={!coDc || busy}
-          title={phieu.adjustedBy ? `Đã có phiếu điều chỉnh ${phieu.adjustedBy.docNo}` : !can('kho:adjustment-create') ? 'Chưa có quyền lập phiếu kho (kho:adjustment-create)' : !nd ? 'Đang tải nội dung phiếu…' : 'Lập phiếu điều chỉnh (số mới, tham chiếu phiếu này) — ghi sổ phiếu mới thì phiếu này bị đảo'}
+          title={phieu.adjustedBy ? `Đã có phiếu điều chỉnh ${phieu.adjustedBy.docNo}` : !qm.co('create') ? 'Chưa có quyền lập phiếu kho (kho:adjustment-create)' : !nd ? 'Đang tải nội dung phiếu…' : 'Lập phiếu điều chỉnh (số mới, tham chiếu phiếu này) — ghi sổ phiếu mới thì phiếu này bị đảo'}
           onClick={lapDieuChinh}>Lập điều chỉnh</button>}
         {daGhi && <button className="btn btn-danger" disabled={!coHuyGhi || busy}
-          title={phieu.adjustedBy && !phieu.adjustedBy.posted ? `Đang có phiếu điều chỉnh nháp ${phieu.adjustedBy.docNo} — huỷ phiếu đó trước` : !can('kho:adjustment-cancel') ? 'Chưa có quyền huỷ phiếu kho (kho:adjustment-cancel)' : 'Huỷ: đảo bút toán và tồn kho của phiếu'}
+          title={phieu.adjustedBy && !phieu.adjustedBy.posted ? `Đang có phiếu điều chỉnh nháp ${phieu.adjustedBy.docNo} — huỷ phiếu đó trước` : !qm.co('cancel') ? 'Chưa có quyền huỷ phiếu kho (kho:adjustment-cancel)' : 'Huỷ: đảo bút toán và tồn kho của phiếu'}
           onClick={() => void huy()}>Huỷ</button>}
         {choMua && (daCoMua
           ? <span className="hop-tom-tat" title="Đã có chứng từ mua hoàn thiện phiếu (giá thực, hoá đơn, công nợ)">Đã có chứng từ mua</span>

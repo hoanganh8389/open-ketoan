@@ -7,13 +7,10 @@
  *     hoặc người xem không có quyền pos:report thì không có thẻ này. Số của thẻ giữ nguyên như màn Tổng quan trên máy bán (cùng cách tính).
  * Thẻ ghi trên địa chỉ (?the=ban-le) để ghim / gửi link mở đúng thẻ.
  */
-import type { ComponentType } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import '@/components/bieu-do/bieu-do.css';
 import { PageHeader } from '@/components/PageHeader';
-import { useAuth } from '@/lib/auth';
-import { useEnabledModules } from '../../../layout/useAppMenu';
-import { SDK_WEB } from '../../sdk-modules';
+import { useTheModule } from '../../the-module';
 import { BieuDoBanHangPage } from './BieuDoBanHangPage';
 import { useT } from '@bizcity/web-shell/i18n';
 // [2026-12-23 10:08 AM Võ Hoàng] S047-20 — PR hai: chữ còn lại qua t() (vùng banhang), màn vi không đổi chữ (đóng góp)
@@ -22,23 +19,14 @@ const BH16_PATH = '/app/pos/tong-quan';
 
 // [2026-12-14 11:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-123 (góp ý 14/12): tiêu đề + mã BH29 như các màn khác; hai thẻ kiểu thẻ chính BH18 (tabs-chinh);
 //   thẻ Bán lẻ tại quầy không còn tiêu đề BH16 (thành phần nhận `nhung`), nội dung cùng khung giao diện biểu đồ (.bd) với Tốc độ bán hàng (đóng góp)
-type BanLeProps = { nhung?: boolean };
-
-function banLeTaiQuay(): { component: ComponentType<BanLeProps>; permission?: string } | null {
-  const pos = SDK_WEB.find((m) => m.meta.key === 'pos');
-  return (pos?.routes.find((r) => r.path === BH16_PATH) as { component: ComponentType<BanLeProps>; permission?: string } | undefined) ?? null;
-}
 
 export function BieuDoBanHangTabs() {
   const { t } = useT();
   const [sp, setSp] = useSearchParams();
-  const { can } = useAuth();
-  const enabled = useEnabledModules();
-  const banLe = banLeTaiQuay();
-  const coBanLe = Boolean(banLe && (!enabled || enabled.has('pos')) && (!banLe.permission || can(banLe.permission)));
+  // [2026-12-29 08:25 PM Nguyễn Văn Thủy] POS-VAO-BAN-HANG — dùng useTheModule chung (the-module.ts) (đóng góp)
+  const { C: BanLe, co: coBanLe } = useTheModule('pos', BH16_PATH);
   const the = coBanLe && sp.get('the') === 'ban-le' ? 'ban-le' : 'toc-do';
   const chon = (k: 'toc-do' | 'ban-le') => setSp(k === 'ban-le' ? { the: 'ban-le' } : {}, { replace: true });
-  const BanLe = banLe?.component;
   return (
     <div>
       <PageHeader helpKey={the === 'ban-le' ? 'pos-tong-quan' : 'bieu-do-ban-hang'} title={t('banhang:bd.title')} code="BH29"
