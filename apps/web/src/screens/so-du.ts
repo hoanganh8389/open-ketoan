@@ -16,9 +16,9 @@ export const soDu: AreaFile = {
       id: 'ke-toan.so-du-dau-ky', code: 'ACC15', name: 'Số dư tài khoản', menuKey: 'so-du', kind: 'document', area: 'so-du', section: '', order: 100, module: 'ke-toan', path: '/nghiep-vu/so-du-tai-khoan', status: 'active',
       actions: {
         read: { permission: 'ke-toan:opening-balance-read', label: 'Xem', kind: 'read' },
-        create: { permission: 'ke-toan:opening-balance-create', label: 'Nhập số dư', kind: 'write' },
-        update: { permission: 'ke-toan:opening-balance-update', label: 'Sửa', kind: 'write' },
-        cancel: { permission: 'ke-toan:opening-balance-cancel', label: 'Huỷ', kind: 'cancel' },
+        create: { permission: 'ke-toan:opening-balance-create', label: 'Nhập số dư', kind: 'write', base: 'documents:write' },
+        update: { permission: 'ke-toan:opening-balance-update', label: 'Sửa', kind: 'write', base: 'documents:write' },
+        cancel: { permission: 'ke-toan:opening-balance-cancel', label: 'Huỷ', kind: 'cancel', base: 'documents:write' },
       },
     },
   ],

@@ -167,7 +167,7 @@ function DuongMot({ line: l, n, dim }: { line: Line; n: number; dim: boolean }) 
 
 /** Chữ gợi ý khi rê chuột lên ô. */
 function goiYO(s: ErpStep, reachable: boolean, t: (k: string) => string): string {
-  if (!s.path) return t('ketoan:erp.upcoming');
+  if (!s.path) return t('nav.soon');
   return reachable ? s.desc : t('ketoan:erp.no_access');
 }
 

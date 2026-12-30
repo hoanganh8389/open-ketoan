@@ -27,6 +27,10 @@
   --warning-soft: var(--warn-bg);
   --destructive: var(--bad);
   --destructive-soft: var(--bad-bg);
+  /* [2026-12-30 09:06 AM Nguyễn Văn Thủy] VFER-D1 — lõi đọc thêm --danger / --danger-soft / --warning-foreground: nối về màu của app (đóng góp) */
+  --danger: var(--bad);
+  --danger-soft: var(--bad-bg);
+  --warning-foreground: var(--ink-900);
   --info: var(--brand-600);
   --selected: var(--brand-100);
   --overlay: rgba(16, 33, 54, 0.28);

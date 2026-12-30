@@ -10,7 +10,7 @@ import { useT } from '@bizcity/web-shell/i18n';
 import { dongChungTu } from '@/lib/trangThai';
 import { workBranch } from '@/lib/workBranch';
 import { useThemTuDiaChi } from '@/lib/themNhanh';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useMoLaiHopThoai } from '@/layout/WindowDock';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -45,7 +45,8 @@ const STATUS: Record<string, string> = { draft: 'Nháp', approved: 'Đã duyệt
 // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: ô Trạng thái dạng chip trên thanh (thay ô chọn ở bảng lọc trái); nhãn nút Sửa của thanh (đóng góp)
 const NUT_SUA = { ten: 'Sửa', title: 'Sửa dòng đang chọn — mở thẳng chế độ sửa; bấm đúp dòng để xem' };
 
-export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtitle, banBuon = false }: { kind: TradeKind; code: string; seed: TradeDoc[]; helpKey?: string; subtitle?: string;
+// [2026-12-29 08:25 PM Nguyễn Văn Thủy] POS-VAO-BAN-HANG — `the`: thẻ nguồn (Phiếu bán / Máy POS) đặt ngay dưới tiêu đề (đóng góp)
+export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtitle, banBuon = false, the }: { kind: TradeKind; code: string; seed: TradeDoc[]; helpKey?: string; subtitle?: string; the?: ReactNode;
   /** BAN-BUON: màn Bán buôn (BH32) — chỉ phiếu bán Loại bán = Bán buôn, có Lý do; phiếu mới mặc định Bán buôn + lý do đầu tiên. */
   banBuon?: boolean }) {
   // [2026-12-15 01:48 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: chữ màn qua t() (SC-UI-5) (đóng góp)
@@ -209,6 +210,7 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
     <>
       <PageHeader title={banBuon ? 'Bán buôn' : info.label} code={code} helpKey={helpKey}
         subtitle={subtitle ?? `Thêm, sửa, duyệt ${info.label.toLowerCase()}`} />
+      {the}
       {svc.source === 'mock' && (
         <div className="alert alert-info" style={{ marginBottom: 8 }}>
           <b>DỮ LIỆU GIẢ</b> — màn đang chạy bằng dữ liệu mẫu lưu ở trình duyệt này (chưa vào sổ kế toán), chờ API thật.

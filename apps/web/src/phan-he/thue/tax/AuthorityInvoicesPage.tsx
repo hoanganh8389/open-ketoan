@@ -9,7 +9,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileSpreadsheet, FileCode2, Trash2 } from 'lucide-react';
 import { AUTHORITY_INVOICE_STATUS_LABELS, type AuthorityInvoiceInput } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — nút nhập / xoá / chuyển tham chiếu theo thao tác màn THUE01 (đóng góp)
 import { useScreenActions } from '@/lib/screenActions';
 import { date as fmtDate, money, today } from '@/lib/format';
@@ -45,7 +44,6 @@ interface Pending { direction: 'input' | 'output'; source: 'excel' | 'xml'; file
 
 export function AuthorityInvoicesPage() {
   const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
-  const { can } = useAuth();
   const qc = useQueryClient();
   const { data: tenant } = useTenant();
   const { data: branches } = useBranches();
@@ -58,7 +56,6 @@ export function AuthorityInvoicesPage() {
   const [branchCode, setBranchCode] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const [readErr, setReadErr] = useState<string | null>(null);
-  const editable = can('documents:write');
   const tt = useScreenActions('thue.hoa-don-co-quan-thue');
 
   const q = useQuery({ queryKey: ['authority-reconcile', direction, from, to], queryFn: () => api.get<Result>('/api/v1/authority-invoices/reconcile', { direction, from, to }) });
@@ -111,7 +108,7 @@ export function AuthorityInvoicesPage() {
   );
   const pickable = (r: Row) => r.kind === 'missing_in_books' && r.portal && !r.portal.referenceDocKey;
   const columns: Column<Row>[] = [
-    ...(editable && tt.reference ? [{
+    ...(tt.reference ? [{
       key: 'pick', header: '', width: 34, noFilter: true, noSort: true,
       render: (r: Row) => (pickable(r) ? <input type="checkbox" checked={picked.has(r.portal!.id)} onClick={(e) => e.stopPropagation()}
         onChange={(e) => setPicked((p) => { const n = new Set(p); if (e.target.checked) n.add(r.portal!.id); else n.delete(r.portal!.id); return n; })} /> : null),
@@ -147,7 +144,7 @@ export function AuthorityInvoicesPage() {
               </select>
             </div>
             <DateRange from={from} to={to} remember={false} onChange={(a, b) => { setFrom(a); setTo(b); }} />
-            {editable && (tt.import || tt.delete) && (
+            {(tt.import || tt.delete) && (
               <div className="row" style={{ gap: 8, alignSelf: 'flex-end', flexWrap: 'wrap' }}>
                 {tt.import && <><label className="btn" title="Tệp tải bằng nút Xuất excel ở màn tra cứu hoá đơn của cổng; chiều mua vào / bán ra theo ô Hoá đơn">
                   <FileSpreadsheet size={16} /> Nhập Excel từ cổng
@@ -179,7 +176,7 @@ export function AuthorityInvoicesPage() {
               </div>
             )}
             {s && s.portal === 0 && <div className="muted" style={{ marginBottom: 8 }}>Chưa nhập hoá đơn nào từ cổng trong khoảng ngày này: mọi hoá đơn trong sổ hiện là "Không có trên cổng".</div>}
-            {editable && tt.reference && picked.size > 0 && (
+            {tt.reference && picked.size > 0 && (
               <div className="row" style={{ gap: 8, marginBottom: 10, alignItems: 'flex-end' }}>
                 <div className="field"><label>Chi nhánh nhận</label>
                   <BranchPicker activeOnly value={branchCode || branches?.find((b) => b.isActive)?.code || ''} onChange={setBranchCode} />

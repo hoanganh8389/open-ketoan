@@ -14,6 +14,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Loading, Modal } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
+import { useQuyenMan } from '@/lib/auth';
 import { monthStart, today } from '../du-lieu';
 import { ChonMatHang, type CatalogItem } from '../thanh-phan/ChonMatHang';
 import { NhapExcelChung } from '../thanh-phan/NhapExcelChung';
@@ -101,6 +102,7 @@ export function DangKyMaxPage() {
 }
 
 function PhieuDangKy({ parent, init, branches, onClose }: { parent: string; init: { id?: string; kind: MaxRequestKind; branchCode?: string }; branches: BranchNode[]; onClose: () => void }) {
+  const xuatDuoc = useQuyenMan('mua-hang.dang-ky-max').co('export'); // [2026-12-29 06:34 PM Nguyễn Văn Thủy] VFER-G4 — nút Xuất Excel tự vẽ theo mã export của màn chủ (đóng góp) — mẫu trống (mặt hàng mới) không phải xuất dữ liệu nên không gác
   const qc = useQueryClient();
   const tt = useScreenActions('mua-hang.dang-ky-max'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — Lưu / Gửi duyệt / Duyệt / Huỷ theo thao tác màn MH17 (đóng góp)
   const luu = init.id ? tt.update : tt.create;
@@ -208,7 +210,7 @@ function PhieuDangKy({ parent, init, branches, onClose }: { parent: string; init
           {!locked && kind === 'existing' && br && <button className="btn btn-sm" onClick={() => setAdd(true)}><Plus size={13} /> Thêm mã</button>}
           {!locked && kind === 'new_item' && <button className="btn btn-sm" onClick={() => setItems([...rows, { key: `n${Date.now().toString(36)}`, sku: '', name: '', maxByShop: {} }])}><Plus size={13} /> Thêm dòng</button>}
           {!locked && (kind === 'new_item' || br) && <button className="btn btn-sm" onClick={() => (kind === 'new_item' ? setImp(true) : setImpShop(true))}><FileUp size={13} /> Nhập Excel</button>}
-          {(kind === 'new_item' || br) && <button className="btn btn-sm" onClick={() => void (kind === 'new_item' ? template() : exportExisting())} title={kind === 'new_item' ? 'Tải bảng mặt hàng × shop (có sẵn cột từng shop) để gửi NCC / shop điền' : 'Xuất các dòng đang có trên phiếu'}><FileDown size={13} /> Xuất Excel</button>}
+          {(kind === 'new_item' || (br && xuatDuoc)) && <button className="btn btn-sm" onClick={() => void (kind === 'new_item' ? template() : exportExisting())} title={kind === 'new_item' ? 'Tải bảng mặt hàng × shop (có sẵn cột từng shop) để gửi NCC / shop điền' : 'Xuất các dòng đang có trên phiếu'}><FileDown size={13} /> Xuất Excel</button>}
         </div>
         {req && <div className="full muted" style={{ fontSize: 12 }}>Lập bởi {req.createdBy} lúc {new Date(req.createdAt).toLocaleString('vi-VN')} (nguồn {req.source.toUpperCase()}){req.approvedBy ? ` · duyệt bởi ${req.approvedBy}` : ''}{req.pendingApply ? ` · còn ${req.pendingApply} dòng chờ gắn mã mới ghi max` : ''}</div>}
         {kind === 'existing' ? (

@@ -13,8 +13,6 @@ import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { date, money, today } from '@/lib/format';
-import { useAuth } from '@/lib/auth';
-import { useScreenActions } from '@/lib/screenActions';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, NumInput } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -155,12 +153,9 @@ export const LAP_BCTC_TEMPLATES: PrintTemplate<PSheet>[] = [{
 
 /* ------------------------------------------------------------------ màn chính */
 export function LapBctcPage() {
-  const { can } = useAuth();
   const qc = useQueryClient();
   const navigate = useNavigate();
   // [2026-11-13 08:00 PM kiennt] NT-HT-003 — lập / lưu theo thao tác màn ACC99 (đóng góp)
-  const tt = useScreenActions('ke-toan.lap-bctc');
-  const canWrite = can('documents:write') && Boolean(tt.save);
   const list = useQuery({ queryKey: ['bctc', 'list'], queryFn: () => api.get<ListRow[]>('/api/v1/financial-statements') });
   const [thamSo, setThamSo] = useState(false);
   const [open, setOpen] = useState<{ init?: Saved; id?: number; seq: number } | null>(null);
@@ -194,13 +189,13 @@ export function LapBctcPage() {
       {trang === 'tong-hop' ? <BoTongHop /> : (
       <div className="card">
         <ThanhDanhSach huongDan="lap-bao-cao-tai-chinh" bang={nb} lamMoi={() => void list.refetch()}
-          them={canWrite ? {
-            chinh: { key: 'lap', label: 'Lập báo cáo tài chính', onClick: () => setThamSo(true) },
+          them={{
+            chinh: { key: 'lap', label: 'Lập báo cáo tài chính', nut: 'save', onClick: () => setThamSo(true) },
             luaChon: [
-              { key: 'bctc', label: 'Báo cáo tài chính', onClick: () => setThamSo(true) },
+              { key: 'bctc', label: 'Báo cáo tài chính', nut: 'save', onClick: () => setThamSo(true) },
               { key: 'thuyet-minh', label: 'Thuyết minh báo cáo tài chính', onClick: () => navigate('/bao-cao/thuyet-minh') },
             ],
-          } : undefined}
+          }}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: ch.so === 1 && mo && <button type="button" className="btn btn-sm" onClick={() => { setOpen({ id: mo.id, seq: Date.now() }); ch.boChon(); }}>{t('ketoan:action.view')}</button> }} />
         {list.error ? <ErrorBox error={errorText(list.error)} /> : list.isLoading ? <Loading /> : (
           <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={cols} rowKey={(r) => String(r.id)} storageKey="lap-bctc-v1" onRowDoubleClick={(r) => setOpen({ id: r.id, seq: Date.now() })}

@@ -343,7 +343,8 @@ export const openingInputSchema = z.object({
    * Để trống thì hai tổng phải bằng nhau.
    */
   balancingAccount: z.string().trim().max(20).optional(),
-  lines: z.array(openingLineSchema).min(1, 'Cần ít nhất một dòng số dư').max(5000),
+  // [2026-12-29 09:22 PM Johnny Chu - Chu Hoàng Anh] MAU-CHUYEN-DOI — số dư chuyển đổi: một chi nhánh có tới 5.047 dòng công nợ theo đối tượng (14002Plus) → tối đa 20.000 dòng / phiếu, như nhập danh mục (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+  lines: z.array(openingLineSchema).min(1, 'Cần ít nhất một dòng số dư').max(20000),
 });
 export type OpeningInput = z.infer<typeof openingInputSchema>;
 

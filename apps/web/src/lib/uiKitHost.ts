@@ -1,7 +1,7 @@
 // [2026-11-02 09:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W2 (PHASES 3.8): khung giao diện cung cấp bản thật cho @bizcity/ui-kit — module dùng đúng thành phần, client API của Core
 /** Gọi một lần trước khi vẽ (main.tsx). Màn của module SDK lấy thành phần + client API qua @ketoan/ui-kit, không import src/*. */
 import { Suspense, createElement, lazy } from 'react';
-import { provideUiKit } from '@ketoan/ui-kit';
+import { provideUiKit, type ExcelO } from '@ketoan/ui-kit';
 // [2026-12-14 09:51 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-18: chuyển useT của lõi cho module
 import { useT } from '@bizcity/web-shell/i18n';
 import { PageHeader } from '@/components/PageHeader';
@@ -22,6 +22,7 @@ import { Empty, ErrorBox, Field, Loading, Modal, Money, StatusBadge } from '@/co
 import { GioInput, NgayGioInput, NgayInput } from '@/components/NgayInput';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { luuExcel } from '@/lib/excelChuan';
 
 // [2026-11-22 10:45 PM Võ Hoàng] NT-BH-037 — BIZCITY-EXTENSION 1.5.0-draft §3c: bản thật của khung phiếu DocSheet / DocSheetPanel (đóng góp)
 // Nạp lười: khung phiếu (kèm HelpDrawer, CSS) chỉ tải khi module mở form — không làm nặng gói khởi động.
@@ -74,6 +75,13 @@ export function installUiKit(): void {
     },
     errorText,
     useCan: () => useAuth().can,
+    // [2026-12-29 08:28 PM Nguyễn Văn Thủy] BANG-KE-QUYEN — Excel cho màn module: ghi qua excelChuan, đọc bằng xlsx (đóng góp)
+    luuExcel,
+    docExcel: async (file) => {
+      const XLSX = await import('xlsx');
+      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
+      return wb.SheetNames.map((name) => ({ name, rows: XLSX.utils.sheet_to_json<ExcelO[]>(wb.Sheets[name]!, { header: 1, defval: '', raw: true }) }));
+    },
     useT,
   });
 }

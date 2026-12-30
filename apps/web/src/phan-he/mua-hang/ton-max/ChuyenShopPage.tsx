@@ -14,6 +14,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Loading, Modal } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
+import { useQuyenMan } from '@/lib/auth';
 import { monthStart, today } from '../du-lieu';
 import { fold, num, qtyFmt, stockApi, useHierarchy, type TransferRequest, type TransferSuggest, type TransferSuggestLine } from './api';
 import { useMotChiNhanh } from './chung';
@@ -188,7 +189,7 @@ function DeXuat({ parent, cn, onDone }: { parent: string; cn: NguonCN; onDone: (
         {khoTabs.map(([k, x]) => <button key={k} type="button" role="tab" className={curKho === k ? 'on' : ''} title={`${x.wh || k} · ${x.name} — ${x.n} dòng`} onClick={() => setKhoTab(k)}><b>{x.wh || k}</b><em>{x.name}</em><span>{soTheoNgonNgu(x.n)}</span></button>)}
       </div>}
       {over.length > 0 && <div className="alert alert-bad" style={{ margin: '0 12px 8px' }}>Tổng chia vượt tồn kho chuyển — sửa trước khi chốt: {over.join('; ')}</div>}
-      {opts.allocation === 'manual' && lines.some((l) => l.short > 0) && <div className="alert alert-warn" style={{ margin: '0 12px 8px' }}>Chỉnh tay: các mã kho không đủ để trống cột Chuyển — tự nhập số cho từng shop (tổng mỗi mã ≤ tồn kho).</div>}
+      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
       {msg && <div className={`alert ${msg.ok ? 'alert-ok' : 'alert-bad'}`} style={{ margin: '0 12px 8px' }}>{msg.text}</div>}
       <ErrorBox error={q.error ? errorText(q.error) : null} />
       {q.isLoading ? <Loading /> : <div className="tm-grid"><DataGrid gon columnsRef={nb.cot} rows={rows} columns={cols} rowKey={(r) => r._key} storageKey="chuyen-shop-de-xuat" exportRef={nb.xuat} exportName={`de-xuat-chuyen-${parent}${curKho ? `-${curKho}` : ''}-${today()}`}
@@ -199,6 +200,7 @@ function DeXuat({ parent, cn, onDone }: { parent: string; cn: NguonCN; onDone: (
 }
 
 function DaChot({ parent, cn, from, to, onKy }: { parent: string; cn: NguonCN; from: string; to: string; onKy: (from: string, to: string) => void }) {
+  const xuatDuoc = useQuyenMan('mua-hang.chuyen-shop').co('export'); // [2026-12-29 06:34 PM Nguyễn Văn Thủy] VFER-G4 — nút Xuất Excel tự vẽ theo mã export của màn chủ (đóng góp)
   const nb = useNutBang();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -244,7 +246,7 @@ function DaChot({ parent, cn, from, to, onKy }: { parent: string; cn: NguonCN; f
       {open && <Modal wide title={`Đề nghị chuyển ${open.code} → ${open.toBranch} ${open.toName}`} onClose={() => setOpen(null)} footer={<>
         {open.status === 'open' && tt.cancel && <button className="btn btn-danger" style={{ marginRight: 'auto' }} onClick={() => void act(open, 'cancel')}>Huỷ đề nghị</button>}
         {open.status !== 'open' && tt.complete && <button className="btn" style={{ marginRight: 'auto' }} onClick={() => void act(open, 'reopen')}>Mở lại</button>}
-        <button className="btn" onClick={() => void exportOne(open)}><FileSpreadsheet size={14} /> Xuất Excel</button>
+        {xuatDuoc && <button className="btn" onClick={() => void exportOne(open)}><FileSpreadsheet size={14} /> Xuất Excel</button>}
         {/* [2026-11-26 kiennt] NT-MH-019 — lập phiếu chuyển kho (KHO01) điền sẵn theo đề nghị; duyệt xuất xong đề nghị tự sang "Đã lên phiếu" (đóng góp) */}
         {open.status === 'open' && <button className="btn btn-primary" title="Mở Phiếu chuyển kho (KHO01) điền sẵn kho xuất / nhập và dòng hàng theo đề nghị — Ghi và duyệt xuất thì đề nghị tự chuyển Đã lên phiếu" onClick={() => { const r = open; setOpen(null); navigate(`/kho/chuyen-kho?tu-de-nghi=${encodeURIComponent(r.id)}&cn=${encodeURIComponent(r.fromBranch)}`); }}><Truck size={14} /> Lập phiếu chuyển kho</button>}
         {open.status === 'open' && tt.complete && <button className="btn" onClick={() => void act(open, 'done')}>Đã lên phiếu chuyển</button>}

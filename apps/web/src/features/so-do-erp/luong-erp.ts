@@ -65,7 +65,7 @@ export const STEPS: ErpStep[] = [
   // Cửa hàng
   { id: 'ban-buon', lane: 'ban', stage: 1, label: 'Đơn bán, bán buôn', icon: 'ShoppingCart', path: '/app/phieu-ban/don-dat-hang', perm: 'phieu-ban:read',
     types: ['sales.invoice'], desc: 'Đơn khách đặt, phiếu bán nhập tay, giao hàng.' },
-  { id: 'pos', lane: 'ban', stage: 2, label: 'Bán lẻ tại quầy (POS)', icon: 'ScanBarcode', path: '/app/pos/don-ban', perm: 'pos:sell',
+  { id: 'pos', lane: 'ban', stage: 2, label: 'Bán lẻ tại quầy (POS)', icon: 'ScanBarcode', path: '/ban-hang/phieu-ban?nguon=pos', perm: 'pos:sell',
     desc: 'Đơn bán, trả hàng, khuyến mại tại cửa hàng; mỗi đơn có nhân viên bán và ca.',
     reports: [{ label: 'Báo cáo bán hàng', path: '/ban-hang/bao-cao' }, { label: 'Biểu đồ bán hàng', path: '/ban-hang/bieu-do' }] },
   { id: 'chot-ngay', lane: 'ban', stage: 3, label: 'Chốt ngày cửa hàng', icon: 'CalendarCheck', path: '/app/pos/chot-ngay', perm: 'pos:close-day',

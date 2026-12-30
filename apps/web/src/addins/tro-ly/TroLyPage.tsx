@@ -46,7 +46,7 @@ function EntryTable({ result }: { result: SimResult }) {
   const entries = result.entries ?? [];
   return (
     <div style={{ display: 'grid', gap: 10 }}>
-      {entries.length === 0 && <div className="alert alert-warn">Phiếu này không sinh bút toán tiền (chỉ ghi thẻ kho). Giá trị ghi sổ khi chạy Tính giá vốn (ACC49).</div>}
+      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
       {entries.map((e, i) => (
         <div key={i} className="card">
           <div className="card-body" style={{ padding: '6px 10px' }}><b>Bút toán {i + 1}</b>{e.reasonCode && <span className="muted"> · lý do {e.reasonCode}</span>}</div>
@@ -177,7 +177,6 @@ function FlowTab() {
       </div></div>
 
       <div style={{ display: 'grid', gap: 10, minWidth: 0 }}>
-        <div className="alert alert-info"><b>{flow.label}.</b> {flow.note}</div>
         <ErrorBox error={run.error ? errorText(run.error) : all.error ? errorText(all.error) : null} />
         {run.isPending && <Loading text="Đang mô phỏng…" />}
         {run.data && <EntryTable result={run.data} />}

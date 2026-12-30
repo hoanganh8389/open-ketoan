@@ -99,7 +99,8 @@ Nên duyệt hoặc huỷ điều chỉnh trước rồi mới lập phiếu th�
         )}
       </div>
       {data && <BangTinhHoTro policies={data.policies} docs={data.docs} onDone={() => { void refresh(); void ov.refetch(); }} />}
-      {isLoading ? <Loading /> : !p ? <div className="alert alert-info">Chưa có chính sách thưởng — thêm trong hợp đồng (thẻ Giá và chính sách): Thưởng doanh số theo kỳ / Thưởng theo chỉ tiêu nhãn / Thưởng theo giai đoạn.</div> : (
+      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
+      {isLoading ? <Loading /> : !p ? <div className="muted">Chưa có chính sách thưởng.</div> : (
         <div className="mh-grid2" style={{ gridTemplateColumns: '360px minmax(0,1fr)' }}>
           <div className="card card-body">
             <div className="field"><label>Chính sách thưởng</label>

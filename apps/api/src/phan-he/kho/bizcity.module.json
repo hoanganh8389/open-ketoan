@@ -276,6 +276,16 @@
       "key": "kho:stock-value-read",
       "label": "Xem giá, thành tiền, giá vốn ở báo cáo kho và sổ chứng từ (thiếu quyền: chỉ thấy số lượng)",
       "risk": "low"
+    },
+    {
+      "key": "kho:transfer-print",
+      "label": "In phiếu chuyển kho",
+      "risk": "low"
+    },
+    {
+      "key": "kho:transfer-export",
+      "label": "Xuất Excel danh sách phiếu chuyển kho",
+      "risk": "low"
     }
   ],
   "ui": {

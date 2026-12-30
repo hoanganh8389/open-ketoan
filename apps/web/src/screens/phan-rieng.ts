@@ -27,7 +27,7 @@ export const phanRieng: AreaFile = {
       id: 'mua-hang.khoi-dau', code: 'MH20', name: 'Nhập dữ liệu khởi đầu', menuKey: 'mh-khoi-dau', kind: 'document', area: 'phan-rieng', section: 'Nạp chứng từ', order: 102, module: 'mua-hang', path: '/mua-hang/khoi-dau', status: 'active',
       actions: {
         read: { permission: 'mua-hang:opening-data-read', label: 'Xem', kind: 'read' },
-        import: { permission: 'mua-hang:opening-data-import', label: 'Ghi dữ liệu khởi đầu (giá mua, cân tồn, tồn max)', kind: 'write' },
+        import: { permission: 'mua-hang:opening-data-import', label: 'Ghi dữ liệu khởi đầu (giá mua, cân tồn, tồn max)', kind: 'write', base: 'catalog:write' },
       },
     },
     {

@@ -23,6 +23,10 @@ export const LY_DO_BAN: Record<Exclude<TrangThaiBan, 'ok'>, string> = {
   missing: 'Vai của bạn chưa có bàn làm việc mẫu.',
   ambiguous: 'Vai của bạn khớp nhiều bàn mẫu: báo người quản trị.',
 };
+// [2026-12-30 05:37 AM Nguyễn Văn Thủy] VFER-D1 — no_seat có hai lý do của lõi: chưa được giao ghế nào (WS-NO-SEAT…) hay đã có ghế mà chưa chọn
+//   (WS-SEAT-REQUIRED, mã của WORKSPACE_REASONS) — người đã được giao không bị báo "chưa được giao" (đóng góp)
+export const lyDoBan = (state: Exclude<TrangThaiBan, 'ok'>, reason: string | null): string =>
+  state === 'no_seat' && reason === 'WS-SEAT-REQUIRED' ? 'Bạn đang xem mọi vai trò: chọn một vai trò làm việc ở nút vai trò trên cùng để xem việc cần làm của vai đó.' : LY_DO_BAN[state];
 const RANK: Record<MucViec, number> = { error: 0, warning: 1, info: 2 };
 
 export function useBanLamViec(cn: string) {
@@ -42,6 +46,6 @@ export function useBanLamViec(cn: string) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [moc]);
   const lamMoi = () => { void ban.refetch(); if (khac) void banGhe.refetch(); doc.forEach((q) => void q.refetch()); };
-  return { loading: ban.isLoading, error: ban.error, state: moBan?.desk.state ?? null, ghe: moBan?.seats.find((s) => s.id === ghe) ?? null, viec, lamMoi,
+  return { loading: ban.isLoading, error: ban.error, state: moBan?.desk.state ?? null, reason: moBan?.desk.reason ?? null, ghe: moBan?.seats.find((s) => s.id === ghe) ?? null, viec, lamMoi,
     khoi: moBan?.desk.blocks ?? [], an: moBan?.hidden ?? [], phienBan: moBan?.desk.version ?? null };
 }

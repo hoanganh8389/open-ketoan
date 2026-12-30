@@ -5,7 +5,7 @@
 // [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useEffect, useState } from 'react';
 import { useT, BranchCheckList, DataGrid, ErrorBox, Loading, errorText, useApi, useQuery, type GridColumn, NgayInput } from '@ketoan/ui-kit';
-import { M, usePage, vnToday, vnd } from '../lib';
+import { ChuyenSang, M, usePage, vnToday, vnd } from '../lib';
 import { duGio, kyNhanh as kyNhanhTu, thanhNgang, type KyMa } from './tong-quan/bieu-do';
 import { CotGio, TheBieuDo, ThanhNgang } from './tong-quan/TheBieuDo';
 
@@ -100,12 +100,7 @@ const kyNhanh = (ma: KyMa) => kyNhanhTu(ma, vnToday());
  * Route /app/pos/tong-quan: BH16 nay là thẻ "Bán lẻ tại quầy" của BH29 — BH29 gọi với `nhung`; mở thẳng đường cũ (link / màn ghim cũ) → chuyển sang BH29 đúng thẻ.
  */
 export function TongQuanPage({ nhung }: { nhung?: boolean } = {}) {
-  return nhung ? <BanLeTaiQuay /> : <SangBh29 />;
-}
-
-function SangBh29() {
-  useEffect(() => { window.location.replace('/ban-hang/bieu-do?the=ban-le'); }, []);
-  return <Loading />;
+  return nhung ? <BanLeTaiQuay /> : <ChuyenSang den="/ban-hang/bieu-do?the=ban-le" />;
 }
 
 function BanLeTaiQuay() {

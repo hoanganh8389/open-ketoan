@@ -97,7 +97,7 @@ export function BanGiaoPhieuDo({ onClose, ketPhien }: { onClose: () => void; /**
         <button type="button" className="btn" onClick={onClose}>{t('phieudo:dong')}</button>
       </>}>
       {ketPhien && <p>{t('phieudo:ket_phien_giai_thich')}</p>}
-      {coMay === false && <div className="alert alert-warn" role="status">{t('phieudo:chua_co_may_chu')}</div>}
+      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
       {loi && <div className="alert alert-bad">{loi}</div>}
       <h4>{t('phieudo:cua_toi')}</h4>
       {ban.length ? <ul className="bl24-ds">{ban.map((r) => <DongCuaToi key={r.key} r={r} nguoi={ds} giaoDuoc={coMay !== false} />)}</ul> : <p className="muted">{t('phieudo:trong')}</p>}

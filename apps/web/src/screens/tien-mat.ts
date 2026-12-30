@@ -22,6 +22,12 @@ export const tienMat: AreaFile = {
       id: 'ke-toan.cn-cong-no-yeu-cau-thanh-toan', code: 'CN05', name: 'Yêu cầu thanh toán', menuKey: 'cn-yeu-cau-tt', kind: 'document', area: 'tien-mat', section: '', order: 101, module: 'ke-toan', path: '/cong-no/yeu-cau-thanh-toan', alsoIn: [{ area: 'tien-gui', section: '', order: 102 }, { area: 'mua-hang', section: 'Công nợ phải trả', order: 402 }, { area: 'tong-hop', section: 'Công nợ', order: 204 }, { area: 'phan-rieng', section: 'Công nợ', order: 405 }], status: 'active',
       actions: {
         read: { permission: 'ke-toan:payment-request-read', label: 'Xem', kind: 'read' },
+        create: { permission: 'documents:write', label: 'Lập / gửi duyệt', kind: 'write' },
+        cancel: { permission: 'documents:write', label: 'Huỷ yêu cầu', kind: 'cancel' },
+        approve: { permission: 'payments:approve', label: 'Duyệt cấp 1', kind: 'write' },
+        approveFinal: { permission: 'payments:approve-final', label: 'Duyệt cấp 2', kind: 'write' },
+        pay: { permission: 'documents:write', label: 'Lập phiếu chi', kind: 'write' },
+        threshold: { permission: 'settings:write', label: 'Cấp duyệt thứ hai', kind: 'write' },
       },
     },
     {

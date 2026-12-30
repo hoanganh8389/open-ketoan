@@ -36,6 +36,11 @@
       "risk": "low"
     },
     {
+      "key": "he-thong:data-import",
+      "label": "Mở màn Nhập dữ liệu từ Excel (TI14) — từng loại vẫn kiểm quyền thêm / sửa của danh mục đó",
+      "risk": "low"
+    },
+    {
       "key": "he-thong:item-group-update",
       "label": "Thêm / sửa — Nhóm hàng",
       "risk": "low"

@@ -399,7 +399,8 @@ export const partnerWriteActions: AnyActionDef[] = [
       mode: z.enum(['create', 'update', 'both']).default('both'),
       // [2026-11-20 kiennt] NT-DM-016 — kiểu mặc định của dòng mới theo màn đang nhập (tệp mẫu bỏ cột Kiểu) (đóng góp)
       kind: z.enum(['customer', 'supplier']).optional(),
-      rows: z.array(z.object({ row: z.number().int(), ...Object.fromEntries(PARTNER_IMPORT_KEYS.map((k) => [k, z.string().max(1000).optional()])) })).min(1).max(5000),
+      // [2026-12-29 09:21 PM Nguyễn Văn Thủy] MAU-CHUYEN-DOI — danh mục khách hàng chuyển đổi 7.760 dòng: một lần nhập tới 20.000 dòng (như trien-khai), thân yêu cầu 20 MiB đủ (đóng góp)
+      rows: z.array(z.object({ row: z.number().int(), ...Object.fromEntries(PARTNER_IMPORT_KEYS.map((k) => [k, z.string().max(1000).optional()])) })).min(1).max(20000),
     }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/partners/import' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'partner' },

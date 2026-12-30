@@ -17,7 +17,7 @@ import { api, errorText } from '@/lib/api';
 // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g) — ThanhDanhSach thay CatalogToolbar; lọc trạng thái mặt hàng + Thùng rác nhóm vào Bộ lọc (đóng góp)
 import { ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
 import { OXemThungRac, useThungRacDanhSach } from './thungRacDanhSach';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useQuyenMan } from '@/lib/auth';
 import { useMaLoi } from '@/components/QuyTacDanhMuc';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, Pager } from '@/components/ui';
@@ -58,7 +58,7 @@ export function NhomHangPage() {
   // [2026-12-15 10:21 AM Võ Hoàng] PHASE-047 — S047-38: nút "Mã lỗi" rời dòng tiêu đề (bị ẩn theo §3g) thành mục "Mã lỗi…" của Thêm ▾ (useMaLoi); người chỉ xem vẫn mở được (đóng góp)
   const maLoi = useMaLoi({ entity: 'group', logEntity: 'item-classes', ten: 'nhóm hàng / phân loại' });
   const { can } = useAuth();
-  const canWrite = can('catalog:write');
+  const qm_canWrite = useQuyenMan(); const canWrite = qm_canWrite.co('update');
   const q = useNhomHang();
   const ix = useMemo(() => indexNhom(q.data), [q.data]);
   const [sel, setSel] = useState<string | null>(null); // null = gốc (mọi ngành hàng)
@@ -133,19 +133,19 @@ export function NhomHangPage() {
         {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm ▾ (mặt hàng vào nhóm đang chọn; Nhân bản / Xoá nhóm đang chọn; Xuất bảng mặt hàng) · Làm mới · Nhập Excel · Xuất Excel (nhóm hàng) · In · Bộ lọc · Cột · Hướng dẫn (đóng góp) */}
         <ThanhDanhSach huongDan="nhom-hang"
           them={{
-            chinh: canWrite ? { key: 'them', label: 'Thêm mặt hàng', onClick: () => setThemMH({ group: sel }) } : undefined,
+            chinh: { key: 'them', label: 'Thêm mặt hàng', onClick: () => setThemMH({ group: sel }) },
             luaChon: [
-              ...(canWrite && nhomChon ? [
-                { key: 'nhan-ban', label: `Nhân bản nhóm ${nhomChon.name}`, onClick: () => setForm({ mode: 'add', parent: ix.parentOf(nhomChon.code), copy: nhomChon.code }) },
+              ...(nhomChon ? [
+                { key: 'nhan-ban', nut: 'update', label: `Nhân bản nhóm ${nhomChon.name}`, onClick: () => setForm({ mode: 'add', parent: ix.parentOf(nhomChon.code), copy: nhomChon.code }) },
                 // [2026-11-17 Nguyễn Văn Thủy] Thùng rác chung cho danh mục — xoá nhóm đang chọn (đóng góp)
-                { key: 'xoa', label: `Xoá nhóm ${nhomChon.name}…`, onClick: () => tr.xoa([{ key: nhomChon.code, label: nhomChon.name }], false, () => chonNhom(null)) },
+                { key: 'xoa', nut: 'delete', label: `Xoá nhóm ${nhomChon.name}…`, onClick: () => tr.xoa([{ key: nhomChon.code, label: nhomChon.name }], false, () => chonNhom(null)) },
               ] : []),
               { key: 'xuat-mh', label: 'Xuất Excel bảng mặt hàng của nhánh', onClick: () => xuatMH.current?.() },
               maLoi.luaChon,
             ],
           }}
           lamMoi={() => { void q.refetch(); void mh.refetch(); void tr.refetch(); }}
-          nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+          nhapExcel={() => setNhapExcel(true)}
           bang={nb}
           boLoc={bl.boLoc(<>
             <OXemThungRac value={bl.nhap.xem} onChange={(v) => bl.dat('xem', v)} so={tr.so} />
@@ -187,7 +187,7 @@ export function NhomHangPage() {
  */
 export function BaCotNhomHang({ sel, onSel, onDaThem, chieuCao }: { sel: string | null; onSel: (code: string | null) => void; onDaThem?: (code: string, cap: number) => void; chieuCao?: number }) {
   const { can } = useAuth();
-  const canWrite = can('catalog:write');
+  const qm_canWrite = useQuyenMan(); const canWrite = qm_canWrite.co('update');
   const q = useNhomHang();
   const ix = useMemo(() => indexNhom(q.data), [q.data]);
   const [form, setForm] = useState<null | { mode: 'add'; parent: string | null; copy?: string } | { mode: 'edit'; code: string }>(null);
@@ -236,7 +236,7 @@ export function BaCotNhomHang({ sel, onSel, onDaThem, chieuCao }: { sel: string 
                             {trungMa(x) && <span className="nh3-trung" title="Cùng mã ngắn với nhóm khác cùng cấp — mã hàng sẽ trùng đầu">trùng mã</span>}
                             <span className="nh3-sl">{num(tongMH.get(x.code) ?? 0)}</span>
                             {on && <>
-                              {canWrite && <button type="button" className="nh3-nut" title="Sửa nhóm" onClick={(e) => { e.stopPropagation(); setForm({ mode: 'edit', code: x.code }); }}><Pencil size={12} /></button>}
+                              <button disabled={!!qm_canWrite.lyDo('update')} type="button" className="nh3-nut" title={qm_canWrite.lyDo('update') ?? "Sửa nhóm"} onClick={(e) => { e.stopPropagation(); setForm({ mode: 'edit', code: x.code }); }}><Pencil size={12} /></button>
                               <button type="button" className="nh3-nut" title="Lịch sử" onClick={(e) => { e.stopPropagation(); setLichSu(x); }}><History size={12} /></button>
                               <Check size={14} className="nh3-tich" />
                             </>}
@@ -245,7 +245,7 @@ export function BaCotNhomHang({ sel, onSel, onDaThem, chieuCao }: { sel: string 
                       })}
                       {!ds.length && <div className="muted nh3-trong">{khop ? 'Không có nhóm nào khớp.' : c.trong}</div>}
                     </div>
-                    {canWrite && <footer><button type="button" className="btn btn-sm btn-primary nut-tao nh3-them" disabled={c.lv > 1 && !c.cha} title={c.lv > 1 && !c.cha ? `Chọn một ${cap.names[c.lv - 2]!.toLowerCase()} ở cột bên trái trước` : undefined} onClick={() => setForm({ mode: 'add', parent: c.cha })}><Plus size={14} /> {c.them}</button></footer>}
+                     <footer><button type="button" className="btn btn-sm btn-primary nut-tao nh3-them" disabled={!canWrite || (c.lv > 1 && !c.cha)} title={qm_canWrite.lyDo('update') ?? (c.lv > 1 && !c.cha ? `Chọn một ${cap.names[c.lv - 2]!.toLowerCase()} ở cột bên trái trước` : undefined)} onClick={() => setForm({ mode: 'add', parent: c.cha })}><Plus size={14} /> {c.them}</button></footer>
                   </section>
                 );
               })}

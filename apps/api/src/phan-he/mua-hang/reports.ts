@@ -396,8 +396,9 @@ export async function realCost(trx: Db, tenantId: string, ctx: Ctx, receiptId: s
  * SL mua, SL tặng, tiền hàng trước CK, chiết khấu, giá trị nhập, thuế, hàng trả, chi phí phân bổ, thưởng / CK sau mua phân bổ,
  * giá trị thuần, giá vốn thực tế / ĐVT, còn nợ NCC (phần chưa trả của phiếu nhập chia theo giá trị dòng).
  */
-export async function purchaseSummary(trx: Db, tenantId: string, ctx: Ctx, f: { from: string; to: string; groupBy: 'partner' | 'brand' | 'industry' | 'group' | 'sku' | 'branch' }) {
-  const inRange = ctx.docs.filter((d) => d.status === 'approved' && d.docDate >= f.from && d.docDate <= f.to);
+// [2026-12-29 05:10 PM Nguyễn Văn Thủy] THANH-NUT-CHUNG — tổng hợp mua lọc theo chi nhánh (branchCodes): người giao theo chi nhánh / vùng xem được báo cáo trong phạm vi (đóng góp)
+export async function purchaseSummary(trx: Db, tenantId: string, ctx: Ctx, f: { from: string; to: string; groupBy: 'partner' | 'brand' | 'industry' | 'group' | 'sku' | 'branch'; branchCodes?: string[] }) {
+  const inRange = ctx.docs.filter((d) => d.status === 'approved' && d.docDate >= f.from && d.docDate <= f.to && (!f.branchCodes?.length || f.branchCodes.includes(d.branchCode)));
   const skus = [...new Set(ctx.docs.flatMap((d) => d.lines.map((l) => l.sku)).concat(ctx.docs.flatMap((d) => (d.allocation ?? []).map((a) => a.sku))))];
   const prods = skus.length ? await trx.selectFrom('products').select(['sku', 'name', 'brand_code', 'industry_code', 'group_code']).where('tenant_id', '=', tenantId).where('sku', 'in', skus).execute() : [];
   const pmap = new Map(prods.map((p) => [p.sku, p]));

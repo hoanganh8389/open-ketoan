@@ -7,7 +7,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ThanhDanhSach, useChonDong, useNutBang } from '@/components/khung';
 import { CONTRACT_PARTNER_KINDS, type ContractTypeFlags } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useQuyenMan } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid } from '@/components/DataGrid';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
@@ -18,7 +18,7 @@ const tick = (b: boolean | undefined) => (b ? '✓' : '');
 
 export function LoaiHopDongPage() {
   const { can } = useAuth();
-  const canWrite = can('catalog:write');
+  const qm_canWrite = useQuyenMan(); const canWrite = qm_canWrite.co('update');
   const { list, query } = useContractTypes();
   const [mo, setMo] = useState<Nhap | null>(null);
   const nb = useNutBang();
@@ -33,7 +33,7 @@ export function LoaiHopDongPage() {
         {/* [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: card + CatalogToolbar + DataGrid như các danh mục khác (đóng góp) */}
         {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm · Làm mới · Xuất Excel · In · Cột · Hướng dẫn (đóng góp) */}
         <ThanhDanhSach huongDan="loai-hop-dong"
-          them={canWrite ? { chinh: { key: 'them', label: 'Thêm loại hợp đồng', onClick: () => setMo({ code: '', name: '', note: '', isActive: true, flags: chuanCo('other', { ma: '' }), isNew: true }) }, luaChon: [] } : undefined}
+          them={{ chinh: { key: 'them', label: 'Thêm loại hợp đồng', onClick: () => setMo({ code: '', name: '', note: '', isActive: true, flags: chuanCo('other', { ma: '' }), isNew: true }) }, luaChon: [] }}
           lamMoi={() => void query.refetch()}
           bang={nb}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
@@ -63,12 +63,12 @@ export function LoaiHopDongPage() {
           />
         )}
       </div>
-      {mo && <LoaiForm value={mo} canWrite={canWrite} onClose={() => setMo(null)} />}
+      {mo && <LoaiForm value={mo} canWrite={canWrite} lyDoGhi={qm_canWrite.lyDo('update')} onClose={() => setMo(null)} />}
     </div>
   );
 }
 
-function LoaiForm({ value, canWrite, onClose }: { value: Nhap; canWrite: boolean; onClose: () => void }) {
+function LoaiForm({ value, canWrite, lyDoGhi, onClose }: { value: Nhap; canWrite: boolean; lyDoGhi?: string; onClose: () => void }) {
   const qc = useQueryClient();
   const viewAgain = useViewAgain();
   const [v, setV] = useState<Nhap>(value);
@@ -88,11 +88,11 @@ function LoaiForm({ value, canWrite, onClose }: { value: Nhap; canWrite: boolean
   };
   return (
     <Modal viewAgain={viewAgain} viewFirst={!value.isNew} wide title={value.isNew ? 'Thêm loại hợp đồng' : `Loại hợp đồng ${v.flags.ma} — ${v.name}`} onClose={onClose} helpKey="loai-hop-dong"
-      footer={canWrite ? <>
+      footer={<>
         {loi && <span className="mh-bad" style={{ marginRight: 'auto', fontSize: 12 }}>{loi}</span>}
-        <button className="btn btn-primary" disabled={ghi.isPending} onClick={() => { const l = kiem(); setLoi(l); if (!l) ghi.mutate(); }}>Ghi</button>
+        <button className="btn btn-primary" disabled={ghi.isPending || !canWrite} title={canWrite ? undefined : lyDoGhi} onClick={() => { const l = kiem(); setLoi(l); if (!l) ghi.mutate(); }}>Ghi</button>
         <button className="btn" onClick={onClose}>Thoát</button>
-      </> : <button className="btn" onClick={onClose}>Thoát</button>}>
+      </>}>
       <ErrorBox error={ghi.error ? errorText(ghi.error) : null} />
         <Field label="Mã hiển thị" tip="Mã ngắn hiện ở danh sách, vd HD01"><input className="input" value={v.flags.ma} onChange={(e) => setCo({ ma: e.target.value.toUpperCase() })} /></Field>
         <Field label="Mã khoá" tip="Mã lưu trên hợp đồng — không đổi được sau khi tạo"><input className="input" value={v.code} disabled={!value.isNew} title={value.isNew ? undefined : "Mã khoá đã lưu trên hợp đồng — không đổi được; cần mã khác thì thêm loại mới"} onChange={(e) => setV({ ...v, code: e.target.value })} /></Field>

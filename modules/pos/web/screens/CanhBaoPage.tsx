@@ -149,8 +149,8 @@ const LOT_COLS: Col<Lot & { level: Level }>[] = [
 ];
 const DETAIL_LINK: Partial<Record<Kind, { label: string; href: string }>> = {
   cost: { label: 'Chi phí khuyến mại (BH24)', href: '/app/pos/chi-phi-km' }, cash: { label: 'Sổ ca bán (BH15)', href: '/app/pos/ca-ban' },
-  qr: { label: 'Đơn bán máy POS (BH13)', href: '/app/pos/don-ban' }, shift: { label: 'Sổ ca bán (BH15)', href: '/app/pos/ca-ban' },
-  returns: { label: 'Phiếu trả hàng máy POS (BH14)', href: '/app/pos/tra-hang' }, expiry: { label: 'Tồn theo lô / hạn dùng (Mua hàng)', href: '/mua-hang/lo-han' },
+  qr: { label: 'Bán hàng — Máy POS (BH10)', href: '/ban-hang/phieu-ban?nguon=pos' }, shift: { label: 'Sổ ca bán (BH15)', href: '/app/pos/ca-ban' },
+  returns: { label: 'Trả lại hàng bán — Máy POS (BH11)', href: '/ban-hang/tra-lai?nguon=pos' }, expiry: { label: 'Tồn theo lô / hạn dùng (Mua hàng)', href: '/mua-hang/lo-han' },
 };
 
 export function CanhBaoPage() {

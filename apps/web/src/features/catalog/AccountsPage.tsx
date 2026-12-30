@@ -14,7 +14,7 @@ import { useMemo, useRef, useState } from 'react';
 import { MinusSquare, PlusSquare } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useQuyenMan } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -118,7 +118,7 @@ function useCongTacTheoDoi() {
 
 export function AccountsPage() {
   const { can } = useAuth();
-  const canWrite = can('catalog:write');
+  const qm_canWrite = useQuyenMan(); const canWrite = qm_canWrite.co('update');
   const [editing, setEditingState] = useState<Partial<Account> & { isNew?: boolean } | null>(null);
   // Mỗi lần mở form một lượt mới (Ghi và thêm mở form trống kế tiếp).
   const [lan, setLan] = useState(0);
@@ -199,12 +199,12 @@ export function AccountsPage() {
       <div className="card">
         {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm ▾ (bật / tắt theo dõi chi tiết) · Làm mới · Nhập Excel · Xuất Excel (đúng mẫu danh sách hệ thống tài khoản) · In · Bộ lọc · Cột · Hướng dẫn (đóng góp) */}
         <ThanhDanhSach huongDan="tai-khoan"
-          them={canWrite || congTac.duocDoi ? {
-            chinh: canWrite ? { key: 'them', label: 'Thêm tài khoản', onClick: () => setEditing({ isNew: true, normalSide: 'debit', parentCode: mot?.isActive ? mot.code : undefined }) } : undefined,
+          them={{
+            chinh: { key: 'them', label: 'Thêm tài khoản', nut: 'update', onClick: () => setEditing({ isNew: true, normalSide: 'debit', parentCode: mot?.isActive ? mot.code : undefined }) },
             luaChon: congTac.duocDoi ? [{ key: 'theo-doi', label: congTac.bat ? 'Tắt theo dõi chi tiết theo tài khoản…' : 'Bật theo dõi chi tiết theo tài khoản…', onClick: congTac.bam }] : [],
-          } : undefined}
+          }}
           lamMoi={() => { void q.refetch(); void tr.refetch(); }}
-          nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+          nhapExcel={() => setNhapExcel(true)}
           bang={nb}
           boLoc={bl.boLoc(<>
             <OXemThungRac value={bl.nhap.xem} onChange={(v) => bl.dat('xem', v)} so={tr.so} />
@@ -215,10 +215,10 @@ export function AccountsPage() {
               {congTac.daDoc ? ` · Theo dõi chi tiết theo tài khoản: ${congTac.bat ? 'đang bật' : 'đang tắt'}` : ''}</div>
           </>)}
           chon={tr.dangXoa ? tr.chon : { so: ch.so, boChon: ch.boChon, thaoTac: <>
-            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa'} onClick={() => mot && setEditing(mot)}>Sửa</button>}
+            <button type="button" className="btn btn-sm" disabled={(!mot) || !!qm_canWrite.lyDo('update')} title={qm_canWrite.lyDo('update') ?? (mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa')} onClick={() => mot && setEditing(mot)}>Sửa</button>
             {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp) */}
-            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (mã để trống)' : 'Chọn đúng một dòng để nhân bản'}
-              onClick={() => mot && setEditing({ ...mot, code: '', isNew: true, isActive: true })}>Nhân bản</button>}
+            <button type="button" className="btn btn-sm" disabled={(!mot) || !!qm_canWrite.lyDo('create')} title={qm_canWrite.lyDo('create') ?? (mot ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (mã để trống)' : 'Chọn đúng một dòng để nhân bản')}
+              onClick={() => mot && setEditing({ ...mot, code: '', isNew: true, isActive: true })}>Nhân bản</button>
             {tr.nutXoa(ch.daChon.map((a) => ({ key: a.code, label: a.name })), ch.so === all.length, ch.boChon)}
           </> }} />
         <ErrorBox error={q.error ? errorText(q.error) : null} />

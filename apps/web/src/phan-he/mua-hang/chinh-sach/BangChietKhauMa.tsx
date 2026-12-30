@@ -15,6 +15,7 @@ import { Download, FileUp, Plus } from 'lucide-react';
 import { readTable, type ItemDiscount, type ProductUnit } from '@bizcity/mua-hang-domain';
 import { Modal } from '@/components/ui';
 import { api } from '@/lib/api';
+import { useQuyenMan } from '@/lib/auth';
 import { P, purchaseApi } from '../du-lieu';
 import { ExcelGuide, type GuideColumn } from '../thanh-phan/ExcelGuide';
 import { ChonMatHang } from '../thanh-phan/ChonMatHang';
@@ -52,6 +53,7 @@ const PAGE = 200;
 
 // [2026-11-19 Nguyễn Văn Thủy] khoanh vùng theo hàng hoá của hợp đồng + nút điền nhanh các mã đã khai (đóng góp)
 export function BangChietKhauMa({ items, onChange: onChange0, prefer, brands, onlySkus, allExclusive }: { items: ItemDiscount[]; onChange: (items: ItemDiscount[]) => void; prefer?: { brandCode: string; skus: number }[]; brands?: string[]; /** Chỉ các mã này (hàng hoá của hợp đồng). */ onlySkus?: string[]; /** Chính sách tích Áp riêng: mọi dòng áp riêng, ô của dòng khoá. */ allExclusive?: boolean }) {
+  const xuatDuoc = useQuyenMan('mua-hang.chinh-sach').co('export'); // [2026-12-29 06:48 PM Nguyễn Văn Thủy] VFER-G4 — Xuất Excel bảng trong form chính sách theo mã export MH04 (đóng góp)
   const { t } = useT();
   /** Hợp đồng ghi mã: mã ngoài hợp đồng (dán / nhập Excel) bị bỏ, báo lại. */
   const onChange = (list: ItemDiscount[]) => { if (!onlySkus?.length) return onChange0(list); const bad = [...new Set(list.filter((i) => i.sku && !onlySkus.includes(i.sku)).map((i) => i.sku))]; if (bad.length) window.alert(`Bỏ qua ${bad.length} mã không thuộc hàng hoá của hợp đồng: ${bad.slice(0, 10).join(', ')}`); onChange0(list.filter((i) => !i.sku || onlySkus.includes(i.sku))); };
@@ -99,7 +101,7 @@ export function BangChietKhauMa({ items, onChange: onChange0, prefer, brands, on
         <span className="ckma-count"><b>{num(items.length)}</b> dòng{find ? ` · đang lọc ${num(rows.length)}` : ''}</span>
         <button type="button" className="btn btn-sm" onClick={() => setPaste(true)}>Dán nhiều dòng…</button>
         <button type="button" className="btn btn-sm" onClick={() => setExcel(true)}><FileUp size={13} /> Nhập Excel…</button>
-        <button type="button" className="btn btn-sm" disabled={!items.length} title={items.length ? undefined : t('bang:export.empty')} onClick={() => void exportXlsx()}><Download size={13} /> Xuất Excel</button>
+        {xuatDuoc && <button type="button" className="btn btn-sm" disabled={!items.length} title={items.length ? undefined : t('bang:export.empty')} onClick={() => void exportXlsx()}><Download size={13} /> Xuất Excel</button>}
         <span className="ckma-bulk">
           <input className="input num" style={{ width: 90 }} placeholder="3% / 500" value={bulk} onChange={(e) => setBulk(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && applyBulk()} title="Ghi 3 hoặc 3% = chiết khấu %, số lớn hơn 100 = giảm tiền / ĐVT" />
           <button type="button" className="btn btn-sm" disabled={!bulk.trim() || !rows.length} title={!bulk.trim() || !rows.length ? t('bang:bulk.need') : undefined} onClick={applyBulk}>Áp cho {find ? `${rows.length} dòng đang lọc` : 'tất cả'}</button>

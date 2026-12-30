@@ -13,7 +13,7 @@ import { CONTRACT_TYPES, type DimensionKind } from '@ketoan/contracts';
 import { useContractTypes } from './hop-dong/loaiHopDong';
 import { api, errorText } from '@/lib/api';
 import { money } from '@/lib/format';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useQuyenMan } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -140,7 +140,7 @@ function columnsOf(kind: DimensionKind, employees: Map<string, string>, branchOf
 export function DimensionsPage({ kind }: { kind: DimensionKind }) {
   const meta = META[kind];
   const { can } = useAuth();
-  const canWrite = can('catalog:write');
+  const qm_canWrite = useQuyenMan(); const canWrite = qm_canWrite.co('update');
   const [editing, setEditing] = useState<Draft | null>(null);
   // [2026-11-13 12:00 AM Nguyễn Văn Thủy] mặc định chỉ hiện mục đang dùng; mục đã ẩn xem khi cần (đóng góp)
   const [showHidden, setShowHidden] = useState(false);
@@ -171,20 +171,20 @@ export function DimensionsPage({ kind }: { kind: DimensionKind }) {
       <div className="card">
         {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm · Làm mới · Nhập Excel (nhân viên) · Xuất Excel · In · Bộ lọc · Cột · Hướng dẫn (đóng góp) */}
         <ThanhDanhSach huongDan={meta.helpKey}
-          them={canWrite ? { chinh: { key: 'them', label: `Thêm ${meta.form.toLowerCase()}`, onClick: () => setEditing({ isNew: true, isActive: true, extra: isContract ? { type: 'rent' } : {} }) }, luaChon: [] } : undefined}
+          them={{ chinh: { key: 'them', label: `Thêm ${meta.form.toLowerCase()}`, onClick: () => setEditing({ isNew: true, isActive: true, extra: isContract ? { type: 'rent' } : {} }) }, luaChon: [] }}
           lamMoi={() => { void q.refetch(); void tr.refetch(); }}
           // [2026-11-18 10:40 AM kiennt] NT-DM-005 — nút Nhập Excel (khứ hồi với tệp Xuất) (đóng góp)
-          nhapExcel={canWrite && kind === 'employee' ? () => setNhapExcel(true) : undefined}
+          nhapExcel={kind === 'employee' ? () => setNhapExcel(true) : undefined}
           bang={nb}
           boLoc={bl.boLoc(<>
             <OXemThungRac value={bl.nhap.xem} onChange={(v) => bl.dat('xem', v)} so={tr.so} />
             <label className="checkbox"><input type="checkbox" checked={bl.nhap.showHidden} onChange={(e) => bl.dat('showHidden', e.target.checked)} /> Hiện cả mục đã ẩn{soAn ? ` (${soAn})` : ''}</label>
           </>)}
           chon={tr.dangXoa ? tr.chon : { so: ch.so, boChon: ch.boChon, thaoTac: <>
-            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa'} onClick={() => mot && setEditing(mot)}>Sửa</button>}
+            <button type="button" className="btn btn-sm" disabled={(!mot) || !!qm_canWrite.lyDo('update')} title={qm_canWrite.lyDo('update') ?? (mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa')} onClick={() => mot && setEditing(mot)}>Sửa</button>
             {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp) */}
-            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (mã để trống)' : 'Chọn đúng một dòng để nhân bản'}
-              onClick={() => mot && setEditing({ ...mot, code: '', isNew: true, isActive: true })}>Nhân bản</button>}
+            <button type="button" className="btn btn-sm" disabled={(!mot) || !!qm_canWrite.lyDo('create')} title={qm_canWrite.lyDo('create') ?? (mot ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (mã để trống)' : 'Chọn đúng một dòng để nhân bản')}
+              onClick={() => mot && setEditing({ ...mot, code: '', isNew: true, isActive: true })}>Nhân bản</button>
             {tr.nutXoa(ch.daChon.map((r) => ({ key: r.code, label: r.name })), ch.so === (q.data ?? []).length, ch.boChon)}
           </> }} />
         <ErrorBox error={q.error ? errorText(q.error) : null} />

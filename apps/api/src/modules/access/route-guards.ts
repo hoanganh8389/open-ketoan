@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-30 12:31 AM Johnny Chu - Chu Hoàng Anh] VFER-G3B — bỏ dòng gác trùng GET /reports/cash-items (quy:report-cash-flow-read khai hai lần; test 'không trùng dòng' đỏ) (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-29 09:27 AM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt sửa tệp khung: vai trò hệ thống chỉ owner + staff, gác máy chủ cho quyền chỉ ở màn (P11, screenOnly), chuyển chi nhánh = gán nơi mới + thu hồi lần gán toàn đơn vị (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-23 12:40 AM Johnny Chu - Chu Hoàng Anh] KHUNG-ERP — duyệt tệp khung phân quyền (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-22 06:40 PM Nguyễn Văn Thủy] KHUNG-ERP — bảng gác lệnh dùng chung bằng quyền module (thay "lenh" trong sổ màn cũ, man-hinh.ts) (đóng góp)
@@ -324,7 +325,6 @@ export const ROUTE_GUARDS: readonly RouteGuard[] = [
   { method: 'GET', path: '/api/v1/reports/cash-balances', permission: 'quy:report-daily-balance-read', kind: 'export', query: {accounts: ['111,112,113']} },
   { method: 'GET', path: '/api/v1/reports/cash-balances', permission: 'quy:report-bank-balance-read', kind: 'export', query: {accounts: ['112']} },
   { method: 'GET', path: '/api/v1/reports/cash-balances', permission: 'quy:report-cash-flow-read', kind: 'export', query: {accounts: ['']} },
-  { method: 'GET', path: '/api/v1/reports/cash-items', permission: 'quy:report-cash-flow-read', kind: 'export' },
   { method: 'GET', path: '/api/v1/reports/cash-payments-by-item', permission: 'quy:report-payment-journal-by-item-read', kind: 'export' },
   { method: 'GET', path: '/api/v1/reports/voucher-listing', permission: 'ke-toan:report-document-listing-read', kind: 'export' },
   { method: 'GET', path: '/api/v1/reports/voucher-listing', permission: 'quy:report-internal-transfer-read', kind: 'export', query: {account: ['11']} },

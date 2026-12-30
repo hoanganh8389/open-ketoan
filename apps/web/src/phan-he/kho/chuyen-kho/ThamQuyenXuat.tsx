@@ -83,7 +83,7 @@ export function ThamQuyenXuat({ id, status }: { id: string; status: string }) {
               </label>
             ) : null}
           </div>
-          {t.dongChuaGia > 0 && <div className="alert alert-warn" style={{ margin: '4px 0', fontSize: 12.5 }}>{t.dongChuaGia} dòng chưa có giá vốn ({t.skuChuaGia.join(', ')}) nên chưa tính vào giá trị: hạn mức chưa xét đủ.</div>}
+          {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
           <div style={{ marginTop: 4, color: t.giaiThich.duoc ? '#0f766e' : '#b91c1c' }}>
             {ketLuan(t)}{' '}
             <button type="button" className="btn btn-xs" data-view-ok onClick={() => setMoBuoc((x) => !x)}>{moBuoc ? 'Ẩn từng bước' : 'Vì sao?'}</button>

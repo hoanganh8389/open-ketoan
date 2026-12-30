@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { unitFor, type MatchCandidate, type ProductUnit } from '@bizcity/mua-hang-domain';
 import { api, errorText } from '@/lib/api';
+import { useQuyenMan } from '@/lib/auth';
 import { Loading, Modal } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ItemPicker } from '@/components/pickers';
@@ -30,6 +31,8 @@ const ma = (sku: string | null, unit: string | null, ratio: number | null) => (s
 
 /** `chiMa`: chỉ hiện các mã tạm này (mở từ một hoá đơn). */
 export function HangChuaGhep({ onClose, chiMa }: { onClose: () => void; chiMa?: string[] }) {
+  // [2026-12-29 06:02 PM Nguyễn Văn Thủy] VFER-G4 — đề nghị / duyệt / từ chối ghép mã: máy chủ gác cả ba bằng supplier-invoice-update (MH22 update) (đóng góp)
+  const khoa = useQuyenMan('mua-hang.hoa-don-ncc').lyDo('update');
   const q = useQuery({ queryKey: ['mua-hang', 'provisional-items'], queryFn: () => api.get<HangNcc[]>(P) });
   const [the, setThe] = useState<TrangThai>('cho_ghep');
   const [chon, setChon] = useState<Record<string, { sku: string; unit: string }>>({});
@@ -88,7 +91,7 @@ export function HangChuaGhep({ onClose, chiMa }: { onClose: () => void; chiMa?: 
   const chucNang = (r: HangNcc) => {
     if (r.status === 'cho_ghep') {
       const c = chon[r.id];
-      return <button className="btn btn-sm btn-primary" disabled={dang || !c?.sku || !c?.unit} title={!c?.sku || !c?.unit ? 'Chọn mã và ĐVT bên mình' : 'Lập phiếu đề nghị ghép'} onClick={() => void deNghi([r])}>Đề nghị</button>;
+      return <button className="btn btn-sm btn-primary" disabled={!!khoa || dang || !c?.sku || !c?.unit} title={khoa ?? (!c?.sku || !c?.unit ? 'Chọn mã và ĐVT bên mình' : 'Lập phiếu đề nghị ghép')} onClick={() => void deNghi([r])}>Đề nghị</button>;
     }
     if (r.status !== 'cho_duyet') return null;
     if (tuChoi?.id === r.id) return (
@@ -98,8 +101,8 @@ export function HangChuaGhep({ onClose, chiMa }: { onClose: () => void; chiMa?: 
         <button className="btn btn-sm" onClick={() => setTuChoi(null)}>Huỷ</button>
       </span>
     );
-    return <><button className="btn btn-sm btn-primary" disabled={dang} title="Duyệt: hoá đơn sau tự nhận mã mình, tồn mã tạm chuyển sang mã mình" onClick={() => void lam(() => api.post(`${P}/${r.id}/approve`, {}))}>Duyệt</button>{' '}
-      <button className="btn btn-sm" disabled={dang} title="Trả về chờ ghép, ghi lý do" onClick={() => setTuChoi({ id: r.id, note: '' })}>Từ chối</button></>;
+    return <><button className="btn btn-sm btn-primary" disabled={!!khoa || dang} title={khoa ?? 'Duyệt: hoá đơn sau tự nhận mã mình, tồn mã tạm chuyển sang mã mình'} onClick={() => void lam(() => api.post(`${P}/${r.id}/approve`, {}))}>Duyệt</button>{' '}
+      <button className="btn btn-sm" disabled={!!khoa || dang} title={khoa ?? 'Trả về chờ ghép, ghi lý do'} onClick={() => setTuChoi({ id: r.id, note: '' })}>Từ chối</button></>;
   };
 
   const cols: Column<HangNcc>[] = [
@@ -124,7 +127,7 @@ export function HangChuaGhep({ onClose, chiMa }: { onClose: () => void; chiMa?: 
 
   return (
     <Modal wide title="Hàng NCC chưa ghép mã" onClose={onClose} footer={<>
-      {the === 'cho_ghep' && <button className="btn btn-primary" disabled={dang || !daChon.length} title={daChon.length ? 'Lập phiếu đề nghị ghép cho các dòng đã chọn mã' : 'Chọn mã và ĐVT bên mình ở các dòng'} onClick={() => void deNghi(daChon)}>Đề nghị {daChon.length || ''} dòng đã chọn</button>}
+      {the === 'cho_ghep' && <button className="btn btn-primary" disabled={!!khoa || dang || !daChon.length} title={khoa ?? (daChon.length ? 'Lập phiếu đề nghị ghép cho các dòng đã chọn mã' : 'Chọn mã và ĐVT bên mình ở các dòng')} onClick={() => void deNghi(daChon)}>Đề nghị {daChon.length || ''} dòng đã chọn</button>}
       <button className="btn" onClick={onClose}>Đóng</button></>}>
       <div className="full">
         <div className="hd-loc" role="tablist" style={{ marginBottom: 6 }}>

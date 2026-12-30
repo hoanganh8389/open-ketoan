@@ -9,7 +9,7 @@ import { useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, errorText } from '@/lib/api';
 import { dateTime, date } from '@/lib/format';
-import { useAuth } from '@/lib/auth';
+import { useQuyenMan } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { Drawer, Empty, ErrorBox, Loading } from '@/components/ui';
 import { EntryOpen } from '@/features/ledger/EntriesPage';
@@ -33,7 +33,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function SuaDauButToanPage() {
   const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
-  const { can } = useAuth();
+  const { co } = useQuyenMan('he-thong.sua-dau-but-toan');
   const [params, setParams] = useSearchParams();
   const [page, setPage] = useState(1);
   const [tech, setTech] = useState(false);
@@ -55,10 +55,10 @@ export function SuaDauButToanPage() {
     queryKey: ['entry-edits', query],
     queryFn: () => api.getPage<EditsPage>('/api/v1/ledger/entry-edits', query as never),
     placeholderData: keepPreviousData,
-    enabled: can('ledger:read'),
+    enabled: co('read'),
   });
 
-  if (!can('ledger:read')) {
+  if (!co('read')) {
     return (<><PageHeader title="Sửa đầu bút toán" code="SC02" helpKey="sua-dau-but-toan" /><Empty text="Bạn không có quyền xem sổ cái (ledger:read). Nhờ quản trị đơn vị cấp quyền." /></>);
   }
   const data = q.data?.data;
@@ -122,7 +122,7 @@ export function SuaDauButToanPage() {
         </div>
       )}
 
-      {open && <EditDetail row={open} canAck={can('periods:lock')} tech={tech} onClose={() => setOpen(null)} />}
+      {open && <EditDetail row={open} canAck={co('ack')} tech={tech} onClose={() => setOpen(null)} />}
       {entryOpen && <EntryOpen id={entryOpen} onClose={() => setEntryOpen(null)} />}
     </>
   );

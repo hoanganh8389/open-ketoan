@@ -23,6 +23,7 @@ import { sql } from 'kysely';
 import { z } from 'zod';
 import { toNumber } from '../../db/client.js';
 import { defineAction, mountActions, type AnyActionDef } from '../../core/actions.js';
+import { Errors } from '../../core/errors.js';
 // [2026-11-28 Võ Hoàng] NGHIEM-THU — NT-BH-054: sổ quỹ két cửa hàng gắn cùng nhóm route (đóng góp)
 import { cashFundActions } from './cash-fund.js';
 
@@ -44,7 +45,9 @@ const rowSchema = z.object({
 export const cashMovementActions: AnyActionDef[] = [
   defineAction({
     id: 'ban-hang.cash-movement.list', title: 'Tiền vào / ra quỹ, ngân hàng từ chứng từ khác (bán, trả hàng, thu tiền khách…)', tags,
-    permission: 'documents:read', effect: 'read', idempotency: 'none',
+    // [2026-12-29 10:56 PM Nguyễn Văn Thủy] VFER-G3B — gác bằng quyền của màn dùng danh sách này (Thu, chi tiền / Thu, chi tiền gửi), không bằng documents:read
+    //   chung (kế toán quỹ, giám đốc chi nhánh không có → màn ACC50 / ACC57 báo thiếu quyền); kind=bank đòi thêm quyền Thu, chi tiền gửi (đóng góp)
+    permission: 'quy:cash-transaction-read', effect: 'read', idempotency: 'none',
     input: z.object({
       kind: z.enum(['cash', 'bank']).describe('cash = tài khoản 111*, bank = tài khoản 112*'),
       from: day, to: day,
@@ -55,6 +58,7 @@ export const cashMovementActions: AnyActionDef[] = [
     output: z.array(rowSchema),
     expose: { http: { method: 'GET', path: '/api/v1/cash-movements' }, mcp: true, ai: 'read' },
     handler: async (ctx, i) => {
+      if (i.kind === 'bank' && !ctx.can('quy:bank-transaction-read')) throw Errors.forbidden('Bạn thiếu quyền quy:bank-transaction-read (Thu, chi tiền gửi)');
       const prefix = i.kind === 'cash' ? '111%' : '112%';
       // [2026-12-23 09:20 PM Nguyễn Văn Thủy] LOI-HDSD-#17 — chỉ bỏ hai loại phiếu tiền CỦA CHÍNH màn (tiền mặt: phiếu thu/chi; tiền gửi: báo có/UNC);
       // phiếu chi nộp tiền mặt vào ngân hàng (Nợ 112 / Có 111) là phiếu tiền mặt nên phải hiện ở màn tiền gửi, và ngược lại (đóng góp)

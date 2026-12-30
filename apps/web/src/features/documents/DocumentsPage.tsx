@@ -25,7 +25,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { CheckCheck, RefreshCcw, X } from 'lucide-react';
 import { APPROVABLE_DOC_TYPES, DOC_TYPE_LABELS, type DocType, type PostingModes } from '@ketoan/contracts';
 import { api, errorText, ALL_ROWS } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useQuyenMan } from '@/lib/auth';
 import { defaultTo, periodFrom, num } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { BRANCH_NONE } from '@/components/ReportPanel';
@@ -68,7 +68,7 @@ export const statusText = (r: { status: string; version: number; postedVersion: 
 export function DocumentsPage() {
   const [params] = useSearchParams();
   const { t } = useT();
-  const { can } = useAuth();
+  const { co, lyDo } = useQuyenMan('ke-toan.cn-chung-tu');
   const [tab, setTab] = useState<Tab>((params.get('status') as Tab | null) ?? 'pending');
   // [2026-11-03 09:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-025 — W1: mở từ Hành trình mặt hàng: /chung-tu?status=&search=<số chứng từ>&from=&to= (lọc đúng chứng từ đó)
   const [f, setF] = useState({ from: params.get('from') || periodFrom(), to: params.get('to') || defaultTo(), branchCodes: '', docType: '', sourceSystem: '', search: params.get('search') ?? '', page: 1 });
@@ -100,7 +100,9 @@ export function DocumentsPage() {
     placeholderData: keepPreviousData,
   });
   const pendingCount = useQuery({ queryKey: ['documents', 'count', 'pending', f], queryFn: async () => Number((await api.getPage<DocRow[]>('/api/v1/documents', { ...f, ...typeParams(f.docType), status: 'pending', pageSize: 1 })).meta?.total ?? 0) }).data ?? 0;
-  const inboxCount = useQuery({ queryKey: ['intake', 'count'], queryFn: async () => Number((await api.getPage<unknown[]>('/api/v1/intake', { status: 'open', limit: 1 })).meta?.total ?? 0) }).data ?? 0;
+  // [2026-12-30 03:07 AM Nguyễn Văn Thủy] VFER-D1 — bể chờ là của toàn đơn vị (documents:read không theo chi nhánh): chỉ đếm khi có quyền toàn đơn vị, không gọi lệnh chắc chắn bị chặn (đóng góp)
+  const docToanDonVi = Boolean(useAuth().user?.permissions.includes('documents:read'));
+  const inboxCount = useQuery({ queryKey: ['intake', 'count'], enabled: docToanDonVi, retry: false, queryFn: async () => Number((await api.getQuiet<unknown[]>('/api/v1/intake', { status: 'open', limit: 1 })).meta?.total ?? 0) }).data ?? 0;
   const errorCount = useQuery({ queryKey: ['documents', 'count', 'error', f], queryFn: async () => Number((await api.getPage<DocRow[]>('/api/v1/documents', { ...f, ...typeParams(f.docType), status: 'error', pageSize: 1 })).meta?.total ?? 0) }).data ?? 0;
   const rows = q.data?.data ?? [];
   const ch = useChonDong(rows, (r) => r.id);
@@ -108,7 +110,8 @@ export function DocumentsPage() {
   const changeTab = (t: Tab) => { setTab(t); ch.boChon(); setNotice(null); };
   const nb = useNutBang();
   const bl = useBoLoc({ docType: f.docType, sourceSystem: f.sourceSystem, search: f.search }, (v) => set(v), { docType: '', sourceSystem: '', search: '' });
-  const canPost = can('documents:write');
+  const canPost = co('post');
+  const khoaPost = lyDo('post'); // thiếu quyền: thao tác đã chọn vẫn hiện, khoá kèm lý do
   const gate = useBatchGate(picked);
 
   // Chi nhánh đang chọn cho nút Kéo chứng từ: rỗng = tất cả (null: nguồn quét mọi cửa hàng), BRANCH_NONE = chưa chọn ([]).
@@ -188,11 +191,13 @@ export function DocumentsPage() {
 
   const busy = post.isPending || remove.isPending;
   // Thêm ▾: Kéo chứng từ (phần chính) · Định khoản tất cả đang hiện · Kết nối · Chế độ định khoản (trước là nút đầu trang / thanh nút tự dựng).
-  const keo: LuaChonThem | undefined = canPost ? { key: 'keo', label: 'Kéo chứng từ', onClick: () => setPullOpen(true) } : undefined;
+  // [2026-12-30 06:28 AM Nguyễn Văn Thủy] VFER-D2 — nút không giấu: Kéo chứng từ / Định khoản tất cả luôn hiện, khoá theo nút `post` của màn kèm lý do;
+  //   Kết nối khoá theo thao tác `connections` của màn (documents:read — quyền máy chủ đòi khi đọc danh sách kết nối) — thanh chung lo phần mờ + lý do (đóng góp)
+  const keo: LuaChonThem = { key: 'keo', label: 'Kéo chứng từ', nut: 'post', onClick: () => setPullOpen(true) };
   const luaChon: LuaChonThem[] = [
-    ...(keo ? [keo] : []),
-    ...(canPost && docTab && !sdTab && tab !== 'posted' && tab !== 'auto' && !busy && rows.length ? [{ key: 'dk-tat-ca', label: 'Định khoản tất cả đang hiện', onClick: () => doPost(rows.filter((r) => r.status === 'pending' || r.status === 'error'), false) }] : []),
-    { key: 'ket-noi', label: t('ketoan:field.connection'), onClick: () => setConnOpen(true) },
+    keo,
+    ...(docTab && !sdTab && tab !== 'posted' && tab !== 'auto' && !busy && rows.length ? [{ key: 'dk-tat-ca', label: 'Định khoản tất cả đang hiện', nut: 'post', onClick: () => doPost(rows.filter((r) => r.status === 'pending' || r.status === 'error'), false) }] : []),
+    { key: 'ket-noi', label: t('ketoan:field.connection'), nut: 'connections', onClick: () => setConnOpen(true) },
     { key: 'che-do', label: 'Chế độ định khoản', onClick: () => setModes(true) },
   ];
   return (
@@ -216,7 +221,7 @@ export function DocumentsPage() {
         <ThanhDanhSach huongDan="chung-tu"
           ky={{ from: f.from, to: f.to, onChange: (from, to) => set({ from, to }) }}
           chiNhanh={{ value: f.branchCodes, onChange: (branchCodes) => set({ branchCodes }) }}
-          them={{ chinh: keo, luaChon: keo ? luaChon.slice(1) : luaChon }}
+          them={{ chinh: keo, luaChon: luaChon.slice(1) }}
           lamMoi={() => void qc.invalidateQueries()}
           bang={intakeTab ? undefined : nb}
           boLoc={bl.boLoc(<>
@@ -245,14 +250,14 @@ export function DocumentsPage() {
               </div>
             )}
           </>)}
-          chon={docTab && !sdTab ? { so: ch.so, boChon: ch.boChon, thaoTac: canPost && <>
+          chon={docTab && !sdTab ? { so: ch.so, boChon: ch.boChon, thaoTac: <>
             {tab !== 'posted' && tab !== 'auto' && (
-              <button type="button" className="btn btn-sm" disabled={busy} onClick={() => doPost(picked, false)} title="Định khoản các chứng từ đã tích vào sổ nhật ký chung"><CheckCheck size={15} className="text-ok" /> Định khoản {`${picked.length} chứng từ đã chọn`}</button>
+              <button type="button" className="btn btn-sm" disabled={busy || !!khoaPost} onClick={() => doPost(picked, false)} title={khoaPost ?? 'Định khoản các chứng từ đã tích vào sổ nhật ký chung'}><CheckCheck size={15} className="text-ok" /> Định khoản {`${picked.length} chứng từ đã chọn`}</button>
             )}
             {tab !== 'pending' && (
-              <button type="button" className="btn btn-sm" disabled={busy} onClick={() => doPost(picked, true)} title="Đảo bút toán cũ (ghi số âm), ghi lại theo cấu hình hạch toán hiện tại"><RefreshCcw size={15} /> Định khoản lại {`${picked.length} chứng từ`}</button>
+              <button type="button" className="btn btn-sm" disabled={busy || !!khoaPost} onClick={() => doPost(picked, true)} title={khoaPost ?? 'Đảo bút toán cũ (ghi số âm), ghi lại theo cấu hình hạch toán hiện tại'}><RefreshCcw size={15} /> Định khoản lại {`${picked.length} chứng từ`}</button>
             )}
-            <button type="button" className="btn btn-sm" disabled={busy} onClick={doRemove}><X size={15} className="text-bad" /> Huỷ chứng từ</button>
+            <button type="button" className="btn btn-sm" disabled={busy || !!khoaPost} onClick={doRemove} title={khoaPost}><X size={15} className="text-bad" /> Huỷ chứng từ</button>
           </> } : undefined} />
         {progress && <div className="muted" style={{ margin: '6px 8px', fontSize: 12 }}>Đang định khoản {num(progress.done)} / {num(progress.total)}…</div>}
         {notice && <div className="alert alert-ok" style={{ margin: 8 }}>{notice}</div>}
@@ -272,9 +277,9 @@ export function DocumentsPage() {
         )}
       </div>
       {openId && <DocumentDetail id={openId} onClose={() => setOpenId(null)} />}
-      {connOpen && <ConnectionsModal onClose={() => setConnOpen(false)} canEdit={can('settings:write')} />}
+      {connOpen && <ConnectionsModal onClose={() => setConnOpen(false)} canEdit={co('settings')} />}
       {pullOpen && <PullModal from={f.from} to={f.to} branchCodes={pickedBranches} onClose={() => setPullOpen(false)} />}
-      {modes && <PostingModesModal onClose={() => setModes(false)} canEdit={can('settings:write')} />}
+      {modes && <PostingModesModal onClose={() => setModes(false)} canEdit={co('settings')} />}
     </>
   );
 }
@@ -282,6 +287,7 @@ export function DocumentsPage() {
 /** Chế độ định khoản theo loại chứng từ: chờ định khoản (mặc định) hay định khoản ngay. */
 function PostingModesModal({ onClose, canEdit }: { onClose: () => void; canEdit: boolean }) {
   const { t } = useT();
+  const khoa = canEdit ? undefined : t('bang:doc_mode.need_permission'); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút Ghi luôn hiện, khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['posting-modes'], queryFn: () => api.get<PostingModes>('/api/v1/settings/posting-modes') });
   const [draft, setDraft] = useState<PostingModes | null>(null);
@@ -292,7 +298,7 @@ function PostingModesModal({ onClose, canEdit }: { onClose: () => void; canEdit:
   });
   return (
     <Modal title="Chế độ định khoản theo loại chứng từ" onClose={onClose}
-      footer={<>{canEdit && <button className="btn btn-primary" disabled={!draft || save.isPending} title={save.isPending ? t('bang:busy') : !draft ? t('bang:save.no_change') : undefined} onClick={() => draft && save.mutate(draft)}>Ghi</button>}<button className="btn" onClick={onClose}>Đóng</button></>}>
+      footer={<><button className="btn btn-primary" disabled={(!draft || save.isPending) || !!khoa} title={khoa ?? (save.isPending ? t('bang:busy') : !draft ? t('bang:save.no_change') : undefined)} onClick={() => draft && save.mutate(draft)}>Ghi</button><button className="btn" onClick={onClose}>Đóng</button></>}>
       <div className="full muted" style={{ fontSize: 12, marginBottom: 8 }}>
         <b>Vào cổng chờ</b> (mặc định): phiếu hệ thống bán hàng đẩy sang chỉ được lưu, hiện ở thẻ Chờ định khoản; chưa vào sổ, kho, bán hàng, sổ hoá đơn cho tới khi kế toán định khoản. Phiếu bị xoá ở nguồn vào Chờ huỷ.
         <b> Tự động định khoản</b>: phiếu đẩy sang (ngay khi lưu / sửa ở cửa hàng) là vào sổ luôn; phiếu sửa thì tự định khoản lại phần thay đổi; phiếu bị xoá / bỏ duyệt thì tự huỷ (ghi số âm). Xem ở thẻ Tự động định khoản.
