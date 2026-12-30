@@ -27,6 +27,10 @@
   --warning-soft: var(--warn-bg);
   --destructive: var(--bad);
   --destructive-soft: var(--bad-bg);
+  /* [2026-12-30 09:17 AM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — lõi 0.9.18 đọc thêm ba tên này; cùng màu lỗi / cảnh báo app đang dùng */
+  --danger: var(--bad);
+  --danger-soft: var(--bad-bg);
+  --warning-foreground: var(--ink-900); /* chữ trên nền --warning-soft (nền nhạt) */
   --info: var(--brand-600);
   --selected: var(--brand-100);
   --overlay: rgba(16, 33, 54, 0.28);
