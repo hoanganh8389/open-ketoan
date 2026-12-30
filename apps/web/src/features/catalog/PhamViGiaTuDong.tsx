@@ -94,7 +94,7 @@ export function PhamViGiaTuDong({ scope, levels }: { scope: PhamViGia; levels: s
         {doiNhap && (
           <span style={{ display: 'flex', gap: 6, alignItems: 'center', marginLeft: 'auto' }}>
             <button type="button" className="btn btn-sm btn-primary" disabled={khoa || thieuCap} onClick={() => void apDung()}
-              title={lyDoKhoa || (thieuCap ? t('ketoan:price.scope.levels_need') : t('ketoan:price.scope.apply_tip'))}>{t('ketoan:price.scope.apply')}</button>
+              title={lyDoKhoa || (thieuCap ? t('ketoan:price.scope.levels_need') : t('ketoan:price.scope.apply_tip'))}>{t('filter.apply')}</button>
             <button type="button" className="btn btn-sm" disabled={doi.isPending} onClick={() => { setNhapScope(scope); setNhapCap(levels); }}>{t('ketoan:price.scope.reset')}</button>
           </span>
         )}

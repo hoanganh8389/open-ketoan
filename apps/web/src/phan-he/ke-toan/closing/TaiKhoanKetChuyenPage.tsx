@@ -76,7 +76,7 @@ export function TaiKhoanKetChuyenPage() {
             {editable && <button type="button" className="btn btn-sm" disabled={!mot || save.isPending} title={t('ketoan:hint.select_row')} onClick={() => mot && setEditing({ index: mot.index })}>{t('modal.edit')}</button>}
           </> }} />
         {q.data?.errors.length ? <div className="alert alert-bad" style={{ marginBottom: 6 }}>Bút toán kết chuyển mẫu có lỗi, chưa kết chuyển được:<ul style={{ margin: '4px 0 0 18px' }}>{q.data.errors.map((e) => <li key={e}>{e}</li>)}</ul></div> : null}
-        {q.data?.warnings.length ? <div className="alert alert-warn" style={{ marginBottom: 6 }}><ul style={{ margin: '0 0 0 18px' }}>{q.data.warnings.map((w) => <li key={w}>{w}</li>)}</ul></div> : null}
+        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
         <ErrorBox error={q.error ? errorText(q.error) : save.error && !editing ? errorText(save.error) : null} />
         {q.isLoading ? <Loading /> : (
           <DataGrid gon columnsRef={nb.cot}

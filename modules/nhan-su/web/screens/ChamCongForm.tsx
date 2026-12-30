@@ -298,12 +298,9 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
     </>}>
       <div className="full" style={{ display: 'grid', gap: 10, minWidth: 0 }}>
         <ErrorBox error={q.error ? errorText(q.error) : error} />
-        {ts && <div className={`alert${open ? ' alert-warn' : ''}`} role="note">
-          {open ? 'Đang chấm — bảng lương chưa lấy công từ bảng này; chốt công rồi Tính lại bảng lương.' : ts.status === 'closed' ? `Đã chốt${ts.closedBy ? ` bởi ${ts.closedBy}` : ''} — bảng lương lấy công từ đây.` : `Đã huỷ${ts.cancelledReason ? `: ${ts.cancelledReason}` : ''}.`}
-          {ts.pendingRequests ? ` Còn ${ts.pendingRequests} đơn chờ duyệt (NSU07).` : ''}
-          {ts.staffChanged ? ' Nhân viên / hợp đồng đã đổi — bấm "Cập nhật lịch, nhân viên".' : ''}
-          {open && ts.reopenedReason ? ` Mở lại: ${ts.reopenedReason}.` : ''}
-        </div>}
+        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
+        {ts?.status === 'cancelled' && <div className="alert" role="note">Đã huỷ{ts.cancelledReason ? `: ${ts.cancelledReason}` : ''}.</div>}
+        {ts?.staffChanged && <div className="alert alert-warn" role="note">Nhân viên / hợp đồng đã đổi — bấm "Cập nhật lịch, nhân viên".</div>}
         {ts && calendar}
         {ts && <div style={{ minWidth: 0, overflowX: 'auto' }} data-field="employees">
           {/* [2026-12-15 10:40 AM khanhtd] PHASE-044 — SC-UI-4 (R-VF-2): DataGrid của ui-kit thay bảng HTML thô; cột ngày sinh theo kỳ, bấm ô để sửa (đóng góp) */}

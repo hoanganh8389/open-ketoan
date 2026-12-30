@@ -249,13 +249,7 @@ export function ThuongForm({ id, onClose, onChanged }: { id: string; onClose: ()
     </>}>
       <div className="full" style={{ display: 'grid', gap: 10, minWidth: 0 }}>
         <ErrorBox error={q.error ? errorText(q.error) : error} />
-        {run && <div className="alert alert-warn" role="note">
-          {draft ? 'Nháp — chưa duyệt, chưa ghi sổ.' : st === 'submitted' ? 'Chờ duyệt — đợt đã khoá.' : st === 'approved' ? 'Đã duyệt — chờ ghi sổ.'
-            : st === 'posted' ? `Đã ghi sổ (${run.docNo ?? ''}) — chi thưởng, nộp thuế ở NSU05.` : st === 'paid' ? 'Đã chi đủ.' : ''}{' '}
-          Thuế TNCN tính trên tổng thu nhập của tháng {run.period} (lương + các đợt thưởng đã gửi duyệt), trừ số đã khấu trừ — phần "tăng thêm do thưởng" là cột Thuế.
-          Thưởng không đóng BHXH. {run.exemptCategory ? <b>Không tính thuế: {EXEMPT_CATEGORY[run.exemptCategory]}.</b> : ''}
-          {run.accrual ? ` Trích trước năm ${run.accrual.year}: ${money(run.accrual.accrued)} đ, sẽ hoàn nhập ${money(st === 'posted' || st === 'paid' ? run.releaseAmount ?? 0 : run.accrual.due)} đ khi ghi sổ.` : ''}
-        </div>}
+        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
         {run?.status === 'cancelled' && <div className="alert" role="note">Đã huỷ{run.cancelledReason ? `: ${run.cancelledReason}` : ''}.</div>}
         {draft && run?.returnedReason && <div className="alert" role="note">Bị trả lại / bỏ ghi sổ: {run.returnedReason}</div>}
         {head && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px 16px' }}>

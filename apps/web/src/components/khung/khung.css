@@ -592,3 +592,13 @@ html .hop-toan section.ph-phan.ph-the { background: transparent !important; bord
 .rp-actions.rp-actions-an { display: none; }
 /* [2026-12-23 10:02 AM Võ Hoàng] S047-46 — Đợt 2: thanh "Đã chọn" là BulkActionBar của lõi; hàng bên trong không tạo hộp riêng, nút xếp trên hàng flex của .uxc-chon-bar như trước (đóng góp) */
 .uxc-chon-bar > .bz-bulkbar-row { display: contents; }
+
+/* [2026-12-30 08:30 AM Nguyễn Văn Thủy] VFER-D1 — nút thanh có chữ cạnh biểu tượng: thanh nào cũng đọc được tên chức năng (đóng góp) */
+.btn.btn-icon.nut-co-chu, .ct-toolbar .btn.btn-icon.nut-co-chu, .thanh-bang .btn.btn-icon.nut-co-chu { display: inline-flex; align-items: center; gap: 4px; width: auto; padding: 0 8px; white-space: nowrap; }
+.nut-co-chu .nut-chu { font-size: 12.5px; }
+/* [2026-12-30 08:49 AM Nguyễn Văn Thủy] VFER-D1 — thanh nút phẳng, gọn, không gây chú ý: nút tiện ích không viền / không nền, nổi nền khi rê chuột; nút Thêm giữ màu chính (đóng góp) */
+.ct-toolbar .btn.btn-icon.nut-co-chu { height: 26px; padding: 0 6px; border-color: transparent; background: transparent; box-shadow: none; color: var(--ink-700); }
+.ct-toolbar .btn.btn-icon.nut-co-chu:hover:not(:disabled) { background: var(--brand-50, #eef3fc); border-color: var(--line-soft, #e5e7eb); }
+.ct-toolbar .btn.btn-icon.nut-co-chu svg { width: 15px; height: 15px; }
+.ct-ky-hai { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; }
+.ct-ky-hai .input { width: 128px; height: 28px; padding: 2px 6px; }

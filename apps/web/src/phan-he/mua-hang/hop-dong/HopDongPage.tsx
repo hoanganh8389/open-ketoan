@@ -296,7 +296,6 @@ function ChiTietHopDong() {
   const [dkMoi, setDkMoi] = useState<DieuKhoanTam>(DK_TRONG);
   const lyDo = useHoiLyDo();
   const branchList = useBranches().data ?? [];
-  const cayPv = useCayDonVi();
   // Nạp lại khi đổi hợp đồng / sau khi ghi.
   const loadedFor = useRef('');
   const nhanBan = isNew ? params.get('nhan-ban') ?? '' : '';
@@ -458,22 +457,12 @@ function ChiTietHopDong() {
       {!c && (laMua || co?.hasSchedule) && canGhi(laMua ? 'Bảng giá mua, chính sách (chiết khấu, thưởng)' : 'Kỳ thanh toán')}
     </>,
   } : null;
-  // [2026-12-10 kiennt] NT-MH-056 — đổi phạm vi mà giá / chính sách của hợp đồng đã khai cho đơn vị nay ngoài phạm vi: cảnh báo, vẫn ghi (đóng góp)
-  const ngoaiPhamVi = (() => {
-    const gom = cayPv.phamVi(v.branchCodes);
-    if (!gom || !det.data) return [];
-    const dem = new Map<string, { gia: number; cs: number }>();
-    const them = (b: string, k: 'gia' | 'cs') => { if (gom.includes(b)) return; const x = dem.get(b) ?? { gia: 0, cs: 0 }; x[k]++; dem.set(b, x); };
-    for (const r of det.data.prices) if (r.branchCode) them(r.branchCode, 'gia');
-    for (const p of det.data.policies) for (const b of scopeBranches(p.scope)) them(b, 'cs');
-    return [...dem].map(([b, x]) => `${b}${cayPv.index.get(b) ? ` ${cayPv.index.get(b)!.name}` : ''} (${[x.gia && `${x.gia} dòng giá`, x.cs && `${x.cs} chính sách`].filter(Boolean).join(', ')})`);
-  })();
+  // [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp)
   const phanPhamVi: PhanTaiLieu = {
     id: 'chi-nhanh', ten: 'Phạm vi áp dụng', ...(v.branchCodes.length && !isNew ? { trangThai: 'xong' as const } : {}), phuDe: 'Đơn vị được thực hiện hợp đồng', tomTat: v.branchCodes.length ? `Đơn vị thực hiện: ${v.branchCodes.join(', ')}` : 'Tất cả chi nhánh (mặc định)', moTa: v.branchCodes.length ? `${v.branchCodes.length} đơn vị` : 'Tất cả chi nhánh (mặc định)',
     ...(isNew ? { tiepTuc: tt.update ? { nhan: 'Ghi hợp đồng', onClick: ghi, chinh: true, goiY: 'Khai xong thông tin, điều khoản, phạm vi: ghi hợp đồng (trạng thái Nháp) để lập bảng giá, chính sách' } : false } : {}),
     noiDung: <>
       {khungSua(<div className="hd-grid"><BranchMultiSelect label="Đơn vị được thực hiện hợp đồng" value={v.branchCodes.join(',')} onChange={(x) => set({ branchCodes: x ? x.split(',') : [] })} branches={branchList} /></div>)}
-      {ngoaiPhamVi.length > 0 && <div className="alert alert-warn" style={{ marginTop: 10 }}>Giá / chính sách đã khai cho đơn vị ngoài phạm vi áp dụng: {ngoaiPhamVi.join('; ')}. Vẫn ghi được — sửa hoặc ngừng các dòng đó ở phần Giá và chính sách nếu không còn dùng.</div>}
       {c && (co?.hasApplications
         ? <div style={{ marginTop: 14 }}><h4 className="mh-h4">Đăng ký thực hiện hợp đồng</h4><DangKyApDung contract={c} coSua={Boolean(tt.update)} coDuyet={Boolean(tt.approve)} /></div>
         : <div className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>Loại hợp đồng không yêu cầu đăng ký thực hiện: các đơn vị trong phạm vi áp dụng theo điều kiện áp dụng chung.</div>)}
@@ -993,7 +982,7 @@ function ThanhLyHopDong({ c, docs, onClose, onDone }: { c: ContractRow; docs: St
             { key: 'tt', ten: 'Tình trạng', o: ([, , n]) => <span className={`badge ${n > 0 ? 'badge-warn' : 'badge-ok'}`}>{n > 0 ? 'Chưa hoàn tất' : 'Hoàn tất'}</span> },
           ]}
         />
-        <div className={`alert ${conLai ? 'alert-warn' : 'alert-ok'}`} style={{ marginBottom: 10 }}>{conLai ? `Còn ${conLai} nghĩa vụ chưa hoàn tất — vẫn thanh lý được; các khoản còn lại xử lý theo quy chế, giữ liên kết với hợp đồng.` : 'Đã hoàn tất các nghĩa vụ — đủ điều kiện thanh lý.'}</div>
+        {!conLai && <div className="alert alert-ok" style={{ marginBottom: 10 }}>Đã hoàn tất các nghĩa vụ — đủ điều kiện thanh lý.</div>}
         <div className="hd-grid">
           <Field label="Ngày thanh lý (*)"><NgayInput className="input" value={ngay} min={c.startDate ?? undefined} onChange={(e) => setNgay(e.target.value)} /></Field>
           <Field label="Nội dung thanh lý (*)" full error={loi}><textarea className="input" rows={3} maxLength={1000} value={noiDung} placeholder="vd Hết thời hạn hiệu lực, đã đối chiếu công nợ, quyết toán thưởng quý IV" onChange={(e) => setNoiDung(e.target.value)} /></Field>

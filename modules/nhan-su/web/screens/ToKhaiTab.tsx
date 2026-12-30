@@ -119,9 +119,7 @@ export function ToKhaiTab({ today, onNotice, onError }: { today: string; onNotic
         <div>[14] Phân bổ cho chi nhánh khác tỉnh: <b>{v.allocation?.c14 ? 'có — kèm phụ lục 05-1/PBT-KK-TNCN' : 'không'}</b>{v.hqProvince ? ` · tỉnh trụ sở: ${v.hqProvince}` : ''}</div>
         <div className="muted">[04]–[10] người nộp thuế lấy từ hồ sơ sổ khi khai trên cổng thuế.</div>
       </div>}
-      {v?.opening && <div className="alert alert-warn" role="status">
-        Quý {v.period} <b>đang mở khai bổ sung</b> ({v.opening.openedBy}: {v.opening.reason}) — bảng lương / đợt thưởng trong quý bỏ ghi sổ được. Sửa xong thì <b>Ghi nhận đã nộp (bổ sung lần {v.next.seq})</b>, quý tự khoá lại.
-      </div>}
+      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
       <DataGrid<Line> gon maxHeight="none" exportRef={nb.xuat} columnsRef={nb.cot} rows={v ? PIT_ROWS : []} columns={cols} rowKey={(l) => l.no} storageKey="nhan-su-to-khai-tncn"
         exportName={`to-khai-05kk-${period}`} emptyText="Đang tải…" />
       {v && <div className="card-body" style={{ display: 'grid', gap: 4 }}>

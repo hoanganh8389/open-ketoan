@@ -100,9 +100,7 @@ export function QttTab({ today, onNotice, onError }: { today: string; onNotice: 
         <div>Hạn nộp <span className="badge" style={DEADLINE[v.state].style}>{v.deadline} · {v.state === 'da-nop' ? 'Đã nộp' : DEADLINE[v.state].label}</span></div>
         <div className="muted">Ánh xạ chỉ tiêu theo NT-NS-012, kế toán soát 21/12/2026. [04]–[14] khai trên cổng thuế.</div>
       </div>}
-      {v?.opening && <div className="alert alert-warn" role="status">
-        Năm {v.year} <b>đang mở khai bổ sung</b> ({v.opening.openedBy}: {v.opening.reason}) — bảng lương / đợt thưởng trong năm bỏ ghi sổ được. Sửa xong thì <b>Ghi nhận đã nộp (bổ sung lần {v.next.seq})</b>, năm tự khoá lại.
-      </div>}
+      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
       <DataGrid<Line> gon maxHeight="none" exportRef={nb.xuat} columnsRef={nb.cot} rows={v ? QTT_ROWS : []} columns={cols} rowKey={(l) => l.no} storageKey="nhan-su-to-khai-qtt"
         exportName={`to-khai-05qtt-${year}`} emptyText="Đang tải…" />
       {v && <div className="card-body" style={{ display: 'grid', gap: 4 }}>

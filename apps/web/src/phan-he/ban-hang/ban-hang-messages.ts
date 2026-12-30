@@ -205,10 +205,6 @@ export const CHU_BAN_HANG = {
     'bh05.reason': 'Lý do thu',
     'bh05.note': 'Ghi chú phiếu thu',
     // ── BH10 / BH11 Phiếu bán, hàng bán trả lại ─────────────────────────
-    'phieu.mock_before': 'Màn này giờ ghi phiếu thật vào sổ kế toán. Các phiếu thử đã lập trên máy này trước đây (dữ liệu giả)',
-    'phieu.mock_bold': 'không còn dùng',
-    'phieu.mock_after': 'và không chuyển sang sổ — lập lại nếu cần.',
-    'phieu.got_it': 'Đã hiểu',
     'phieu.sale_subtitle': 'Phiếu bán buôn, bán nợ, bán ngoài quầy: số theo cửa hàng, duyệt là vào sổ, sửa bằng Lập điều chỉnh, huỷ là đảo bút toán (để trống thu tiền = ghi công nợ)',
     // [2026-12-29 08:25 PM Nguyễn Văn Thủy] POS-VAO-BAN-HANG — thẻ nguồn của BH10 / BH11 (đóng góp)
     'phieu.nguon_ke_toan': 'Phiếu kế toán', 'phieu.nguon_pos': 'Máy POS',
@@ -414,10 +410,6 @@ export const CHU_BAN_HANG = {
     'bh05.sale_branch': 'Sales slip branch',
     'bh05.reason': 'Receipt reason',
     'bh05.note': 'Receipt note',
-    'phieu.mock_before': 'This screen now posts real slips to the accounting books. Test slips created on this computer before (dummy data)',
-    'phieu.mock_bold': 'are no longer used',
-    'phieu.mock_after': 'and are not moved to the books — create them again if needed.',
-    'phieu.got_it': 'Got it',
     'phieu.sale_subtitle': 'Wholesale, credit and off-counter sales slips: numbered per store, approving posts to the books, corrections go through an adjustment, cancelling reverses the entry (leave payment blank = record a receivable)',
     'phieu.nguon_ke_toan': 'Accounting slips', 'phieu.nguon_pos': 'POS terminal',
     'phieu.nguon_ke_toan_tip': 'Slips entered in accounting (wholesale, credit, off-counter)', 'phieu.nguon_pos_tip': 'Orders / returns from the store POS terminal — view only, entered at the terminal',

@@ -863,7 +863,6 @@ function EventDialog({ kind, assetCode, onClose }: { kind: AssetEvent['kind']; a
 function ImportDialog({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const [rows, setRows] = useState<ParsedRow[] | null>(null);
-  const [unknown, setUnknown] = useState<string[]>([]);
   const [fileName, setFileName] = useState('');
   const [createBranches, setCreateBranches] = useState(false);
   const [readError, setReadError] = useState<string | null>(null);
@@ -882,7 +881,7 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
     setReadError(null); run.reset();
     try {
       const r = await readAssetFile(file);
-      setRows(r.rows); setUnknown(r.unknownHeaders); setFileName(file.name);
+      setRows(r.rows); setFileName(file.name);
     } catch (e) { setReadError(`Không đọc được tệp: ${(e as Error).message}`); }
   };
   const summary = useMemo(() => {
@@ -907,7 +906,7 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
         <input type="file" accept=".xlsx,.xls,.csv" onChange={(e) => void pick(e.target.files?.[0])} />
         <label className="checkbox" style={{ marginLeft: 16 }}><input type="checkbox" checked={createBranches} onChange={(e) => setCreateBranches(e.target.checked)} /> Chi nhánh chưa có thì tự tạo</label>
         {readError && <div className="alert alert-bad" style={{ marginTop: 8 }}>{readError}</div>}
-        {unknown.length > 0 && <div className="alert alert-warn" style={{ marginTop: 8 }}>Cột không nhận ra (bỏ qua): {unknown.join(', ')}</div>}
+        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
         {summary && (
           <div style={{ marginTop: 10 }}>
             <b>{fileName}</b>: {summary.total} dòng ({Object.entries(summary.by).map(([k, n]) => `${KIND_LABEL[k as AssetKind] ?? k}: ${n}`).join(', ')}) · nguyên giá {money(summary.cost)} · luỹ kế đầu {money(summary.acc)}
@@ -917,8 +916,7 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
         {done && <div className="alert alert-ok" style={{ marginTop: 8 }}>Đã nhập: tạo mới {run.data!.created}, cập nhật {run.data!.updated} thẻ.</div>}
         {warnings.length > 0 && (
           <div style={{ marginTop: 8, maxHeight: 220, overflow: 'auto' }}>
-            <div className="alert alert-warn">{warnings.length} thẻ có số liệu cần xem lại (vẫn nhập được, phần mềm nhận đúng số trong tệp):</div>
-            <table className="grid" style={{ marginTop: 6 }}>
+            <table className="grid">
               <thead><tr><th style={{ width: 70 }}>Dòng</th><th style={{ width: 130 }}>Mã</th><th>Cần xem lại</th></tr></thead>
               <tbody>{warnings.map((w) => <tr key={`w${w.row}`}><td>{(rows?.[w.row - 1]?.row) ?? w.row}</td><td className="mono">{w.code}</td><td>{w.warnings.join('; ')}</td></tr>)}</tbody>
             </table>

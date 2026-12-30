@@ -173,10 +173,11 @@ export function LoaiKhoForm({ value, onClose, onSaved }: { value: Partial<Wareho
       <Field label="Tên loại kho (*)"><input className="input" value={v.name ?? ''} onChange={(e) => set({ name: e.target.value })} /></Field>
       <Field label="Công dụng" full><input className="input" value={v.purpose ?? ''} onChange={(e) => set({ purpose: e.target.value })} /></Field>
       {/* [2026-11-20 kiennt] NT-DM-014 L2 — loại không thuộc sở hữu (hàng nhận giữ hộ): khoá ô TK; lỡ có TK thì cảnh báo + nút Bỏ TK (đóng góp) */}
-      {giuHo && (
-        <div className={tk ? 'alert alert-bad full' : 'alert alert-info full'}>
+      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
+      {giuHo && tk && (
+        <div className="alert alert-bad full">
           Hàng nhận giữ hộ không thuộc sở hữu — không ghi sổ kho, để trống Tài khoản hạch toán.
-          {tk && <> Loại này đang có TK <b className="mono">{tk}</b>: <button type="button" className="btn btn-xs" onClick={() => set({ accountPrefix: '' })}>Bỏ TK</button> rồi Ghi.</>}
+          {' '}Loại này đang có TK <b className="mono">{tk}</b>: <button type="button" className="btn btn-xs" onClick={() => set({ accountPrefix: '' })}>Bỏ TK</button> rồi Ghi.
         </div>
       )}
       <Field label="Tài khoản hạch toán" tip="Mọi bút toán nhập, xuất, giá vốn ở kho thuộc loại này ghi vào tài khoản này, ưu tiên hơn TK kho của Tài khoản ngầm định. Chỉ chọn tài khoản chi tiết. Trống = theo Tài khoản ngầm định">

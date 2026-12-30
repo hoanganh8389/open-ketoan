@@ -192,11 +192,7 @@ export function ChiCtvForm({ id, onClose, onChanged }: { id: string; onClose: ()
     </>}>
       <div className="full" style={{ display: 'grid', gap: 10, minWidth: 0 }}>
         <ErrorBox error={q.error ? errorText(q.error) : error} />
-        {run && <div className="alert alert-warn" role="note">
-          {draft ? 'Nháp — chưa duyệt, chưa ghi sổ.' : st === 'submitted' ? 'Chờ duyệt — bảng đã khoá.' : st === 'approved' ? 'Đã duyệt — chờ ghi sổ.'
-            : st === 'posted' ? `Đã ghi sổ (${run.docNo ?? ''}) — chi tiền, nộp thuế ở NSU05.` : st === 'paid' ? 'Đã chi đủ.' : ''}{' '}
-          Mỗi bảng là một lần chi: khấu trừ 10% trên toàn bộ số chi khi từ ngưỡng khấu trừ vãng lai của thư viện tham số pháp lý (5.000.000 đ/lần từ 01/07/2026) (người cư trú), 20% với người không cư trú, 0 khi có cam kết năm (NSU11). Không đóng bảo hiểm.
-        </div>}
+        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
         {run?.status === 'cancelled' && <div className="alert" role="note">Đã huỷ{run.cancelledReason ? `: ${run.cancelledReason}` : ''}.</div>}
         {draft && run?.returnedReason && <div className="alert" role="note">Bị trả lại / bỏ ghi sổ: {run.returnedReason}</div>}
         {head && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px 16px' }}>

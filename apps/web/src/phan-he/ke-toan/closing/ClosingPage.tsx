@@ -317,7 +317,7 @@ function ClosingAddForm({ initialPeriod, initialBranches, onClose, onDone }: { i
         </div>
         <div style={{ minWidth: 0 }}>
           <ErrorBox error={rules.error ? errorText(rules.error) : periods.error ? errorText(periods.error) : saveOrder.error ? errorText(saveOrder.error) : run.error ? errorText(run.error) : null} />
-          {orderChanged && <div className="alert alert-warn" style={{ marginBottom: 6 }}>Đã sửa thứ tự trên lưới: bấm Kết chuyển sẽ lưu thứ tự mới vào danh mục bút toán kết chuyển (phiên bản mới) rồi mới kết chuyển.</div>}
+          {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
           {results && (
             <div style={{ marginBottom: 8 }}>
               {results.filter((r) => r.status === 'error' || r.status === 'blocked').map((r) => (
@@ -523,7 +523,6 @@ function CatalogueList({ onClose }: { onClose: () => void }) {
           {' '}Sửa danh mục thì các kỳ đã kết chuyển theo bộ cũ được đánh dấu "Cần kết chuyển lại".
         </div>
         {q.data?.errors.length ? <div className="alert alert-bad" style={{ marginBottom: 6 }}>Bút toán kết chuyển mẫu có lỗi, chưa kết chuyển được:<ul style={{ margin: '4px 0 0 18px' }}>{q.data.errors.map((e) => <li key={e}>{e}</li>)}</ul></div> : null}
-        {q.data?.warnings.length ? <div className="alert alert-warn" style={{ marginBottom: 6 }}><ul style={{ margin: '0 0 0 18px' }}>{q.data.warnings.map((w) => <li key={w}>{w}</li>)}</ul></div> : null}
         <ErrorBox error={q.error ? errorText(q.error) : save.error && !editing ? errorText(save.error) : null} />
         {q.isLoading ? <Loading /> : (
           <DataGrid

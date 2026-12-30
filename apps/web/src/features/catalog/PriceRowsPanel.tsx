@@ -21,7 +21,7 @@ import { ProductFullForm } from './ProductFullForm';
 import { TinhGiaTheoLai } from './GiaTheoTyLeLai';
 import { LichSuGiaBan } from './LichSuGiaBan'; // [2026-12-23 02:26 PM Võ Hoàng] NGHIEM-THU — NT-DM-031 (đóng góp)
 import { chuMoc, dongDuoiGiaNhap, duoiMoc, khoaMoc, taiMocGiaNhap, type DongDuoiGiaNhap } from './canhBaoGiaNhap'; // [2026-12-23 11:00 PM Võ Hoàng] NT-DM-032 (đóng góp)
-import { HopDuoiGiaNhap, NhacDuoiGiaNhap } from './HopDuoiGiaNhap';
+import { HopDuoiGiaNhap } from './HopDuoiGiaNhap';
 import type { NhapLoaiChan } from '@/lib/nhapExcelChan';
 import { useT } from '@bizcity/web-shell/i18n';
 import { pathOf, useClasses } from './ProductsPage';
@@ -79,7 +79,6 @@ export function PriceRowsPanel({ code, name, canWrite, isAuto, sku, onClearSku, 
         return kq;
       },
       canhBaoGhi: () => (duoiExcel.current.length ? {
-        nhac: <NhacDuoiGiaNhap so={duoiExcel.current.length} />,
         hop: (xong) => <HopDuoiGiaNhap dong={duoiExcel.current} onGhi={() => xong(true)} onXemLai={() => xong(false)} />,
       } : null),
     };
@@ -225,10 +224,9 @@ export function PriceRowsPanel({ code, name, canWrite, isAuto, sku, onClearSku, 
           <button type="button" className="btn btn-sm btn-primary" onClick={moSua} title="Mở ô giá của các dòng đã chọn để sửa">Sửa giá</button>
           {!isAuto && ch.so === 1 && <button type="button" className="btn btn-sm" onClick={() => setLichSu({ sku: ch.daChon[0]?.sku })} title={t('ketoan:price.history.tip')}>{t('ketoan:price.history.button')}</button>}
         </> }} />
-      {isAuto && <div className="alert alert-info" style={{ marginBottom: 6 }}>Giá bán cố định — phần mềm tự ghi theo giá vốn × (1 + tỷ lệ lãi yêu cầu) × (1 + thuế bán ra), làm tròn gần nhất 500 đ (giá đã gồm thuế). Chỉ xem: đổi tỷ lệ lãi ở mặt hàng (DM10) hoặc nhóm hàng; giá vốn kỳ mới tự ghi lại.</div>}
+      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
       {sku && <div className="alert alert-info" style={{ marginBottom: 6, display: 'flex', gap: 8, alignItems: 'center' }}>Đang lọc mã hàng <b>{sku}</b> (mở từ DM10).{onClearSku && <button className="btn btn-xs" onClick={onClearSku}>Bỏ lọc</button>}</div>}
       <ErrorBox error={q.error ? errorText(q.error) : save.error ? errorText(save.error) : null} />
-      {save.isSuccess && !dirty.size && <div className="alert alert-info" style={{ marginBottom: 6 }}>Đã ghi {save.data.saved} ô{save.data.removed ? `, bỏ giá ${save.data.removed} ô` : ''}. Cửa hàng nhận giá mới sau vài phút.</div>}
       {q.isLoading ? <Loading /> : (
         <DataGrid gon columnsRef={nb.cot} storageKey="dm14-gia-v1" exportName={`gia-${code}`} exportRef={nb.xuat} rows={rows} rowKey={keyOf} maxHeight="55vh"
           onRowDoubleClick={(r) => setOpen(r.sku)} rowClassName={(r) => (r.isActive ? '' : 'muted')} footerLabel={false}

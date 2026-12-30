@@ -155,9 +155,7 @@ export function TonMaxPage() {
           </>)} />
         {/* [2026-11-25 kiennt] NT-MH-007 — bỏ dải ô đếm Số mã / Đã có max / Đang dưới max / Có bán, chưa có max / Max lệch gợi ý; lọc ở các cột của lưới (đóng góp) */}
         {/* [2026-11-25 kiennt] NT-MH-008 — bỏ dòng chú thích "Đang xem … · bán / ngày đo trong … max kho gợi ý …" (cách tính gợi ý xem ở MH18; rê chuột cột Gợi ý max) (đóng góp) */}
-        {q.data && !q.data.mainWarehouse && <div className="alert alert-info" style={{ margin: '0 12px 8px', fontSize: 13 }}>
-          Kho <b>{curWh}</b> là kho phụ: <b>không gợi ý max</b> (gợi ý chỉ ở kho chính để tồn max không bị tính trùng ở nhiều kho) — khai tay, Thêm mã hoặc Nhập Excel.
-        </div>}
+        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
         {msg && <div className={`alert ${msg.ok ? 'alert-ok' : 'alert-bad'}`} style={{ margin: '0 12px 8px' }}>{msg.text}</div>}
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (
@@ -244,7 +242,6 @@ function CaiRiengMa({ row, onClose, onSaved }: { row: MaxBoardRow; onClose: () =
   };
   return (
     <Modal title={`Cài riêng mã ${row.sku} — ${row.name}`} onClose={onClose} footer={<>{s && <button className="btn btn-danger" style={{ marginRight: 'auto' }} onClick={() => void save(true)}>Bỏ cài riêng</button>}<button className="btn btn-primary" onClick={() => void save()}>Ghi</button><button className="btn" onClick={onClose}>Thoát</button></>}>
-      <div className="full alert alert-info" style={{ fontSize: 13 }}>Để trống = theo công thức của chi nhánh ({row.windowDays} ngày đo, {row.coverDays} ngày đủ hàng). Áp cho mọi chi nhánh.</div>
       <Field label="Số ngày đo tốc độ bán" hint="Bán / ngày = tổng bán trong N ngày gần nhất ÷ N (mặc định 7)"><input className="input num" style={{ width: 100 }} value={w} placeholder={String(row.windowDays)} onChange={(e) => setWin(e.target.value.replace(/\D/g, ''))} /></Field>
       <Field label="Số ngày cần đủ hàng ở shop" hint="Max gợi ý = bán / ngày × số này"><input className="input num" style={{ width: 100 }} value={c} placeholder={String(row.coverDays)} onChange={(e) => setCover(e.target.value)} /></Field>
       <Field label="Chuyển xuống shop" full>

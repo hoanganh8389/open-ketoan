@@ -104,10 +104,10 @@ describe('OTimNho / NutBieuTuong — thanh nút của hộp thoại chung', () =
     expect(h).toContain('title="Xuất Excel: chưa dùng được lúc này"');
     expect(ve(<NutBieuTuong ten="Xuất Excel" onClick={khong} disabled title="Chưa có dòng"><i /></NutBieuTuong>)).toContain('title="Chưa có dòng"');
   });
-  it('nút đang dùng được không gắn title (tên hiện bằng data-tip)', () => {
+  it('nút đang dùng được không gắn title; tên hiện thành chữ cạnh biểu tượng', () => {
     const h = ve(<NutBieuTuong ten="Thiết lập cột" onClick={khong} cot><i /></NutBieuTuong>);
     expect(h).not.toContain('title=');
-    expect(h).toContain('data-tip="Thiết lập cột"');
+    expect(h).toContain('<span class="nut-chu">Thiết lập cột</span>');
     expect(h).toContain('data-dgrid-cot=""');
   });
 });

@@ -181,7 +181,7 @@ export function HopDongForm({ contract, dm, onClose, onSaved }: { contract: Cont
       <div className="full" style={{ display: 'grid', gap: 10, minWidth: 0 }}>
         <ErrorBox error={error} />
         {warnings.length > 0 && <div className="alert alert-warn" role="status">{warnings.map((w) => <div key={w.code + (w.field ?? '')}>{w.title}</div>)}</div>}
-        {!isNew && contract.expiringSoon && <div className="alert alert-warn" role="status">Hợp đồng sắp hết hạn ({contract.endDate}) — chuẩn bị gia hạn hoặc lập hợp đồng mới.</div>}
+        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
         {!draft && <div className="alert" role="note">Hợp đồng đã duyệt không sửa được. Thay đổi điều khoản: lập hợp đồng mới.</div>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px 16px' }}>
           <div data-field="employeeId"><Field label="Nhân viên (bắt buộc)" hint={GT.employeeId}>

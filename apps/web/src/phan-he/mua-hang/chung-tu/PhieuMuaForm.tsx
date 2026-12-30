@@ -2350,9 +2350,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
             {stored?.huy && <div className="alert alert-warn" style={{ margin: '0 0 8px' }}>
               <b>Đã huỷ</b> — {stored.huy.reason} · {stored.huy.by}, {new Date(stored.huy.at).toLocaleString('vi-VN')}{stored.huy.docNos?.length ? <> · đã đảo bút toán {stored.huy.docNos.join(', ')}</> : null}. Chứng từ đã khoá.
             </div>}
-            {stored?.adjust && <div className="alert alert-warn" style={{ margin: '0 0 8px' }} title="Bút toán bản đã duyệt vẫn nằm trong sổ. Duyệt bản này: phần mềm đảo bút toán cũ (số âm) rồi ghi bút toán mới, cùng chứng từ kế toán">
-              <b>Đang điều chỉnh phiếu đã ghi sổ</b> — sổ vẫn theo bản đã duyệt ({stored!.adjust!.fromDocNos.join(', ') || 'chứng từ cũ'}) cho tới khi duyệt bản này. Lý do: {stored!.adjust!.reason} · {stored!.adjust!.by}, {new Date(stored!.adjust!.at).toLocaleString('vi-VN')}
-            </div>}
+            {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
             {/* [2026-12-13 Nguyễn Văn Thủy] luồng Nháp ⇄ Ghi sổ: vượt hạn mức công nợ chỉ cảnh báo, không còn duyệt ngoại lệ — kế toán quyết ghi sổ (đóng góp) */}
             {!closed && checks.some((c) => c.code === 'credit_exceeded') && <div className="alert alert-warn mh-vuot-han-muc">
               <b>Vượt hạn mức công nợ NCC</b>
@@ -2442,9 +2440,8 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                   </div>
                 )}
                 {/* Bảng hàng tự cuộn trong khung (cao theo màn hình): tiêu đề cột đứng yên, thanh cuộn ngang luôn thấy, phần đầu phiếu không bị cuộn mất. */}
-                {choGhiTang && <div className="alert alert-info" style={{ margin: '4px 0' }}>
-                  <b>Chờ ghi tăng:</b> các dòng ghi Nợ {tkCho ?? <span className="text-warn">TK đầu 2411 (hệ thống tài khoản chưa có — khai ở Danh mục tài khoản)</span>}, không khai thẻ trên phiếu.
-                  Sau khi duyệt, người quản lý tài sản lập thẻ ở phân hệ Tài sản › Lập thẻ từ chứng từ; mỗi thẻ ghi Nợ TK nguyên giá / Có {tkCho ?? '2411'}. Cuối kỳ xem Số dư chờ ghi tăng.
+                {choGhiTang && !tkCho && <div className="alert alert-bad" style={{ margin: '4px 0' }}>
+                  <b>Chờ ghi tăng:</b> chưa có TK đầu 2411 trong hệ thống tài khoản — khai ở Danh mục tài khoản.
                 </div>}
                 {theCanKhai && !readOnly && (() => { const n = v.lines.filter((l) => l.lineType === 'buy' && l.qty > 0 && !(l.assetCodes ?? []).length).length; return n > 0 && (
                   <div className="alert alert-warn" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 0' }}>

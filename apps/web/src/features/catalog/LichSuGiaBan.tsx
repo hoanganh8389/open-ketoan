@@ -51,9 +51,9 @@ export function LichSuGiaBan({ code, name, sku, onClose }: { code: string; name:
         <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
           <div className="field"><label>{t('ketoan:item.code')}</label>
             <input className="input" value={ma} onChange={(e) => setMa(e.target.value)} placeholder={t('ketoan:price.history.sku_all')} style={{ width: 180 }} /></div>
-          <div className="field"><label>{t('ketoan:price.history.from')}</label>
+          <div className="field"><label>{t('period.from')}</label>
             <NgayInput className="input" value={tu} onChange={(e) => setTu(e.target.value)} /></div>
-          <div className="field"><label>{t('ketoan:price.history.to')}</label>
+          <div className="field"><label>{t('period.to')}</label>
             <NgayInput className="input" value={den} onChange={(e) => setDen(e.target.value)} /></div>
           <span className="muted" style={{ fontSize: 12, marginBottom: 6 }}>{t('ketoan:price.history.note')}</span>
         </div>

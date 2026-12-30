@@ -142,13 +142,14 @@ export function PullModal({ from: from0, to: to0, branchCodes, onClose }: { from
               <input type="checkbox" checked={chosen.has(c.code)} onChange={(e) => { const n = new Set(chosen); if (e.target.checked) n.add(c.code); else n.delete(c.code); setCodes(n); }} /> {c.name} <span className="muted mono">({c.code})</span>
             </label>
           ))}
-          <div className={branchCodes?.length ? 'muted' : 'alert alert-warn'} style={{ fontSize: 12, marginTop: 6 }}>
-            {branchCodes === null
-              ? <>Đang chọn <b>tất cả chi nhánh</b>: hệ thống nguồn quét mọi cửa hàng, có thể lâu. Muốn nhanh thì chọn vài chi nhánh ở bảng lọc bên trái rồi bấm Tìm kiếm.</>
-              : branchCodes.length
+          {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
+          {branchCodes !== null && (
+            <div className={branchCodes.length ? 'muted' : 'alert alert-warn'} style={{ fontSize: 12, marginTop: 6 }}>
+              {branchCodes.length
                 ? <>Chỉ kéo chứng từ của <b>{num(branchCodes.length)}</b> chi nhánh đang chọn ở bảng lọc bên trái{branchCodes.length <= 5 ? ` (${branchCodes.join(', ')})` : ''}.</>
                 : <>Chưa chọn chi nhánh: chọn ở bảng lọc bên trái rồi bấm Tìm kiếm (hệ thống nguồn chỉ quét các cửa hàng đã chọn).</>}
-          </div>
+            </div>
+          )}
           <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Chứng từ kéo về luôn ở trạng thái Chờ định khoản. Đã có đúng phiên bản thì bỏ qua; phiên bản mới thì chờ định khoản lại.</div>
           {results.map((r) => (
             <div key={r.connection} className={`alert ${'failed' in r ? 'alert-bad' : r.errors.length || r.ackError ? 'alert-warn' : 'alert-ok'}`} style={{ marginTop: 6 }}>

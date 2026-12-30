@@ -8,7 +8,7 @@ import { docThuTu, priorityOf, thuTuOf, thuTuText } from './thuTu';
 import { QuetCs, ganTepScan } from './QuetCs';
 import { useEffect, useRef, useState } from 'react';
 import { CS_INFO, KT_LIST, KT_NAME, csOf, ktOf, proposeEntries, type KtCode } from '@bizcity/mua-hang-domain';
-import { ACTIVATION_KINDS, POLICY_LABEL, STACK_KINDS, activationOf, activationText, type Activation, type ActivationPeriod, apRiengChong, canRepeat, coApRieng, giftItemsOf, isRepeat, scopeBranches, uuTienDeThang, type ApRiengChong, type Policy, type PolicyKind } from '@bizcity/mua-hang-domain';
+import { ACTIVATION_KINDS, POLICY_LABEL, STACK_KINDS, type Activation, type ActivationPeriod, apRiengChong, canRepeat, coApRieng, giftItemsOf, isRepeat, scopeBranches, uuTienDeThang, type ApRiengChong, type Policy, type PolicyKind } from '@bizcity/mua-hang-domain';
 import { Link } from 'react-router-dom';
 import { Field, Hoi, Modal, NumInput } from '@/components/ui';
 import { duongChiTietCs } from './NutThemCs';
@@ -426,7 +426,6 @@ function DieuKienKichHoat({ p, onChange }: { p: Policy; onChange: (a: Activation
   const a = (p.rule.activation as Activation | undefined) ?? {};
   // Giữ đúng ô người dùng đã tích (kể cả chưa nhập số); bỏ hết tích thì xoá điều kiện. Số tiền 0 lúc tính không xét.
   const set = (x: Partial<Activation>) => { const nx = { ...a, ...x }; onChange(Object.values(nx).some((v) => v !== undefined && v !== false) ? nx : undefined); };
-  const co = Boolean(activationOf(p));
   const pham = p.scope.contractCode ? `các phiếu thuộc hợp đồng ${p.scope.contractCode}` : p.scope.partnerCode ? 'mọi phiếu của NCC (có hoặc không theo hợp đồng)' : 'các phiếu trong phạm vi chính sách';
   return (
     <div className="full" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
@@ -456,7 +455,7 @@ function DieuKienKichHoat({ p, onChange }: { p: Policy; onChange: (a: Activation
           ngày <span className="muted">(0 = trả ngay; khác điều khoản thanh toán chung của hợp đồng)</span>
         </label>
       </div>
-      {co && <div className="alert alert-info" style={{ fontSize: 12.5, marginTop: 6 }}>{activationText(activationOf(p))} — chưa đạt thì đơn đặt / phiếu nhập không áp chương trình này, Trợ lý ghi rõ còn thiếu gì.</div>}
+      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
     </div>
   );
 }

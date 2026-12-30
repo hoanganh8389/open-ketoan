@@ -43,7 +43,7 @@ export function TheDanhSach<K extends string>({ ds, chon, onChon }: { ds: readon
 
 type NguonCN = NonNullable<Parameters<typeof OChiNhanh>[0]['nguon']>;
 
-export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, thaoTac, lamMoi, nhapExcel, bang, inDs = true, boLoc, boLocDaLuu, huongDan, thayDauTrang = true, chon, can }: {
+export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, thaoTac, lamMoi, nhapExcel, bang, inDs = true, boLoc, huongDan, thayDauTrang = true, chon, can }: {
   /** Ô Chi nhánh dạng cây (giá trị + đổi, có thể kèm phân kho). */
   chiNhanh?: NguonCN;
   /** Ô kỳ: một nút mở lịch chọn khoảng từ – đến. */
@@ -70,9 +70,6 @@ export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, th
   inDs?: boolean;
   /** Nút phễu mở ngăn Bộ lọc bên phải (các ô lọc là `children`). */
   boLoc?: BoLocDanhSach;
-  // [2026-12-16 10:18 AM Võ Hoàng] PHASE-047 MH-17 — chỗ cắm "Bộ lọc của tôi" (BoLocCuaToi = SavedViews của lõi), đứng ngay trước phễu (đóng góp)
-  /** "Bộ lọc của tôi ▾" (`<BoLocCuaToi …/>`): lưu / áp bộ lọc đang xem. */
-  boLocDaLuu?: ReactNode;
   /** Mã hướng dẫn của màn (nút Hướng dẫn mở ngăn hướng dẫn). */
   huongDan?: string;
   /** Ẩn nút / tiêu đề trùng ở đầu trang (PageHeader). Tắt khi thanh nằm nhúng trong màn khác. */
@@ -126,7 +123,6 @@ export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, th
       nhapExcel: ve('nhap-excel'),
       xuat: nb && <NutBang b={nb} cot={false} />,
       inDs: ve('in'),
-      boLocCuaToi: boLocDaLuu,
       boLoc: boLoc && <NutLocGon soLoc={boLoc.soLoc} onMo={boLoc.onMo} onLoc={boLoc.onLoc} onMacDinh={boLoc.onMacDinh}>{boLoc.children}</NutLocGon>,
       cot: nb && <NutBang b={nb} xuat={false} />,
       huongDan: ve('huong-dan'),
@@ -150,7 +146,7 @@ function nutThanh(p: { thaoTac?: readonly ThaoTacThanh[]; lamMoi?: () => void; n
     })),
     ...(p.lamMoi ? [tienIch('lam-moi', t('ui.refresh'), <RefreshCw size={16} />, p.lamMoi, 'btn-nap')] : []),
     ...(p.nhapExcel ? [khoaNeu(tienIch('nhap-excel', t('ketoan:action.import_excel'), <FileUp size={16} />, p.nhapExcel), p.khoaNhap)] : []),
-    ...(p.inDs ? [khoaNeu(tienIch('in', t('ketoan:toolbar.print_list'), <Printer size={16} />, () => window.print()), p.khoaIn)] : []),
+    ...(p.inDs ? [khoaNeu(tienIch('in', t('ui.print'), <Printer size={16} />, () => window.print()), p.khoaIn)] : []),
     ...(p.huongDan ? [tienIch('huong-dan', t('ui.help'), <HelpCircle size={16} />, p.moHd)] : []),
   ];
 }

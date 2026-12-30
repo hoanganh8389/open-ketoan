@@ -152,7 +152,7 @@ function PlanDialog({ value, onClose, onSaved }: { value: Partial<Plan>; onClose
     <Modal viewAgain={viewAgain} viewFirst={Boolean(value.id)} title={value.id ? 'Sửa dòng kế hoạch' : 'Thêm dòng kế hoạch'} onClose={onClose}
       footer={<><button className="btn" onClick={onClose}>Đóng</button><button className="btn btn-primary" disabled={save.isPending || !v.period} title={save.isPending ? t("bang:busy") : !v.period ? t("bang:khoa.need_period") : undefined} onClick={() => save.mutate()}>Ghi</button></>}>
       {/* [2026-12-23 10:10 PM Nguyễn Văn Thủy] LOI-HDSD-#65 — cảnh báo nói đủ các ô bị lần điền sau ghi đè (đúng như máy chủ làm); chỉ giữ khoản mục (đóng góp) */}
-      {value.source && value.source !== 'manual' && <div className="alert alert-warn full">Dòng điền từ {SOURCE[value.source]?.toLowerCase()}: bấm "Điền từ công nợ, hợp đồng" lần sau sẽ ghi đè tháng, thu / chi, chi nhánh, đối tượng, ngày, nội dung, số tiền (chỉ giữ khoản mục).</div>}
+      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
       <Field label="Tháng"><input type="month" className="input" value={v.period} onChange={(e) => set({ period: e.target.value })} /></Field>
       <Field label="Thu / chi"><select className="select input" value={v.direction} onChange={(e) => set({ direction: e.target.value as 'in' | 'out' })}><option value="in">Thu</option><option value="out">Chi</option></select></Field>
       <Field label="Chi nhánh"><BranchPicker activeOnly value={v.branchCode} onChange={(c) => set({ branchCode: c })} placeholder="(cả công ty)" /></Field>

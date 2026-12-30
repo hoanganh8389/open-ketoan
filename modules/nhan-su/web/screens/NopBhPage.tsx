@@ -236,9 +236,7 @@ export function NopBhPage() {
         Trợ cấp trả cùng bảng lương tháng của kỳ trả: ghi sổ bảng thì mỗi dòng một phiếu Nợ 3383 / Có 334 (lý do khai ở NSU09), số còn phải chi của người đó cộng thêm. Tiền BHXH chuyển về lập phiếu thu ở Quỹ như thường.
       </div>}
       {tab === 'tra-thay' && <TraThayDoiChieu key={period} period={period} />}
-      {tab === 'phai-nop' && (due.data?.unassigned.length ?? 0) > 0 && <div className="alert alert-warn" role="note" style={{ marginTop: 12 }}>
-        Chi nhánh chưa thuộc đơn vị BHXH nào nhưng còn BH phải nộp: {due.data!.unassigned.map((u) => `${u.branchCode} (${money(u.due)} đ)`).join(', ')} — khai vào đơn vị ở NSU09, hoặc nộp lẻ theo bảng ở NSU05.
-      </div>}
+      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
       {tab === 'mau-d02' && d02.data && <div className="muted" style={{ marginTop: 8 }}>
         Cột theo mẫu D02-LT (QĐ 366/QĐ-BHXH ngày 29/4/2026), cách điền kế toán đã xác nhận ngày 21/12/2026. (5)–(8) để trống vì đơn vị không trả lương theo hệ số nhà nước. Điền tay: (16) nơi khám chữa bệnh, (17) hình thức nhận kết quả. Ngày sinh, chức danh khai ở NSU02. Hợp đồng thử việc có đóng BH đánh dấu ở (12).
       </div>}

@@ -51,7 +51,8 @@ export function OTimNho({ value, onChange, onKeyDown, autoFocus, rong = 240, goi
 // [2026-12-02 05:50 PM kiennt] NT-MH-039 — nút bị khoá ghi lý do (title) theo R-BLOCK-1 (đóng góp)
 // [2026-12-02 09:30 PM kiennt] NT-MH-039 — `xemDuoc`: bấm được cả khi phiếu đang xem (data-view-ok), vd Xuất Excel bảng hàng (đóng góp)
 export function NutBieuTuong({ ten, onClick, children, disabled, title, cot, xemDuoc, className = '' }: { ten: string; onClick: () => void; children: ReactNode; disabled?: boolean; /** Vì sao nút đang khoá (hiện khi rê chuột; chỉ dùng khi disabled). */ title?: string; /** Nút mở hộp chọn cột của DataGrid. */ cot?: boolean; /** Vẫn bấm được khi hộp thoại đang ở chế độ xem. */ xemDuoc?: boolean; className?: string }) {
-  return <button type="button" className={`btn btn-sm btn-icon ${className}`.trim()} data-tip={ten} aria-label={ten} disabled={disabled} title={disabled ? (title ?? `${ten}: chưa dùng được lúc này`) : undefined} onClick={onClick} {...(cot ? { 'data-dgrid-cot': '' } : {})} {...(xemDuoc ? { 'data-view-ok': '' } : {})}>{children}</button>;
+  // [2026-12-30 08:29 AM Nguyễn Văn Thủy] VFER-D1 — nút thanh có chữ cạnh biểu tượng (nhìn là biết chức năng), không giấu chữ vào chú thích (đóng góp)
+  return <button type="button" className={`btn btn-sm btn-icon nut-co-chu ${className}`.trim()} aria-label={ten} disabled={disabled} title={disabled ? (title ?? `${ten}: chưa dùng được lúc này`) : undefined} onClick={onClick} {...(cot ? { 'data-dgrid-cot': '' } : {})} {...(xemDuoc ? { 'data-view-ok': '' } : {})}>{children}<span className="nut-chu">{ten}</span></button>;
 }
 
 /** Hai ref nối nút với DataGrid: `<DataGrid exportRef={b.xuat} columnsRef={b.cot} />` + `<NutBang b={b} />`. */

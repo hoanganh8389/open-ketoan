@@ -490,7 +490,8 @@ function TheBaoCao({ ky }: { ky: string }) {
     <>
       <TheDanhSach ds={BCS} chon={bc} onChon={setBc} />
       <ThanhDanhSach huongDan="phan-bo-chi-phi-chung" lamMoi={() => void q.refetch()} bang={nb} />
-      {d && <div className={d.run ? 'muted' : 'alert alert-warn'} style={{ marginBottom: 6 }}>{d.run ? t('ketoan:cost_alloc.rep_from_run', { code: d.run.code }) : t('ketoan:cost_alloc.rep_no_run')}</div>}
+      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
+      {d?.run && <div className="muted" style={{ marginBottom: 6 }}>{t('ketoan:cost_alloc.rep_from_run', { code: d.run.code })}</div>}
       <ErrorBox error={q.error ? errorText(q.error) : null} />
       {q.isLoading ? <Loading /> : d && (
         bc === 'hang'

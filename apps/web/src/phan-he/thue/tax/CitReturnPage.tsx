@@ -111,9 +111,10 @@ export function CitReturnPage() {
                 Chi phí thuế TNDN hiện hành đã ghi sổ (8211): {money(d.accounting.tax, { blankZero: false })}.
               </p>
             </div>
+            {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
             {v('E') > 0 || v('D') > 0 ? (
               shortfall > 0
-                ? <div className="alert alert-warn" style={{ margin: '0 12px 8px' }}>Thuế đã tạm nộp {money(v('E'), { blankZero: false })} chưa đủ 80% số thuế quyết toán ({money(minPrepaid, { blankZero: false })}): phần thiếu {money(shortfall, { blankZero: false })} phải tính tiền chậm nộp từ ngày kế tiếp hạn nộp thuế quý 4 ({date(d.prepaidCheck.q4Deadline)}).</div>
+                ? <div className="muted" style={{ margin: '0 12px 8px' }}>Thuế đã tạm nộp {money(v('E'), { blankZero: false })} chưa đủ 80% số thuế quyết toán ({money(minPrepaid, { blankZero: false })}): phần thiếu {money(shortfall, { blankZero: false })} phải tính tiền chậm nộp từ ngày kế tiếp hạn nộp thuế quý 4 ({date(d.prepaidCheck.q4Deadline)}).</div>
                 : <div className="muted" style={{ margin: '0 12px 8px' }}>Thuế đã tạm nộp đạt từ 80% số thuế quyết toán.</div>
             ) : null}
             <div className="table-wrap">

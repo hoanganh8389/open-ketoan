@@ -39,14 +39,13 @@ function BaoCao({ xemBaoCao }: { xemBaoCao?: boolean }) {
 }
 function DanhSach() {
   const b = useNutBang();
-  return <ThanhDanhSach lamMoi={khong} bang={b} boLocDaLuu={<span data-o="bo-loc-cua-toi" />} boLoc={{ soLoc: 0, onMo: khong, onLoc: khong, onMacDinh: khong, children: null }} />;
+  return <ThanhDanhSach lamMoi={khong} bang={b} boLoc={{ soLoc: 0, onMo: khong, onLoc: khong, onMacDinh: khong, children: null }} />;
 }
 
 describe('S047-54 — thanh báo cáo và thanh MH11 là một', () => {
-  it('cùng thứ tự nút bên phải: Làm mới · Xuất · In · ★ Bộ lọc ▾ · Bộ lọc · Cột', () => {
-    const mong = ['lamMoi', 'xuat', 'inDs', 'boLocCuaToi', 'boLoc', 'cot'];
-    expect(thuTu(ve(<DanhSach />))).toEqual(mong);
-    expect(thuTu(ve(<BaoCao />))).toEqual(mong);
+  it('cùng thứ tự nút bên phải: Làm mới · Xuất · In · (báo cáo: ★ Bộ tham số) · Lọc · Cột; danh sách không còn ★ Bộ lọc đã lưu', () => {
+    expect(thuTu(ve(<DanhSach />))).toEqual(['lamMoi', 'xuat', 'inDs', 'boLoc', 'cot']);
+    expect(thuTu(ve(<BaoCao />))).toEqual(['lamMoi', 'xuat', 'inDs', 'boLocCuaToi', 'boLoc', 'cot']);
   });
   it('báo cáo có nút ★ (chữ của lõi) chứa Bộ tham số; phễu như MH11, không còn biểu tượng thanh trượt', () => {
     const h = ve(<BaoCao />);
@@ -61,22 +60,22 @@ describe('S047-54 — thanh báo cáo và thanh MH11 là một', () => {
     expect(ngan).toMatch(/ct-ngan-dau[\s\S]*<b>Bộ lọc<\/b>[\s\S]*Trạng thái[\s\S]*ct-nut-loc">Lọc<\/button>/);
     expect(h).not.toContain('Tìm kiếm');
   });
-  it('ô trái: Chi nhánh và một nút kỳ ct-ky-nut như MH11; không còn ô kỳ select + hai ô ngày; Nhóm hàng không lên thanh', () => {
+  it('ô trái: Chi nhánh và hai ô Từ ngày / Đến ngày (ct-ky-hai); Nhóm hàng không lên thanh', () => {
     const h = ve(<ThanhTren o={oTraiBaoCao({
       cn: { value: '', onChange: khong },
       ky: { from: '2026-12-01', to: '2026-12-22', onChange: khong },
       nhom: { value: '', onChange: khong },
     })} />);
     expect(h).toContain('class="ct-chi-nhanh"');
-    expect(h).toContain('class="ct-ky-nut"');
-    expect(h).toContain('01/12/2026 – 22/12/2026');
+    expect(h).toContain('class="ct-ky-hai"');
+    expect(h).toMatch(/Từ ngày[\s\S]*Đến ngày/);
     expect(h).not.toContain('tlc-ky');
     expect(h).not.toContain('Nhóm hàng');
   });
-  it('báo cáo tại một ngày: một nút "Đến ngày …" cùng lớp ct-ky-nut', () => {
+  it('báo cáo tại một ngày: chỉ một ô Đến ngày (ct-ky-hai)', () => {
     const h = ve(<ThanhTren o={oTraiBaoCao({ ky: { from: '', to: '2026-12-22', onChange: khong, chiDen: true } })} />);
-    expect(h).toContain('class="ct-ky-nut"');
-    expect(h).toContain('22/12/2026');
+    expect(h).toContain('class="ct-ky-hai"');
+    expect(h).not.toContain('Từ ngày');
     expect(h).not.toContain('tlc-ky');
   });
 });

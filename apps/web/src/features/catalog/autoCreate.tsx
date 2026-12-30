@@ -2,13 +2,12 @@
 /**
  * Mặt hàng mới từ chứng từ (D024-3):
  *   useAutoCreate()        chế độ tự thêm (on / off) + báo cáo N ngày gần nhất
- *   AutoCreatedBanner      dải nhắc ở danh sách mặt hàng: bật → "tuần này POS tự thêm N mặt hàng, X chưa có nhóm…" (giai đoạn cảnh
- *                          báo trước khi tắt); tắt → còn bao nhiêu mặt hàng nháp chờ kích hoạt
+ *   AutoCreatedBanner      dải ở danh sách mặt hàng: chỉ khi tắt tự thêm mà còn mặt hàng nháp (nút Kích hoạt hàng loạt);
+ *                          báo cáo tự thêm N ngày xem ở HT09
  *   BulkActivateModal      chọn nhiều mặt hàng nháp, điền một lần ĐVT còn trống, kích hoạt
  * [2026-12-04 11:40 AM Nguyễn Văn Thủy] DM10 — bỏ hẳn nhóm hạch toán: tài khoản dòng hàng theo ACC41 + loại kho, không theo mặt hàng (đóng góp)
  */
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ErrorBox, Field, Loading, Modal } from '@/components/ui';
 import { BangDong } from '@/components/khung';
@@ -37,14 +36,8 @@ export function AutoCreatedBanner({ onActivate }: { onActivate?: () => void }) {
   const { setting, report } = useAutoCreate();
   const r = report.data;
   if (!setting.data || !r) return null;
-  if (setting.data.mode === 'on' && r.count > 0) {
-    return (
-      <div className="alert alert-warn" style={{ margin: '6px 0' }}>
-        {autoCreatedSummary(r)} Mặt hàng tự thêm vào thẳng sổ — nên kiểm đơn vị tính, loại hàng.{' '}
-        <Link to="/he-thong/quy-dinh-danh-muc">Quy định dữ liệu danh mục</Link> (kế toán trưởng có thể tắt tự thêm: mặt hàng mới thành nháp chờ kiểm).
-      </div>
-    );
-  }
+  // [2026-12-30 08:22 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc "N ngày qua tự thêm N mặt hàng" ở danh sách mặt hàng: chỉ nhắc, không thao tác được,
+  //   số đã có ở HT09 Quy định dữ liệu danh mục; danh sách chỉ giữ dải có việc làm ngay (mặt hàng nháp → Kích hoạt hàng loạt) (đóng góp)
   if (setting.data.mode === 'off' && r.drafts > 0) {
     return (
       <div className="alert alert-warn" style={{ margin: '6px 0' }}>

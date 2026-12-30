@@ -129,7 +129,7 @@ function DoiChieu() {
   return (
     <>
       <ErrorBox error={q.error ? errorText(q.error) : null} />
-      {rows.length > 0 && <div className="alert alert-warn">{t('trace3:reconcile.note')}</div>}
+      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
       <ThanhDanhSach huongDan="trace3" lamMoi={() => void q.refetch()} bang={nb} chiNhanh={{ value: branches, onChange: setBranches }} />
       <DataGrid<Mismatch> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={columns} rowKey={(r) => [r.level, r.branchCode, r.warehouseCode, r.sku, r.lotNo, r.expDate].join('|')} storageKey="trace3-doi-chieu" exportName="trace3-doi-chieu" footerLabel={false} emptyText={t('trace3:reconcile.empty')} />
     </>
