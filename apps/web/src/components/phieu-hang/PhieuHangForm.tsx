@@ -34,6 +34,7 @@ import { ChungTuDuoiLuoi, ChungTuFieldGroup, ChungTuHeader, ChungTuOptions, Chun
 import { ChanChungTu, trangThaiCua } from '@/components/chung-tu/ChanChungTu';
 import { NutTrinhDuyet, type NguonTrinhDuyet } from '@/components/khung/TrinhDuyet'; // [2026-12-30 01:55 PM Nguyễn Văn Thủy] VONG-DOI (đóng góp)
 import { thongBao } from '@/components/khung/HopXacNhan';
+import { laMaZ } from '@ketoan/contracts';
 import { Bot } from 'lucide-react';
 import { useTaiKhoanDong } from './taiKhoanDong';
 import { TRADE_TEMPLATES } from './printTemplates';
@@ -336,7 +337,8 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   // hiện theo ô Khai thuế của mặt hàng (máy chủ điền lúc Ghi, kể cả kế thừa chính sách). Chứng từ đã xuất hoá đơn: khoá ô (BR-07).
   const laPhieuKhongHd = /Z$/.test(v.docNo ?? '');
   const coCotXuatVat = isSale;
-  const xuatVatCua = (l: TradeLine) => !laPhieuKhongHd && (l.xuatVat ?? quotes[l.sku]?.declareTax ?? true) !== false;
+  // [2026-12-30 09:12 PM Nguyễn Văn Thủy] MA-Z — mã đuôi Z là hàng không hoá đơn: ô Xuất VAT luôn bỏ tích và khoá (máy chủ cũng lưu xuatVat=false) (đóng góp)
+  const xuatVatCua = (l: TradeLine) => !laPhieuKhongHd && !laMaZ(l.sku) && (l.xuatVat ?? quotes[l.sku]?.declareTax ?? true) !== false;
   const khongHangXuatHd = coCotXuatVat && v.lines.some((l) => l.sku) && v.lines.filter((l) => l.sku).every((l) => !xuatVatCua(l));
   const tonLoai = (l: TradeLine) => { const q = quotes[l.sku]; if (!q) return 0; const z = q.stockZ ?? 0; return xuatVatCua(l) ? q.stock - z : z; };
   const [chonGoc, setChonGoc] = useState<string | null>(null);
@@ -716,8 +718,8 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
                 // [2026-12-23 03:25 PM Nguyễn Văn Thủy] LOI-HDSD-#45 — nới cột Xuất VAT, Mã hàng (mã 9 số), Thành tiền gồm thuế; tiêu đề được xuống dòng, không cắt chữ (đóng góp)
                 k: 'xuatVat', w: 72, title: 'Xuất VAT — tích (mặc định): dòng có hoá đơn, kê khai GTGT. Bỏ tích: không hoá đơn — Ghi xong tách sang phiếu số + "Z" (cùng khách); vẫn ghi doanh thu, giá vốn, tồn kho',
                 th: <span style={{ display: 'block', textAlign: 'center' }}>{t('ketoan:vat.export')}</span>,
-                td: (l: TradeLine, i: number) => <XuatVatO value={xuatVatCua(l)} khoa={ro || laPhieuKhongHd || Boolean(v.xuatVatKhoa)}
-                  lyDoKhoa={laPhieuKhongHd ? t('ketoan:vat.z_doc_locked') : v.xuatVatKhoa ? MSG_XUAT_VAT_DA_KHOA : undefined}
+                td: (l: TradeLine, i: number) => <XuatVatO value={xuatVatCua(l)} khoa={ro || laPhieuKhongHd || laMaZ(l.sku) || Boolean(v.xuatVatKhoa)}
+                  lyDoKhoa={laPhieuKhongHd ? t('ketoan:vat.z_doc_locked') : laMaZ(l.sku) ? t('ketoan:vat.z_item_locked') : v.xuatVatKhoa ? MSG_XUAT_VAT_DA_KHOA : undefined}
                   onChange={(x) => setLine(i, { xuatVat: x })} />,
               }] : []),
               { k: 'stt', th: '#', w: 34, td: (_l, i) => <span style={{ display: 'block', textAlign: 'center' }}>{i + 1}</span> },
