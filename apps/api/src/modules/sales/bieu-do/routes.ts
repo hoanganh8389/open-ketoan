@@ -21,6 +21,7 @@ import { ok } from '../../../core/http.js';
 import { Errors } from '../../../core/errors.js';
 import { KY_MA, so, soNgayGiua, tinhKy, traPhamVi, type Khoi, type NguCanh } from './khung.js';
 import { KHOI_BAN_HANG } from './ban-hang.js';
+import { thamSoChiNhanh } from '../../access/quyen-chi-nhanh.js';
 
 const tags = ['Báo cáo biểu đồ'];
 const ngay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
@@ -87,7 +88,7 @@ export async function bieuDoRoutes(app: FastifyInstance): Promise<void> {
     preHandler: pre,
     schema: {
       tags, summary: 'Báo cáo biểu đồ bán hàng (BH29) — tốc độ bán, cửa hàng, nhãn, luân chuyển, kênh, vùng',
-      querystring: z.object({ ky: z.enum(KY_MA).default('28-ngay'), tu: ngay.optional(), den: ngay.optional(), donVi: ma, chiNhanh: z.string().trim().max(8000).optional().transform((s) => s || undefined), nhan: ma, nhom: z.string().trim().max(4000).optional().transform((s) => s || undefined), khoi: z.string().max(200).optional(), chiSo: ma, theo: ma }),
+      querystring: z.object({ ky: z.enum(KY_MA).default('28-ngay'), tu: ngay.optional(), den: ngay.optional(), donVi: ma, chiNhanh: z.string().trim().max(8000).optional().transform((s) => s || undefined), nhan: ma, nhom: z.string().trim().max(4000).optional().transform((s) => s || undefined), khoi: z.string().max(200).optional(), chiSo: ma, theo: ma, branchCodes: thamSoChiNhanh }),
     },
     handler: async (req) => {
       const auth = authOf(req); const q = req.query;
@@ -100,6 +101,12 @@ export async function bieuDoRoutes(app: FastifyInstance): Promise<void> {
       }
       const ky = tinhKy(q.ky, q.den ?? homNay(), q.tu);
       const pv = await traPhamVi(auth, q);
+      // [2026-12-31 01:47 AM Nguyễn Văn Thủy] VFER-V6 — quét 403 31/12: GĐ chi nhánh phạm vi chi nhánh 403 ở BH29 vì lệnh không lọc được chi nhánh. branchCodes do tầng phạm vi
+      //   tự điền = chi nhánh người xem được thấy: đơn vị / chi nhánh chọn trên màn chỉ còn phần trong phạm vi (trống = như cũ) (đóng góp)
+      if (q.branchCodes?.length) {
+        const trong = (await sql<{ id: string }>`SELECT id FROM branches WHERE tenant_id = ${auth.tenantId} AND code = ANY(${q.branchCodes})`.execute(db)).rows.map((x) => x.id);
+        pv.branchIds = pv.branchIds ? pv.branchIds.filter((id) => trong.includes(id)) : trong;
+      }
       const nc: NguCanh = { auth, ky, pv, tuyChon: { chiSo: q.chiSo, theo: q.theo }, loi: (k, e) => req.log.error({ err: e, khoi: k }, 'bieu-do: khối lỗi') };
       return ok({
         ky,

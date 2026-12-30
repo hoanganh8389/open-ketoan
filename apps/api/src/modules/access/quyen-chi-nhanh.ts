@@ -476,6 +476,8 @@ const DOC_CHUNG: readonly RegExp[] = [
   /^\/api\/v1\/vat-returns$/,
   // [2026-12-31 01:18 AM Nguyễn Văn Thủy] VFER-V6 — quét 403 31/12: bảng giá mua theo NCC (MH bảng giá, form đặt hàng) là danh mục giá chung công ty — bộ phận mua phạm vi chi nhánh 403 (giao quyền: Nguyễn Văn Thủy đóng dấu thay) (đóng góp)
   /^\/api\/v1\/purchase\/supplier-products$/,
+  // [2026-12-31 01:47 AM Nguyễn Văn Thủy] VFER-V6 — bộ lọc BH29 (cây cơ cấu, nhãn, nhóm hàng) là danh mục chung — GĐ chi nhánh 403 (giao quyền: Nguyễn Văn Thủy đóng dấu thay) (đóng góp)
+  /^\/api\/v1\/bieu-do\/bo-loc$/,
   /^\/api\/v1\/kho\/transfers\/so-du-kien$/, /^\/api\/v1\/purchase\/(so-du-kien|contracts|contracts\/detail|contracts\/appendices|internal-partner\/:code)$/,
 ];
 const laDocChung = (req: FastifyRequest): boolean => DOC_CHUNG.some((r) => r.test(req.routeOptions?.url ?? ''));
