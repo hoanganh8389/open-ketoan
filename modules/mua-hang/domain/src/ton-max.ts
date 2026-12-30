@@ -309,11 +309,23 @@ export interface MaxRequestItem {
   proposedMax?: number;
   /** Hàng mới: max theo từng shop (mã shop → max). */
   maxByShop?: Record<string, number>;
+  // [2026-12-04 kiennt] NT-MH-049 — tồn min trên phiếu đăng ký: trống = giữ min đang có (đóng góp)
+  /** Min đang có (MH16) lúc lưu phiếu — chỉ để xem. */
+  currentMin?: number;
+  /** Min đề nghị; không có = giữ nguyên min đang có. */
+  proposedMin?: number;
+  /** Hàng mới: min theo từng shop (mã shop → min); shop không có khoá = giữ min đang có. */
+  minByShop?: Record<string, number>;
   note?: string;
 }
 
-/** Phiếu có thể duyệt tự động: mọi dòng có mã, max mới lệch max cũ không quá pct% (max cũ 0 thì không tự duyệt). */
+/** Dòng phiếu có đổi min (min đề nghị khác min đang có). */
+export function minChanged(i: MaxRequestItem): boolean {
+  return i.proposedMin !== undefined && i.proposedMin !== (i.currentMin ?? 0);
+}
+
+/** Phiếu có thể duyệt tự động: mọi dòng có mã, max mới lệch max cũ không quá pct% (max cũ 0 thì không tự duyệt), không dòng nào đổi min (min chưa có gợi ý để so). */
 export function canAutoApprove(items: MaxRequestItem[], pct: number): boolean {
   if (!(pct > 0) || !items.length) return false;
-  return items.every((i) => i.sku && (i.currentMax ?? 0) > 0 && Math.abs((i.proposedMax ?? 0) - (i.currentMax ?? 0)) / (i.currentMax ?? 1) * 100 <= pct + 1e-9);
+  return items.every((i) => i.sku && !minChanged(i) && (i.currentMax ?? 0) > 0 && Math.abs((i.proposedMax ?? i.currentMax ?? 0) - (i.currentMax ?? 0)) / (i.currentMax ?? 1) * 100 <= pct + 1e-9);
 }
