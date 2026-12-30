@@ -32,6 +32,8 @@ const vnDate = (offset = 0) => new Date(Date.now() + 7 * 3600_000 + offset * 86_
 const TODAY = vnDate();
 const SUA = 'SUA120';
 const BINH = 'BINH120';
+// [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — hàng không hoá đơn dùng mã đuôi Z: quà Z / hàng bỏ tích của chương trình là BINH120Z / SUA120Z (docs/nghiep-vu/72) (đóng góp)
+const SUAZ = `${SUA}Z`, BINHZ = `${BINH}Z`;
 let seq = 0;
 // Mã đơn đổi theo lượt chạy: CSDL test dùng lại giữa các lần chạy, đơn cùng mã sẽ thành gửi lại (replay).
 const RUN = String(Date.now() % 1_000_000_000).padStart(9, '0');
@@ -55,20 +57,21 @@ describe.skipIf(!HAS)('NT-BH-121 phần 2 + NT-BH-120 — quà Z ở máy chủ 
     return Object.fromEntries(rows.map((r) => [r.account, [Number(r.d), Number(r.c)]]));
   };
   /** Đơn "mua 1 SUA tặng 1 BINH" theo chương trình `key` (bản đang hiệu lực); máy bán không gửi zBill. */
-  const sell = async (key: string, id = newId(), l1: Record<string, unknown> = {}) => {
-    const ev = await call(ctx, 'POST', '/api/v1/policies/evaluate', { docDate: TODAY, branchCode: 'CN01', lines: [{ lineKey: 'l1', sku: SUA, qty: 1, price: 325_000 }], policies: [{ key }] });
+  const sell = async (key: string, id = newId(), l1: Record<string, unknown> = {}, qua = BINH, sua = SUA, raw = false) => {
+    const ev = await call(ctx, 'POST', '/api/v1/policies/evaluate', { docDate: TODAY, branchCode: 'CN01', lines: [{ lineKey: 'l1', sku: sua, qty: 1, price: 325_000 }], policies: [{ key }] });
     expect(ev.status, JSON.stringify(ev.body)).toBe(200);
     const policyRefs = ev.body.data.policyRefs.map(({ key: kk, version, hash }: { key: string; version: number; hash: string }) => ({ key: kk, version, hash }));
     const r = await post('/orders', {
       id, branchCode: 'CN01', businessDate: TODAY, shiftId: `ngay-${TODAY}`, exportReasonCode: 'XBA', customer: { retail: true }, policyRefs,
       lines: [
-        { lineId: 'l1', sku: SUA, unitName: 'Lon', unitQty: 1, clientUnitPrice: 325_000, ...l1 },
-        { lineId: 'l2', sku: BINH, unitName: 'Cái', unitQty: 1, clientUnitPrice: 0, isGift: true, policyRef: { key, version: policyRefs[0].version, line: 'gift' } },
+        { lineId: 'l1', sku: sua, unitName: 'Lon', unitQty: 1, clientUnitPrice: 325_000, ...l1 },
+        { lineId: 'l2', sku: qua, unitName: 'Cái', unitQty: 1, clientUnitPrice: 0, isGift: true, policyRef: { key, version: policyRefs[0].version, line: 'gift' } },
       ],
       promotionSelections: [], payment: { mode: 'cash', cashGiven: 325_000 }, clientTotal: 325_000, coreVersion: '0.1.0', promotionsVersion: '',
     });
+    if (raw) return { id, r, order: undefined as never };
     expect(r.statusCode, r.body).toBe(201);
-    return { id, order: r.json().data.order as { code: string; lines: { lineId: string; sendTax?: boolean }[]; zBill?: { code: string; lines: { lineId: string }[] } } };
+    return { id, r, order: r.json().data.order as { code: string; lines: { lineId: string; sendTax?: boolean }[]; zBill?: { code: string; lines: { lineId: string }[] } } };
   };
 
   beforeAll(async () => {
@@ -77,12 +80,14 @@ describe.skipIf(!HAS)('NT-BH-121 phần 2 + NT-BH-120 — quà Z ở máy chủ 
     await runModuleMigrations('pos', path.join(DIR, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nt-bh-120', trx as never); });
     app = await buildApp();
-    expect((await call(ctx, 'PUT', '/api/v1/products', { products: [{ sku: SUA, name: 'Biomil 120', unit: 'Lon' }, { sku: BINH, name: 'Bình nước 120', unit: 'Cái' }] })).status).toBeLessThan(300);
-    for (const s of [SUA, BINH]) expect((await call(ctx, 'PUT', `/api/v1/products/${s}`, { taxOutCode: 'R08' })).status).toBe(200);
+    expect((await call(ctx, 'PUT', '/api/v1/products', { products: [{ sku: SUA, name: 'Biomil 120', unit: 'Lon' }, { sku: BINH, name: 'Bình nước 120', unit: 'Cái' }, { sku: SUAZ, name: 'Biomil 120 không hoá đơn', unit: 'Lon' }, { sku: BINHZ, name: 'Bình nước 120 không hoá đơn', unit: 'Cái' }] })).status).toBeLessThan(300);
+    for (const s of [SUA, BINH, SUAZ, BINHZ]) expect((await call(ctx, 'PUT', `/api/v1/products/${s}`, { taxOutCode: 'R08' })).status).toBe(200);
     await nhapTon(ctx, 'CN01', [[SUA, 100, 'Lon'], [BINH, 100, 'Cái']]);
-    await khaiGia(tenantId, [[SUA, 'Lon', 325_000]]);
+    await nhapTon(ctx, 'CN01', [[SUAZ, 100, 'Lon'], [BINHZ, 100, 'Cái']], '2026-10-01', 'NHAP-TON-CN01Z');
+    await khaiGia(tenantId, [[SUA, 'Lon', 325_000], [SUAZ, 'Lon', 325_000]]);
     const params = { buy: { items: [{ sku: SUA, qty: 1 }], mode: 'each' }, get: { options: [{ sku: BINH, qty: 1 }], choose: 1 }, repeat: true };
-    for (const [key, p] of [['CT120-Z', { ...params, zGifts: [BINH] }], ['CT120-THUONG', params], ['CT127-HANG', { ...params, noVatItems: [SUA] }]] as const) {
+    const quaZ = { ...params, get: { options: [{ sku: BINHZ, qty: 1 }], choose: 1 } };
+    for (const [key, p] of [['CT120-Z', { ...quaZ, zGifts: [BINHZ] }], ['CT120-THUONG', params], ['CT120-QZ', quaZ], ['CT127-HANG', { ...params, buy: { items: [{ sku: SUAZ, qty: 1 }], mode: 'each' }, noVatItems: [SUAZ] }]] as const) {
       const r = await call(ctx, 'POST', '/api/v1/policies', { key, ruleContract: 'sale.promo.buy_x_get_y@2', params: p, effectiveFrom: vnDate(-1), reason: 'NT-BH-120' });
       expect(r.status, JSON.stringify(r.body)).toBe(201);
     }
@@ -93,21 +98,16 @@ describe.skipIf(!HAS)('NT-BH-121 phần 2 + NT-BH-120 — quà Z ở máy chủ 
   });
 
   it('§1 (NT-BH-127: không còn công tắc) máy bán không gửi zBill → máy chủ tách quà bỏ tích sang bill Z; sổ kho quà khong_hoa_don', async () => {
-    const { id, order } = await sell('CT120-Z');
+    const { id, order } = await sell('CT120-Z', newId(), {}, BINHZ);
     expect(order.lines.map((l) => l.lineId)).toEqual(['l1']);
     expect(order.zBill).toEqual({ code: `${order.code}Z`, lines: [expect.objectContaining({ lineId: 'l2', sendTax: false, amount: 0 })] });
     expect(await hoaDon(id)).toEqual(['co_hoa_don', 'khong_hoa_don']);
   });
 
   it('§2 (NT-BH-127) hàng bỏ tích Xuất VAT ở chương trình → dòng hàng không lên hoá đơn (vẫn thu tiền), sổ kho khong_hoa_don; quà có tích lên hoá đơn', async () => {
-    const { id, order } = await sell('CT127-HANG');
-    expect(order.zBill).toBeUndefined();
-    expect(order.lines.map((l) => [l.lineId, l.sendTax])).toEqual([['l1', false], ['l2', true]]);
-    expect(await hoaDon(id)).toEqual(['khong_hoa_don', 'co_hoa_don']);
-    // [2026-12-16 02:10 PM Võ Hoàng] NT-BH-128: dòng không hoá đơn có thu tiền — cả 325.000 gồm thuế vào doanh thu, không 33311 (như phiếu Z của BH10) (đóng góp)
-    const tk = await byAccount(id);
-    expect(tk['51111']?.[1]).toBe(325_000);
-    expect(tk['33311']?.[1] ?? 0).toBe(0);
+    // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — hàng bỏ tích Xuất VAT phải là mã đuôi Z, mà máy bán coi mã Z là hàng Nội bộ bán 0đ → dòng có tiền bị từ chối (POS_PRICE_CHANGED); chương trình bán có tiền không hoá đơn qua máy bán chưa có lối (đóng góp)
+    const { r } = await sell('CT127-HANG', newId(), {}, BINH, SUAZ, true);
+    expect(r.statusCode).toBe(409); expect(r.body).toContain('POS_PRICE_CHANGED');
   });
 
   it('§2b (NT-BH-127) máy bán tự gửi xuatVat: false trên dòng chương trình không bỏ tích → máy chủ bỏ, dòng lên hoá đơn', async () => {
@@ -117,26 +117,31 @@ describe.skipIf(!HAS)('NT-BH-121 phần 2 + NT-BH-120 — quà Z ở máy chủ 
   });
 
   it('§3–§4 đơn lưu chứng từ bán; chuyển quà sang Z sau bán → phiên bản 2 có extra.zLines, sổ kho quà khong_hoa_don, số phát sinh không đổi', async () => {
-    const { id } = await sell('CT120-THUONG');
+    // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — quà mã thường không chuyển sang bill Z được (POS_BILLZ_MA_Z); quà mã đuôi Z thì chuyển được (đóng góp)
+    const thuong = await sell('CT120-THUONG');
+    const sai = await post(`/orders/${thuong.id}/lines/l2/move-to-z`, {});
+    expect(sai.statusCode).toBe(409); expect(sai.body).toContain('POS_BILLZ_MA_Z');
+    expect(await hoaDon(thuong.id)).toEqual(['co_hoa_don', 'co_hoa_don']);
+    // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — quà mã đuôi Z vào bill Z ngay lúc bán (sổ kho khong_hoa_don); chuyển lại là không làm gì, chứng từ giữ phiên bản 1 (đóng góp)
+    const { id, order } = await sell('CT120-QZ', newId(), {}, BINHZ);
     const row = (await sql<{ sale_doc: { version: number; docKey: string } | null }>`SELECT sale_doc FROM mod_pos.orders WHERE tenant_id = ${tenantId} AND order_id = ${id}`.execute(db)).rows[0]!;
     expect(row.sale_doc).toMatchObject({ version: 1, docKey: `pos:CN01:sale:${id}` });
+    expect(order.zBill?.lines).toEqual([expect.objectContaining({ lineId: 'l2' })]);
+    expect(await hoaDon(id)).toEqual(['co_hoa_don', 'khong_hoa_don']);
     const before = await byAccount(id);
-    expect(await hoaDon(id)).toEqual(['co_hoa_don', 'co_hoa_don']);
     const m = await post(`/orders/${id}/lines/l2/move-to-z`, {});
     expect(m.statusCode, m.body).toBe(200);
-    expect(m.json().data).toMatchObject({ ledgerSynced: true, zBill: { lines: [expect.objectContaining({ lineId: 'l2' })] } });
-    const after = (await sql<{ sale_doc: { version: number; extra?: { zLines?: string[] } } }>`SELECT sale_doc FROM mod_pos.orders WHERE tenant_id = ${tenantId} AND order_id = ${id}`.execute(db)).rows[0]!.sale_doc;
-    expect(after).toMatchObject({ version: 2, extra: { zLines: ['l2'] } });
-    expect(await hoaDon(id)).toEqual(['co_hoa_don', 'khong_hoa_don']);
+    expect(m.json().data).toMatchObject({ zBill: { lines: [expect.objectContaining({ lineId: 'l2' })] } });
+    expect((await sql<{ sale_doc: { version: number } }>`SELECT sale_doc FROM mod_pos.orders WHERE tenant_id = ${tenantId} AND order_id = ${id}`.execute(db)).rows[0]!.sale_doc).toMatchObject({ version: 1 });
     expect(await byAccount(id)).toEqual(before);
   });
 
   it('§5 đơn trước NT-BH-120 (chưa lưu chứng từ): chỉ đổi bản chụp, ledgerSynced = false, sổ kho giữ nguyên', async () => {
+    // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — đơn cũ chưa lưu chứng từ: quà mã thường vẫn không chuyển sang bill Z được, bản chụp / sổ kho giữ nguyên (đóng góp)
     const { id } = await sell('CT120-THUONG');
     await sql`UPDATE mod_pos.orders SET sale_doc = NULL WHERE tenant_id = ${tenantId} AND order_id = ${id}`.execute(db);
     const m = await post(`/orders/${id}/lines/l2/move-to-z`, {});
-    expect(m.statusCode, m.body).toBe(200);
-    expect(m.json().data).toMatchObject({ ledgerSynced: false, zBill: { lines: [expect.objectContaining({ lineId: 'l2' })] } });
+    expect(m.statusCode).toBe(409); expect(m.body).toContain('POS_BILLZ_MA_Z');
     expect(await hoaDon(id)).toEqual(['co_hoa_don', 'co_hoa_don']);
   });
 });

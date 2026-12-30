@@ -411,6 +411,6 @@ export const catalogBatchActions: AnyActionDef[] = [
     expose: { http: { method: 'POST', path: '/api/v1/catalog/products/import' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'catalog' },
     handler: async (ctx, input) => {
-      const trx = ctx.data.tx; const auth = ctx.legacyAuth; return await importProducts(trx, auth.tenantId, auth.actor, input.rows, input.dryRun, auth.actorName); },
+      const trx = ctx.data.tx; const auth = ctx.legacyAuth; return await importProducts(trx, auth.tenantId, auth.actor, input.rows, input.dryRun, auth.actorName, { taoMaZ: auth.permissions.has(QUYEN_TAO_MA_Z) }); }, // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — nhập Excel tạo mã Z theo quyền (đóng góp)
   }),
 ];

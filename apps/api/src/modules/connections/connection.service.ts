@@ -12,7 +12,7 @@
  * (ghi ở ackError).
  */
 import {
-  SECRET_MASK, connectionSchema, ingestDocumentSchema, laMaZ,
+  SECRET_MASK, connectionSchema, ingestDocumentSchema, laMaZ, sumMoney,
   type Connection, type ConnectionView, type IngestDocument, type PullResult,
 } from '@ketoan/contracts';
 import { db, type Db } from '../../db/client.js';
@@ -234,11 +234,15 @@ function gateUrl(c: Connection): URL {
 // [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — sổ thuế bỏ hàng không hoá đơn: chứng từ số đuôi Z bỏ cả phiếu, dòng mã đuôi Z bỏ dòng (trước khi quy mã cha) — docs/nghiep-vu/72 (đóng góp)
 /** null = bỏ cả chứng từ (số đuôi Z, hoặc mọi dòng là mã Z). */
 function boMaZ(raw: unknown): unknown | null {
-  const d = raw as { docNo?: unknown; lines?: { sku?: string }[] };
+  const d = raw as { docNo?: unknown; lines?: { sku?: string; amountBeforeTax?: number; taxAmount?: number }[]; totals?: { beforeTax?: number; tax?: number; total?: number } };
   if (typeof d?.docNo === 'string' && laMaZ(d.docNo)) return null;
   if (!Array.isArray(d?.lines) || !d.lines.some((l) => laMaZ(l.sku ?? ''))) return raw;
   const lines = d.lines.filter((l) => !laMaZ(l.sku ?? ''));
-  return lines.length ? { ...(raw as object), lines } : null;
+  if (!lines.length) return null;
+  // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — bỏ dòng Z thì tính lại tổng chứng từ từ các dòng còn lại (cộng tiền chính xác tới xu, không Math.round) (đóng góp)
+  if (!d.totals) return { ...(raw as object), lines };
+  const beforeTax = sumMoney(lines.map((l) => Number(l.amountBeforeTax ?? 0))), tax = sumMoney(lines.map((l) => Number(l.taxAmount ?? 0)));
+  return { ...(raw as object), lines, totals: { ...d.totals, beforeTax, tax, total: sumMoney([beforeTax, tax]) } };
 }
 
 // [2026-11-12 Nguyễn Văn Thủy] sổ thuế ghi mã con theo mã cha (đóng góp)

@@ -27,6 +27,7 @@ let kt: TestCtx; // kế toán bị Cấm quyền thue:vat-flag-clear
 let tid = '';
 const NCC = 'NCC-XV124';
 const A = '912400001', B = '912400002', C = '912400003', K = '912400004', Z = '912400005Z'; // K: mặt hàng Không khai thuế; Z: mã đuôi Z (không gửi thuế)
+const AZ = `${A}Z`, BZ = `${B}Z`; // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — hàng không hoá đơn dùng mã đuôi Z của A / B (docs/nghiep-vu/72) (đóng góp)
 const homNay = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
 type Line = { lineKey: string; sku: string; qty: number; xuatVat?: boolean; chinhSachXuatVat?: string; refLineKey?: string };
 type Doc = { id: string; docNo: string; status: string; kind: string; invoicePlan?: { mode: string }; refIds?: string[]; lines: Line[]; totals: { beforeTax: number; total: number } };
@@ -45,7 +46,7 @@ beforeAll(async () => {
   const s = await call(t, 'POST', '/api/v1/purchase/demo/seed', { password: 'Thuy!@#' });
   expect(s.status, JSON.stringify(s.body).slice(0, 300)).toBe(200);
   tid = (await sql<{ id: string }>`SELECT id FROM tenants WHERE code = ${t.tenantCode}`.execute(db)).rows[0]!.id;
-  for (const sku of [A, B, C, K, Z]) {
+  for (const sku of [A, B, C, K, Z, AZ, BZ]) {
     const r = await call(t, 'PUT', `/api/v1/catalog/products/${sku}?new=1`, { name: `Hàng ${sku}`, unit: 'Hộp', taxInCode: 'V08', units: [{ unit: 'Hộp', ratio: 1, isDefault: true }], ...(sku === K ? { declareTax: false } : {}) });
     expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(200);
   }
@@ -94,8 +95,8 @@ describe('NT-BH-124 — US-HANG0-01 phía mua: mặc định, tách hàng không
 
   let main: Doc; let zDoc: Doc;
   it('AC3 + AC7 phiếu mua dòng B bỏ tích: chưa tách thì chặn duyệt; tách → phiếu số + "Z" không hoá đơn, mọi dòng false', async () => {
-    main = await luuOk(t, phieu({ invoice: { no: '124001', date: '2026-11-10' }, lines: [dong({ sku: A, qty: 10 }), dong({ sku: B, qty: 4, xuatVat: false })] }));
-    expect(xv(main)).toEqual([[A, true], [B, false]]);
+    main = await luuOk(t, phieu({ invoice: { no: '124001', date: '2026-11-10' }, lines: [dong({ sku: A, qty: 10 }), dong({ sku: BZ, qty: 4, xuatVat: false })] }));
+    expect(xv(main)).toEqual([[A, true], [BZ, false]]);
     const a = await call(t, 'POST', `/api/v1/purchase/documents/${main.id}/approve`);
     expect(a.status).toBe(409); expect(a.body.error.message).toMatch(/bỏ tích Xuất VAT.*chưa tách/);
     const r = await call(t, 'POST', `/api/v1/purchase/documents/${main.id}/split-z`);
@@ -103,17 +104,17 @@ describe('NT-BH-124 — US-HANG0-01 phía mua: mặc định, tách hàng không
     main = r.body.data.main; zDoc = r.body.data.z;
     expect(zDoc.docNo).toBe(`${main.docNo}Z`);
     expect(zDoc.invoicePlan?.mode).toBe('none');
-    expect(xv(zDoc)).toEqual([[B, false]]);
+    expect(xv(zDoc)).toEqual([[BZ, false]]);
     expect(xv(main)).toEqual([[A, true]]);
   });
   it('AC3 duyệt cả hai: hoá đơn đầu vào 124001 (bảng kê / tờ khai đầu vào) chỉ có hàng A; hàng B vẫn nhập kho (không hoá đơn) — AC7', async () => {
     main = await duyet(main.id); zDoc = await duyet(zDoc.id);
     const tax = (await sql<{ sku: string; amount: string }>`SELECT l.sku, sum(l.amount_before_tax)::text AS amount FROM tax_invoices i JOIN tax_invoice_lines l ON l.tax_invoice_id = i.id
-      WHERE i.tenant_id = ${tid} AND i.direction = 'input' AND i.status <> 'cancelled' AND l.sku IN (${A}, ${B}) GROUP BY l.sku`.execute(db)).rows;
+      WHERE i.tenant_id = ${tid} AND i.direction = 'input' AND i.status <> 'cancelled' AND l.sku IN (${A}, ${BZ}) GROUP BY l.sku`.execute(db)).rows;
     expect(tax.map((x) => [x.sku, Number(x.amount)])).toEqual([[A, 1_000_000]]);
     const kho = (await sql<{ sku: string; hoa_don: string; qty: string }>`SELECT m.sku, m.hoa_don, sum(m.qty)::text AS qty FROM inventory_movements m JOIN accounting_events e ON e.id = m.event_id
       WHERE m.tenant_id = ${tid} AND e.doc_no IN (${main.docNo}, ${zDoc.docNo}) GROUP BY m.sku, m.hoa_don ORDER BY m.sku`.execute(db)).rows;
-    expect(kho.map((x) => [x.sku, x.hoa_don, Number(x.qty)])).toEqual([[A, 'co_hoa_don', 10], [B, 'khong_hoa_don', 4]]);
+    expect(kho.map((x) => [x.sku, x.hoa_don, Number(x.qty)])).toEqual([[A, 'co_hoa_don', 10], [BZ, 'khong_hoa_don', 4]]);
     expect(zDoc.totals.total).toBe(432_000); // vẫn ghi giá trị mua, công nợ như thường (BR-04)
   });
   it('phiếu ô Hoá đơn = Z: mọi dòng lưu false dù gửi true (không xét quyền — theo ô Hoá đơn)', async () => {
@@ -194,7 +195,7 @@ describe('NT-BH-124 — chuyển kho: cột Z → Xuất VAT', () => {
   const ck = (lines: Record<string, unknown>[], o: Record<string, unknown> = {}) => ({ docDate: '2026-11-20', fromBranchCode: 'CN-NA', toBranchCode: 'CN-ND', mode: 'draft', ...o,
     lines: lines.map((l, i) => ({ lineKey: `k${i}`, sku: A, name: 'Hàng A', unit: 'Hộp', ...l })) });
   it('dòng bỏ tích lưu false, dòng tích không mang trường; chưa tách thì không duyệt xuất; tách → phiếu CK…Z mọi dòng false', async () => {
-    const r = await call(t, 'POST', '/api/v1/kho/transfers', ck([{ qty: 2 }, { qty: 1, xuatVat: false }, { qty: 1, xuatVat: true }]));
+    const r = await call(t, 'POST', '/api/v1/kho/transfers', ck([{ qty: 2 }, { qty: 1, xuatVat: false, sku: AZ }, { qty: 1, xuatVat: true }]));
     expect(r.status, JSON.stringify(r.body).slice(0, 400)).toBeLessThan(300);
     const main = r.body.data as Ck;
     expect(main.lines.map((l) => l.xuatVat)).toEqual([undefined, false, undefined]);
@@ -208,11 +209,14 @@ describe('NT-BH-124 — chuyển kho: cột Z → Xuất VAT', () => {
     expect((s.body.data.main as Ck).lines.map((l) => l.xuatVat)).toEqual([undefined, undefined]);
   });
   it('phiếu chuyển kho Z (KHONG-HD) mọi dòng false; đổi sang lý do thường thì dòng về có hoá đơn', async () => {
-    const r = await call(t, 'POST', '/api/v1/kho/transfers', ck([{ qty: 1 }, { qty: 2 }], { reasonCode: 'KHONG-HD' }));
+    // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — phiếu Z mã thường → chặn; phiếu Z dùng mã đuôi Z; đổi lý do thường thì đổi về mã thường (đóng góp)
+    const sai = await call(t, 'POST', '/api/v1/kho/transfers', ck([{ qty: 1 }], { reasonCode: 'KHONG-HD' }));
+    expect(sai.status).toBe(400); expect(sai.body.error.message).toMatch(/chỉ được chứa mã hàng đuôi Z/);
+    const r = await call(t, 'POST', '/api/v1/kho/transfers', ck([{ qty: 1, sku: AZ }, { qty: 2, sku: AZ }], { reasonCode: 'KHONG-HD' }));
     expect(r.status, JSON.stringify(r.body).slice(0, 400)).toBeLessThan(300);
     const d = r.body.data as Ck;
     expect(d.lines.map((l) => l.xuatVat)).toEqual([false, false]);
-    const u = await call(t, 'PUT', `/api/v1/kho/transfers/${d.id}`, { ...ck([{ qty: 1 }, { qty: 2 }]), lines: d.lines, reasonCode: undefined });
+    const u = await call(t, 'PUT', `/api/v1/kho/transfers/${d.id}`, { ...ck([{ qty: 1 }, { qty: 2 }]), lines: d.lines.map(({ xuatVat: _x, ...l }) => ({ ...l, sku: A })), reasonCode: undefined });
     expect(u.status, JSON.stringify(u.body).slice(0, 400)).toBeLessThan(300);
     // Hàng A đã có chứng từ mua có hoá đơn → lý do không tự thành KHONG-HD
     expect((u.body.data as Ck).reasonCode ?? null).toBe(null);
@@ -231,7 +235,7 @@ describe('NT-BH-124 — migration 0247 đổi dữ liệu cũ (cột Z)', () => 
     await sql`UPDATE purchase_documents SET data = jsonb_set(data, '{lines}', ${cu(khongHd.lines, [])}::jsonb) WHERE id = ${khongHd.id}`.execute(db);
     await sql`UPDATE purchase_documents SET data = jsonb_set(data, '{lines}', ${cu(sau.lines, [])}::jsonb) WHERE id = ${sau.id}`.execute(db);
     const t1 = (await call(t, 'POST', '/api/v1/kho/transfers', { docDate: '2026-11-25', fromBranchCode: 'CN-NA', toBranchCode: 'CN-ND', mode: 'draft', lines: [{ lineKey: 'a', sku: A, name: 'A', unit: 'Hộp', qty: 1 }, { lineKey: 'b', sku: A, name: 'A', unit: 'Hộp', qty: 1 }] })).body.data as { id: string };
-    const t2 = (await call(t, 'POST', '/api/v1/kho/transfers', { docDate: '2026-11-25', fromBranchCode: 'CN-NA', toBranchCode: 'CN-ND', mode: 'draft', reasonCode: 'KHONG-HD', lines: [{ lineKey: 'a', sku: A, name: 'A', unit: 'Hộp', qty: 1 }] })).body.data as { id: string };
+    const t2 = (await call(t, 'POST', '/api/v1/kho/transfers', { docDate: '2026-11-25', fromBranchCode: 'CN-NA', toBranchCode: 'CN-ND', mode: 'draft', reasonCode: 'KHONG-HD', lines: [{ lineKey: 'a', sku: AZ, name: 'A', unit: 'Hộp', qty: 1 }] })).body.data as { id: string };
     await sql`UPDATE stock_transfer_docs SET lines = '[{"lineKey":"a","sku":"${sql.raw(A)}","qty":1},{"lineKey":"b","sku":"${sql.raw(A)}","qty":1,"z":true}]'::jsonb WHERE id = ${t1.id}::bigint`.execute(db);
     await sql`UPDATE stock_transfer_docs SET lines = '[{"lineKey":"a","sku":"${sql.raw(A)}","qty":1}]'::jsonb WHERE id = ${t2.id}::bigint`.execute(db);
 

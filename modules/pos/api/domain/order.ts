@@ -318,7 +318,8 @@ export function computeOrder(input: ComputeInput): ComputedOrder | { problem: Or
   //   bill Z luôn đi kèm bill chính có hàng mua (cùng mã + "Z", cùng thời điểm, cùng khách). Đơn mất mạng gửi bù vẫn nhận (đã bán) (đóng góp)
   // [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — dòng vào bill Z (gắn bill Z / bỏ tích Xuất VAT) phải là mã đuôi Z; dòng lên hoá đơn ở bill chính không được là mã Z (docs/nghiep-vu/72) (đóng góp)
   if (!input.offline) for (const z of [true, false]) {
-    const m = kiemMaZ(lines.filter((l) => (z ? laDongZ(l) || l.draft.xuatVat === false : dongLenHoaDon(l))).map((l) => l.item.sku), z);
+    // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — không xét ô xuatVat của dòng: máy chủ bỏ ô máy bán gửi và gắn lại theo noVatItems (đã bắt mã Z lúc phát hành chính sách) (đóng góp)
+    const m = kiemMaZ(lines.filter((l) => (z ? laDongZ(l) : dongLenHoaDon(l))).map((l) => l.item.sku), z);
     if (m) return fail('validation', z ? 'POS_BILLZ_MA_Z' : 'POS_BILL_MAIN_MA_Z', m, {});
   }
   for (const l of lines) {

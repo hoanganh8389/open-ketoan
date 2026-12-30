@@ -429,7 +429,8 @@ export const purchaseService = {
         await sql`UPDATE purchase_documents SET ${chayLai ? sql`status = 'draft', ` : sql``}data = data || jsonb_build_object('duyet', ${JSON.stringify([...vetCu, ...sua])}::jsonb)
           WHERE tenant_id = ${auth.tenantId} AND id = ${id}`.execute(trx);
       }
-      else newId = String((await trx.insertInto('purchase_documents').values({ tenant_id: auth.tenantId, ...values, created_by: auth.actor, created_by_name: auth.actorName }).returning('id').executeTakeFirstOrThrow()).id);
+      // [2026-12-30 07:46 PM Nguyễn Văn Thủy] VFER-D1 — chỉ phiếu mới mới chèn: 'else' treo làm mọi lần sửa phiếu chưa có vết duyệt chèn thêm bản trùng số (23505) (đóng góp)
+      if (!id) newId = String((await trx.insertInto('purchase_documents').values({ tenant_id: auth.tenantId, ...values, created_by: auth.actor, created_by_name: auth.actorName }).returning('id').executeTakeFirstOrThrow()).id);
       if (doc.kind === 'receipt' && doc.refIds?.length) await linkNewItems(trx, auth.tenantId, doc);
       // [2026-12-13 Nguyễn Văn Thủy] UXMH — chứng từ mua dịch vụ, chi phí phân bổ vào phiếu nhập: sổ chứng từ (HT18) thụt dưới phiếu nhập (attachesTo; phiếu nhập là cha) (đóng góp)
       if (doc.kind === 'receipt') {
