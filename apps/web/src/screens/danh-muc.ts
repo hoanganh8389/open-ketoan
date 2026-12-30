@@ -182,7 +182,8 @@ export const danhMuc: AreaFile = {
         create: { permission: 'mua-hang:policy-create', label: 'Thêm', kind: 'write' },
         update: { permission: 'mua-hang:policy-update', label: 'Sửa', kind: 'write' },
         delete: { permission: 'mua-hang:policy-delete', label: 'Xoá nháp', kind: 'cancel', base: 'catalog:write' },
-        approve: { permission: 'mua-hang:policy-approve', label: 'Duyệt', kind: 'write', base: 'catalog:write' },
+        // [2026-12-30 07:23 PM Nguyễn Văn Thủy] VFER-V6 — nút Duyệt theo đúng quyền máy chủ đòi (mua-hang:policy-approve); quyền nền catalog:write làm người lập thấy nút Duyệt rồi bị 403 (đóng góp)
+        approve: { permission: 'mua-hang:policy-approve', label: 'Duyệt', kind: 'write' },
       },
     },
   ],
