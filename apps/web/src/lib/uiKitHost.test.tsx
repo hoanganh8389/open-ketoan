@@ -24,7 +24,7 @@ describe('@ketoan/ui-kit ThanhDanhSach (§3f)', () => {
     const h = ve(<ThanhCoBang />);
     expect(h).toContain('ct-toolbar');
     expect(h).toContain('ct-toolbar-phai');
-    for (const ten of ['Thêm', 'Làm mới', 'Xuất Excel', 'In danh sách', 'Thiết lập cột', 'Riêng']) expect(h, ten).toContain(ten);
+    for (const ten of ['Thêm', 'Làm mới', 'Xuất', 'In', 'Cột', 'Riêng']) expect(h, ten).toContain(ten);
   });
   it('thẻ chia nhóm: hai thẻ trở lên mới vẽ, thẻ đang chọn có aria-selected', () => {
     installUiKit();

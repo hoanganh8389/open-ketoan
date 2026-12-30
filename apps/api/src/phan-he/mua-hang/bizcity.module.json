@@ -471,6 +471,101 @@
       "key": "mua-hang:receipt-post",
       "label": "Ghi nhận công nợ nhà cung cấp — ghi sổ phiếu nhập (kế toán công nợ)",
       "risk": "high"
+    },
+    {
+      "key": "mua-hang:document-print",
+      "label": "In chứng từ mua hàng",
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:document-export",
+      "label": "Xuất Excel chứng từ mua hàng",
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:supplier-invoice-print",
+      "label": "In hoá đơn đầu vào",
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:supplier-invoice-export",
+      "label": "Xuất Excel hoá đơn đầu vào",
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:invoice-match-print",
+      "label": "In nhận hoá đơn",
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:invoice-match-export",
+      "label": "Xuất Excel nhận hoá đơn",
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:credit-limit-print",
+      "label": "In hạn mức NCC",
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:max-stock-request-print",
+      "label": "In đăng ký tồn max",
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:max-stock-request-export",
+      "label": "Xuất Excel đăng ký tồn max",
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:max-stock-print",
+      "label": "In tồn max",
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:max-stock-export",
+      "label": "Xuất Excel tồn max",
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:store-transfer-print",
+      "label": "In chuyển hàng giữa shop",
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:store-transfer-export",
+      "label": "Xuất Excel chuyển hàng giữa shop",
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:lot-expiry-print",
+      "label": "In lô / hạn dùng",
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:order-match-print",
+      "label": "In tình hình thực hiện đơn",
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:order-match-export",
+      "label": "Xuất Excel tình hình thực hiện đơn",
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:purchase-price-list-print",
+      "label": "In bảng giá mua",
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:purchase-price-list-export",
+      "label": "Xuất Excel bảng giá mua",
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:policy-export",
+      "label": "Xuất Excel chính sách mua hàng",
+      "risk": "low"
     }
   ],
   "data": {

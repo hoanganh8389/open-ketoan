@@ -3,9 +3,7 @@
  * thống → HT04. Danh sách gõ tìm được (mã / tên, không dấu), xếp theo chi nhánh cha → shop; phím ↑ ↓ Enter để chọn nhanh.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { MapPin } from 'lucide-react';
-import { api } from '@/lib/api';
 import { useWorkBranch, workBranch } from '@/lib/workBranch';
 import { useAuth } from '@/lib/auth';
 import { useBranches } from './filters';
@@ -20,11 +18,12 @@ const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/
 function useBranchList(): (Node & { depth: number; parentName?: string; hasKids?: boolean; levelLabel?: string })[] {
   const flat = useBranches();
   const cay = useCayDonVi();
-  const tree = useQuery({ queryKey: ['ton-max', 'hierarchy'], queryFn: () => api.get<{ branches: Node[] }>('/api/v1/stock/hierarchy'), staleTime: 60_000, retry: false });
+  // [2026-12-29 11:59 PM Nguyễn Văn Thủy] VFER-G3B — bỏ hẳn nguồn dự phòng cây 2 cấp tồn max (GET /stock/hierarchy, gác quyền kho): cây cơ cấu là nguồn,
+  //   không có thì danh sách phẳng; trước đây khung trang gọi nó ở MỌI màn, vai không có quyền kho (kế toán quỹ…) nhận 403 (đóng góp)
   return useMemo(() => {
     // [2026-11-21 Nguyễn Văn Thủy] cây cơ cấu nhiều cấp (Công ty → Miền → Chi nhánh → Cửa hàng), cha trước, con thụt vào (đóng góp)
     if (cay.ready && cay.list.length) return cay.list.map((u) => ({ code: u.code, name: u.name, level: (u.hasKids ? 'branch' : 'shop') as Node['level'], parentCode: u.parentCode, isActive: u.isActive, depth: u.depth, parentName: u.parentPath.split(' › ').pop() || undefined, hasKids: u.hasKids, levelLabel: u.levelLabel }));
-    const nodes: Node[] = tree.data?.branches ?? (flat.data ?? []).map((b) => ({ code: b.code, name: b.name, level: '' as const, parentCode: null, isActive: b.isActive }));
+    const nodes: Node[] = (flat.data ?? []).map((b) => ({ code: b.code, name: b.name, level: '' as const, parentCode: null, isActive: b.isActive }));
     const parents = nodes.filter((b) => b.level === 'branch');
     const out: (Node & { depth: number; parentName?: string })[] = [];
     for (const p of parents) {
@@ -33,7 +32,7 @@ function useBranchList(): (Node & { depth: number; parentName?: string; hasKids?
     }
     for (const b of nodes.filter((x) => x.level !== 'branch' && !parents.some((p) => p.code === x.parentCode))) out.push({ ...b, depth: 0 });
     return out;
-  }, [tree.data, flat.data, cay]);
+  }, [flat.data, cay]);
 }
 
 // [2026-11-13 06:30 PM kiennt] PHAN-QUYEN — bản thử: người có vai trò gán theo chi nhánh chỉ thấy / chỉ chuyển sang các chi nhánh đó (đóng góp)
@@ -41,6 +40,14 @@ function useBranchList(): (Node & { depth: number; parentName?: string; hasKids?
 export function useMyBranches(): string[] | null {
   const { user } = useAuth();
   return user?.branches?.length ? user.branches : null;
+}
+
+// [2026-12-30 02:54 AM Nguyễn Văn Thủy] VFER-D1 — chi nhánh gửi kèm lệnh đọc tổng hợp (cảnh báo, ô số liệu) cho cổng quyền theo chi nhánh (đóng góp)
+/** Chi nhánh hỏi cho lệnh đọc tổng hợp: đang làm việc ở một chi nhánh → chi nhánh đó; người giao theo chi nhánh → các chi nhánh của mình; còn lại → toàn đơn vị (undefined). */
+export function useChiNhanhHoi(): string | undefined {
+  const w = useWorkBranch();
+  const mine = useMyBranches();
+  return w || mine?.join(',') || undefined;
 }
 
 export function useWorkBranchName() {

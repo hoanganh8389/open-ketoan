@@ -43,7 +43,10 @@ export function VungViec({ docRef }: { docRef: string | null | undefined }) {
   const b = d.buocTiep;
   const khac = (l: { from: string; to: string }) => (l.from === d.docRef ? l.to : l.from);
   return (
-    <div className="kcc-vv">
+    // [2026-12-30 08:27 AM Nguyễn Văn Thủy] VFER-D1 — vùng việc thu gọn một dòng (mặc định đóng, chỉ tự mở khi có lời nhắn): đầu phiếu không phơi danh sách người làm được,
+    //   không nhiễu thông tin; nút trên phiếu đã mờ + lý do khi thiếu quyền (đóng góp)
+    <details className="kcc-vv" open={d.traoDoi.length > 0}>
+      <summary>{t('chungtu:vv_buoc_tiep')} · {t('chungtu:vv_trao_doi')} ({d.traoDoi.length})</summary>
       <div className="kcc-vv-buoc" data-buoc={b?.viec ?? ''}>
         {b ? <>
           <b>{t('chungtu:vv_buoc_tiep')}:</b> <span className="kcc-vv-viec">{b.ten}</span>
@@ -53,8 +56,8 @@ export function VungViec({ docRef }: { docRef: string | null | undefined }) {
         </> : <span className="muted">{t('chungtu:vv_xong')}</span>}
       </div>
       {d.lienQuan.length > 0 && <div className="kcc-vv-lien-quan"><b>{t('chungtu:vv_lien_quan')}:</b> {d.lienQuan.map((l) => <span key={`${l.from}|${l.to}|${l.role}`} className="mono kcc-vv-ref" title={l.role}>{khac(l)}</span>)}</div>}
-      <details className="kcc-vv-trao-doi" open={d.traoDoi.length > 0}>
-        <summary>{t('chungtu:vv_trao_doi')} ({d.traoDoi.length})</summary>
+      <div className="kcc-vv-trao-doi">
+        <b>{t('chungtu:vv_trao_doi')}</b>
         {d.traoDoi.length === 0 ? <div className="muted">{t('chungtu:vv_trao_doi_trong')}</div>
           : <ul>{d.traoDoi.map((x, i) => <li key={`${x.luc}-${i}`}><b>{x.ten ?? x.nguoi ?? ''}</b> <small className="muted">{dateTime(x.luc)}</small><div>{x.noiDung}</div></li>)}</ul>}
         <form className="kcc-vv-gui" onSubmit={(e) => {
@@ -68,7 +71,7 @@ export function VungViec({ docRef }: { docRef: string | null | undefined }) {
           <button type="submit" className="btn btn-sm" data-view-ok disabled={gui.isPending} title={gui.isPending ? t('chungtu:vv_dang_gui') : t('chungtu:vv_gui_tip')}>{t('chungtu:vv_gui')}</button>
           {loi && <span className="mh-bad">{loi}</span>}
         </form>
-      </details>
-    </div>
+      </div>
+    </details>
   );
 }

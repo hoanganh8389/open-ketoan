@@ -16,7 +16,7 @@ import { Download, Plus, Trash2 } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { useDimension } from '@/components/voucher/lookups';
 import { date, defaultFrom, defaultTo, money, periodFrom } from '@/lib/format';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useQuyenMan } from '@/lib/auth';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — nút tài sản theo thao tác màn đã đăng ký (ACC28 thẻ tài sản, ACC32 biến động, ACC31 khấu hao, ACC37 loại tài sản) (đóng góp)
 import { useScreenActions } from '@/lib/screenActions';
 import { PageHeader } from '@/components/PageHeader';
@@ -93,10 +93,10 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
     ? { ...META[kind], title: kind === 'fixed_asset' ? 'Ghi giảm tài sản cố định' : kind === 'tool' ? 'Ghi giảm công cụ dụng cụ' : 'Ghi giảm chi phí chờ phân bổ', code: 'ACC30',
       subtitle: kind === 'fixed_asset' ? 'Thanh lý, nhượng bán, mất mát: chọn tài sản, ghi ngày ghi giảm; khấu hao trích tới hết ngày trước ngày đó' : 'Hỏng, mất, thanh lý, kết thúc sớm: chọn thẻ, ghi ngày ghi giảm; phân bổ tới hết ngày trước ngày đó, phần còn lại ghi một lần' }
     : META[kind];
-  const { can } = useAuth();
   const tt = useScreenActions('tai-san.the-tai-san');
   const [editing, setEditing] = useState<Partial<Asset> & { isNew?: boolean } | null>(null);
-  const [importing, setImporting] = useState(false);
+  // [2026-12-29 02:31 PM Nguyễn Văn Thủy] NHAP-DAU-KY — ?nhap=1 (từ TI14 bước chuyển giao đầu kỳ): mở ngay hộp nhập Excel (đóng góp)
+  const [importing, setImporting] = useState(() => !decrease && new URLSearchParams(window.location.search).get('nhap') === '1');
   // ?tu-chung-tu=1 (từ MH22 sau khi lập chứng từ CCDC / TSCĐ / chờ phân bổ): mở ngay hộp chọn chứng từ mua.
   const [tuChungTu, setTuChungTu] = useState(() => new URLSearchParams(window.location.search).get('tu-chung-tu') === '1');
   const [showDisposed, setShowDisposed] = useState(false);
@@ -175,7 +175,8 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
   const thieuKy = (kyQ.data?.rows ?? []).filter((r) => r.thieu && rows.some((x) => x.code === r.code));
   const bl = useBoLoc({ gomTen, ky, locHd, locCn }, (v) => { setGomTen(v.gomTen); setKy(v.ky); setLocHd(v.locHd); setLocCn(v.locCn); ch.boChon(); }, { gomTen: false, ky: thisMonth(), locHd: '', locCn: '' });
   const theMoi = () => setEditing({ isNew: true, kind, status: 'in_use', quantity: 1, allocations: [] });
-  const ghiTang = !decrease && can('catalog:write') && tt.create;
+  // [2026-12-29 02:38 PM Nguyễn Văn Thủy] QUYEN-TS — nút ghi tăng / nhập Excel / sửa thẻ hỏi thao tác màn (tai-san:asset-card-*), bỏ đòi catalog:write: Kế toán tài sản làm được đúng phần việc (đóng góp)
+  const ghiTang = !decrease && tt.create;
   return (
     <>
       <PageHeader title={meta.title} code={meta.code} subtitle={meta.subtitle} helpKey="tai-san" />
@@ -241,7 +242,7 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
                       <td>{k.serviceFrom ? `${k.serviceFrom.split('-').reverse().join('/')}–${(k.serviceTo ?? '').split('-').reverse().join('/')}` : ''}</td>
                       <td>{k.nguon ? `${k.nguon.docNo} · ${money(k.nguon.amount)}` : <span className="text-bad">{k.lyDo}</span>}</td>
                       <td>{k.lyDo ? <span className="muted" title={`Chưa đủ điều kiện lập thẻ: ${k.lyDo}`}>Chưa đủ điều kiện</span>
-                        : <button type="button" className="btn btn-sm" disabled={!can('catalog:write') || !tt.create} title="Mở form thẻ điền sẵn hợp đồng, kỳ, thời gian hưởng chi phí, chứng từ nguồn — kiểm rồi Ghi" onClick={() => lapTheTuKy(k)}>Lập thẻ chi phí chờ phân bổ</button>}</td>
+                        : <button type="button" className="btn btn-sm" disabled={!tt.create} title="Mở form thẻ điền sẵn hợp đồng, kỳ, thời gian hưởng chi phí, chứng từ nguồn — kiểm rồi Ghi" onClick={() => lapTheTuKy(k)}>Lập thẻ chi phí chờ phân bổ</button>}</td>
                     </tr>))}
                   </tbody></table></div>}
               </div>
@@ -398,10 +399,9 @@ const TIEN_TO_THE: Record<AssetKind, string> = { tool: 'CC', fixed_asset: 'TS', 
 const dayMa = (dau: string, n: number) => { const m = /^(.*?)(\d+)$/.exec(dau); if (!m) return n > 1 ? Array.from({ length: n }, (_, i) => `${dau}-${String(i + 1).padStart(2, '0')}`) : [dau]; return Array.from({ length: n }, (_, i) => m[1]! + String(Number(m[2]) + i).padStart(m[2]!.length, '0')); };
 export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved, dongMua }: { value: Partial<Asset> & { isNew?: boolean }; kind: AssetKind; printScreen: string; onClose: () => void; ghiTang?: GhiTangTuHoaDon; onSaved?: () => void; dongMua?: KhaiTuDongMua }) {
   const qc = useQueryClient();
-  const { can } = useAuth();
   const tt = useScreenActions('tai-san.the-tai-san');
   const ttBd = useScreenActions('tai-san.bien-dong');
-  const readOnly = !can('catalog:write') || (value.isNew ? !tt.create : !tt.update);
+  const readOnly = (value.isNew ? !tt.create : !tt.update);
   // [2026-11-26 10:25 AM Nguyễn Văn Thủy] TSCD — thẻ mới cũng chọn được ảnh ngay (ghi thẻ xong tự lưu ảnh) và có sẵn dòng Kích thước (đóng góp)
   const [v, setV] = useState(value.isNew && !value.specs?.length ? { ...value, specs: [{ name: 'Kích thước', value: '' }] } : value);
   const [anhMoi, setAnhMoi] = useState<string | null>(null);
@@ -863,7 +863,6 @@ function EventDialog({ kind, assetCode, onClose }: { kind: AssetEvent['kind']; a
 function ImportDialog({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const [rows, setRows] = useState<ParsedRow[] | null>(null);
-  const [unknown, setUnknown] = useState<string[]>([]);
   const [fileName, setFileName] = useState('');
   const [createBranches, setCreateBranches] = useState(false);
   const [readError, setReadError] = useState<string | null>(null);
@@ -882,7 +881,7 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
     setReadError(null); run.reset();
     try {
       const r = await readAssetFile(file);
-      setRows(r.rows); setUnknown(r.unknownHeaders); setFileName(file.name);
+      setRows(r.rows); setFileName(file.name);
     } catch (e) { setReadError(`Không đọc được tệp: ${(e as Error).message}`); }
   };
   const summary = useMemo(() => {
@@ -907,7 +906,7 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
         <input type="file" accept=".xlsx,.xls,.csv" onChange={(e) => void pick(e.target.files?.[0])} />
         <label className="checkbox" style={{ marginLeft: 16 }}><input type="checkbox" checked={createBranches} onChange={(e) => setCreateBranches(e.target.checked)} /> Chi nhánh chưa có thì tự tạo</label>
         {readError && <div className="alert alert-bad" style={{ marginTop: 8 }}>{readError}</div>}
-        {unknown.length > 0 && <div className="alert alert-warn" style={{ marginTop: 8 }}>Cột không nhận ra (bỏ qua): {unknown.join(', ')}</div>}
+        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
         {summary && (
           <div style={{ marginTop: 10 }}>
             <b>{fileName}</b>: {summary.total} dòng ({Object.entries(summary.by).map(([k, n]) => `${KIND_LABEL[k as AssetKind] ?? k}: ${n}`).join(', ')}) · nguyên giá {money(summary.cost)} · luỹ kế đầu {money(summary.acc)}
@@ -917,8 +916,7 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
         {done && <div className="alert alert-ok" style={{ marginTop: 8 }}>Đã nhập: tạo mới {run.data!.created}, cập nhật {run.data!.updated} thẻ.</div>}
         {warnings.length > 0 && (
           <div style={{ marginTop: 8, maxHeight: 220, overflow: 'auto' }}>
-            <div className="alert alert-warn">{warnings.length} thẻ có số liệu cần xem lại (vẫn nhập được, phần mềm nhận đúng số trong tệp):</div>
-            <table className="grid" style={{ marginTop: 6 }}>
+            <table className="grid">
               <thead><tr><th style={{ width: 70 }}>Dòng</th><th style={{ width: 130 }}>Mã</th><th>Cần xem lại</th></tr></thead>
               <tbody>{warnings.map((w) => <tr key={`w${w.row}`}><td>{(rows?.[w.row - 1]?.row) ?? w.row}</td><td className="mono">{w.code}</td><td>{w.warnings.join('; ')}</td></tr>)}</tbody>
             </table>
@@ -944,9 +942,8 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
 
 /* ------------------------------------------------------------------ Loại tài sản */
 export function AssetCategoriesPage() {
-  const { can } = useAuth();
-  const tt = useScreenActions('tai-san.loai-tai-san');
-  const canWrite = can('catalog:write') && Boolean(tt.create || tt.update || tt.delete);
+  // [2026-12-29 09:47 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — Thêm / Sửa luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
+  const khoaSua = useQuyenMan('tai-san.loai-tai-san').lyDo('update');
   const { t } = useT();
   const [editing, setEditing] = useState<Partial<Category> & { isNew?: boolean } | null>(null);
   const nb = useNutBang();
@@ -968,18 +965,18 @@ export function AssetCategoriesPage() {
         <TheDanhSach ds={[['nhom', <>Nhóm tài sản ({all.filter((c) => !coCha(c)).length})</>], ['loai', <>Loại tài sản ({all.filter(coCha).length})</>]] as const}
           chon={cap} onChon={(k) => { setCap(k); ch.boChon(); }} />
         <ThanhDanhSach huongDan="tai-san"
-          them={canWrite && tt.create ? { chinh: { key: 'them', label: t('ketoan:action.add'), onClick: () => setEditing({ isNew: true, kind: sel?.kind ?? 'fixed_asset', isActive: true, parentCode: cap === 'nhom' ? null : (sel?.parentCode ?? null) }) }, luaChon: [] } : undefined}
+          them={{ nut: 'create', chinh: { key: 'them', label: t('ketoan:action.add'), onClick: () => setEditing({ isNew: true, kind: sel?.kind ?? 'fixed_asset', isActive: true, parentCode: cap === 'nhom' ? null : (sel?.parentCode ?? null) }) }, luaChon: [] }}
           lamMoi={() => { void q.refetch(); void tr.refetch(); }}
           bang={nb}
           boLoc={bl.boLoc(<OXemThungRac value={bl.nhap.xem} onChange={(v) => bl.dat('xem', v)} so={tr.so} />)}
           chon={tr.dangXoa ? tr.chon : { so: ch.so, boChon: ch.boChon, thaoTac: <>
-            {canWrite && tt.update && <button type="button" className="btn btn-sm" disabled={!sel} title={t('ketoan:hint.select_row')} onClick={() => sel && setEditing(sel)}>{t('modal.edit')}</button>}
+            <button type="button" className="btn btn-sm" disabled={!sel || !!khoaSua} title={khoaSua ?? t('ketoan:hint.select_row')} onClick={() => sel && setEditing(sel)}>{t('modal.edit')}</button>
             {tr.nutXoa(ch.daChon.map((c) => ({ key: c.code, label: c.name })), ch.so === all.length, ch.boChon)}
           </> }} />
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {tr.dangXoa ? tr.luoi(nb) : q.isLoading ? <Loading /> : (
           <DataGrid key={cap} gon columnsRef={nb.cot} storageKey={cap === 'nhom' ? 'acc37-nhom' : 'acc37-loai'} exportName={cap === 'nhom' ? 'nhom-tai-san' : 'loai-tai-san'} groupable exportRef={nb.xuat} rows={rows} rowKey={(r) => r.code}
-            onRowDoubleClick={(r) => canWrite && tt.update && setEditing(r)} rowClassName={(r) => (r.isActive ? '' : 'muted')} footerLabel={false}
+            onRowDoubleClick={(r) => setEditing(r)} rowClassName={(r) => (r.isActive ? '' : 'muted')} footerLabel={false}
             columns={[
               ch.cot,
               { key: 'code', header: cap === 'nhom' ? 'Mã nhóm TS' : 'Mã loại TS', type: 'code', width: 150 },
@@ -1049,7 +1046,6 @@ const EVENT_META: Record<EventPageKind, { title: string; code: string; subtitle:
 export function AssetEventsPage({ kind }: { kind: EventPageKind }) {
   const meta = EVENT_META[kind];
   const qc = useQueryClient();
-  const { can } = useAuth();
   const ttThe = useScreenActions('tai-san.the-tai-san');
   const tt = useScreenActions('tai-san.bien-dong');
   const { t } = useT();
@@ -1061,7 +1057,7 @@ export function AssetEventsPage({ kind }: { kind: EventPageKind }) {
   const del = useMutation({ mutationFn: (id: string) => api.delete(`/api/v1/asset-events/${id}`), onSuccess: () => { void qc.invalidateQueries({ queryKey: ['asset-events'] }); void qc.invalidateQueries({ queryKey: ['assets'] }); } });
   const ch = useChonDong(q.data ?? [], (r) => r.id);
   const mot = ch.so === 1 ? ch.daChon[0]! : null;
-  const hachToan = kind === 'transfer' && can('documents:write') && ttThe.post;
+  const hachToan = kind === 'transfer' && ttThe.post;
   const cols: Column<AssetEvent>[] = [
     { key: 'date', header: 'Ngày', type: 'date' },
     { key: 'docNo', header: 'Số chứng từ', type: 'code' },
@@ -1099,7 +1095,7 @@ export function AssetEventsPage({ kind }: { kind: EventPageKind }) {
         <div className="card">
           <ThanhDanhSach huongDan="tai-san"
             ky={{ from: f.from, to: f.to, onChange: (from, to) => { setF({ from, to }); ch.boChon(); } }}
-            them={can('catalog:write') && tt.create ? { chinh: { key: 'them', label: 'Thêm', onClick: () => setAdding(true) }, luaChon: [] } : undefined}
+            them={tt.create ? { chinh: { key: 'them', label: 'Thêm', onClick: () => setAdding(true) }, luaChon: [] } : undefined}
             lamMoi={() => void q.refetch()}
             bang={nb}
             chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>

@@ -7,10 +7,11 @@
  * [2026-12-21 10:30 PM kiennt] BL-14 — phần trên là trung tâm kiểm soát chuỗi (M01, TrungTamKiemSoat.tsx): tám chỉ số, năm số phải hành động,
  *   cây đơn vị. Bộ lọc (kỳ, chi nhánh, đơn vị thu hẹp, chỉ số đang mở, trang, thẻ, lọc A / B) nằm trên địa chỉ để Quay lại giữ nguyên (đóng góp)
  */
+// [2026-12-29 10:31 PM Nguyễn Văn Thủy] O-NGAY — ô gốc ngày / giờ → NgayInput / NgayGioInput theo rào o-ngay-goc (đóng góp)
 import { useMemo, useState } from 'react';
 import { MAC_DINH, docThamSo, locCap, locHang, viThamSo, type ThamSo } from '../lib/trung-tam-kiem-soat';
 import { TrungTamKiemSoat } from './TrungTamKiemSoat';
-import { BranchCheckList, BranchPicker, ChungTuKeToan, DataGrid, Empty, ErrorBox, Field, FilterLayout, KpiCards, Loading, Modal, PageHeader, PeriodField, TheDanhSach, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { BranchCheckList, BranchPicker, ChungTuKeToan, DataGrid, Empty, ErrorBox, Field, FilterLayout, KpiCards, Loading, Modal, PageHeader, PeriodField, TheDanhSach, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn, NgayInput } from '@ketoan/ui-kit';
 import { CAN_CU, soNgayCho, tenDong, trangThaiCap, xepCap, xepCho, type CapDonVi, type ChiTietCap, type DoiSoatCap, type DongCho, type DongChungTu, type HangCho } from '../lib/kiem-soat-noi-bo';
 
 type The = 'hang' | 'cap' | 'von';
@@ -186,7 +187,7 @@ function BuTru({ onDone }: { onDone: () => void }) {
         <Field label="Chi nhánh"><BranchPicker value={v.branchCode} onChange={(x) => setV({ ...v, branchCode: x })} /></Field>
         <Field label="Chi nhánh bên kia"><BranchPicker value={v.counterBranchCode} onChange={(x) => setV({ ...v, counterBranchCode: x })} /></Field>
         <Field label="Số tiền"><input className="input num" inputMode="numeric" value={v.amount} onChange={(e) => setV({ ...v, amount: e.target.value.replace(/[^\d]/g, '') })} /></Field>
-        <Field label="Ngày"><input className="input" type="date" value={v.docDate} onChange={(e) => setV({ ...v, docDate: e.target.value })} /></Field>
+        <Field label="Ngày"><NgayInput className="input" value={v.docDate} onChange={(e) => setV({ ...v, docDate: e.target.value })} /></Field>
         <Field label="Số biên bản (bắt buộc)"><input className="input" value={v.minutesNo} onChange={(e) => setV({ ...v, minutesNo: e.target.value })} /></Field>
       </div>
       <ErrorBox error={m.error ? errorText(m.error) : null} />

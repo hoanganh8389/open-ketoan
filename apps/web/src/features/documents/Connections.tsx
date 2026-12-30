@@ -10,6 +10,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plug, Plus, Trash2 } from 'lucide-react';
 import { CONNECTION_KINDS, CONNECTION_KIND_TEXT, type Connection, type ConnectionView, type PullResult } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
+import { useQuyenMan } from '@/lib/auth';
 import { ErrorBox, Modal } from '@/components/ui';
 import { BangDong } from '@/components/khung';
 import { dateTimeShort } from '@/components/voucher/VoucherListPage';
@@ -17,7 +18,11 @@ import { NgayInput } from '@/components/NgayInput';
 import { num } from '@/lib/format';
 import { useT } from '@bizcity/web-shell/i18n';
 
-export const useConnections = () => useQuery({ queryKey: ['connections'], queryFn: () => api.get<ConnectionView[]>('/api/v1/connections'), staleTime: 30_000 }).data ?? [];
+// [2026-12-30 05:14 AM Nguyễn Văn Thủy] VFER-D1 — chỉ hỏi khi có thao tác `connections` của màn ACC14 (documents:read — quyền máy chủ đòi): người không có quyền không gọi lệnh chắc chắn bị chặn (đóng góp)
+export const useConnections = () => {
+  const coQuyen = useQuyenMan('ke-toan.cn-chung-tu').co('connections');
+  return useQuery({ queryKey: ['connections'], queryFn: () => api.get<ConnectionView[]>('/api/v1/connections'), staleTime: 30_000, enabled: coQuyen }).data ?? [];
+};
 
 const blank = (): Connection => ({ code: '', name: '', kind: 'standard', url: '', apiKey: '', apiSecret: '', branchCode: '', taxCode: 'KCT', methodMap: {}, enabled: true, primary: false, note: '' });
 
@@ -43,7 +48,7 @@ export function ConnectionsModal({ onClose, canEdit }: { onClose: () => void; ca
   const chiWoo = (c: Connection) => khoaSua ?? (c.kind !== 'woocommerce' ? 'Chỉ dùng cho kết nối WooCommerce' : undefined);
   return (
     <Modal wide title="Kết nối hệ thống khác" onClose={onClose}
-      footer={<>{canEdit && <button className="btn btn-primary" disabled={!draft || save.isPending} title={save.isPending ? t('bang:busy') : !draft ? t('bang:save.no_change') : undefined} onClick={() => save.mutate()}>Ghi</button>}<button className="btn" onClick={onClose}>Đóng</button></>}>
+      footer={<><button className="btn btn-primary" disabled={(!draft || save.isPending) || !!khoaSua} title={khoaSua ?? (save.isPending ? t('bang:busy') : !draft ? t('bang:save.no_change') : undefined)} onClick={() => save.mutate()}>Ghi</button><button className="btn" onClick={onClose}>Đóng</button></>}>
       <div className="full muted" style={{ fontSize: 12, marginBottom: 8 }}>
         Phiếu mua, bán, chuyển kho, điều chỉnh lập ở hệ thống bán hàng. Trạm này kéo các phiếu đang chờ đẩy sang qua API của từng hệ thống,
         lưu ở thẻ <b>Chờ định khoản</b> để xem trước rồi định khoản. Mã kết nối là <b>Nguồn</b> của chứng từ.
@@ -81,10 +86,10 @@ export function ConnectionsModal({ onClose, canEdit }: { onClose: () => void; ca
         </>); } },
         { key: 'chuc-nang', ten: '', o: (c, i) => (<>
           {luuRoi(c) && !draft && <button className="btn btn-sm" disabled={test.isPending} title={test.isPending ? t('bang:connection.testing') : t('bang:connection.test_tip')} onClick={() => test.mutate(c.code)}><Plug size={13} /> Thử</button>}
-          {canEdit && <button className="btn btn-sm" title="Bỏ kết nối" onClick={() => setDraft(list.filter((_, k) => k !== i))}><Trash2 size={13} /></button>}
+          <button disabled={!!khoaSua} className="btn btn-sm" title={khoaSua ?? "Bỏ kết nối"} onClick={() => setDraft(list.filter((_, k) => k !== i))}><Trash2 size={13} /></button>
         </>) },
       ]} />
-      {canEdit && <button className="btn btn-sm" style={{ marginTop: 6 }} onClick={() => setDraft([...list, blank()])}><Plus size={13} /> Thêm kết nối</button>}
+      <button title={khoaSua} disabled={!!khoaSua} className="btn btn-sm" style={{ marginTop: 6 }} onClick={() => setDraft([...list, blank()])}><Plus size={13} /> Thêm kết nối</button>
       {!canEdit && <div className="full muted" style={{ marginTop: 6, fontSize: 12 }}>Sửa kết nối cần quyền cấu hình (kế toán trưởng).</div>}
     </Modal>
   );
@@ -137,13 +142,14 @@ export function PullModal({ from: from0, to: to0, branchCodes, onClose }: { from
               <input type="checkbox" checked={chosen.has(c.code)} onChange={(e) => { const n = new Set(chosen); if (e.target.checked) n.add(c.code); else n.delete(c.code); setCodes(n); }} /> {c.name} <span className="muted mono">({c.code})</span>
             </label>
           ))}
-          <div className={branchCodes?.length ? 'muted' : 'alert alert-warn'} style={{ fontSize: 12, marginTop: 6 }}>
-            {branchCodes === null
-              ? <>Đang chọn <b>tất cả chi nhánh</b>: hệ thống nguồn quét mọi cửa hàng, có thể lâu. Muốn nhanh thì chọn vài chi nhánh ở bảng lọc bên trái rồi bấm Tìm kiếm.</>
-              : branchCodes.length
+          {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
+          {branchCodes !== null && (
+            <div className={branchCodes.length ? 'muted' : 'alert alert-warn'} style={{ fontSize: 12, marginTop: 6 }}>
+              {branchCodes.length
                 ? <>Chỉ kéo chứng từ của <b>{num(branchCodes.length)}</b> chi nhánh đang chọn ở bảng lọc bên trái{branchCodes.length <= 5 ? ` (${branchCodes.join(', ')})` : ''}.</>
                 : <>Chưa chọn chi nhánh: chọn ở bảng lọc bên trái rồi bấm Tìm kiếm (hệ thống nguồn chỉ quét các cửa hàng đã chọn).</>}
-          </div>
+            </div>
+          )}
           <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Chứng từ kéo về luôn ở trạng thái Chờ định khoản. Đã có đúng phiên bản thì bỏ qua; phiên bản mới thì chờ định khoản lại.</div>
           {results.map((r) => (
             <div key={r.connection} className={`alert ${'failed' in r ? 'alert-bad' : r.errors.length || r.ackError ? 'alert-warn' : 'alert-ok'}`} style={{ marginTop: 6 }}>

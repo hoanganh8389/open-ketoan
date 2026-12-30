@@ -142,6 +142,8 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
   const navigate = useNavigate();
   const [tabs, setTabs] = useState<Tab[]>(loadTabs);
   const tabsRef = useRef(tabs); tabsRef.current = tabs;
+  /** Khoá thẻ đã từng hiện: thẻ chưa mở lần nào chưa dựng màn. */
+  const daMo = useRef(new Set<number>());
   // BL-22: máy đã có thẻ nhớ ⇒ dùng thẻ của máy, gửi lên máy chủ như thường. Máy chưa có (máy mới / vừa đăng xuất) ⇒ chờ đọc thẻ của máy chủ,
   //   gộp với thẻ vừa mở rồi mới gửi lên — không để thẻ của trang đang xem đè mất danh sách trên máy chủ.
   const [daKhoiPhuc, setDaKhoiPhuc] = useState(() => inFrame || tabs.length > 0);
@@ -357,6 +359,10 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
       {strip}
       {tabs.map((t) => {
         const k = khoa.get(t.pathname);
+        // [2026-12-30 07:53 AM Nguyễn Văn Thủy] VFER-D1 — thẻ chỉ dựng màn khi được mở lần đầu: thẻ nhớ từ phiên trước không gọi lệnh ngầm lúc vào trang
+        //   (quét 30/12: GĐCN mở màn nào cũng kéo theo lệnh của thẻ Khoá sổ / Sao kê đang ẩn) (đóng góp)
+        if (t.pathname === location.pathname) daMo.current.add(t.key);
+        if (!daMo.current.has(t.key)) return <div key={t.key} className="ws-panel" hidden />;
         return (
         <div key={t.key} className="ws-panel" hidden={t.pathname !== location.pathname}>
           {k ? (
@@ -370,7 +376,9 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
                 <button type="button" className="btn" onClick={() => close(t.pathname)}>{dich('bang:ghe.dong_the')}</button>
               </div>
             </div>
-          ) : chuaXet && t.moTu ? <div className="the-khoa muted">{dich('bang:ghe.dang_xet')}</div> : (
+          // [2026-12-30 07:08 AM Nguyễn Văn Thủy] VFER-D1 — chờ xét cho MỌI thẻ (không riêng thẻ nhớ ghế): bước xét quyền màn áp cho mọi thẻ; thẻ mở thẳng bằng đường dẫn
+          //   trước dựng màn rồi mới khoá → kịp gọi lệnh bị chặn (quét 30/12: thủ kho ở KQ01) (đóng góp)
+          ) : chuaXet ? <div className="the-khoa muted">{dich('bang:ghe.dang_xet')}</div> : (
           /* PHASE-038 B4b: một màn lỗi lập trình chỉ làm hỏng thẻ đó (khung báo lỗi có mã tra cứu), không trắng cả ứng dụng */
           <LoiManHinh man={t.pathname}>
             {/* Mỗi thẻ màn một khung lưới chính: lưới duy nhất của màn tự gọn, Xuất / Cột lên thanh nút của màn (khuôn MH11). */}

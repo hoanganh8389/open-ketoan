@@ -10,7 +10,7 @@ import { BO_CHU_APP } from '@/i18n/chu';
 import { CHU_KETOAN } from '@/i18n/ketoan';
 import { PriceRowsPanel } from './PriceRowsPanel';
 import { chuMoc, dongDuoiGiaNhap, duoiMoc, khoaMoc, type MocGiaNhap } from './canhBaoGiaNhap';
-import { HopDuoiGiaNhap, NhacDuoiGiaNhap } from './HopDuoiGiaNhap';
+import { HopDuoiGiaNhap } from './HopDuoiGiaNhap';
 
 installUiKit();
 const ve = (node: JSX.Element) => renderToStaticMarkup(<MemoryRouter><QueryClientProvider client={new QueryClient()}><I18nProvider initial={BO_CHU_APP}>{node}</I18nProvider></QueryClientProvider></MemoryRouter>);
@@ -47,11 +47,7 @@ describe('NT-DM-032 — so giá bán với giá nhập', () => {
     expect(h).toContain('giá mua lần cuối 118.000 (12/12/2026)');
     expect(h).toContain('Vẫn ghi');
     expect(h).toContain('Xem lại');
-    expect(h).toContain('Chỉ cảnh báo');
-  });
-
-  it('dòng nhắc ở trình nhập Excel', () => {
-    expect(ve(<NhacDuoiGiaNhap so={3} />)).toContain('3 dòng có giá thấp hơn giá nhập');
+    expect(h).not.toContain('Chỉ cảnh báo');
   });
 
   it('lưới xem (chưa sửa) không thêm cột giá vốn', () => {
@@ -68,6 +64,6 @@ describe('NT-DM-032 — so giá bán với giá nhập', () => {
     expect(khoi.length).toBe(2);
     const khoa = (k: Record<string, string>) => Object.keys(k).filter((x) => x.startsWith('price.below_cost.')).sort();
     expect(khoa(khoi[0]!)).toEqual(khoa(khoi[1]!));
-    expect(khoa(khoi[0]!).length).toBe(14);
+    expect(khoa(khoi[0]!).length).toBe(12);
   });
 });

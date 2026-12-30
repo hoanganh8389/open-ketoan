@@ -591,7 +591,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
             )}
             {f.type === 'order_gift' && (
               <div style={{ display: 'grid', gap: 8 }}>
-                <div className="alert alert-info" style={{ margin: 0 }}>Quà được áp dụng khi đơn đạt mức <b>Tổng giá trị đơn hàng</b> ở bước Thời gian & điều kiện ({f.minOrderTotal || '0'} đ); đủ mấy lần ngưỡng tặng mấy lần.</div>
+                {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
                 {qtyRows('giftRows', 'Số lượng tặng', 'Thêm quà')}
                 {/* NT-BH-067 (F1): chỉ tiền hàng thuộc lô khớp được cộng vào tổng đơn xét quà. */}
                 <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -685,7 +685,6 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
             )}
             {f.type === 'lowest' && (
               <div style={{ display: 'grid', gap: 10 }}>
-                <div className="alert alert-info" style={{ margin: 0 }}>Mua đủ số lượng sản phẩm bất kỳ trong danh sách, quà được chọn là sản phẩm có giá bán thấp nhất.</div>
                 <div className="row" style={{ gap: 12 }}>
                   <Lbl label="Số lượng cần mua">{inp(f.lowRequired, (v) => set({ lowRequired: v }), { w: 120, right: true })}</Lbl>
                   <Lbl label="Số lượng quà mỗi lượt">{inp(f.lowGift, (v) => set({ lowGift: v }), { w: 120, right: true })}</Lbl>

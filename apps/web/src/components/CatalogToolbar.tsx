@@ -68,19 +68,19 @@ export function CatalogToolbar({ onAdd, addMenu, onCopy, onEdit, onDelete, onRef
   }, []);
 
   const danhMuc = Boolean(left || phai);
-  const { inDuoc, xuatDuoc } = useInXuatMan(); // [2026-12-26 03:28 PM Nguyễn Văn Thủy] PHAN-QUYEN — nút theo mã print / export của màn đang mở (useInXuatMan) (đóng góp)
+  const { khoaIn, khoaXuat } = useInXuatMan(); // [2026-12-26 03:28 PM Nguyễn Văn Thủy] PHAN-QUYEN — nút theo mã print / export của màn đang mở (useInXuatMan) (đóng góp)
   return (
     <div className={`catalog-toolbar${danhMuc ? ' canh-phai' : ''}`} ref={ref}>
       {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút chức năng bên trái; `left` (kiểu xem / lọc) sang lề phải ở cuối thanh (đóng góp) */}
-      {onAdd && <NutTao disabled={!canWrite} onClick={onAdd} title="Thêm (Ctrl+N)" {...(addMenu?.length && canWrite ? { menu: addMenu } : {})}>{t('ketoan:action.add')}</NutTao>}
-      {onCopy && canWrite && <button className="btn btn-sm" disabled={!hasSelection} onClick={onCopy} title={hasSelection ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (mã để trống)' : 'Chọn một dòng trên bảng để nhân bản'}><Copy size={14} /> Nhân bản</button>}
+      {onAdd && <NutTao disabled={!canWrite} onClick={onAdd} title={canWrite ? "Thêm (Ctrl+N)" : t('bang:khoa.view_only')} {...(addMenu?.length && canWrite ? { menu: addMenu } : {})}>{t('ketoan:action.add')}</NutTao>}
+      {onCopy && <button className="btn btn-sm" disabled={!hasSelection || !canWrite} onClick={onCopy} title={!canWrite ? t('bang:khoa.view_only') : hasSelection ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (mã để trống)' : 'Chọn một dòng trên bảng để nhân bản'}><Copy size={14} /> Nhân bản</button>}
       {/* [2026-11-17 kiennt] màn danh mục không có nút Sửa trên thanh: bấm đúp dòng → hộp thoại → Sửa (đóng góp) */}
       {onEdit && !danhMuc && <button className="btn btn-sm" disabled={!canWrite || !hasSelection} onClick={() => { openNextInEdit(); onEdit(); }} title="Sửa dòng đang chọn (Ctrl+E) — mở thẳng chế độ sửa; bấm đúp dòng để xem"><Pencil size={14} /> Sửa</button>}
       {onRefresh && <button className="btn btn-sm btn-nap" disabled={loading} onClick={() => void refresh()} title="Làm mới dữ liệu từ máy chủ (F5)"><RefreshCw size={14} className={loading ? 'spin' : undefined} /> {loading ? 'Đang làm mới…' : 'Làm mới'}</button>}
-      {onExport && xuatDuoc && <button className="btn btn-sm" onClick={onExport} title="Xuất Excel (Ctrl+F8)"><FileSpreadsheet size={14} /> Xuất</button>}
+      {onExport && <button className="btn btn-sm" disabled={!!khoaXuat} onClick={onExport} title={khoaXuat ?? "Xuất Excel (Ctrl+F8)"}><FileSpreadsheet size={14} /> Xuất</button>}
       {/* [2026-12-07 08:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (16): nút In (in màn / danh sách đang xem) luôn có, cả thanh không theo bố cục danh mục — sau Xuất như DM12;
           lớp nut-in-thanh: tiêu đề trang ẩn nút In trùng (theme.css). In theo mẫu (In phiếu ▾) do màn truyền ở `extra` (đóng góp) */}
-      {inDuoc && <button className="btn btn-sm nut-in-thanh" onClick={() => window.print()} title="In màn hình đang xem"><Printer size={14} /> In</button>}
+      <button className="btn btn-sm nut-in-thanh" disabled={!!khoaIn} onClick={() => window.print()} title={khoaIn ?? "In màn hình đang xem"}><Printer size={14} /> In</button>
       {trash && <ThungRacDanhMuc catalog={trash.catalog} title={trash.title} sel={trash.sel} />}
       {/* [2026-11-16 kiennt] màn danh mục không hiện dòng "Đã nạp lúc…" — nút Nạp quay khi đang nạp là đủ (đóng góp) */}
       {loadedAt && !loading && !danhMuc && <span className="refresh-note">Đã nạp lúc {loadedAt}</span>}

@@ -16,18 +16,18 @@ export const tscd: AreaFile = {
       id: 'tai-san.the-tai-san', code: 'ACC28', name: 'Ghi tăng tài sản cố định', menuKey: 'tang-ts', kind: 'document', area: 'tscd', section: '', order: 100, module: 'tai-san', path: '/tai-san/tscd', status: 'active',
       actions: {
         read: { permission: 'tai-san:asset-card-read', label: 'Xem', kind: 'read' },
-        create: { permission: 'tai-san:asset-card-create', label: 'Thêm / nhập Excel', kind: 'write' },
-        update: { permission: 'tai-san:asset-card-update', label: 'Sửa (cả ghi giảm, tạm ngừng, ảnh)', kind: 'write' },
-        delete: { permission: 'tai-san:asset-card-delete', label: 'Xoá thẻ chưa trích', kind: 'cancel' },
-        post: { permission: 'tai-san:asset-card-post', label: 'Lập chứng từ ghi tăng / điều chuyển', kind: 'write' },
+        create: { permission: 'tai-san:asset-card-create', label: 'Thêm / nhập Excel', kind: 'write', base: 'catalog:write' },
+        update: { permission: 'tai-san:asset-card-update', label: 'Sửa (cả ghi giảm, tạm ngừng, ảnh)', kind: 'write', base: 'catalog:write' },
+        delete: { permission: 'tai-san:asset-card-delete', label: 'Xoá thẻ chưa trích', kind: 'cancel', base: 'catalog:write' },
+        post: { permission: 'tai-san:asset-card-post', label: 'Lập chứng từ ghi tăng / điều chuyển', kind: 'write', base: 'documents:write' },
       },
     },
     {
       id: 'tai-san.bien-dong', code: 'ACC32', name: 'Đánh giá lại tài sản', menuKey: 'danh-gia-ts', kind: 'document', area: 'tscd', section: '', order: 102, module: 'tai-san', path: '/tai-san/danh-gia-lai', status: 'active',
       actions: {
         read: { permission: 'tai-san:asset-event-read', label: 'Xem', kind: 'read' },
-        create: { permission: 'tai-san:asset-event-create', label: 'Thêm sự kiện', kind: 'write' },
-        delete: { permission: 'tai-san:asset-event-delete', label: 'Xoá sự kiện', kind: 'cancel' },
+        create: { permission: 'tai-san:asset-event-create', label: 'Thêm sự kiện', kind: 'write', base: 'catalog:write' },
+        delete: { permission: 'tai-san:asset-event-delete', label: 'Xoá sự kiện', kind: 'cancel', base: 'catalog:write' },
       },
     },
     {

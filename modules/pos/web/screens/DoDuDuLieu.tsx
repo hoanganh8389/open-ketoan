@@ -73,7 +73,8 @@ export function DoDuDuLieu({ date, branches }: { date: string; branches: string 
     return <div className="muted" style={{ margin: '4px 0' }} data-testid="do-du-du-lieu">Ngày {dd(d.date)}: đã nhận đủ {d.sent}/{d.expected} cửa hàng · doanh thu {vnd(d.revenue)}{theoHinhThuc(d.byPayment) && ` (${theoHinhThuc(d.byPayment)})`}</div>;
   }
   return (
-    <div className="alert alert-warn" role="status" data-testid="do-du-du-lieu" style={{ margin: '4px 0' }}>
+    // [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp)
+    <div className="muted" role="status" data-testid="do-du-du-lieu" style={{ margin: '4px 0' }}>
       <b>{d.missingCount} cửa hàng chưa gửi dữ liệu ngày {dd(d.date)}</b>; số tổng chưa gồm các nơi này.
       {' '}Đã nhận {d.sent}/{d.expected} cửa hàng · doanh thu đã nhận {vnd(d.revenue)}{theoHinhThuc(d.byPayment) && ` (${theoHinhThuc(d.byPayment)})`}.
       {' '}<button type="button" className="btn btn-sm btn-link" onClick={() => setMo(!mo)}>{mo ? 'Ẩn' : 'Xem cửa hàng'}</button>

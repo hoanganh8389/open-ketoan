@@ -54,6 +54,7 @@ import {
 } from '@bizcity/mua-hang-domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText, type ApiError } from '@/lib/api';
+import { useQuyenMan } from '@/lib/auth';
 import { Modal, NumInput, openNextInEdit } from '@/components/ui';
 import { roundPrice } from '@/lib/format';
 import { HelpDrawer } from '@/components/HelpDrawer';
@@ -174,6 +175,7 @@ export interface GiuPhieuMua { v: PDoc; dirty: boolean; viewing: boolean }
 export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, ghepHoaDon: ghepVao }: { value: PDoc; data: MhData; onClose: () => void; onSaved: () => void; onOpen?: (d: PDoc) => void; khoiPhuc?: Omit<GiuPhieuMua, 'v'>;
   /** [2026-12-08 08:00 PM Nguyễn Văn Thủy] MH22 — phiếu lập thẳng từ hoá đơn: ghép mã dòng mã tạm ngay trên phiếu (tự duyệt, kiểm lại ở Hàng NCC chưa ghép mã) (đóng góp) */
   ghepHoaDon?: { id: string; lineNoOf: Record<string, number> } }) {
+  const xuatDuoc = useQuyenMan('mua-hang.chung-tu').co('export'); // [2026-12-29 06:34 PM Nguyễn Văn Thủy] VFER-G4 — nút Xuất dòng hàng theo mã export của màn chủ MH11 (đóng góp)
   const { t } = useT();
   // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — phiếu mới mang chi nhánh đang làm việc của người lập (nơi lập) — có thể khác chi nhánh của phiếu (đóng góp)
   // [2026-12-13 Nguyễn Văn Thủy] UXMH — phiếu cũ còn mã thuế dạng cũ (V08, V10, V13K…) → đổi sang loại đang dùng (8, 10, KCT…) lúc mở; cùng thuế suất nên tiền, bút toán không đổi (đóng góp)
@@ -1709,7 +1711,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
         {coHang && <label title="Cột Mã hàng / Tên hàng hiện theo NCC — chỉ là cách xem, không đổi mã hàng"><input type="checkbox" checked={v.tenHienThi === 'ncc'} onChange={(e) => set({ tenHienThi: e.target.checked ? 'ncc' : undefined })} /> Mã, tên hàng theo NCC</label>}
         <div className="row" style={{ gap: 6, marginTop: 6 }}>
           <button type="button" className="btn btn-xs" onClick={() => { setMoCot(null); setXepMo(true); }}>Sắp xếp cột…</button>
-          {v.lines.some((l) => l.sku) && <button type="button" className="btn btn-xs" onClick={() => { setMoCot(null); void xuatDongHang(`${v.docNo || KIND_LABEL[v.kind]}-hang-hoa.xlsx`, calc.lines, priceLabel, showKho ? v.warehouseCode || defaultWh : ''); }} title="Xuất dòng hàng ra Excel — đúng bộ cột của mẫu nhập">Xuất Excel</button>}
+          {xuatDuoc && v.lines.some((l) => l.sku) && <button type="button" className="btn btn-xs" onClick={() => { setMoCot(null); void xuatDongHang(`${v.docNo || KIND_LABEL[v.kind]}-hang-hoa.xlsx`, calc.lines, priceLabel, showKho ? v.warehouseCode || defaultWh : ''); }} title="Xuất dòng hàng ra Excel — đúng bộ cột của mẫu nhập">Xuất Excel</button>}
           {anCot.length > 0 && <button type="button" className="btn btn-xs" onClick={() => { setAnCot([]); try { localStorage.setItem(`mh.cot-an.${value.kind}`, '[]'); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ máy — chỉ không nhớ cột */ } baoDoiCot(); }}>Hiện tất cả</button>}
         </div>
       </div>}
@@ -2348,9 +2350,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
             {stored?.huy && <div className="alert alert-warn" style={{ margin: '0 0 8px' }}>
               <b>Đã huỷ</b> — {stored.huy.reason} · {stored.huy.by}, {new Date(stored.huy.at).toLocaleString('vi-VN')}{stored.huy.docNos?.length ? <> · đã đảo bút toán {stored.huy.docNos.join(', ')}</> : null}. Chứng từ đã khoá.
             </div>}
-            {stored?.adjust && <div className="alert alert-warn" style={{ margin: '0 0 8px' }} title="Bút toán bản đã duyệt vẫn nằm trong sổ. Duyệt bản này: phần mềm đảo bút toán cũ (số âm) rồi ghi bút toán mới, cùng chứng từ kế toán">
-              <b>Đang điều chỉnh phiếu đã ghi sổ</b> — sổ vẫn theo bản đã duyệt ({stored!.adjust!.fromDocNos.join(', ') || 'chứng từ cũ'}) cho tới khi duyệt bản này. Lý do: {stored!.adjust!.reason} · {stored!.adjust!.by}, {new Date(stored!.adjust!.at).toLocaleString('vi-VN')}
-            </div>}
+            {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
             {/* [2026-12-13 Nguyễn Văn Thủy] luồng Nháp ⇄ Ghi sổ: vượt hạn mức công nợ chỉ cảnh báo, không còn duyệt ngoại lệ — kế toán quyết ghi sổ (đóng góp) */}
             {!closed && checks.some((c) => c.code === 'credit_exceeded') && <div className="alert alert-warn mh-vuot-han-muc">
               <b>Vượt hạn mức công nợ NCC</b>
@@ -2440,9 +2440,8 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                   </div>
                 )}
                 {/* Bảng hàng tự cuộn trong khung (cao theo màn hình): tiêu đề cột đứng yên, thanh cuộn ngang luôn thấy, phần đầu phiếu không bị cuộn mất. */}
-                {choGhiTang && <div className="alert alert-info" style={{ margin: '4px 0' }}>
-                  <b>Chờ ghi tăng:</b> các dòng ghi Nợ {tkCho ?? <span className="text-warn">TK đầu 2411 (hệ thống tài khoản chưa có — khai ở Danh mục tài khoản)</span>}, không khai thẻ trên phiếu.
-                  Sau khi duyệt, người quản lý tài sản lập thẻ ở phân hệ Tài sản › Lập thẻ từ chứng từ; mỗi thẻ ghi Nợ TK nguyên giá / Có {tkCho ?? '2411'}. Cuối kỳ xem Số dư chờ ghi tăng.
+                {choGhiTang && !tkCho && <div className="alert alert-bad" style={{ margin: '4px 0' }}>
+                  <b>Chờ ghi tăng:</b> chưa có TK đầu 2411 trong hệ thống tài khoản — khai ở Danh mục tài khoản.
                 </div>}
                 {theCanKhai && !readOnly && (() => { const n = v.lines.filter((l) => l.lineType === 'buy' && l.qty > 0 && !(l.assetCodes ?? []).length).length; return n > 0 && (
                   <div className="alert alert-warn" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 0' }}>

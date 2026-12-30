@@ -70,28 +70,25 @@ export function TepChungTu({ docRef, defaultKind = 'chung_tu_goc', title = 'Đí
   const kind = defaultKind;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const [note, setNote] = useState('');
   const [drag, setDrag] = useState(false);
   const [xem, setXem] = useState<TepDinhKem | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   const upload = async (files: FileList | File[]) => {
-    setBusy(true); setErr(''); setNote('');
+    setBusy(true); setErr('');
     try {
-      let trung = 0;
       for (const f of [...files]) {
         if (f.size > MAX_TEP_BYTES) throw new Error(`${f.name}: tệp tối đa 15 MB`);
         if (!f.size) throw new Error(`${f.name}: tệp rỗng`);
-        const r = await dinhKemApi.add({ docRef: docRef!, kind, fileName: f.name, contentType: f.type || 'application/octet-stream', dataBase64: await toBase64(f) });
-        if (!r.created) trung++;
+        await dinhKemApi.add({ docRef: docRef!, kind, fileName: f.name, contentType: f.type || 'application/octet-stream', dataBase64: await toBase64(f) });
       }
-      if (trung) setNote(`${trung} tệp đã có sẵn trên phiếu — không thêm bản trùng.`);
+      // [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp)
       await q.refetch();
     } catch (e) { setErr(e instanceof Error && !('code' in e) ? e.message : errorText(e)); } finally { setBusy(false); if (input.current) input.current.value = ''; }
   };
   const go = async (f: TepDinhKem) => {
     if (!window.confirm(`Gỡ tệp ${f.fileName} khỏi phiếu?\nTệp không bị xoá hẳn (vẫn tra lại được trong nhật ký).`)) return;
-    setErr(''); setNote('');
+    setErr('');
     try { await dinhKemApi.archive(f.id); await q.refetch(); } catch (e) { setErr(errorText(e)); }
   };
 
@@ -130,7 +127,6 @@ export function TepChungTu({ docRef, defaultKind = 'chung_tu_goc', title = 'Đí
           {!ghi && !q.isLoading && !files.length && <div className="muted">Chưa có tệp nào.</div>}
         </div>
         {err && <div className="alert alert-bad dk-msg">{err}</div>}
-        {note && <div className="alert alert-warn dk-msg">{note}</div>}
         {q.error && <div className="alert alert-bad dk-msg">{errorText(q.error)}</div>}
       </>}
       {xem && <XemNhanh file={xem} onClose={() => setXem(null)} />}

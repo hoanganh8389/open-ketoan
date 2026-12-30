@@ -16,16 +16,21 @@ export const tongHop: AreaFile = {
       id: 'ke-toan.cn-chung-tu', code: 'ACC14', name: 'Chứng từ chờ vào sổ', menuKey: 'ds-chung-tu', kind: 'document', area: 'tong-hop', section: '', order: 100, module: 'ke-toan', path: '/chung-tu', status: 'active',
       actions: {
         read: { permission: 'ke-toan:pending-document-read', label: 'Xem', kind: 'read' },
+        post: { permission: 'documents:write', label: 'Định khoản / kéo chứng từ', kind: 'write' },
+        settings: { permission: 'settings:write', label: 'Kết nối, chế độ định khoản', kind: 'write' },
+        // [2026-12-30 06:38 AM Nguyễn Văn Thủy] VFER-D2 — danh sách kết nối máy chủ gác documents:read (khác quyền xem màn): khai thành thao tác để nút khoá có tên + lý do (đóng góp)
+        connections: { permission: 'documents:read', label: 'Xem kết nối hệ thống khác', kind: 'read' },
+        reviewAll: { permission: 'documents:edit-all', label: 'Xử lý mục bể chờ của người khác', kind: 'write' },
       },
     },
     {
       id: 'ke-toan.phieu-ke-toan', code: 'ACC16', name: 'Phiếu điều chỉnh kế toán', menuKey: 'phieu-ke-toan', kind: 'document', area: 'tong-hop', section: '', order: 101, module: 'ke-toan', path: '/nghiep-vu/phieu-ke-toan', status: 'active',
       actions: {
         read: { permission: 'ke-toan:journal-voucher-read', label: 'Xem', kind: 'read' },
-        create: { permission: 'ke-toan:journal-voucher-create', label: 'Thêm', kind: 'write' },
-        update: { permission: 'ke-toan:journal-voucher-update', label: 'Sửa', kind: 'write' },
-        cancel: { permission: 'ke-toan:journal-voucher-cancel', label: 'Huỷ', kind: 'cancel' },
-        approve: { permission: 'ke-toan:journal-voucher-approve', label: 'Duyệt / ghi sổ', kind: 'write' },
+        create: { permission: 'ke-toan:journal-voucher-create', label: 'Thêm', kind: 'write', base: 'documents:write' },
+        update: { permission: 'ke-toan:journal-voucher-update', label: 'Sửa', kind: 'write', base: 'documents:write' },
+        cancel: { permission: 'ke-toan:journal-voucher-cancel', label: 'Huỷ', kind: 'cancel', base: 'documents:write' },
+        approve: { permission: 'ke-toan:journal-voucher-approve', label: 'Duyệt / ghi sổ', kind: 'write', base: 'documents:write' },
       },
     },
     {
@@ -42,7 +47,7 @@ export const tongHop: AreaFile = {
         read: { permission: 'ke-toan:closing-read', label: 'Xem', kind: 'read' },
         run: { permission: 'ke-toan:closing-run', label: 'Kết chuyển', kind: 'write' },
         priorYear: { permission: 'ke-toan:closing-prior-year', label: 'Chuyển lợi nhuận năm trước', kind: 'write' },
-        cancel: { permission: 'ke-toan:closing-cancel', label: 'Huỷ kết chuyển', kind: 'cancel' },
+        cancel: { permission: 'ke-toan:closing-cancel', label: 'Huỷ kết chuyển', kind: 'cancel', base: 'documents:write' },
         configUpdate: { permission: 'ke-toan:closing-config-update', label: 'Sửa thứ tự / quy tắc kết chuyển', kind: 'write' },
       },
     },
@@ -88,6 +93,7 @@ export const tongHop: AreaFile = {
       id: 'ke-toan.cn-cong-no-chung-tu-nguon', code: 'CN06', name: 'Chứng từ nguồn', menuKey: 'cn-chung-tu-nguon', kind: 'document', area: 'tong-hop', section: 'Công nợ', order: 206, module: 'ke-toan', path: '/cong-no/chung-tu-nguon', alsoIn: [{ area: 'phan-rieng', section: 'Công nợ', order: 406 }], status: 'active',
       actions: {
         read: { permission: 'ke-toan:debt-source-document-read', label: 'Xem', kind: 'read' },
+        update: { permission: 'documents:write', label: 'Đóng / mở lại', kind: 'write' },
       },
     },
     {
@@ -200,6 +206,8 @@ export const tongHop: AreaFile = {
         read: { permission: 'ke-toan:report-contract-payment-schedule-read', label: 'Xem', kind: 'export' },
         print: { permission: 'ke-toan:report-contract-payment-schedule-print', label: 'In', kind: 'export' },
         export: { permission: 'ke-toan:report-contract-payment-schedule-export', label: 'Xuất Excel', kind: 'export' },
+        markPaid: { permission: 'catalog:write', label: 'Đánh dấu đã trả', kind: 'write' },
+        paymentRequest: { permission: 'documents:write', label: 'Lập yêu cầu TT', kind: 'write' },
       },
     },
     {

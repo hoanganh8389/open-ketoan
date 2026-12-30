@@ -11,6 +11,8 @@
  * Tiền trên màn chỉ để xem; số ghi sổ do máy chủ tính như bản máy tính.
  * ============================================================================================================================
  */
+// [2026-12-29 10:31 PM Nguyễn Văn Thủy] O-NGAY — ô gốc ngày / giờ → NgayInput / GioInput (dd/mm/yyyy, 24 giờ) theo rào o-ngay-goc (đóng góp)
+import { NgayInput } from '@/components/NgayInput';
 import { useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -191,7 +193,7 @@ function PhieuNhap({ goc: goc0, tenNcc }: { goc?: StoredDoc; tenNcc?: string }) 
                 </div>
                 <div className="dd-hai">
                   <label className="dd-o">{t('didong:nm.so_lo')}<input value={l.lotNo ?? ''} maxLength={64} placeholder={t('didong:nm.so_lo_goi_y')} onChange={(e) => setLines((ls) => doiDong(ls, l.lineKey, { lotNo: e.target.value || undefined }))} /></label>
-                  <label className="dd-o">{t('didong:nm.han_dung')}<input type="date" value={l.expDate ?? ''} onChange={(e) => setLines((ls) => doiDong(ls, l.lineKey, { expDate: e.target.value || undefined }))} /></label>
+                  <label className="dd-o">{t('didong:nm.han_dung')}<NgayInput value={l.expDate ?? ''} onChange={(e) => setLines((ls) => doiDong(ls, l.lineKey, { expDate: e.target.value || undefined }))} /></label>
                 </div>
               </li>
             );
@@ -278,8 +280,8 @@ function ThongTin({ dau: x, ncc, nhieuHd, khoCn, coDong, onDoi, onDong }: { dau:
         <section className="dd-khoi">
           <h2>{t('didong:nm.chung_tu')}</h2>
           <div className="dd-hai">
-            <label className="dd-o"><span>{t('didong:nm.ngay_ht')} {sao}</span><input type="date" value={x.docDate} onChange={(e) => onDoi({ docDate: e.target.value })} /></label>
-            <label className="dd-o">{t('didong:nm.ngay_ct')}<input type="date" value={x.ngayChungTu ?? x.docDate} onChange={(e) => onDoi({ ngayChungTu: e.target.value || undefined })} /></label>
+            <label className="dd-o"><span>{t('didong:nm.ngay_ht')} {sao}</span><NgayInput value={x.docDate} onChange={(e) => onDoi({ docDate: e.target.value })} /></label>
+            <label className="dd-o">{t('didong:nm.ngay_ct')}<NgayInput value={x.ngayChungTu ?? x.docDate} onChange={(e) => onDoi({ ngayChungTu: e.target.value || undefined })} /></label>
           </div>
           <label className="dd-o"><span>{t('didong:nm.kho_ngan')} {sao}</span>
             <select value={x.warehouseCode} onChange={(e) => onDoi({ warehouseCode: e.target.value })}>
@@ -303,7 +305,7 @@ function ThongTin({ dau: x, ncc, nhieuHd, khoCn, coDong, onDoi, onDong }: { dau:
                 <label className="dd-o">{t('didong:nm.ky_hieu')}<input value={hd.serial ?? ''} maxLength={32} placeholder="1C26TAA" autoCapitalize="characters" onChange={(e) => doiHd({ serial: e.target.value })} /></label>
                 <label className="dd-o">{t('didong:nm.so_hd')}<input value={hd.no} maxLength={32} placeholder="0001234" onChange={(e) => doiHd({ no: e.target.value })} /></label>
               </div>
-              <label className="dd-o">{t('didong:nm.ngay_hd')}<input type="date" value={hd.date} disabled={!hd.no} title={hd.no ? undefined : t('didong:nm.so_hd_truoc')} onChange={(e) => doiHd({ date: e.target.value })} /></label>
+              <label className="dd-o">{t('didong:nm.ngay_hd')}<NgayInput value={hd.date} disabled={!hd.no} title={hd.no ? undefined : t('didong:nm.so_hd_truoc')} onChange={(e) => doiHd({ date: e.target.value })} /></label>
             </>
           )}
         </section>
@@ -311,7 +313,7 @@ function ThongTin({ dau: x, ncc, nhieuHd, khoCn, coDong, onDoi, onDong }: { dau:
           <h2>{t('didong:nm.thanh_toan')}</h2>
           <div className="dd-hai">
             <label className="dd-o">{t('didong:nm.ngay_no')}<input inputMode="numeric" maxLength={3} value={no.ngay} placeholder={t('didong:nm.theo_ncc')} onChange={(e) => onDoi({ term: noTheoNgay(e.target.value) })} /></label>
-            <label className="dd-o">{t('didong:nm.han_thanh_toan')}<input type="date" value={no.han} min={x.docDate} onChange={(e) => onDoi({ term: noTheoHan(x, e.target.value) })} /></label>
+            <label className="dd-o">{t('didong:nm.han_thanh_toan')}<NgayInput value={no.han} min={x.docDate} onChange={(e) => onDoi({ term: noTheoHan(x, e.target.value) })} /></label>
           </div>
         </section>
         <div className="dd-gap">

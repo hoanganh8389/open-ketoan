@@ -59,7 +59,7 @@ export function DeNghiPage() {
         <ThanhDanhSach huongDan="de-nghi-dieu-chuyen" lamMoi={() => void q.refetch()} bang={nb}
           ky={{ from, to, onChange: (f, t) => { setFrom(f); setTo(t); } }}
           chiNhanh={{ value: branches, onChange: setBranches }}
-          them={can(P_LAP) ? { chinh: { key: 'them', label: header.title, onClick: () => { setNotice(null); setOpen({ phieu: null }); } }, luaChon: [] } : undefined}
+          them={{ quyen: P_LAP, chinh: { key: 'them', label: header.title, onClick: () => { setNotice(null); setOpen({ phieu: null }); } }, luaChon: [] }}
           boLoc={bl.boLoc(
             <label>Trạng thái <select className="input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value as Status | '')} title="Lọc theo trạng thái">
               <option value="">Tất cả</option>

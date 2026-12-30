@@ -17,7 +17,6 @@ Mỗi bản ghi đủ sáu mục:
 ### Đổi
 - RLS của lõi đóng khi thiếu đơn vị (lõi 0039). Các đường chạy ngoài yêu cầu đã gắn đơn vị hoặc khai lý do phạm vi hệ thống: khoá cài đặt POS, số đo ghi sổ và sổ cái, đăng nhập và SSO, tạo đơn vị, lệnh đối chiếu. Không đổi định khoản, không đổi số trên sổ.
 - Trợ lý AI không tự xác nhận được lệnh ghi qua MCP. Một người duyệt ở phiên đăng nhập khác bằng `POST /api/v1/mcp/approve`; **app chưa có nút duyệt trên màn hình**.
-- Nối ba biến màu lõi 0.9.18 đọc thêm (`--danger`, `--danger-soft`, `--warning-foreground`) vào màu lỗi / cảnh báo của app.
 
 ### Nâng cấp cần làm
 - Ba migration lõi 0037, 0038, 0039 chạy ở bước `db-migrate` như mọi lần; 0038 và 0039 áp sau migration app 0041 (khai trong `migrate-hooks.ts`).

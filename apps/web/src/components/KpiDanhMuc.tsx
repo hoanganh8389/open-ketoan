@@ -1,39 +1,19 @@
 // [2026-11-11 Nguyễn Văn Thủy] thẻ chỉ số của danh mục Đối tượng (nợ) và Mặt hàng (tồn) (đóng góp)
+// [2026-12-30 04:38 AM Nguyễn Văn Thủy] VFER-D1 — bỏ hẳn KpiDoiTuong: Khách hàng / Nhà cung cấp đã bỏ thẻ chỉ số từ 17/11, không màn nào còn hiện (đóng góp)
 /**
  * Thẻ chỉ số đặt trên đầu danh mục:
- *  - KpiDoiTuong: nợ phải thu / phải trả quá hạn (sổ công nợ theo hạn), tổng phải thu (dư Nợ 131), tổng phải trả (dư Có 331) tới hôm nay.
- *    `kind` = customer / supplier chỉ hiện phía tương ứng.
  *  - KpiMatHang: số mã còn hàng / hết hàng / âm kho theo tồn hiện tại (chi nhánh đang làm việc nếu đã chọn).
  * Bấm thẻ mở màn chi tiết. Nguồn nào lỗi / không có quyền thì thẻ đó hiện "…", không làm hỏng danh mục.
  */
 import { useQuery } from '@tanstack/react-query';
-import { AlarmClock, ArrowDownLeft, ArrowUpRight, Banknote, FileText, PackageCheck, PackageMinus, PackageX, Wallet } from 'lucide-react';
+import { Banknote, FileText, PackageCheck, PackageMinus, PackageX, Wallet } from 'lucide-react';
 import { api } from '@/lib/api';
 import { today } from '@/lib/format';
 import { workBranch } from '@/lib/workBranch';
 import { KpiCards, type KpiItem } from './KpiCards';
 
-interface Alerts { receivable: { overdue: { count: number; amount: number } }; payable: { overdue: { count: number; amount: number } } }
-interface Tb { rows: { code: string; closingDebit: number; closingCredit: number }[] }
 
 const opts = { retry: false, staleTime: 120_000 } as const;
-
-export function KpiDoiTuong({ kind }: { kind?: string }) {
-  const to = today();
-  const al = useQuery({ ...opts, queryKey: ['kpi', 'alerts'], queryFn: () => api.get<Alerts>('/api/v1/alerts') });
-  const tb = useQuery({ ...opts, queryKey: ['kpi', 'tb', to], queryFn: () => api.get<Tb>('/api/v1/reports/trial-balance', { from: `${to.slice(0, 4)}-01-01`, to }) });
-  const acc = (c: string) => tb.data?.rows.find((r) => r.code === c);
-  const items: KpiItem[] = [];
-  if (kind !== 'supplier') {
-    items.push({ key: 'thu-qh', label: 'Nợ phải thu quá hạn', value: al.data?.receivable.overdue.amount, sub: al.data ? `${al.data.receivable.overdue.count} khoản` : undefined, tone: 'bad', icon: <AlarmClock size={18} />, to: '/cong-no/khoan-cong-no', hint: 'Khoản phải thu đã quá hạn thanh toán — chọn để xem từng khoản' });
-    items.push({ key: 'thu', label: 'Tổng nợ phải thu', value: tb.data ? acc('131')?.closingDebit ?? 0 : undefined, tone: 'warn', icon: <ArrowDownLeft size={18} />, to: '/bao-cao/cong-no', hint: 'Dư Nợ TK 131 tới hôm nay' });
-  }
-  if (kind !== 'customer') {
-    items.push({ key: 'tra-qh', label: 'Nợ phải trả quá hạn', value: al.data?.payable.overdue.amount, sub: al.data ? `${al.data.payable.overdue.count} khoản` : undefined, tone: 'bad', icon: <AlarmClock size={18} />, to: '/cong-no/khoan-cong-no', hint: 'Khoản phải trả nhà cung cấp đã quá hạn — chọn để xem từng khoản' });
-    items.push({ key: 'tra', label: 'Tổng nợ phải trả', value: tb.data ? acc('331')?.closingCredit ?? 0 : undefined, tone: 'info', icon: <ArrowUpRight size={18} />, to: '/bao-cao/cong-no', hint: 'Dư Có TK 331 tới hôm nay' });
-  }
-  return <KpiCards items={items} at={al.dataUpdatedAt || tb.dataUpdatedAt || null} />;
-}
 
 /**
  * Danh sách phiếu tiền: tổng tiền các phiếu đang xem, số phiếu, tồn quỹ tiền mặt (dư Nợ 111) hoặc số dư tiền gửi (dư Nợ 112) đến hôm nay.
@@ -41,10 +21,11 @@ export function KpiDoiTuong({ kind }: { kind?: string }) {
  */
 export function KpiTien({ title, total, count, from, to, tk, thuChi }: { title: string; total: number | undefined; count: number | undefined; from: string; to: string; tk: '111' | '112' | null; /** Màn gộp thu, chi: hai ô Tổng thu, Tổng chi thay cho Tổng tiền + Số phiếu. */ thuChi?: { thu: number; chi: number } }) {
   const today_ = today();
-  const tb = useQuery({ ...opts, enabled: Boolean(tk), queryKey: ['kpi', 'tb', today_], queryFn: () => api.get<Tb>('/api/v1/reports/trial-balance', { from: `${today_.slice(0, 4)}-01-01`, to: today_ }) });
+  // [2026-12-29 11:43 PM Nguyễn Văn Thủy] VFER-G3B — số dư lấy từ sổ quỹ / sổ tiền gửi (account-ledger account=111|112, gác bằng quyền Sổ quỹ / Sổ tiền gửi của
+  //   phân hệ Quỹ) thay bảng cân đối phát sinh (quyền báo cáo tổng hợp kế toán quỹ không có → ô kẹt "…"); một ngày hôm nay nên chỉ đọc số dư (đóng góp)
+  const tb = useQuery({ ...opts, enabled: Boolean(tk), queryKey: ['kpi', 'so-du', tk, today_], queryFn: () => api.get<{ closing: { debit: number; credit: number } }>('/api/v1/reports/account-ledger', { account: tk!, kind: 'cash', from: today_, to: today_ }) });
   // [2026-12-23 09:10 PM Nguyễn Văn Thủy] LOI-HDSD-#16/#67 — số dư = dư Nợ − dư Có, hiện cả số âm (quỹ / tài khoản bị âm) cho khớp sổ (đóng góp)
-  const dong = tk ? tb.data?.rows.find((r) => r.code === tk) : undefined;
-  const du = tk ? (dong ? (dong.closingDebit || 0) - (dong.closingCredit || 0) : (tb.data ? 0 : undefined)) : undefined;
+  const du = tk && tb.data ? (tb.data.closing.debit || 0) - (tb.data.closing.credit || 0) : undefined;
   const ky = `${from.slice(8, 10)}/${from.slice(5, 7)} – ${to.slice(8, 10)}/${to.slice(5, 7)}/${to.slice(0, 4)}`;
   const items: KpiItem[] = thuChi ? [
     { key: 'thu', label: `Tổng thu (${ky})`, value: thuChi.thu, tone: 'ok', icon: <Banknote size={18} />, hint: 'Cộng số tiền các phiếu thu đang hiện (theo kỳ, chi nhánh đã chọn)' },

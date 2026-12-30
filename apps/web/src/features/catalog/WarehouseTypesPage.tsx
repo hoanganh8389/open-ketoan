@@ -10,7 +10,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMaTrung } from '@/lib/maTrung';
 import { api, errorText } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useQuyenMan } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -33,7 +33,7 @@ const useTrash = () => useQuery({ queryKey: ['warehouse-types', 'trash'], queryF
 export function WarehouseTypesPage() {
   const { can } = useAuth();
   const qc = useQueryClient();
-  const canWrite = can('catalog:write');
+  const qm_canWrite = useQuyenMan(); const canWrite = qm_canWrite.co('update');
   const canPurge = can('settings:write');
   const q = useWarehouseTypes();
   const trash = useTrash();
@@ -78,13 +78,13 @@ export function WarehouseTypesPage() {
       <div className="card">
         {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm ▾ (Nghiệp vụ dùng loại kho) · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (Đang dùng / Đã xoá) · Cột · Hướng dẫn (đóng góp) */}
         <ThanhDanhSach huongDan="loai-kho"
-          them={canWrite || q.data ? {
-            chinh: canWrite ? { key: 'them', label: 'Thêm loại kho', onClick: () => setEditing({ isNew: true }) } : undefined,
+          them={{
+            chinh: { key: 'them', label: 'Thêm loại kho', nut: 'update', onClick: () => setEditing({ isNew: true }) },
             luaChon: q.data ? [{ key: 'nghiep-vu', label: 'Nghiệp vụ dùng loại kho…', onClick: () => setMoNghiepVu(true) }] : [],
-          } : undefined}
+          }}
           lamMoi={() => { void q.refetch(); void trash.refetch(); }}
           // [2026-11-18 10:40 AM kiennt] NT-DM-005 — nút Nhập Excel (khứ hồi với tệp Xuất) (đóng góp)
-          nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+          nhapExcel={() => setNhapExcel(true)}
           bang={nb}
           boLoc={bl.boLoc(<div className="field"><label>Xem</label>
             <select className="select input" value={bl.nhap.xem} onChange={(e) => bl.dat('xem', e.target.value as 'dung' | 'xoa')}>
@@ -96,10 +96,10 @@ export function WarehouseTypesPage() {
             <button type="button" className="btn btn-sm" style={{ color: '#d92d20' }} disabled={!canPurge || busy} title={canPurge ? 'Bỏ hẳn khỏi dữ liệu' : 'Cần quyền quản trị'}
               onClick={() => { if (window.confirm(`Xoá vĩnh viễn loại kho ${ten(chRac.daChon)}? Không khôi phục được nữa.`)) purge.mutate(chRac.daChon.map((r) => r.code)); }}>Xoá vĩnh viễn</button>
           </> } : { so: ch.so, boChon: ch.boChon, thaoTac: <>
-            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa'} onClick={() => mot && setEditing(mot)}>Sửa</button>}
+            <button type="button" className="btn btn-sm" disabled={(!mot) || !!qm_canWrite.lyDo('update')} title={qm_canWrite.lyDo('update') ?? (mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa')} onClick={() => mot && setEditing(mot)}>Sửa</button>
             {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp) */}
-            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (mã để trống)' : 'Chọn đúng một dòng để nhân bản'}
-              onClick={() => mot && setEditing({ ...mot, code: '', isNew: true, isSystem: false })}>Nhân bản</button>}
+            <button type="button" className="btn btn-sm" disabled={(!mot) || !!qm_canWrite.lyDo('create')} title={qm_canWrite.lyDo('create') ?? (mot ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (mã để trống)' : 'Chọn đúng một dòng để nhân bản')}
+              onClick={() => mot && setEditing({ ...mot, code: '', isNew: true, isSystem: false })}>Nhân bản</button>
             <button type="button" className="btn btn-sm" style={{ color: '#d92d20' }} disabled={!canWrite || busy} title="Chuyển loại kho đã chọn vào Thùng rác — vẫn lưu trong dữ liệu, khôi phục được"
               onClick={() => { if (window.confirm(`Xoá loại kho ${ten(ch.daChon)}?\nLoại kho chuyển vào Thùng rác (vẫn lưu, khôi phục được). Chứng từ đã ghi giữ nguyên.`)) del.mutate(ch.daChon.map((t) => t.code)); }}>Xoá</button>
           </> }} />
@@ -173,10 +173,11 @@ export function LoaiKhoForm({ value, onClose, onSaved }: { value: Partial<Wareho
       <Field label="Tên loại kho (*)"><input className="input" value={v.name ?? ''} onChange={(e) => set({ name: e.target.value })} /></Field>
       <Field label="Công dụng" full><input className="input" value={v.purpose ?? ''} onChange={(e) => set({ purpose: e.target.value })} /></Field>
       {/* [2026-11-20 kiennt] NT-DM-014 L2 — loại không thuộc sở hữu (hàng nhận giữ hộ): khoá ô TK; lỡ có TK thì cảnh báo + nút Bỏ TK (đóng góp) */}
-      {giuHo && (
-        <div className={tk ? 'alert alert-bad full' : 'alert alert-info full'}>
+      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
+      {giuHo && tk && (
+        <div className="alert alert-bad full">
           Hàng nhận giữ hộ không thuộc sở hữu — không ghi sổ kho, để trống Tài khoản hạch toán.
-          {tk && <> Loại này đang có TK <b className="mono">{tk}</b>: <button type="button" className="btn btn-xs" onClick={() => set({ accountPrefix: '' })}>Bỏ TK</button> rồi Ghi.</>}
+          {' '}Loại này đang có TK <b className="mono">{tk}</b>: <button type="button" className="btn btn-xs" onClick={() => set({ accountPrefix: '' })}>Bỏ TK</button> rồi Ghi.
         </div>
       )}
       <Field label="Tài khoản hạch toán" tip="Mọi bút toán nhập, xuất, giá vốn ở kho thuộc loại này ghi vào tài khoản này, ưu tiên hơn TK kho của Tài khoản ngầm định. Chỉ chọn tài khoản chi tiết. Trống = theo Tài khoản ngầm định">

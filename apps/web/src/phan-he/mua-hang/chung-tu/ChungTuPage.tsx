@@ -19,8 +19,7 @@ import { ChucNangDong, type LuaChonThem } from '@/components/khung/NutMenu';
 import { useBoLoc } from '@/components/khung/LocGon';
 import { useNutBang } from '@/components/khung/HopThoaiChung';
 import { TheDanhSach, ThanhDanhSach } from '@/components/khung/ThanhDanhSach';
-import { BoLocCuaToi } from '@/components/khung/BoLocCuaToi';
-import { boLocTuUrl, chuoiBoLoc, coBoLocTrenUrl, ganBoLoc, MH11_META, type BoLocMH11 } from './mh11Url';
+import { boLocTuUrl, coBoLocTrenUrl, ganBoLoc, type BoLocMH11 } from './mh11Url';
 // [2026-12-14 02:10 PM Võ Hoàng] PHASE-047 — S047-4: bảng xem nhanh vẽ bằng bảng nhỏ chung (R-VF-2, SC-UI-4) (đóng góp)
 import { BangNho } from '@/components/khung';
 import { HelpDrawer } from '@/components/HelpDrawer';
@@ -254,7 +253,6 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
     if (next !== location.search) navigate({ search: next }, { replace: true });
   }, [gon, location.search, search, from, to, branchCodes, whCodes, status, partner]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Áp "Bộ lọc của tôi": trường không có trong bộ lọc đã lưu thì về trống (không giữ lọc cũ lẫn vào). */
-  const apBoLoc = (s: string) => { const b = boLocTuUrl(s); setSearch(b.search ?? ''); setFrom(b.from ?? ''); setTo(b.to ?? ''); setBranchCodes(b.branchCodes ?? ''); setWhCodes(b.whCodes ?? ''); setStatus(b.status ?? ''); setPartner(b.partner ?? ''); };
   // [2026-11-03 04:30 PM Nguyễn Văn Thủy] NHOM — Báo cáo mua hàng (xem theo dòng / mã): lọc theo nhóm hàng
   const [nhom, setNhom] = useState('');
   const ln = useLocNhomHang(nhom);
@@ -360,15 +358,7 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
     if (ok) await lamHangLoat('huỷ', [r], (d) => purchaseApi.cancel(d.id, `Huỷ chứng từ ${d.docNo}`));
   };
 
-  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH — chứng từ LẬP trong kỳ đang lọc nhưng ngày hạch toán ngoài kỳ (lập từ hoá đơn tháng trước ở MH22: ngày hạch toán =
-  //   ngày hoá đơn) → không lọt mất: báo + nút mở rộng khoảng ngày. Danh sách vẫn lọc theo ngày hạch toán (đúng sổ) (đóng góp)
-  const ngoaiKy = useMemo(() => {
-    if (!data || (!from && !to)) return [];
-    const kinds = GROUPS.find((g) => g[0] === group)?.[2] ?? [];
-    const ngayLap = (iso?: string) => { if (!iso) return ''; const t = new Date(iso); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
-    return data.docs.filter((d) => (!kinds.length || kinds.includes(d.kind)) && d.status !== 'cancelled' && !((!from || d.docDate >= from) && (!to || d.docDate <= to))
-      && ((n) => Boolean(n) && (!from || n >= from) && (!to || n <= to))(ngayLap(d.createdAt)));
-  }, [data, group, from, to]); // eslint-disable-line react-hooks/exhaustive-deps
+  // [2026-12-30 08:31 AM Nguyễn Văn Thủy] VFER-D1 — bỏ chip "+N hạch toán ngoài kỳ" (gây nhiễu): danh sách lọc theo ngày hạch toán, phiếu nằm đúng kỳ của nó (đóng góp)
 
   useEffect(() => {
     // Khoá theo từng lần chuyển trang (location.key): thẻ MH11 đang mở sẵn, bấm lại liên kết vẫn mở phiếu (không bị bỏ qua).
@@ -613,15 +603,17 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
         const searchBox = <input className="input" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm: số phiếu, NCC, MST, SĐT, địa chỉ, số HĐ, ghi chú" />;
         // [2026-12-02 11:06 AM kiennt] NT-MH-039 — MH11 gọn: MỘT thanh nút — ô tìm · kỳ (chữ bấm được) ‖ Làm mới · Nhập Excel · Xuất Excel · Cột · Bộ lọc (phễu) · Kiểu xem · Hướng dẫn · Thêm ▾ (đóng góp)
         // [2026-12-02 07:08 PM kiennt] NT-MH-039 — thanh nút danh sách dùng thành phần chung ThanhDanhSach (bố cục, thứ tự nút ở một chỗ) (đóng góp)
-        const moNgoaiKy = () => { const min = ngoaiKy.reduce((m, d) => (d.docDate < m ? d.docDate : m), from || ngoaiKy[0]!.docDate); const max = ngoaiKy.reduce((m, d) => (d.docDate > m ? d.docDate : m), to || ngoaiKy[0]!.docDate); setFrom(min); setTo(max); };
+        // [2026-12-30 09:54 AM Nguyễn Văn Thủy] VFER-D1 — tích dòng dùng nhóm Đã chọn chung của ThanhDanhSach (thanh nút giữ nguyên, bảng không giật); bỏ dòng chữ "đang phát triển" gây nhiễu (đóng góp)
+        const daChon = chonDs();
         const thanhNutGon = gon ? (
           <ThanhDanhSach huongDan="mua-hang-chung-tu"
-            boLocDaLuu={<BoLocCuaToi meta={MH11_META} search={chuoiBoLoc(boLocNay)} onSearch={apBoLoc} />}
+            chon={{ so: daChon.length, boChon: () => setChon(new Set()), thaoTac: <>
+              {quyen.duyet && <button type="button" className="btn btn-sm" disabled={dangLam} title="Ghi sổ các phiếu nháp đã chọn (đơn đặt: duyệt). Đã ghi sổ thì mở từng phiếu để Lập điều chỉnh hoặc Huỷ"
+                onClick={() => void lamHangLoat('ghi sổ', daChon.filter((d) => d.status === 'draft' || d.status === 'pending_approval'), (d) => purchaseApi.approve(d.id))}>Ghi sổ</button>}
+              {dangLam && <span className="muted">Đang làm…</span>}
+            </> }}
             chiNhanh={{ value: branchCodes, onChange: setBranchCodes, kho: { value: whCodes, onChange: setWhCodes } }}
             ky={view !== 'nhom' ? { from, to, onChange: (a, b) => { setFrom(a); setTo(b); } } : undefined}
-            trai={ngoaiKy.length > 0 ? <button type="button" className="btn btn-sm" style={{ color: 'var(--warn, #b45309)' }}
-              title={`Bấm để hiện ${ngoaiKy.length} chứng từ lập trong khoảng ngày đang xem nhưng ngày hạch toán ngoài kỳ (thường là lập từ hoá đơn tháng trước): ${ngoaiKy.slice(0, 8).map((d) => `${d.docNo || '(nháp)'} ${dmy(d.docDate)}`).join(', ')}${ngoaiKy.length > 8 ? '…' : ''}`}
-              onClick={moNgoaiKy}>+ {ngoaiKy.length} hạch toán ngoài kỳ</button> : undefined}
             them={tt.create ? (() => {
               const hdMoi: LuaChonThem = { key: 'hop-dong', label: 'Hợp đồng mua hàng', onClick: () => navigate(hopDongMoiPath(partner || undefined)) };
               const tenLoai = (k: PDoc['kind']) => (k === 'rebate' ? 'Chiết khấu / giảm giá sau mua' : KIND_LABEL[k]);
@@ -653,18 +645,6 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
                 <label className="checkbox"><input type="checkbox" checked={hienXoa} onChange={(e) => setHienXoa(e.target.checked)} /> Hiện cả phiếu đã xoá</label>
               </>)} />
         ) : null;
-        const daChon = chonDs();
-        const thanhChon = (
-          <div className="row thanh-nut uxc-chon-bar" style={{ padding: '6px 12px', flexWrap: 'wrap' }}>
-            <span>Đã chọn <b>{daChon.length}</b></span>
-            <button type="button" className="lk" onClick={() => setChon(new Set())}>Bỏ chọn</button>
-            {quyen.duyet && <button type="button" className="btn btn-sm" disabled={dangLam} title="Ghi sổ các phiếu nháp đã chọn (đơn đặt: duyệt)"
-              onClick={() => void lamHangLoat('ghi sổ', daChon.filter((d) => d.status === 'draft' || d.status === 'pending_approval'), (d) => purchaseApi.approve(d.id))}>Ghi sổ</button>}
-            {/* [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — hàng loạt chỉ Ghi sổ; điều chỉnh / huỷ làm từng phiếu (đóng góp) */}
-            <span className="muted" title="Theo quy định: chứng từ đã ghi sổ không bỏ ghi sổ, không xoá — mở từng phiếu để Lập điều chỉnh hoặc Huỷ">Lập điều chỉnh / Huỷ hàng loạt: đang phát triển theo nghiệp vụ</span>
-            {dangLam && <span className="muted">Đang làm…</span>}
-          </div>
-        );
         const body = (
           <div className={embedded ? 'uxc' : 'card uxc'}>
         {/* [2026-12-02 06:00 PM kiennt] NT-MH-039 — giữ thẻ Hợp đồng trong MH11 như trước (người dùng: "màn hợp đồng đâu rồi") (đóng góp) */}
@@ -685,7 +665,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
               {!embedded && outside && <button className="btn btn-sm" onClick={() => setOutside('')} title="Bỏ lọc">{outside === 'cho' ? 'Nhập ngoài đơn — chờ rà soát' : outside === 'lech' ? 'Phiếu nhập lệch đơn đặt' : 'Chỉ phiếu nhập ngoài đơn'} ✕</button>}
               {onlyErr && <button className="btn btn-sm" onClick={() => setOnlyErr(false)} title="Bỏ lọc">Chỉ phiếu còn lỗi ✕</button>}
             </div>}
-        {gon ? (chon.size > 0 ? thanhChon : thanhNutGon) : <div className="row thanh-nut" style={{ gap: 6, padding: '6px 12px', flexWrap: 'wrap' }}>
+        {gon ? thanhNutGon : <div className="row thanh-nut" style={{ gap: 6, padding: '6px 12px', flexWrap: 'wrap' }}>
           {/* [2026-11-20 Nguyễn Văn Thủy] UX MUA HÀNG GỌN — đang ở thẻ nào thì có sẵn nút lập đúng loại của thẻ; loại khác chọn ở hộp bên cạnh (đóng góp) */}
           {/* [2026-12-07 Nguyễn Văn Thủy] VD — nút tạo chung NutTao: loại của thẻ đang mở là nút chính, loại khác ở mũi tên liền nút (thay hộp chọn) (đóng góp) */}
           {report !== 'bao-cao' && tt.create && (() => {
@@ -715,11 +695,6 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
             {VIEWS[report ?? ''].map(([k, l]) => <button key={k} type="button" className={`btn btn-sm ${view === k ? 'btn-primary' : ''}`} onClick={() => setView(k)}>{l}</button>)}
           </span>
           {view !== 'nhom' && <span className="muted" style={{ fontSize: 12, alignSelf: 'center' }}>{rows.length} chứng từ · <span className="ct-cho-chu">chữ cam = chưa duyệt</span></span>}
-          {view !== 'nhom' && ngoaiKy.length > 0 && <button type="button" className="btn btn-sm" style={{ color: 'var(--warn, #b45309)' }}
-            title={`Bấm để hiện ${ngoaiKy.length} chứng từ lập trong khoảng ngày đang xem nhưng ngày hạch toán ngoài kỳ (thường là lập từ hoá đơn tháng trước): ${ngoaiKy.slice(0, 8).map((d) => `${d.docNo || '(nháp)'} ${dmy(d.docDate)}`).join(', ')}${ngoaiKy.length > 8 ? '…' : ''}`}
-            onClick={moNgoaiKy}>
-            {/* [2026-12-09 kiennt] NT-MH-051 — chữ ngắn cho thanh nút không xuống dòng; giải thích đủ ở chú thích khi trỏ chuột (đóng góp) */}
-            + {ngoaiKy.length} hạch toán ngoài kỳ</button>}
         </div>}
         {notice && <div className="alert alert-ok" style={{ margin: '0 12px 6px' }}>{notice}</div>}
         {/* [2026-12-13 Nguyễn Văn Thủy] UXMH — bỏ thanh cộng chi phí theo khoản mục (chưa chọn khoản mục…) ở danh sách: ít quan trọng, gây rối (đóng góp) */}

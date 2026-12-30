@@ -146,7 +146,7 @@ function ChiTiet({ id, onClose }: { id: number; onClose: () => void }) {
       footer={<button type="button" className="btn" onClick={onClose}>Đóng</button>}>
       {q.error ? <ErrorBox error={errorText(q.error)} /> : !d ? <Loading /> : (
         <>
-          {d.sourceChanged && <div className="alert alert-warn" style={{ marginBottom: 8 }}>Sổ đã đổi sau lần lập này: số dưới đây giữ đúng như lúc lập. Muốn số mới thì lập lần mới.</div>}
+          {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
           <h4 style={{ margin: '0 0 6px' }}>Lịch sử</h4>
           <ul style={{ margin: '0 0 8px 18px' }}>
             {d.history.map((h, i) => <li key={i}>{new Date(h.at).toLocaleString('vi-VN')} — {NHAN_LICH_SU[h.action]} — {h.name}{h.reason ? `: ${h.reason}` : ''}</li>)}

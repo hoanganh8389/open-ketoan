@@ -104,10 +104,10 @@ describe('OTimNho / NutBieuTuong — thanh nút của hộp thoại chung', () =
     expect(h).toContain('title="Xuất Excel: chưa dùng được lúc này"');
     expect(ve(<NutBieuTuong ten="Xuất Excel" onClick={khong} disabled title="Chưa có dòng"><i /></NutBieuTuong>)).toContain('title="Chưa có dòng"');
   });
-  it('nút đang dùng được không gắn title (tên hiện bằng data-tip)', () => {
+  it('nút đang dùng được không gắn title; tên hiện thành chữ cạnh biểu tượng', () => {
     const h = ve(<NutBieuTuong ten="Thiết lập cột" onClick={khong} cot><i /></NutBieuTuong>);
     expect(h).not.toContain('title=');
-    expect(h).toContain('data-tip="Thiết lập cột"');
+    expect(h).toContain('<span class="nut-chu">Thiết lập cột</span>');
     expect(h).toContain('data-dgrid-cot=""');
   });
 });
@@ -231,14 +231,15 @@ describe('S047-36 — KhungPhieu toàn màn như phiếu mua', () => {
 
 // [2026-12-15 07:50 AM Võ Hoàng] PHASE-047 — S047-37: BIZCITY-EXTENSION §3g — thanh "Đã chọn N" và rào khuôn cũ ở Bán, Kho, Danh mục (đóng góp)
 describe('S047-37 — một khuôn MH11 (§3g)', () => {
-  it('ThanhDanhSach có dòng tích thì đổi thành "Đã chọn N · Bỏ chọn · việc"', async () => {
+  // [2026-12-30 09:39 AM Nguyễn Văn Thủy] VFER-D1 — tích dòng giữ nguyên thanh, nhóm Đã chọn chen bên trái (đóng góp)
+  it('ThanhDanhSach có dòng tích thì thêm nhóm "Đã chọn N · Bỏ chọn · việc", thanh giữ nguyên', async () => {
     const { MemoryRouter } = await import('react-router-dom');
     const { ThanhDanhSach } = await import('./ThanhDanhSach');
     const h = ve(<MemoryRouter><ThanhDanhSach lamMoi={khong} them={{ luaChon: [] }} chon={{ so: 3, boChon: khong, thaoTac: <button type="button">VIỆC-DÒNG</button> }} /></MemoryRouter>);
     expect(h).toContain('uxc-chon-bar');
     expect(h).toContain('Đã chọn (3)');
     expect(h).toContain('VIỆC-DÒNG');
-    expect(h).not.toContain('Làm mới');
+    expect(h).toContain('Làm mới');
     const h0 = ve(<MemoryRouter><ThanhDanhSach lamMoi={khong} chon={{ so: 0, boChon: khong, thaoTac: <button type="button">VIỆC-DÒNG</button> }} /></MemoryRouter>);
     expect(h0).not.toContain('VIỆC-DÒNG');
   });
