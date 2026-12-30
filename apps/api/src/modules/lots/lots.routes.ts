@@ -13,6 +13,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { db } from '../../db/client.js';
 import { authOf, requirePermission } from '../../core/auth.js';
+import { Errors } from '../../core/errors.js';
 import { ok, queryBool } from '../../core/http.js';
 import { defineAction, mountActions, type AnyActionDef } from '../../core/actions.js';
 import { documentLots, listLots, lotDocuments, lotMoves, rebuild, suggestLots } from './lots.service.js';
@@ -37,8 +38,9 @@ export async function lotRoutes(app: FastifyInstance): Promise<void> {
     schema: { tags, summary: 'Phân lô của một phiếu: lô nào, tên lúc mua của lô (tra cứu)', querystring: z.object({ docKey: z.string().min(3).max(160) }) },
     handler: async (req) => ok(await documentLots(db, authOf(req).tenantId, req.query.docKey)),
   });
+  // [2026-12-30 08:16 PM Nguyễn Văn Thủy] VFER-V6 — thủ kho lập phiếu chuyển kho / xuất kho cần gợi ý lô nhưng không có documents:read → 403; nhận thêm quyền lập / xem phiếu kho (đóng góp)
   r.get('/api/v1/lots/suggest', {
-    preHandler: requirePermission('documents:read'),
+    preHandler: async (req) => { const p = req.auth?.permissions; if (!p) throw Errors.unauthorized(); if (!['documents:read', 'kho:transfer-create', 'kho:transfer-update', 'kho:issue-read'].some((k) => p.has(k))) throw Errors.forbidden('Không có quyền documents:read'); },
     schema: { tags, summary: 'Gợi ý lô khi lập phiếu xuất: hạn sớm trước, cùng hạn nhập trước',
       querystring: z.object({ branchCode: z.string().min(1).max(32), warehouse: z.string().max(64).optional(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), items: z.string().min(1).max(20000), except: z.string().max(2000).optional() }) },
     handler: async (req) => {

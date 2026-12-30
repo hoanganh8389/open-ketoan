@@ -468,7 +468,8 @@ const DOC_CHUNG: readonly RegExp[] = [
   /^\/api\/v1\/m\/hoa-don-dien-tu\/(cai-dat|nhat-ky)$/, /^\/api\/v1\/m\/loyalty\/policies$/,
   // [2026-12-30 07:23 PM Nguyễn Văn Thủy] VFER-V6 — thử luồng Mua theo vai 30/12: hợp đồng mua (danh mục hợp đồng công ty quản lý tập trung), số phiếu dự kiến,
   //   NCC có phải nội bộ là cấu hình chung — bộ phận mua / thủ kho / KT hàng hoá / KTT phạm vi chi nhánh bị 403 khi mở form phiếu nhập, màn MH29 (giao quyền: Nguyễn Văn Thủy đóng dấu thay) (đóng góp)
-  /^\/api\/v1\/purchase\/(so-du-kien|contracts|contracts\/detail|contracts\/appendices|internal-partner\/:code)$/,
+  // [2026-12-30 08:16 PM Nguyễn Văn Thủy] VFER-V6 — số phiếu chuyển kho dự kiến là dãy chung, không theo chi nhánh: thủ kho 403 khi mở form (đóng góp)
+  /^\/api\/v1\/kho\/transfers\/so-du-kien$/, /^\/api\/v1\/purchase\/(so-du-kien|contracts|contracts\/detail|contracts\/appendices|internal-partner\/:code)$/,
 ];
 const laDocChung = (req: FastifyRequest): boolean => DOC_CHUNG.some((r) => r.test(req.routeOptions?.url ?? ''));
 const MIEN_GHE: readonly RegExp[] = [/^\/api\/v1\/auth\//, /^\/api\/v1\/quyen-chi-nhanh(\/|$)/, /^\/api\/v1\/system\/loi\//, /^\/_sites\//];
