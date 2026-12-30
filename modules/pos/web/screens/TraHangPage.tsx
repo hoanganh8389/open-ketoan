@@ -1,8 +1,8 @@
 /** BH14 Phiếu trả hàng máy POS (NT-BH-008 §5 dòng 5): phiếu trả nối đơn gốc, hình thức hoàn, lý do, người duyệt quá hạn; dưới: dòng trả. */
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-024: cột Tình trạng / Kho nhận của dòng trả, cột Hàng lỗi của phiếu (đóng góp)
 import { useState } from 'react';
-import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useChonDong, useNutBang, type GridColumn } from '@ketoan/ui-kit';
-import { Badge, DOC_STATUS, SideInput, kyThang, useLocThanh, usePage, useRange } from '../lib';
+import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, TheDanhSach, ThanhDanhSach, errorText, useChonDong, useNutBang, type GridColumn } from '@ketoan/ui-kit';
+import { Badge, ChuyenSang, DOC_STATUS, SideInput, kyThang, useLocThanh, usePage, useRange } from '../lib';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030: thẻ Yêu cầu trả quá hạn (duyệt / từ chối); cột cửa hàng bán của đơn gốc (trả khác shop cùng MST) (đóng góp)
 import { YeuCauTraQuaHan } from './YeuCauTraQuaHan';
 
@@ -66,11 +66,15 @@ const THE_DS = [
 /** Ô lọc riêng của thẻ Phiếu trả (ngăn Bộ lọc) và giá trị mặc định. */
 const LOC_MAC_DINH = { q: '', orderBranches: '', crossOnly: '' };
 
-export function TraHangPage() {
+// [2026-12-29 08:25 PM Nguyễn Văn Thủy] POS-VAO-BAN-HANG — thẻ Máy POS của màn lõi (nhận `nhung`, tiêu đề do màn lõi vẽ); đường cũ chuyển sang thẻ (đóng góp)
+export function TraHangPage({ nhung }: { nhung?: boolean } = {}) {
+  return nhung ? <TraHang /> : <ChuyenSang den="/ban-hang/tra-lai?nguon=pos" />;
+}
+
+function TraHang() {
   const [tab, setTab] = useState<'returns' | 'origin' | 'approvals'>('returns');
   return (
     <div>
-      <PageHeader helpKey="pos-tra-hang" title="Phiếu trả hàng máy POS" code="BH14" subtitle="Phiếu trả / đổi hàng tại quầy, nối về đơn gốc (trả được ở cửa hàng cùng MST nếu Cài đặt bán hàng BH17 cho phép). Sổ ghi ở shop nhận trả; thẻ Theo shop bán gốc để chấm doanh số theo shop bán. Quá hạn thì máy bán gửi yêu cầu, duyệt ở thẻ Yêu cầu trả quá hạn." />
       {/* [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit) — thẻ trong khung danh sách (đóng góp) */}
       <div className="card">
         <TheDanhSach ds={THE_DS} chon={tab} onChon={setTab} />

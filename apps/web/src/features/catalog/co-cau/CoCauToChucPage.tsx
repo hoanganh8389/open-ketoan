@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, FileDown, FileUp, LayoutList, List, ListTree, MoreHorizontal, Network, Plus, Printer, RefreshCw } from 'lucide-react';
 import { errorText } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useQuyenMan } from '@/lib/auth';
 import { NutTao } from '@/components/NutTao';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Loading } from '@/components/ui';
@@ -35,7 +35,7 @@ const docKieu = (): 'gon' | 'du' => { try { return localStorage.getItem(KHOA_KIE
 
 export function CoCauToChucPage() {
   const { can } = useAuth();
-  const canWrite = can('catalog:write');
+  const qm_canWrite = useQuyenMan(); const canWrite = qm_canWrite.co('update');
   const cc = useCoCau();
   const [sel, setSel] = useState<string | null>(null);
   const [xem, setXem] = useState<Xem>('cay');
@@ -81,20 +81,20 @@ export function CoCauToChucPage() {
         } />
       {!gon && <div className="ccm-xem">
         {/* [2026-11-25 Nguyễn Văn Thủy] nút tạo mới đứng đầu hàng nút, góc trái (quy ước NutTao) (đóng góp) */}
-        {canWrite && <NutTao onClick={() => mo({ loai: 'donvi', code: null, cha: dangChon?.code ?? null })} title="Thêm đơn vị con của đơn vị đang chọn">Thêm đơn vị</NutTao>}
+        <NutTao disabled={!canWrite} onClick={() => mo({ loai: 'donvi', code: null, cha: dangChon?.code ?? null })} title={qm_canWrite.lyDo('update') ?? 'Thêm đơn vị con của đơn vị đang chọn'}>Thêm đơn vị</NutTao>
         {([['cay', 'Cây', <ListTree key="i" size={15} />], ['sodo', 'Sơ đồ', <Network key="i" size={15} />], ['ds', 'Danh sách', <List key="i" size={15} />]] as const).map(([v, t, ic]) => (
           <button key={v} type="button" className={xem === v ? 'on' : ''} onClick={() => setXem(v)}>{ic} {t}</button>
         ))}
       </div>}
       {msg && <div className={`alert ${msg.ok ? 'alert-ok' : 'alert-bad'} ccm-bao`}>{msg.text}</div>}
       <ErrorBox error={cc.error ? errorText(cc.error) : null} />
-      {cc.loading ? <Loading /> : gon ? <BangGon cc={cc} sel={sel} canWrite={canWrite} mo={mo} />
+      {cc.loading ? <Loading /> : gon ? <BangGon cc={cc} sel={sel} khoa={qm_canWrite.lyDo('update')} mo={mo} />
         : xem === 'sodo' ? <SoDo cc={cc} sel={dangChon?.code ?? null} onChon={(c) => { setSel(c); setXem('cay'); }} />
         : xem === 'ds' ? <DanhSachTat cc={cc} onChon={(c) => { setSel(c); setXem('cay'); }} />
         : (
           <div className="ccm">
             <div className="ccm-trai"><CayDonVi cc={cc} sel={dangChon?.code ?? null} onSel={setSel} /></div>
-            {dangChon ? <ChiTiet key={dangChon.code} cc={cc} u={dangChon} canWrite={canWrite} onSel={setSel} mo={mo} />
+            {dangChon ? <ChiTiet key={dangChon.code} cc={cc} u={dangChon} khoa={qm_canWrite.lyDo('update')} onSel={setSel} mo={mo} />
               : <div className="ccm-phai"><div className="ccm-the-trang ccm-rong">Chưa có đơn vị nào. Bấm <b>Thêm đơn vị</b> để bắt đầu.</div></div>}
           </div>
         )}

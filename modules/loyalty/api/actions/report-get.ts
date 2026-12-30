@@ -2,6 +2,8 @@
 /**
  * GET /api/v1/m/loyalty/report?from=&to= — báo cáo kỳ (ngày theo giờ Việt Nam, mặc định từ đầu tháng tới hôm nay): phát sinh theo
  * cửa hàng × loại (tích, đổi, hết hạn, hoàn, điều chỉnh), số dư cuối kỳ theo hạng, danh sách khách (500 khách số dư lớn nhất).
+ * [2026-12-30 05:03 AM Nguyễn Văn Thủy] VFER-D1 — branchCodes: phát sinh theo cửa hàng chỉ trong các cửa hàng hỏi (người giới hạn chi nhánh: cổng điền phạm vi);
+ *   ví điểm của khách dùng chung mọi cửa hàng nên số dư / hạng / danh sách khách vẫn tính trên cả sổ (đóng góp)
  */
 import { Errors, defineAction, z } from '@bizcity/module-sdk';
 import { summarize } from '../domain/opening.js';
@@ -14,7 +16,7 @@ const vnStart = (d: string) => new Date(`${d}T00:00:00+07:00`).toISOString();
 export default defineAction({
   id: 'loyalty.report.get', title: 'Báo cáo điểm thành viên', tags: ['Điểm thành viên'],
   permission: 'loyalty:read', effect: 'read', idempotency: 'none', errors: ['VALIDATION_ERROR'],
-  input: z.object({ from: day.optional(), to: day.optional() }),
+  input: z.object({ from: day.optional(), to: day.optional(), branchCodes: z.string().trim().max(4000).optional() }),
   output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/report' }, mcp: false, ai: 'read' },
   handler: async (ctx, i) => ctx.data.module(async (tx) => {
@@ -26,6 +28,9 @@ export default defineAction({
     const end = new Date(Date.parse(vnStart(to)) + 86_400_000).toISOString();
     const program = await latestAnyProgram(tx);
     const r = summarize(await entriesBefore(tx, end), program?.program.tiers ?? [], vnStart(from), end);
-    return { ...r, from, to, customers: r.customers.slice(0, 500), customerCount: r.customers.length };
+    const hoi = i.branchCodes?.split(',').map((x) => x.trim()).filter(Boolean);
+    const byBranch = hoi?.length ? r.byBranch.filter((b) => hoi.includes(b.branchCode)) : r.byBranch;
+    const total = hoi?.length ? Object.fromEntries(Object.keys(r.total).map((k) => [k, byBranch.reduce((s, b) => s + (b[k as keyof typeof r.total] ?? 0), 0)])) : r.total;
+    return { ...r, total, byBranch, from, to, customers: r.customers.slice(0, 500), customerCount: r.customers.length };
   }),
 });

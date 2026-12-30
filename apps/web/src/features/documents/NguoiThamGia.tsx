@@ -31,7 +31,7 @@ export function NguoiThamGia({ docRef }: { docRef: string }) {
           { key: 'at', header: t('ketoan:sct.col_at'), title: t('ketoan:sct.col_at'), render: (s) => dateTime(s.at) },
           { key: 'name', header: t('ketoan:sct.col_who'), title: t('ketoan:sct.col_who') },
           { key: 'label', header: t('ketoan:sct.col_did'), title: t('ketoan:sct.col_did'), render: (s) => <span title={s.action}>{s.label}</span> },
-          { key: 'note', header: t('ketoan:sct.col_note'), title: t('ketoan:sct.col_note'), className: 'mono muted', render: (s) => s.note ?? '' },
+          { key: 'note', header: t('doc.act.note'), title: t('doc.act.note'), className: 'mono muted', render: (s) => s.note ?? '' },
           { key: 'source', header: t('ketoan:sct.col_source'), title: t('ketoan:sct.col_source'), className: 'muted', render: (s) => t(`ketoan:sct.src_${s.source}`) },
         ]} />
       )}

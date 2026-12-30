@@ -34,19 +34,19 @@ const can = (q: string) => q !== 'pos:doi-chieu';
 describe('S047-46 — nút tiện ích qua ActionDef của lõi, DOM như MH11', () => {
   it('Làm mới · Nhập Excel · In · Hướng dẫn vẫn là nút biểu tượng cũ, đúng thứ tự, đúng lớp', () => {
     const h = ve(<ThanhDanhSach lamMoi={khong} nhapExcel={khong} huongDan="mua-hang" />);
-    expect(h).toContain('<button type="button" class="btn btn-sm btn-icon btn-nap" data-tip="Làm mới" aria-label="Làm mới">');
-    expect(h).toContain('<button type="button" class="btn btn-sm btn-icon" data-tip="Nhập từ Excel" aria-label="Nhập từ Excel">');
-    const vt = ['Làm mới', 'Nhập từ Excel', 'In danh sách', 'Hướng dẫn'].map((ten) => h.indexOf(`data-tip="${ten}"`));
+    expect(h).toContain('<button type="button" class="btn btn-sm btn-icon nut-co-chu btn-nap" aria-label="Làm mới">');
+    expect(h).toContain('<button type="button" class="btn btn-sm btn-icon nut-co-chu nut-co-mui" data-view-ok="true" aria-expanded="false" aria-label="Nhập">');
+    const vt = ['Làm mới', 'Nhập', 'In', 'Hướng dẫn'].map((ten) => h.indexOf(`aria-label="${ten}"`));
     expect(vt.every((v) => v > 0)).toBe(true);
     expect([...vt].sort((a, b) => a - b)).toEqual(vt);
   });
   it('tiếng Anh: chữ của thanh đổi theo ngôn ngữ (không còn viết cứng)', () => {
     const h = ve(<ThanhDanhSach lamMoi={khong} huongDan="mua-hang" them={{ chinh: { key: 'po', label: 'Purchase', onClick: khong }, luaChon: [{ key: 'x', label: 'X', onClick: khong }] }} />, boChu('en'));
-    for (const ten of ['data-tip="Refresh"', 'data-tip="Print list"', 'data-tip="Guide"', '> Add</button>', 'title="Create purchase"', 'aria-label="Choose another kind of document"']) expect(h, ten).toContain(ten);
+    for (const ten of ['aria-label="Refresh"', 'aria-label="Print"', 'aria-label="Guide"', '> Add</button>', 'title="Create purchase"', 'aria-label="Choose another kind of document"']) expect(h, ten).toContain(ten);
   });
   it('không khai thì không có nút; inDs={false} bỏ nút In', () => {
     const h = ve(<ThanhDanhSach inDs={false} />);
-    for (const ten of ['Làm mới', 'Nhập từ Excel', 'In danh sách', 'Hướng dẫn']) expect(h, ten).not.toContain(`data-tip="${ten}"`);
+    for (const ten of ['Làm mới', 'Nhập', 'In', 'Hướng dẫn']) expect(h, ten).not.toContain(`aria-label="${ten}"`);
   });
 });
 
@@ -56,7 +56,7 @@ describe('S047-46 — thaoTac: việc của màn đứng chỗ nutRieng cũ, the
     const h = ve(<ThanhDanhSach lamMoi={khong} them={{ luaChon: [] }} thaoTac={[doiChieu]} />);
     expect(h).toContain('<button type="button" class="btn btn-sm" title="So với mã bot">Đối chiếu</button>');
     expect(h.indexOf('ct-them')).toBeLessThan(h.indexOf('Đối chiếu'));
-    expect(h.indexOf('Đối chiếu')).toBeLessThan(h.indexOf('data-tip="Làm mới"'));
+    expect(h.indexOf('Đối chiếu')).toBeLessThan(h.indexOf('aria-label="Làm mới"'));
   });
   it('không có quyền thì ẩn; keepWhenDenied thì khoá và nói vì sao; disabledReason thì khoá', () => {
     const an = ve(<ThanhDanhSach inDs={false} can={can} thaoTac={[{ ...doiChieu, permission: 'pos:doi-chieu' }]} />);
@@ -70,7 +70,7 @@ describe('S047-46 — thaoTac: việc của màn đứng chỗ nutRieng cũ, the
   });
   it('có icon thì nút biểu tượng (tên hiện khi rê chuột)', () => {
     const h = ve(<ThanhDanhSach inDs={false} thaoTac={[{ ...doiChieu, icon: <svg className="ic" /> }]} />);
-    expect(h).toContain('data-tip="Đối chiếu" aria-label="Đối chiếu"><svg class="ic"></svg></button>');
+    expect(h).toContain('aria-label="Đối chiếu"><svg class="ic"></svg><span class="nut-chu">Đối chiếu</span></button>');
   });
 });
 
@@ -78,23 +78,24 @@ describe('S047-46 — Thêm ▾ theo quyền, chữ qua t()', () => {
   const po = { key: 'po', label: 'Phiếu mua', onClick: khong };
   const tra = { key: 'tra', label: 'Phiếu trả', onClick: khong, quyen: 'mh:tra-lap' };
   const coQuyen = (q: string) => q !== 'mh:tra-lap';
-  it('lựa chọn không có quyền thì ẩn; còn lựa chọn thì còn mũi tên', () => {
+  // [2026-12-29 07:52 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — thiếu quyền: lựa chọn vẫn hiện, khoá kèm lý do (không ẩn) (đóng góp)
+  it('lựa chọn không có quyền vẫn hiện, khoá kèm lý do', () => {
     const h = ve(<NutThemChungTu chinh={po} luaChon={[po, tra]} can={coQuyen} />);
     expect(h).toContain('title="Lập phiếu mua"');
     expect(h).toContain('aria-label="Chọn loại chứng từ khác"');
-    expect(ve(<NutThemChungTu chinh={po} luaChon={[tra]} can={coQuyen} />)).not.toContain('ct-them-mui');
+    expect(ve(<NutThemChungTu chinh={po} luaChon={[tra]} can={coQuyen} moSan />)).toMatch(/data-act="them:tra"[^>]*disabled/);
   });
-  it('loại chính không có quyền: phần chữ mở danh sách; không còn gì thì không vẽ nút', () => {
-    expect(ve(<NutThemChungTu chinh={tra} luaChon={[po]} can={coQuyen} />)).toContain('title="Chọn loại chứng từ cần lập"');
-    expect(ve(<NutThemChungTu chinh={tra} luaChon={[tra]} can={coQuyen} />)).toBe('');
+  it('loại chính không có quyền: nút Thêm vẫn hiện, khoá kèm lý do; không có loại nào thì không vẽ', () => {
+    expect(ve(<NutThemChungTu chinh={tra} luaChon={[po]} can={coQuyen} lyDo={() => 'Thiếu quyền lập phiếu trả'} />)).toContain('title="Thiếu quyền lập phiếu trả"');
+    expect(ve(<NutThemChungTu chinh={tra} luaChon={[tra]} can={coQuyen} />)).toContain('disabled');
     // Đợt 2 (CreateMenu của lõi): không có loại nào thì không vẽ nút rỗng.
     expect(ve(<NutThemChungTu luaChon={[]} />)).toBe('');
   });
-  it('thanh truyền can xuống Thêm ▾', () => {
-    expect(ve(<ThanhDanhSach inDs={false} can={coQuyen} them={{ chinh: tra, luaChon: [tra] }} />)).not.toContain('ct-them');
+  it('thanh truyền can xuống Thêm ▾ (thiếu quyền: khoá, không ẩn)', () => {
+    expect(ve(<ThanhDanhSach inDs={false} can={coQuyen} them={{ chinh: tra, luaChon: [tra] }} />)).toMatch(/ct-them-chinh[^>]*disabled/);
   });
   it('chữ mới của thanh có đủ vi và en, cùng tham số', () => {
-    for (const k of ['toolbar.print_list', 'toolbar.create_kind', 'toolbar.choose_kind', 'toolbar.choose_other_kind', 'toolbar.more_actions'] as const) {
+    for (const k of ['toolbar.create_kind', 'toolbar.choose_kind', 'toolbar.choose_other_kind', 'toolbar.more_actions'] as const) {
       expect(CHU_KETOAN.vi[k], k).toBeTruthy();
       expect(CHU_KETOAN.en[k], k).toBeTruthy();
     }
@@ -176,9 +177,9 @@ describe('S047-46 Đợt 2 — menu dòng (ChucNangDong) là RowActionMenu của
 describe('S047-46 Đợt 2 — thanh "Đã chọn" là BulkActionBar của lõi', () => {
   it('S047-46 Đã chọn N · Bỏ chọn (lk) · việc trên dòng, cùng lớp ct-toolbar uxc-chon-bar', () => {
     const h = ve(<ThanhDanhSach lamMoi={khong} chon={{ so: 2, boChon: khong, thaoTac: <button type="button">VIỆC-DÒNG</button> }} />);
-    expect(h).toContain('class="bz-bulkbar ct-toolbar uxc-chon-bar thay-dau-trang"');
+    expect(h).toContain('class="bz-bulkbar uxc-chon-bar ct-chon-nhom"'); // [2026-12-30 09:39 AM Nguyễn Văn Thủy] VFER-D1 — nhóm trong thanh, không thay thanh (đóng góp)
     expect(h).toMatch(/<div class="bz-bulkbar-row" role="toolbar"[^>]*><b>Đã chọn \(2\)<\/b><button type="button" class="lk">Bỏ chọn<\/button><button type="button">VIỆC-DÒNG<\/button><\/div>/);
-    expect(h).not.toContain('data-tip="Làm mới"');
+    expect(h).toContain('aria-label="Làm mới"');
   });
   it('S047-46 hàng của BulkActionBar không đổi bố cục: display contents trong khung.css', () => {
     const css = readFileSync(fileURLToPath(new URL('./khung.css', import.meta.url)), 'utf8');

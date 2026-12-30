@@ -16,7 +16,9 @@ import { dateTime } from '@/lib/format';
 
 export type Tab = 'tt' | 'hs' | 'con' | 'kho' | 'bp' | 'ls';
 
-export function ChiTiet({ cc, u, canWrite, onSel, mo }: { cc: CC; u: DonVi; canWrite: boolean; onSel: (c: string) => void; mo: (h: HopThoai) => void }) {
+// [2026-12-29 08:20 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nhận lý do khoá (khoa) thay cờ canWrite: nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
+export function ChiTiet({ cc, u, khoa, onSel, mo }: { cc: CC; u: DonVi; khoa?: string; onSel: (c: string) => void; mo: (h: HopThoai) => void }) {
+  const canWrite = !khoa;
   const [tab, setTab] = useState<Tab>('tt');
   const [ca, setCa] = useState<{ con: boolean; kho: boolean; bp: 'rieng' | 'sodo' | 'nhanh' }>({ con: false, kho: false, bp: 'rieng' });
   const [menu, setMenu] = useState(false);
@@ -45,9 +47,8 @@ export function ChiTiet({ cc, u, canWrite, onSel, mo }: { cc: CC; u: DonVi; canW
           <div className="ccm-duong-dan">{duong.map((x, i) => <span key={x.code}>{i > 0 && <span className="gach">/</span>}<button type="button" className={x.code === u.code ? 'cuoi' : ''} onClick={() => onSel(x.code)} title={x.code}>{x.name}</button></span>)}</div>
         </div>
         <span className="spacer" />
-        {canWrite && (
-          <span className="ccm-pop-o">
-            <button className="btn btn-primary" onClick={() => setMenu((x) => !x)}><Plus size={15} /> Thêm <ChevronDown size={14} /></button>
+        <span className="ccm-pop-o">
+            <button className="btn btn-primary" disabled={!!khoa} title={khoa} onClick={() => setMenu((x) => !x)}><Plus size={15} /> Thêm <ChevronDown size={14} /></button>
             {menu && (
               <div className="ccm-menu">
                 <button type="button" onClick={() => { setMenu(false); mo({ loai: 'donvi', code: null, cha: u.code }); }}><OIc><Network /></OIc> Đơn vị con của {u.code}</button>
@@ -56,9 +57,8 @@ export function ChiTiet({ cc, u, canWrite, onSel, mo }: { cc: CC; u: DonVi; canW
               </div>
             )}
           </span>
-        )}
-        {canWrite && <button className="btn" onClick={() => mo({ loai: 'donvi', code: u.code, cha: null })}><Pencil size={15} /> Chỉnh sửa</button>}
-        {canWrite && <button className="btn ccx-nut" onClick={() => xoa(`u:${u.code}`, u.name, u.code)} title="Xoá vĩnh viễn đơn vị và mọi thứ bên trong (xem trước ảnh hưởng)"><Trash2 size={15} /> Xoá</button>}
+        <button title={khoa} disabled={!!khoa} className="btn" onClick={() => mo({ loai: 'donvi', code: u.code, cha: null })}><Pencil size={15} /> Chỉnh sửa</button>
+        <button disabled={!!khoa} className="btn ccx-nut" onClick={() => xoa(`u:${u.code}`, u.name, u.code)} title={khoa ?? "Xoá vĩnh viễn đơn vị và mọi thứ bên trong (xem trước ảnh hưởng)"}><Trash2 size={15} /> Xoá</button>
       </div>
 
       <div className="ccm-tk-hang">
@@ -110,7 +110,7 @@ export function ChiTiet({ cc, u, canWrite, onSel, mo }: { cc: CC; u: DonVi; canW
                 <button type="button" className={`ccm-chip${ca.con ? ' on' : ''}`} onClick={() => setCa({ ...ca, con: true })}><Layers size={15} /> Toàn nhánh ({dem(nhanh)})</button>
               </div>
               <Bang key={String(ca.con)} rows={ca.con ? nhanh : truc} onMo={(x) => onSel(x.code)} onSua={canWrite ? (x) => mo({ loai: 'donvi', code: x.code, cha: null }) : undefined} onXoa={canWrite ? (x) => xoa(`u:${x.code}`, x.name, x.code) : undefined}
-                them={canWrite && <button type="button" className="btn btn-sm ccm-nut-them" onClick={() => mo({ loai: 'donvi', code: null, cha: u.code })}><Plus size={14} /> Thêm đơn vị con</button>}
+                them={<button title={khoa} disabled={!!khoa} type="button" className="btn btn-sm ccm-nut-them" onClick={() => mo({ loai: 'donvi', code: null, cha: u.code })}><Plus size={14} /> Thêm đơn vị con</button>}
                 khoa="co-cau-con" tenXuat={`Don-vi-con-${u.code}`}
                 cot={cotDonVi(cc, { duong: ca.con })}
                 rong={<>Chưa có đơn vị con.</>} />
@@ -123,7 +123,7 @@ export function ChiTiet({ cc, u, canWrite, onSel, mo }: { cc: CC; u: DonVi; canW
                 <button type="button" className={`ccm-chip${ca.kho ? ' on' : ''}`} onClick={() => setCa({ ...ca, kho: true })}><Layers size={15} /> Toàn nhánh ({dem(khoNhanh)})</button>
               </div>
               <Bang key={String(ca.kho)} rows={ca.kho ? khoNhanh : khoRieng} onSua={canWrite ? (x) => mo({ loai: 'kho', code: x.code, donVi: null }) : undefined} onXoa={canWrite ? (x) => xoa(`w:${x.code}`, x.name, x.code) : undefined}
-                them={canWrite && <button type="button" className="btn btn-sm ccm-nut-them" onClick={() => mo({ loai: 'kho', code: null, donVi: u.code })}><Plus size={14} /> Thêm phân kho</button>}
+                them={<button title={khoa} disabled={!!khoa} type="button" className="btn btn-sm ccm-nut-them" onClick={() => mo({ loai: 'kho', code: null, donVi: u.code })}><Plus size={14} /> Thêm phân kho</button>}
                 khoa="co-cau-kho" tenXuat={`Phan-kho-${u.code}`}
                 cot={cotKho(cc, ca.kho)}
                 rong={<>{u.name} chưa có phân kho riêng.</>} />
@@ -139,7 +139,7 @@ export function ChiTiet({ cc, u, canWrite, onSel, mo }: { cc: CC; u: DonVi; canW
               {ca.bp === 'sodo'
                 ? <SoDoBoPhan cc={cc} u={u} onMo={canWrite ? (x) => mo({ loai: 'bophan', code: x.code, donVi: null }) : undefined} onThem={canWrite ? (cha) => mo({ loai: 'bophan', code: null, donVi: u.code, cha }) : undefined} />
                 : <Bang key={ca.bp} rows={cc.xepCay(ca.bp === 'nhanh' ? bpNhanh : bpRieng)} onMo={canWrite ? (x) => mo({ loai: 'bophan', code: x.code, donVi: null }) : undefined} onSua={canWrite ? (x) => mo({ loai: 'bophan', code: x.code, donVi: null }) : undefined} onXoa={canWrite ? (x) => xoa(`d:${x.code}`, x.name, x.code) : undefined}
-                  them={canWrite && <button type="button" className="btn btn-sm ccm-nut-them" onClick={() => mo({ loai: 'bophan', code: null, donVi: u.code })}><Plus size={14} /> Thêm bộ phận</button>}
+                  them={<button title={khoa} disabled={!!khoa} type="button" className="btn btn-sm ccm-nut-them" onClick={() => mo({ loai: 'bophan', code: null, donVi: u.code })}><Plus size={14} /> Thêm bộ phận</button>}
                   khoa="co-cau-bp" tenXuat={`Bo-phan-${u.code}`}
                   cot={cotBoPhan(cc, ca.bp === 'nhanh')}
                   rong={<>{u.name} chưa có bộ phận.</>} />}

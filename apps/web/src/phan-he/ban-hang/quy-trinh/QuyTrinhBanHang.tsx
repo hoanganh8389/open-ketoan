@@ -40,7 +40,7 @@ const STAGES: { node: Node; config: Node[]; side: Node[] }[] = [
       { label: 'Cài đặt bán hàng', code: 'BH17', icon: 'Settings', color: GRAY, path: '/app/pos/cai-dat', pos: true, hint: 'Máy bán, ghi sổ chứng từ bán, chênh lệch két, tài khoản' },
     ],
     side: [
-      { label: 'Đơn bán máy POS', code: 'BH13', icon: 'Store', color: '#d93025', path: '/app/pos/don-ban', pos: true, todo: ['pos_qr'], hint: 'Đơn tại quầy, đối chiếu với chứng từ' },
+      { label: 'Đơn bán máy POS', code: 'BH10', icon: 'Store', color: '#d93025', path: '/ban-hang/phieu-ban?nguon=pos', pos: true, todo: ['pos_qr'], hint: 'Đơn tại quầy, đối chiếu với chứng từ' },
       // [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-044: BH06 nay ở /app/xuat-dieu-chinh (module) (đóng góp)
       { label: 'Xuất điều chỉnh', code: 'BH06', icon: 'PackageMinus', color: '#b45309', path: '/app/xuat-dieu-chinh', hint: 'Dùng nội bộ, tặng, huỷ hỏng' },
     ],
@@ -69,7 +69,7 @@ const STAGES: { node: Node; config: Node[]; side: Node[] }[] = [
       auto: ['Nối đơn gốc, tiền hoàn theo tiền khách đã trả', 'Quá hạn trả / đổi sang hàng rẻ hơn cần người duyệt', 'Trả hàng chính phải trả kèm quà; hạn mức chương trình tự trả lại'] },
     config: [],
     side: [
-      { label: 'Phiếu trả máy POS', code: 'BH14', icon: 'Undo2', color: '#eb5757', path: '/app/pos/tra-hang', pos: true, hint: 'Trả / đổi tại quầy' },
+      { label: 'Phiếu trả máy POS', code: 'BH11', icon: 'Undo2', color: '#eb5757', path: '/ban-hang/tra-lai?nguon=pos', pos: true, hint: 'Trả / đổi tại quầy' },
     ],
   },
   {
@@ -114,7 +114,7 @@ export function QuyTrinhBanHang() {
 
   const items: ViecCanLam[] = [
     ...(core.data?.items ?? []),
-    ...(posOn && qr.data ? [{ key: 'pos_qr', level: 'warn' as const, text: t('banhang:luong.pos_qr'), count: qr.data, path: '/app/pos/don-ban' }] : []),
+    ...(posOn && qr.data ? [{ key: 'pos_qr', level: 'warn' as const, text: t('banhang:luong.pos_qr'), count: qr.data, path: '/ban-hang/phieu-ban?nguon=pos' }] : []),
     ...(posOn && shifts.data ? [{ key: 'pos_shift', level: 'warn' as const, text: t('banhang:luong.pos_shift'), count: shifts.data, path: '/app/pos/ca-ban' }] : []),
   ];
   const keep = (n: Node) => posOn || !n.pos;

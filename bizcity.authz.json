@@ -431,6 +431,12 @@
       "module": "he-thong"
     },
     {
+      "key": "he-thong:data-import",
+      "label": "Mở màn Nhập dữ liệu từ Excel (TI14) — từng loại vẫn kiểm quyền thêm / sửa của danh mục đó",
+      "risk": "low",
+      "module": "he-thong"
+    },
+    {
       "key": "he-thong:guide-read",
       "label": "Thẻ hướng dẫn — xem",
       "risk": "low",
@@ -2165,6 +2171,18 @@
       "module": "kho"
     },
     {
+      "key": "kho:transfer-export",
+      "label": "Xuất Excel danh sách phiếu chuyển kho",
+      "risk": "low",
+      "module": "kho"
+    },
+    {
+      "key": "kho:transfer-print",
+      "label": "In phiếu chuyển kho",
+      "risk": "low",
+      "module": "kho"
+    },
+    {
       "key": "kho:transfer-read",
       "label": "Xem phiếu chuyển kho",
       "risk": "low",
@@ -2315,6 +2333,12 @@
       "module": "mua-hang"
     },
     {
+      "key": "mua-hang:credit-limit-print",
+      "label": "In hạn mức NCC",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
       "key": "mua-hang:credit-limit-read",
       "label": "Xem hạn mức & công nợ đến hạn NCC",
       "risk": "low",
@@ -2341,6 +2365,18 @@
     {
       "key": "mua-hang:document-create",
       "label": "Thêm chứng từ mua hàng (đơn mua, phiếu nhập, trả lại, giảm giá…)",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
+      "key": "mua-hang:document-export",
+      "label": "Xuất Excel chứng từ mua hàng",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
+      "key": "mua-hang:document-print",
+      "label": "In chứng từ mua hàng",
       "risk": "low",
       "module": "mua-hang"
     },
@@ -2375,14 +2411,44 @@
       "module": "mua-hang"
     },
     {
+      "key": "mua-hang:invoice-match-export",
+      "label": "Xuất Excel nhận hoá đơn",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
+      "key": "mua-hang:invoice-match-print",
+      "label": "In nhận hoá đơn",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
       "key": "mua-hang:invoice-match-read",
       "label": "Xem đối chiếu hoá đơn (MH31): phiếu nhập theo tình trạng hoá đơn NCC",
       "risk": "low",
       "module": "mua-hang"
     },
     {
+      "key": "mua-hang:lot-expiry-print",
+      "label": "In lô / hạn dùng",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
       "key": "mua-hang:lot-expiry-read",
       "label": "Xem lô & hạn dùng",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
+      "key": "mua-hang:max-stock-export",
+      "label": "Xuất Excel tồn max",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
+      "key": "mua-hang:max-stock-print",
+      "label": "In tồn max",
       "risk": "low",
       "module": "mua-hang"
     },
@@ -2407,6 +2473,18 @@
     {
       "key": "mua-hang:max-stock-request-create",
       "label": "Lập phiếu đăng ký tồn max",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
+      "key": "mua-hang:max-stock-request-export",
+      "label": "Xuất Excel đăng ký tồn max",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
+      "key": "mua-hang:max-stock-request-print",
+      "label": "In đăng ký tồn max",
       "risk": "low",
       "module": "mua-hang"
     },
@@ -2471,6 +2549,18 @@
       "module": "mua-hang"
     },
     {
+      "key": "mua-hang:order-match-export",
+      "label": "Xuất Excel tình hình thực hiện đơn",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
+      "key": "mua-hang:order-match-print",
+      "label": "In tình hình thực hiện đơn",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
       "key": "mua-hang:order-match-read",
       "label": "Xem đối chiếu đơn đặt ↔ phiếu nhập",
       "risk": "low",
@@ -2501,6 +2591,12 @@
       "module": "mua-hang"
     },
     {
+      "key": "mua-hang:policy-export",
+      "label": "Xuất Excel chính sách mua hàng",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
       "key": "mua-hang:policy-read",
       "label": "Xem chính sách mua hàng",
       "risk": "low",
@@ -2509,6 +2605,18 @@
     {
       "key": "mua-hang:policy-update",
       "label": "Sửa chính sách mua hàng, điều chuyển hạn mức (còn cần quyền danh mục)",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
+      "key": "mua-hang:purchase-price-list-export",
+      "label": "Xuất Excel bảng giá mua",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
+      "key": "mua-hang:purchase-price-list-print",
+      "label": "In bảng giá mua",
       "risk": "low",
       "module": "mua-hang"
     },
@@ -2747,6 +2855,18 @@
       "module": "mua-hang"
     },
     {
+      "key": "mua-hang:store-transfer-export",
+      "label": "Xuất Excel chuyển hàng giữa shop",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
+      "key": "mua-hang:store-transfer-print",
+      "label": "In chuyển hàng giữa shop",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
       "key": "mua-hang:store-transfer-read",
       "label": "Xem đề nghị chuyển hàng xuống shop",
       "risk": "low",
@@ -2761,6 +2881,18 @@
     {
       "key": "mua-hang:supplier-invoice-create",
       "label": "Thêm / nhập / đọc hoá đơn đầu vào của NCC",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
+      "key": "mua-hang:supplier-invoice-export",
+      "label": "Xuất Excel hoá đơn đầu vào",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
+      "key": "mua-hang:supplier-invoice-print",
+      "label": "In hoá đơn đầu vào",
       "risk": "low",
       "module": "mua-hang"
     },
@@ -4180,6 +4312,8 @@
       "kho:transfer-approve-issue",
       "kho:transfer-cancel",
       "kho:transfer-create",
+      "kho:transfer-export",
+      "kho:transfer-print",
       "kho:transfer-read",
       "kho:transfer-receive",
       "kho:transfer-reject",
@@ -4189,22 +4323,32 @@
       "mua-hang:contract-update",
       "mua-hang:cost-allocation-read",
       "mua-hang:credit-limit-adjust",
+      "mua-hang:credit-limit-print",
       "mua-hang:credit-limit-read",
       "mua-hang:document-approve",
       "mua-hang:document-approve-exception",
       "mua-hang:document-cancel",
       "mua-hang:document-create",
+      "mua-hang:document-export",
+      "mua-hang:document-print",
       "mua-hang:document-read",
       "mua-hang:document-submit",
       "mua-hang:document-unapprove",
       "mua-hang:document-update",
       "mua-hang:gift-read",
+      "mua-hang:invoice-match-export",
+      "mua-hang:invoice-match-print",
       "mua-hang:invoice-match-read",
+      "mua-hang:lot-expiry-print",
       "mua-hang:lot-expiry-read",
+      "mua-hang:max-stock-export",
+      "mua-hang:max-stock-print",
       "mua-hang:max-stock-read",
       "mua-hang:max-stock-request-approve",
       "mua-hang:max-stock-request-cancel",
       "mua-hang:max-stock-request-create",
+      "mua-hang:max-stock-request-export",
+      "mua-hang:max-stock-request-print",
       "mua-hang:max-stock-request-read",
       "mua-hang:max-stock-request-update",
       "mua-hang:max-stock-update",
@@ -4212,12 +4356,17 @@
       "mua-hang:opening-data-read",
       "mua-hang:order-formula-read",
       "mua-hang:order-formula-update",
+      "mua-hang:order-match-export",
+      "mua-hang:order-match-print",
       "mua-hang:order-match-read",
       "mua-hang:overview-read",
       "mua-hang:policy-create",
       "mua-hang:policy-delete",
+      "mua-hang:policy-export",
       "mua-hang:policy-read",
       "mua-hang:policy-update",
+      "mua-hang:purchase-price-list-export",
+      "mua-hang:purchase-price-list-print",
       "mua-hang:purchase-price-update",
       "mua-hang:purchase-voucher-cancel",
       "mua-hang:purchase-voucher-create",
@@ -4230,9 +4379,13 @@
       "mua-hang:store-transfer-cancel",
       "mua-hang:store-transfer-complete",
       "mua-hang:store-transfer-create",
+      "mua-hang:store-transfer-export",
+      "mua-hang:store-transfer-print",
       "mua-hang:store-transfer-read",
       "mua-hang:supplier-invoice-cancel",
       "mua-hang:supplier-invoice-create",
+      "mua-hang:supplier-invoice-export",
+      "mua-hang:supplier-invoice-print",
       "mua-hang:supplier-invoice-read",
       "mua-hang:supplier-invoice-update",
       "mua-hang:supplier-return-cancel",

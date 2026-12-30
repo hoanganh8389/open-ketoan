@@ -18,7 +18,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarPlus, Lock, Unlock } from 'lucide-react';
 import { DOC_TYPE_GROUPS, DOC_TYPE_LABELS, type DocType } from '@ketoan/contracts';
 import { api, ApiError, errorText } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useQuyenMan } from '@/lib/auth';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — nút khai kỳ / khoá / mở khoá theo thao tác màn ACC2 (đóng góp)
 import { useScreenActions } from '@/lib/screenActions';
 import { date, dateTime } from '@/lib/format';
@@ -245,6 +245,9 @@ function ReasonDialog({ count, pending, error, onClose, onOk }: { count: number;
 function ListTab({ year }: { year: number }) {
   const { can } = useAuth();
   const tt = useScreenActions('ke-toan.ky-ke-toan');
+  // [2026-12-29 09:40 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — Mở khoá luôn hiện; máy chủ đòi cả ke-toan:period-unlock lẫn periods:lock → khoá kèm lý do theo đúng hai mã (đóng góp)
+  const qmKy = useQuyenMan('ke-toan.ky-ke-toan'); const khoaMo = qmKy.lyDo('unlock') ?? qmKy.lyDoMa('periods:lock');
+  const khoaKhai = qmKy.lyDo('define') ?? qmKy.lyDoMa('periods:lock'); const khoaKhoa = qmKy.lyDo('lock') ?? qmKy.lyDoMa('periods:lock');
   const qc = useQueryClient();
   const [locking, setLocking] = useState(false);
   const q = useQuery({ queryKey: ['periods', year], queryFn: () => api.get<Period[]>('/api/v1/periods', { year }) });
@@ -258,12 +261,10 @@ function ListTab({ year }: { year: number }) {
   };
   return (
     <div style={{ padding: '0 16px 16px' }}>
-      {can('periods:lock') && (tt.define || tt.lock) && (
-        <div className="row" style={{ gap: 8, marginBottom: 10 }}>
-          {tt.define && <button className="btn" disabled={create.isPending} onClick={() => window.confirm(`Khai đủ 12 kỳ kế toán của năm ${year}?`) && create.mutate()}><CalendarPlus size={16} /> Khai kỳ năm {year}</button>}
-          {tt.lock && <button className="btn" onClick={() => setLocking(true)}><Lock size={16} /> Khoá chung</button>}
-        </div>
-      )}
+      <div className="row" style={{ gap: 8, marginBottom: 10 }}>
+          <button className="btn" disabled={create.isPending || !!khoaKhai} title={khoaKhai} onClick={() => window.confirm(`Khai đủ 12 kỳ kế toán của năm ${year}?`) && create.mutate()}><CalendarPlus size={16} /> Khai kỳ năm {year}</button>
+          <button className="btn" disabled={!!khoaKhoa} title={khoaKhoa} onClick={() => setLocking(true)}><Lock size={16} /> Khoá chung</button>
+      </div>
       <ErrorBox error={q.error ? errorText(q.error) : unlock.error ? errorText(unlock.error) : create.error ? errorText(create.error) : null} />
       {q.isLoading ? <Loading /> : !q.data?.length ? <Empty text="Chưa có kỳ nào trong năm này" /> : (
         <DataGrid<Period> rows={q.data} rowKey={(p) => p.id} exportName={`ky-ke-toan-${year}`} columns={[
@@ -281,7 +282,7 @@ function ListTab({ year }: { year: number }) {
                   <span className="badge badge-warn">Khoá chung</span>
                   <span>{l.branch ?? 'mọi chi nhánh'} · {typeLabel(l.docType)}</span>
                   <span className="muted">{l.lockedBy} · {dateTime(l.lockedAt)}</span>
-                  {can('periods:lock') && tt.unlock && <button className="btn btn-sm" onClick={() => askUnlock(l.id)}><Unlock size={14} /> Mở khoá</button>}
+                  <button className="btn btn-sm" disabled={!!khoaMo} title={khoaMo} onClick={() => askUnlock(l.id)}><Unlock size={14} /> Mở khoá</button>
                 </div>
               ))}
             </>;

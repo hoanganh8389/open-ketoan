@@ -68,7 +68,7 @@ function TheLo({ lot, onClose, onOpenDoc }: { lot: LotRow; onClose: () => void; 
         <div><span>Chi nhánh · kho</span><b>{place(lot.branch, lot.warehouse)}</b></div>
         <div><span>Tồn ở kho này</span><b>{num(lot.stock)}</b></div>
       </div>
-      {lot.namesSeen.length > 0 && <div className="alert alert-info full">Nhập thêm cùng lô với tên khác: {lot.namesSeen.map((n) => `"${n.name}" (${n.docNo})`).join(', ')}. Kê khai vẫn theo tên lúc mua đầu tiên.</div>}
+      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
       <div className="ttl-toolbar full" style={{ border: 0, padding: '0 0 6px' }}>
         <button type="button" className={`btn btn-sm ${!all ? 'btn-primary' : ''}`} onClick={() => setAll(false)} title="Chỉ phát sinh của lô ở chi nhánh · kho này">Ở {place(lot.branch, lot.warehouse)}</button>
         <button type="button" className={`btn btn-sm ${all ? 'btn-primary' : ''}`} onClick={() => setAll(true)} title="Lô này vào / ra ở mọi chi nhánh, mọi kho">Mọi nơi</button>

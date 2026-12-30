@@ -304,7 +304,7 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
           <Field label="Mã mẫu"><input className="input mono" value={tpl.code} disabled={!template.isNew} title={template.isNew ? undefined : t('bang:template.code_locked')} onChange={(e) => setTpl((x) => ({ ...x, code: e.target.value.trim() }))} /></Field>
           <Field label="Tên mẫu"><input className="input" value={tpl.name} onChange={(e) => setTpl((x) => ({ ...x, name: e.target.value }))} placeholder="Ví dụ: Chi tiền thuê nhà HN01" /></Field>
           <Field label="Trạng thái"><label className="checkbox" style={{ height: 34 }}><input type="checkbox" checked={tpl.isActive} onChange={(e) => setTpl((x) => ({ ...x, isActive: e.target.checked }))} /> Đang dùng</label></Field>
-          <div className="alert alert-info" style={{ gridColumn: 'span 1', margin: 0 }}>Diễn giải dùng được <b>{'{ky}'}</b>, <b>{'{thang}'}</b>, <b>{'{nam}'}</b>; số tiền để trống thì nhập khi lập phiếu.</div>
+          {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
         </>
       )}
       <Field label="Chi nhánh lập chứng từ">
@@ -442,7 +442,6 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
       {existing && !cancelled && existing.canModify === false && (
         <div className="alert alert-warn full">{existing.modifyBlockedReason ?? `Phiếu do ${existing.createdByName ?? 'người khác'} lập. Bạn chỉ xem được; sửa / huỷ cần kế toán trưởng.`}</div>
       )}
-      {existing && !readOnly && <div className="alert alert-info full">Phiếu đã ghi sổ (phiên bản {existing.version}). Bấm "Ghi lại" sẽ đảo bút toán cũ bằng ghi số âm và ghi bút toán mới.</div>}
     </Modal>
   );
 }

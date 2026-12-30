@@ -54,6 +54,7 @@ import {
 } from '@bizcity/mua-hang-domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText, type ApiError } from '@/lib/api';
+import { useQuyenMan } from '@/lib/auth';
 import { Modal, NumInput, openNextInEdit } from '@/components/ui';
 import { roundPrice } from '@/lib/format';
 import { HelpDrawer } from '@/components/HelpDrawer';
@@ -64,7 +65,7 @@ import { TheTaiSan, type AssetKind } from '../../the-tai-san';
 const TEN_THE: Record<AssetKind, string> = { tool: 'Thẻ CCDC', fixed_asset: 'Thẻ TS', prepaid: 'Thẻ CPTT' };
 import { useKhoanMucCay } from '@/lib/khoanMuc';
 import { workBranch } from '@/lib/workBranch';
-import { AccountPicker, ItemPicker, ListPicker, PartnerPicker, useAccountList } from '@/components/pickers';
+import { ItemPicker, ListPicker, PartnerPicker, useAccountList } from '@/components/pickers';
 import { useNhomHang } from '@/components/CayNhomHang';
 import { GOODS_KINDS, KIND_LABEL, P, STATUS_LABEL, TAX_LABEL, contractFor, lastUsed, tinhTrangHd, today, purchaseApi, useBrands, useNames, useSupplierBrands, vnd, type Analysis, type Attachment, type MhData, type StoredDoc, type DongTon } from '../du-lieu';
 import { CheckList, UsageBar, dmy, statusBadge } from '../chung';
@@ -174,6 +175,7 @@ export interface GiuPhieuMua { v: PDoc; dirty: boolean; viewing: boolean }
 export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, ghepHoaDon: ghepVao }: { value: PDoc; data: MhData; onClose: () => void; onSaved: () => void; onOpen?: (d: PDoc) => void; khoiPhuc?: Omit<GiuPhieuMua, 'v'>;
   /** [2026-12-08 08:00 PM Nguyễn Văn Thủy] MH22 — phiếu lập thẳng từ hoá đơn: ghép mã dòng mã tạm ngay trên phiếu (tự duyệt, kiểm lại ở Hàng NCC chưa ghép mã) (đóng góp) */
   ghepHoaDon?: { id: string; lineNoOf: Record<string, number> } }) {
+  const xuatDuoc = useQuyenMan('mua-hang.chung-tu').co('export'); // [2026-12-29 06:34 PM Nguyễn Văn Thủy] VFER-G4 — nút Xuất dòng hàng theo mã export của màn chủ MH11 (đóng góp)
   const { t } = useT();
   // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — phiếu mới mang chi nhánh đang làm việc của người lập (nơi lập) — có thể khác chi nhánh của phiếu (đóng góp)
   // [2026-12-13 Nguyễn Văn Thủy] UXMH — phiếu cũ còn mã thuế dạng cũ (V08, V10, V13K…) → đổi sang loại đang dùng (8, 10, KCT…) lúc mở; cùng thuế suất nên tiền, bút toán không đổi (đóng góp)
@@ -1468,12 +1470,6 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   const tkNoDong = (l: { account?: string; accounts?: { payable?: string; tax?: string } }) => tkMd(l) ?? (l.account || AC?.stock || '');
   const tkCoDong = (l: { account?: string; accounts?: { payable?: string; tax?: string } }) => l.accounts?.payable || AC?.payable || '';
   const tkThueDong = (l: { account?: string; accounts?: { payable?: string; tax?: string } }) => l.accounts?.tax || AC?.vatIn || '';
-  /** Đặt TK Có / thuế của dòng; chọn đúng TK gợi ý thì bỏ (để theo ACC41). */
-  const datTk = (l: { lineKey: string; accounts?: { payable?: string; tax?: string } }, k: 'payable' | 'tax', c: string) => {
-    const goiY = k === 'payable' ? AC?.payable : AC?.vatIn;
-    const acc = { ...l.accounts, [k]: c && c !== goiY ? c : undefined };
-    setLine(l.lineKey, { accounts: acc.payable || acc.tax ? acc : undefined });
-  };
   // [2026-11-25 12:00 AM Nguyễn Văn Thủy] MH — THỨ TỰ CỘT bảng hàng: mặc định theo code (COT_MAC_DINH); người dùng kéo thả ở nút "Sắp xếp cột" — lưu riêng máy đó
   //   theo loại phiếu (localStorage). Cột # luôn đầu, cột nút dòng luôn cuối (đóng góp)
   // [2026-12-13 Nguyễn Văn Thủy] UXMH — ô Chiết khấu như mẫu: Không chiết khấu (mặc định khi chưa có CK nào, ẩn hai cột CK) · Theo mặt hàng · Theo % hoá đơn · Theo số tiền trên tổng hoá đơn (đóng góp)
@@ -1715,7 +1711,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
         {coHang && <label title="Cột Mã hàng / Tên hàng hiện theo NCC — chỉ là cách xem, không đổi mã hàng"><input type="checkbox" checked={v.tenHienThi === 'ncc'} onChange={(e) => set({ tenHienThi: e.target.checked ? 'ncc' : undefined })} /> Mã, tên hàng theo NCC</label>}
         <div className="row" style={{ gap: 6, marginTop: 6 }}>
           <button type="button" className="btn btn-xs" onClick={() => { setMoCot(null); setXepMo(true); }}>Sắp xếp cột…</button>
-          {v.lines.some((l) => l.sku) && <button type="button" className="btn btn-xs" onClick={() => { setMoCot(null); void xuatDongHang(`${v.docNo || KIND_LABEL[v.kind]}-hang-hoa.xlsx`, calc.lines, priceLabel, showKho ? v.warehouseCode || defaultWh : ''); }} title="Xuất dòng hàng ra Excel — đúng bộ cột của mẫu nhập">Xuất Excel</button>}
+          {xuatDuoc && v.lines.some((l) => l.sku) && <button type="button" className="btn btn-xs" onClick={() => { setMoCot(null); void xuatDongHang(`${v.docNo || KIND_LABEL[v.kind]}-hang-hoa.xlsx`, calc.lines, priceLabel, showKho ? v.warehouseCode || defaultWh : ''); }} title="Xuất dòng hàng ra Excel — đúng bộ cột của mẫu nhập">Xuất Excel</button>}
           {anCot.length > 0 && <button type="button" className="btn btn-xs" onClick={() => { setAnCot([]); try { localStorage.setItem(`mh.cot-an.${value.kind}`, '[]'); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ máy — chỉ không nhớ cột */ } baoDoiCot(); }}>Hiện tất cả</button>}
         </div>
       </div>}
@@ -2354,9 +2350,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
             {stored?.huy && <div className="alert alert-warn" style={{ margin: '0 0 8px' }}>
               <b>Đã huỷ</b> — {stored.huy.reason} · {stored.huy.by}, {new Date(stored.huy.at).toLocaleString('vi-VN')}{stored.huy.docNos?.length ? <> · đã đảo bút toán {stored.huy.docNos.join(', ')}</> : null}. Chứng từ đã khoá.
             </div>}
-            {stored?.adjust && <div className="alert alert-warn" style={{ margin: '0 0 8px' }} title="Bút toán bản đã duyệt vẫn nằm trong sổ. Duyệt bản này: phần mềm đảo bút toán cũ (số âm) rồi ghi bút toán mới, cùng chứng từ kế toán">
-              <b>Đang điều chỉnh phiếu đã ghi sổ</b> — sổ vẫn theo bản đã duyệt ({stored!.adjust!.fromDocNos.join(', ') || 'chứng từ cũ'}) cho tới khi duyệt bản này. Lý do: {stored!.adjust!.reason} · {stored!.adjust!.by}, {new Date(stored!.adjust!.at).toLocaleString('vi-VN')}
-            </div>}
+            {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
             {/* [2026-12-13 Nguyễn Văn Thủy] luồng Nháp ⇄ Ghi sổ: vượt hạn mức công nợ chỉ cảnh báo, không còn duyệt ngoại lệ — kế toán quyết ghi sổ (đóng góp) */}
             {!closed && checks.some((c) => c.code === 'credit_exceeded') && <div className="alert alert-warn mh-vuot-han-muc">
               <b>Vượt hạn mức công nợ NCC</b>
@@ -2446,9 +2440,8 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                   </div>
                 )}
                 {/* Bảng hàng tự cuộn trong khung (cao theo màn hình): tiêu đề cột đứng yên, thanh cuộn ngang luôn thấy, phần đầu phiếu không bị cuộn mất. */}
-                {choGhiTang && <div className="alert alert-info" style={{ margin: '4px 0' }}>
-                  <b>Chờ ghi tăng:</b> các dòng ghi Nợ {tkCho ?? <span className="text-warn">TK đầu 2411 (hệ thống tài khoản chưa có — khai ở Danh mục tài khoản)</span>}, không khai thẻ trên phiếu.
-                  Sau khi duyệt, người quản lý tài sản lập thẻ ở phân hệ Tài sản › Lập thẻ từ chứng từ; mỗi thẻ ghi Nợ TK nguyên giá / Có {tkCho ?? '2411'}. Cuối kỳ xem Số dư chờ ghi tăng.
+                {choGhiTang && !tkCho && <div className="alert alert-bad" style={{ margin: '4px 0' }}>
+                  <b>Chờ ghi tăng:</b> chưa có TK đầu 2411 trong hệ thống tài khoản — khai ở Danh mục tài khoản.
                 </div>}
                 {theCanKhai && !readOnly && (() => { const n = v.lines.filter((l) => l.lineType === 'buy' && l.qty > 0 && !(l.assetCodes ?? []).length).length; return n > 0 && (
                   <div className="alert alert-warn" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 0' }}>
@@ -2691,16 +2684,10 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                           ['gom', <>
                             {co('gom') && <td className="num"><b>{l.lineType === 'buy' ? fmt0(l.beforeTax + l.tax) : ''}</b></td>}
                           </>],
-                          ['tkno', cotHien.tkno && <td className="co-chep">{chepNut(l, (x) => ({ account: x.account }))}{readOnly
-                            ? <span className="mono">{tkNoDong(l)}</span>
-                            : <AccountPicker postingOnly value={tkNoDong(l)} style={{ width: 92 }}
-                              onChange={(c) => setLine(l.lineKey, { account: !c || (!khongQuaKho && c === AC?.stock) || (khongQuaKho && c === mdPhieu?.accountCode) ? undefined : c })} />}</td>],
-                          ['tkco', cotHien.tkco && <td className="co-chep">{chepNut(l, (x, d) => { const acc = { ...d.accounts, payable: x.accounts?.payable }; return { accounts: acc.payable || acc.tax ? acc : undefined }; })}{readOnly
-                            ? <span className="mono">{tkCoDong(l)}</span>
-                            : <AccountPicker postingOnly value={tkCoDong(l)} style={{ width: 92 }} onChange={(c) => datTk(l, 'payable', c)} />}</td>],
-                          ['tkthue', cotHien.tkthue && <td className="co-chep">{chepNut(l, (x, d) => { const acc = { ...d.accounts, tax: x.accounts?.tax }; return { accounts: acc.payable || acc.tax ? acc : undefined }; })}{readOnly
-                            ? <span className="mono">{tkThueDong(l)}</span>
-                            : <AccountPicker postingOnly value={tkThueDong(l)} style={{ width: 92 }} onChange={(c) => datTk(l, 'tax', c)} />}</td>],
+                          // [2026-12-29 03:29 PM Johnny Chu - Chu Hoàng Anh] S047-49 — NT-BH-136 Q6 (chủ duyệt 29/12): TK trên dòng mua chỉ hiển thị (như BH10), không sửa tay — theo luật không viết số tài khoản; TK đã lưu ở phiếu cũ giữ nguyên nên sổ không đổi
+                          ['tkno', cotHien.tkno && <td><span className="mono">{tkNoDong(l)}</span></td>],
+                          ['tkco', cotHien.tkco && <td><span className="mono">{tkCoDong(l)}</span></td>],
+                          ['tkthue', cotHien.tkthue && <td><span className="mono">{tkThueDong(l)}</span></td>],
                           ['giasau', <>
                             {co('giasau') && <td className="num">{l.lineType === 'buy' && l.qty ? fmt(Math.round((l.beforeTax + l.tax) / l.qty)) : ''}</td>}
                           </>],

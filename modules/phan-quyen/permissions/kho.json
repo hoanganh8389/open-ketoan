@@ -175,6 +175,20 @@
           "label": "Từ chối nhận phiếu chuyển kho (bên nhận)",
           "risk": "low",
           "impliedBy": "documents:write"
+        },
+        {
+          "key": "kho:transfer-print",
+          "action": "print",
+          "label": "In phiếu chuyển kho",
+          "risk": "low",
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "kho:transfer-export",
+          "action": "export",
+          "label": "Xuất Excel danh sách phiếu chuyển kho",
+          "risk": "low",
+          "impliedBy": "documents:read"
         }
       ]
     },

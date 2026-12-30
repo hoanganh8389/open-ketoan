@@ -9,7 +9,7 @@
  */
 import { inSavepoint, type ActionTx } from '@bizcity/platform/core/actions';
 import { writeAudit } from '../../core/audit.js';
-import { saveProduct, shelfLifeOf, type ProductInput, type ShelfLifeInput } from './catalog.service.js';
+import { saveProduct, shelfLifeOf, type ProductInput, type ShelfLifeInput, type UnitInput } from './catalog.service.js';
 import { codeRuleOf, laMaTienTo, maTienToHopNhom, parentFromSku } from './sku-rule.js';
 import { capNhomOf, capToiThieu, doDaiMa } from './cap-nhom.js';
 
@@ -21,6 +21,8 @@ export interface ImportRow {
   postingGroupCode?: string; taxOutCode?: string; taxInCode?: string; vatRate?: string; isActive?: string;
   // [2026-11-20 kiennt] NT-DM-014 — mã hoá từng cấp (như tệp Xuất DM11) và barcode (đóng góp)
   industrySku?: string; brandSku?: string; groupSku?: string; barcode?: string;
+  // [2026-12-29 03:05 PM Nguyễn Văn Thủy] NHAP-DAU-KY — mặt hàng đã có mà ĐVT trống (sinh từ chứng từ) thì tệp khai được ĐVT; cột Quy đổi ĐVT "Thùng=24; Lốc=6" thêm / sửa ĐVT quy đổi, giữ ĐVT khác đang có (đóng góp)
+  quyDoi?: string;
   // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng ("2 tháng", "3 ngày", "1 năm"; "Không" = bỏ khai) + mốc tính (NSX / Ngày nhập) (đóng góp)
   shelfLife?: string; shelfLifeBasis?: string;
 }
@@ -143,6 +145,9 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
     const ds = [...groupBy.values()].filter((c) => low(c.name) === low(n) || c.code === n);
     return ds.length === 1 ? ds[0]!.code : undefined;
   };
+  // ĐVT đang có của các mã khai Quy đổi ĐVT (giữ nguyên khi thêm ĐVT quy đổi mới).
+  const maQd = [...new Set(rows.filter((r) => r.quyDoi?.trim()).map((r) => (r.sku ?? '').trim()))].filter(Boolean);
+  const dvtCoSan = maQd.length ? await trx.selectFrom('product_units').select(['sku', 'unit', 'ratio', 'is_default', 'is_purchase_default']).where('tenant_id', '=', tenantId).where('sku', 'in', maQd).execute() : [];
   const checked = rows.map((r) => {
     const errors: string[] = [];
     let sku = (r.sku ?? '').trim();
@@ -173,9 +178,29 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
     if (isNew && !name) errors.push('Mặt hàng mới phải có Tên hàng');
     if (isNew && !unit) errors.push('Mặt hàng mới phải có ĐVT');
     if (name.length > 50 && (isNew || !products.some((p) => p.sku === sku && p.name === name))) errors.push(`Tên hàng tối đa 50 ký tự (đang ${name.length})`);
-    if (!isNew && unit && low(unit) !== low(existing.get(sku) ?? '')) errors.push(`ĐVT "${unit}" khác ĐVT đang có "${existing.get(sku)}" — đổi ĐVT ở form mặt hàng`);
+    const dvtCu = existing.get(sku) ?? '';
+    if (!isNew && unit && dvtCu && low(unit) !== low(dvtCu)) errors.push(`ĐVT "${unit}" khác ĐVT đang có "${dvtCu}" — đổi ĐVT ở form mặt hàng`);
     if (name) input.name = name;
-    if (isNew && unit) input.units = [{ unit, ratio: 1, isDefault: true, isPurchaseDefault: true }];
+    const dvtGoc = isNew || !dvtCu ? unit : dvtCu;
+    if ((isNew || !dvtCu) && unit) input.units = [{ unit, ratio: 1, isDefault: true, isPurchaseDefault: true }];
+    if (r.quyDoi?.trim()) {
+      const them: { unit: string; ratio: number }[] = [];
+      for (const p of r.quyDoi.split(/[;\n]/).map((x) => x.trim()).filter(Boolean)) {
+        const m = p.match(/^(.+?)\s*[=:]\s*([0-9]+(?:[.,][0-9]+)?)$/);
+        const tl = m ? Number(m[2]!.replace(',', '.')) : NaN;
+        if (!m || !(tl > 0)) { errors.push(`Quy đổi "${p}" ghi dạng Thùng=24`); continue; }
+        if (tl === 1 || low(m[1]!.trim()) === low(dvtGoc)) { errors.push(`Quy đổi "${p}": ĐVT quy đổi phải khác ĐVT chính và tỉ lệ khác 1`); continue; }
+        them.push({ unit: m[1]!.trim(), ratio: tl });
+      }
+      if (!dvtGoc) errors.push('Khai Quy đổi ĐVT thì cần ĐVT chính');
+      else if (them.length && !errors.length) {
+        const coSan = isNew ? [] : dvtCoSan.filter((u) => u.sku === sku);
+        const ds = new Map<string, UnitInput>(coSan.map((u) => [low(u.unit), { unit: u.unit, ratio: Number(u.ratio), isDefault: u.is_default, isPurchaseDefault: u.is_purchase_default }]));
+        if (!ds.has(low(dvtGoc))) ds.set(low(dvtGoc), { unit: dvtGoc, ratio: 1, isDefault: true, isPurchaseDefault: true });
+        for (const t of them) ds.set(low(t.unit), { ...(ds.get(low(t.unit)) ?? {}), unit: ds.get(low(t.unit))?.unit ?? t.unit, ratio: t.ratio });
+        input.units = [...ds.values()];
+      }
+    }
     if (r.note?.trim()) input.note = r.note.trim();
     // [2026-11-20 kiennt] NT-DM-014 — cột Barcode (trống = giữ nguyên) (đóng góp)
     if (r.barcode?.trim()) { if (r.barcode.trim().length > 500) errors.push('Barcode tối đa 500 ký tự'); else input.barcode = r.barcode.trim(); }

@@ -3,8 +3,8 @@
  * nửa dưới), thẻ chỉ số của cả kết quả lọc. Chỉ xem — đơn lập ở máy bán.
  */
 import { useMemo, useState } from 'react';
-import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useChonDong, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
-import { Badge, DOC_STATUS, GiftBadge, M, ORDER_STATUS, SideInput, kyThang, useLocThanh, usePage, useRange, vnd } from '../lib';
+import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, TheDanhSach, ThanhDanhSach, errorText, useApi, useChonDong, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
+import { Badge, ChuyenSang, DOC_STATUS, GiftBadge, M, ORDER_STATUS, SideInput, kyThang, useLocThanh, usePage, useRange, vnd } from '../lib';
 // [2026-12-01 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-077: thẻ "Đơn mất mạng chờ duyệt" (đóng góp)
 import { DonMatMangChoDuyet } from './DonMatMangChoDuyet';
 // [2026-12-07 05:30 PM Võ Hoàng] NGHIEM-THU — cột Nguồn = nguồn thật của đơn: POS · <tên shop> hoặc tên kênh online (đóng góp)
@@ -88,7 +88,12 @@ const lineCols: GridColumn<Line>[] = [
 /** Ô lọc riêng của BH13 (ngăn Bộ lọc) và giá trị mặc định. */
 const LOC_MAC_DINH = { q: '', cashier: '', stockShort: '0', saleSource: '', delivery: '' };
 
-export function DonBanPage() {
+// [2026-12-29 08:25 PM Nguyễn Văn Thủy] POS-VAO-BAN-HANG — thẻ Máy POS của màn lõi (nhận `nhung`, tiêu đề do màn lõi vẽ); đường cũ chuyển sang thẻ (đóng góp)
+export function DonBanPage({ nhung }: { nhung?: boolean } = {}) {
+  return nhung ? <DonBan /> : <ChuyenSang den="/ban-hang/phieu-ban?nguon=pos" />;
+}
+
+function DonBan() {
   // [2026-12-15 07:46 AM Võ Hoàng] PHASE-047 — S047-37: kỳ mặc định tháng hiện tại (trước: hôm nay) (đóng góp)
   const r = useRange({ ...kyThang(), ...LOC_MAC_DINH });
   // NT-BH-073: bấm ô cảnh báo → chỉ đơn giao treo (mọi ngày bán); bấm lại → bỏ.
@@ -123,7 +128,6 @@ export function DonBanPage() {
   ] as const;
   return (
     <div>
-      <PageHeader helpKey="pos-don-ban" title="Đơn bán máy POS" code="BH13" subtitle="Đơn bán tại quầy của mọi cửa hàng — đối chiếu với chứng từ đã vào sổ. Đơn lập ở máy bán, màn này chỉ xem." />
       <div className="card">
       <TheDanhSach ds={theDs} chon={tab} onChon={setTab} />
       {tab === 'offline' ? <DonMatMangChoDuyet /> : (

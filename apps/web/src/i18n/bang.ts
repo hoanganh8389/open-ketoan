@@ -16,7 +16,6 @@ export const CHU_BANG = {
     'schedule.paid_only': 'Chỉ nhập khi kỳ ở trạng thái Đã trả — đổi Trạng thái sang Đã trả trước',
     'voucher.settle_view_only': 'Phiếu đang ở chế độ xem — bấm Sửa để chọn khoản trả',
     'api_try.param_in': 'Ở',
-    'debt.offset_need_permission': 'Cần quyền ghi công nợ để đối trừ',
     'debt.offset_line': 'Đối trừ {docNo}',
     'debt.undo_pending': 'Đang gỡ một lần đối trừ, chờ xong',
     'debt.undo_tip': 'Gỡ lần đối trừ này',
@@ -130,6 +129,8 @@ export const CHU_BANG = {
     'khoa.print_by_day': 'Chỉ in được khi xem theo ngày và có số liệu',
     'khoa.need_compare': 'Tích So sánh trước',
     'khoa.no_changes_save': 'Chưa có thay đổi nào để lưu',
+    'khoa.thieu_quyen': 'Cần quyền "{ten}" ({ma}) — bạn chưa được giao', // [2026-12-29 05:58 PM Nguyễn Văn Thủy] VFER-G4 — lyDo() của useQuyenMan (đóng góp)
+    'khoa.thieu_ma': 'Cần quyền {ma} — bạn chưa được giao', // [2026-12-29 08:11 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — useKhoaQuyen() của ui-kit (đóng góp)
     'khoa.holiday_add': 'Chọn một ngày chưa có trong danh sách',
     'khoa.need_supplier': 'Chọn nhà cung cấp trước',
     'khoa.tick_first': 'Tích ô bên cạnh để bật điều kiện này',
@@ -255,7 +256,6 @@ export const CHU_BANG = {
     'schedule.paid_only': 'Only when the period is Paid — set Status to Paid first',
     'voucher.settle_view_only': 'The voucher is read-only — click Edit to choose what it pays',
     'api_try.param_in': 'In',
-    'debt.offset_need_permission': 'Offsetting needs the debt write permission',
     'debt.offset_line': 'Offset {docNo}',
     'debt.undo_pending': 'Removing an offset, please wait',
     'debt.undo_tip': 'Remove this offset',
@@ -367,6 +367,8 @@ export const CHU_BANG = {
     'khoa.print_by_day': 'Printing needs the by-day view and some data',
     'khoa.need_compare': 'Tick Compare first',
     'khoa.no_changes_save': 'No changes to save',
+    'khoa.thieu_quyen': 'Requires permission "{ten}" ({ma}) — not granted to you',
+    'khoa.thieu_ma': 'Requires permission {ma} — not granted to you',
     'khoa.holiday_add': 'Choose a date not already in the list',
     'khoa.need_supplier': 'Choose a supplier first',
     'khoa.tick_first': 'Tick the box next to it to turn this condition on',

@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useQuyenMan } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -38,7 +38,7 @@ const CHUA_GAN = '__chua_gan__';
 export function PriceListsPage() {
   const { can } = useAuth();
   const qc = useQueryClient();
-  const canWrite = can('catalog:write');
+  const qm_canWrite = useQuyenMan(); const canWrite = qm_canWrite.co('update');
   const [sel, setSelRaw] = useState<PriceList | null>(null);
   // [2026-12-14 07:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-025: ?sku= (nút "Mở Bảng giá bán" ở DM10) lọc sẵn lưới giá theo mã; đổi bảng giá khi còn ô đang sửa → hỏi trước (đóng góp)
   const [params, setParams] = useSearchParams();
@@ -99,20 +99,20 @@ export function PriceListsPage() {
         <PhamViGiaTuDong scope={lists.find((l) => l.isAuto && !l.autoBranchCode)?.autoScope ?? 'company'} levels={lists.find((l) => l.isAuto && !l.autoBranchCode)?.autoLevels ?? []} />
         {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm ▾ (Cập nhật giá tự động) · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (Đang dùng / Đã xoá) · Cột · Hướng dẫn (đóng góp) */}
         <ThanhDanhSach huongDan="bang-gia"
-          them={canWrite ? {
+          them={{
             chinh: { key: 'them', label: 'Thêm bảng giá', onClick: () => setEditing({ isNew: true, isActive: true, branchCodes: [] }) },
             luaChon: [{ key: 'tu-dong', label: tuDong.isPending ? 'Đang cập nhật giá tự động…' : 'Cập nhật giá tự động (giá vốn × tỷ lệ lãi)', onClick: () => { if (!tuDong.isPending) tuDong.mutate(); } }],
-          } : undefined}
+          }}
           lamMoi={() => { void q.refetch(); void tr.refetch(); }}
           // [2026-11-18 10:40 AM kiennt] NT-DM-005 — nút Nhập Excel (khứ hồi với tệp Xuất) (đóng góp)
-          nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+          nhapExcel={() => setNhapExcel(true)}
           bang={nb}
           boLoc={bl.boLoc(<OXemThungRac value={bl.nhap.xem} onChange={(v) => bl.dat('xem', v)} so={tr.so} />)}
           chon={tr.dangXoa ? tr.chon : { so: ch.so, boChon: ch.boChon, thaoTac: <>
-            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa'} onClick={() => mot && setEditing(mot)}>Sửa</button>}
+            <button type="button" className="btn btn-sm" disabled={(!mot) || !!qm_canWrite.lyDo('update')} title={qm_canWrite.lyDo('update') ?? (mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa')} onClick={() => mot && setEditing(mot)}>Sửa</button>
             {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp) */}
-            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Nhân bản: thêm bảng giá mới chép thông tin dòng đang chọn (mã để trống)' : 'Chọn đúng một dòng để nhân bản'}
-              onClick={() => mot && setEditing({ ...mot, code: '', isCompany: false, branchCodes: [], pricedRows: 0, isNew: true, isActive: true })}>Nhân bản</button>}
+            <button type="button" className="btn btn-sm" disabled={(!mot) || !!qm_canWrite.lyDo('create')} title={qm_canWrite.lyDo('create') ?? (mot ? 'Nhân bản: thêm bảng giá mới chép thông tin dòng đang chọn (mã để trống)' : 'Chọn đúng một dòng để nhân bản')}
+              onClick={() => mot && setEditing({ ...mot, code: '', isCompany: false, branchCodes: [], pricedRows: 0, isNew: true, isActive: true })}>Nhân bản</button>
             <PrintButton screen="DM14" label="In bảng giá" small templates={PRICE_LIST_TEMPLATES} disabled={!ch.so} title="In các bảng giá đã chọn (mọi mặt hàng có giá) — mũi tên để chọn mẫu báo giá" getDocs={async () => Promise.all(ch.daChon.map((l) => loadQuote(qc, l)))} />
             {tr.nutXoa(ch.daChon.map((l) => ({ key: l.code, label: l.name })), ch.so === lists.length, () => { ch.boChon(); setSel(null); })}
           </> }} />

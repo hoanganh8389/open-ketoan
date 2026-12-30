@@ -97,6 +97,9 @@ describe('Cảnh báo', () => {
     expect(a.payable.dueSoon).toEqual({ count: 1, amount: 1500000 });
     expect(a.contractPayments).toEqual([expect.objectContaining({ contractCode: 'HD-THUE', seq: 1, amount: 22000000 })]);
     expect(a.contractsExpiring).toEqual([expect.objectContaining({ code: 'HD-THUE' })]);
+    // [2026-12-30 02:54 AM Nguyễn Văn Thủy] VFER-D1 — công nợ theo chi nhánh hỏi (đóng góp)
+    expect((await call(ctx, 'GET', '/api/v1/alerts?branchCodes=CN01')).body.data.receivable.overdue).toEqual({ count: 1, amount: 3000000 });
+    expect((await call(ctx, 'GET', '/api/v1/alerts?branchCodes=KHONG-CO')).status).toBe(400);
   });
 
   it('lỗi kiểm tra dữ liệu trả câu tiếng Việt (danh sách rỗng, thiếu trường)', async () => {

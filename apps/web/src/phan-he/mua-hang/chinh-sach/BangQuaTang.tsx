@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Download, FileUp, Plus } from 'lucide-react';
 import type { GiftItem, ProductUnit } from '@bizcity/mua-hang-domain';
 import { api } from '@/lib/api';
+import { useQuyenMan } from '@/lib/auth';
 import { ItemPicker } from '@/components/pickers';
 import { P, purchaseApi } from '../du-lieu';
 import { ChonMatHang } from '../thanh-phan/ChonMatHang';
@@ -43,6 +44,7 @@ export function giftSentence(it: GiftItem, units: Units): string {
 
 // [2026-11-19 Nguyễn Văn Thủy] khoanh vùng theo hàng hoá của hợp đồng + nút điền nhanh các mã đã khai (đóng góp)
 export function BangQuaTang({ items, onChange: onChange0, brands, onlySkus }: { items: GiftItem[]; onChange: (items: GiftItem[]) => void; /** Hàng mua chỉ thuộc các nhãn này; hàng tặng thì không giới hạn. */ brands?: string[]; /** Hàng mua chỉ các mã này (hàng hoá của hợp đồng); hàng tặng không khoanh. */ onlySkus?: string[] }) {
+  const xuatDuoc = useQuyenMan('mua-hang.chinh-sach').co('export'); // [2026-12-29 06:48 PM Nguyễn Văn Thủy] VFER-G4 — Xuất Excel bảng trong form chính sách theo mã export MH04 (đóng góp)
   const { t } = useT();
   const onChange = (list: GiftItem[]) => { if (!onlySkus?.length) return onChange0(list); const bad = [...new Set(list.filter((i) => i.sku && !onlySkus.includes(i.sku)).map((i) => i.sku))]; if (bad.length) window.alert(`Bỏ qua ${bad.length} mã mua không thuộc hàng hoá của hợp đồng: ${bad.slice(0, 10).join(', ')}`); onChange0(list.filter((i) => !i.sku || onlySkus.includes(i.sku))); };
   const thieuMa = (onlySkus ?? []).filter((s) => !items.some((i) => i.sku === s));
@@ -93,7 +95,7 @@ export function BangQuaTang({ items, onChange: onChange0, brands, onlySkus }: { 
         <input className="input" style={{ width: 200 }} placeholder="Lọc dòng: mã / tên / ghi chú" value={find} onChange={(e) => { setFind(e.target.value); setLimit(PAGE); }} />
         <span className="ckma-count"><b>{vn(items.length)}</b> dòng{find ? ` · đang lọc ${vn(rows.length)}` : ''}</span>
         <button type="button" className="btn btn-sm" onClick={() => setExcel(true)}><FileUp size={13} /> Nhập Excel…</button>
-        <button type="button" className="btn btn-sm" disabled={!items.length} title={items.length ? undefined : t('bang:export.empty')} onClick={() => void exportXlsx()}><Download size={13} /> Xuất Excel</button>
+        {xuatDuoc && <button type="button" className="btn btn-sm" disabled={!items.length} title={items.length ? undefined : t('bang:export.empty')} onClick={() => void exportXlsx()}><Download size={13} /> Xuất Excel</button>}
       </div>
       <div className="ckma-scroll">
         <BangDong

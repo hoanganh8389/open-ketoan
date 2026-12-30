@@ -45,7 +45,6 @@ export function LoHanPage() {
     for (const g of groups.values()) g.sort((a, b) => a.expDate.localeCompare(b.expDate)).forEach((l, i) => m.set(`${l.sku}|${l.branchCode}|${l.lotNo}|${l.expDate}`, { rank: i + 1, of: g.length }));
     return m;
   }, [lots]);
-  const warn = lots.some((l) => l.level !== 'ok' && l.qty > 0);
   return (
     <>
       <PageHeader title="Lô và hạn sử dụng" code="MH08" helpKey="mua-hang-lo-han" subtitle="Tồn theo lô / hạn dùng / chi nhánh, nguồn nhập, cảnh báo cận date 30-15-7 ngày, xuất theo FEFO" />
@@ -78,7 +77,7 @@ export function LoHanPage() {
           ]} />
           </div>
         </div>
-        {warn && <div className="alert alert-warn" style={{ fontSize: 13 }}>Lô cận date / hết hạn: đẩy bán hoặc làm khuyến mại, trả nhà cung cấp (phiếu <b>Trả lại hàng mua</b> ghi đúng số lô), hoặc huỷ hàng có biên bản. Lọc nhanh: tích <b>Chỉ lô cần xử lý</b>.</div>}
+        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
       </>}
     </>
   );

@@ -11,7 +11,7 @@ import adminShifts from './actions/admin-shifts.js';
 // [2026-12-24 05:06 AM Nguyễn Văn Thủy] BL-07 — đối chiếu ca với phiếu nộp, ghi số thực nhận (đóng góp)
 import adminShiftReconcile from './actions/admin-shift-reconcile.js';
 import adminShiftDepositReceive from './actions/admin-shift-deposit-receive.js';
-import { chotNgayClose, chotNgayDetail, chotNgayList, chotNgayViec } from './actions/chot-ngay.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — chốt ngày (đóng góp)
+import { chotNgayClose, chotNgayDetail, chotNgayDetailCuaHang, chotNgayList, chotNgayListCuaHang, chotNgayViec, chotNgayViecCuaHang } from './actions/chot-ngay.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — chốt ngày (đóng góp) · [2026-12-29 12:05 PM Johnny Chu - Chu Hoàng Anh] L2-02 — ba action xem cho người đóng ngày
 import dataCompleteness from './data-completeness.js'; // [2026-12-21 05:00 PM kiennt] BL-08 — độ đủ dữ liệu từng cửa hàng (đóng góp)
 import './dong-ngay.js'; // [2026-12-25 04:58 PM Võ Hoàng] BA-G3-1 — nghĩa vụ lõi pos.close-day (tắt mặc định) (đóng góp)
 import bootstrapGet from './actions/bootstrap-get.js';
@@ -163,6 +163,7 @@ export default defineModule({
     ...[onlineList, onlineCreate, onlineBom, onlineBotCatalog, ...onlineShop, ...onlineBotApi, transferSuggest, ...onlineBrowse].map(onlineGate),
     ...einvoiceHold,
     chotNgayList, chotNgayDetail, chotNgayClose, chotNgayViec,
+    chotNgayListCuaHang, chotNgayDetailCuaHang, chotNgayViecCuaHang,
   ],
   subscribers: [phieuBanPromoUse],
 });

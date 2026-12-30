@@ -7,7 +7,7 @@
  */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Building2, ChevronDown, ChevronRight, MapPin, Store } from 'lucide-react';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useQuyenMan } from '@/lib/auth';
 import { useCayDonVi } from '@/lib/cayDonVi';
 import { useT } from '@bizcity/web-shell/i18n';
 
@@ -47,6 +47,7 @@ export function ChonNhieuChiNhanh({ goc, value, onChange, disabled, placeholder 
   const { t } = useT();
   const cay = useCayDonVi();
   const { can } = useAuth();
+  const { lyDoMa } = useQuyenMan(); // [2026-12-29 08:22 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const { mo, setMo, nut, hop, bat, giu } = useHopTha(380);
   const [q, setQ] = useState('');
   const [dong, setDong] = useState<Set<string>>(new Set());
@@ -113,7 +114,7 @@ export function ChonNhieuChiNhanh({ goc, value, onChange, disabled, placeholder 
           })}
           <div style={{ borderTop: '1px solid var(--line)', marginTop: 4, paddingTop: 4, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {!mot && <button type="button" className="btn btn-xs" disabled={!value.length} title="Bỏ hết — đơn nhận tại chi nhánh lập chứng từ" onClick={() => onChange([])}>Bỏ chọn hết</button>}
-            {can('catalog:write') && <button type="button" className="btn btn-xs" title="Thêm chi nhánh mới (Cơ cấu tổ chức)" onClick={() => { giu.current = true; setThem(true); }}>+ Thêm chi nhánh</button>}
+            <button disabled={!!lyDoMa('catalog:write')} type="button" className="btn btn-xs" title={lyDoMa('catalog:write') ?? "Thêm chi nhánh mới (Cơ cấu tổ chức)"} onClick={() => { giu.current = true; setThem(true); }}>+ Thêm chi nhánh</button>
             <button type="button" className="btn btn-xs btn-ghost" onClick={() => setDong(new Set())}>{t('grid.expand_all')}</button>
             <button type="button" className="btn btn-xs btn-ghost" onClick={() => setDong(new Set(ds.filter((x) => x.con && x.sau >= 1).map((x) => x.b)))}>{t('filter.collapse')}</button>
             <button type="button" className="btn btn-xs btn-primary" style={{ marginLeft: 'auto' }} onClick={() => setMo(null)}>{t('ketoan:action.done')}</button>

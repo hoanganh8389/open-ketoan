@@ -13,7 +13,7 @@ import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { DOC_TYPE_LABELS, INTAKE_CATALOG, type DocType, type IntakeCode, type IntakeFinding } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useQuyenMan } from '@/lib/auth';
 import { getLesson } from '@/help/guides';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { RemedyView } from '@/components/RemedyView';
@@ -69,7 +69,7 @@ const severityClass = (s: IntakeFinding['severity']) => (s === 'block' ? 'text-b
 
 /** Danh sách mục bể cho một thẻ. */
 export function IntakeList({ tab }: { tab: IntakeTab }) {
-  const { can } = useAuth();
+  const { co, lyDo } = useQuyenMan('ke-toan.cn-chung-tu');
   const [openId, setOpenId] = useState<string | null>(null);
   const params = tab === 'inbox' ? { status: 'open' } : tab === 'trial' ? { status: 'trial', mine: '1' } : { closed: '1', closedDays: '7' };
   const q = useQuery({ queryKey: ['intake', tab], queryFn: () => api.get<InboxRow[]>('/api/v1/intake', { ...params, limit: 200 }) });
@@ -90,7 +90,7 @@ export function IntakeList({ tab }: { tab: IntakeTab }) {
   return (
     <>
       {tab === 'inbox' && <div className="muted" style={{ margin: '4px 0', fontSize: 12 }}>Chứng từ cửa nạp đã từ chối, chưa vào sổ. Ưu tiên sửa ở nguồn rồi gửi lại (mục tự đóng); sửa tại bể khi nguồn không sửa được — chứng từ sẽ mang dấu "sửa tại bể". <Link to="/chung-tu/bang-diem">Bảng điểm đầu vào (ACC94) →</Link></div>}
-      {tab === 'inbox' && can('documents:edit-all') && <Suggestions />}
+      {tab === 'inbox' && co('reviewAll') && <Suggestions />}
       <ErrorBox error={q.error ? errorText(q.error) : null} />
       {q.isLoading ? <Loading /> : rows.length === 0 ? (
         <Empty text={tab === 'inbox' ? 'Không có chứng từ nào cần sửa' : tab === 'trial' ? 'Bạn chưa lưu lần Kiểm thử nào' : 'Không có mục nào đóng trong 7 ngày qua'} />
@@ -123,7 +123,7 @@ function Suggestions() {
 
 /** Khung chi tiết một mục bể. */
 function IntakeDetail({ id, onClose }: { id: string; onClose: () => void }) {
-  const { can } = useAuth();
+  const { co, lyDo } = useQuyenMan('ke-toan.cn-chung-tu');
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['intake-item', id], queryFn: () => api.get<InboxItem>(`/api/v1/intake/${id}`) });
   const [edits, setEdits] = useState<Record<string, string>>({});
@@ -205,8 +205,8 @@ function IntakeDetail({ id, onClose }: { id: string; onClose: () => void }) {
         {open && <>
           <button className="btn" disabled={check.isPending || (changed && reason.trim().length < 3)} title={changed ? 'Ghi bản vá (cần lý do) rồi kiểm lại' : 'Kiểm lại chứng từ hiện tại, không lưu'} onClick={() => check.mutate()}>{check.isPending ? 'Đang kiểm…' : changed ? 'Kiểm thử (ghi bản vá)' : 'Kiểm thử'}</button>
           <button className="btn btn-primary" disabled={resubmit.isPending || changed || !!item.app_key} title={item.app_key ? 'Mục của app: sửa ở app rồi gửi lại' : changed ? 'Kiểm thử để ghi bản vá trước' : 'Nộp chứng từ (nguyên văn + bản vá) qua cửa nạp'} onClick={() => resubmit.mutate()}>Nộp lại</button>
-          {acceptable.length > 0 && can('documents:edit-all') && <button className="btn" onClick={() => setDialog('accept')}>Chấp nhận cảnh báo…</button>}
-          {can('documents:edit-all') && <button className="btn" onClick={() => setDialog('dismiss')}>Bỏ mục…</button>}
+          {acceptable.length > 0 && <button title={lyDo('reviewAll')} disabled={!!lyDo('reviewAll')} className="btn" onClick={() => setDialog('accept')}>Chấp nhận cảnh báo…</button>}
+          <button title={lyDo('reviewAll')} disabled={!!lyDo('reviewAll')} className="btn" onClick={() => setDialog('dismiss')}>Bỏ mục…</button>
         </>}
         <button className="btn" onClick={onClose}>Đóng</button>
       </>}>

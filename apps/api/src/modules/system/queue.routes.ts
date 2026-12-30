@@ -26,7 +26,7 @@ import { ADMIN_ROLES, effectivePermissionsWithTenantRoles, impliersOf, type Auth
 import { extraAuthz, forgetRoles } from '@bizcity/platform/core/security/role-assignments';
 import type { Role } from '@ketoan/contracts';
 import { db } from '../../db/client.js';
-import { biCam, quyenTheoChiNhanh } from '../access/quyen-chi-nhanh.js';
+import { biCam, quyenTheoChiNhanh, thamSoChiNhanh } from '../access/quyen-chi-nhanh.js';
 import { perm } from '../access/permissions.js';
 
 const tags = ['Hàng việc'];
@@ -459,7 +459,8 @@ const mine = defineAction({
     + 'số đếm = số dòng, Quá hạn là bộ lọc không cộng vào tổng. `branchCodes` (cách nhau dấu phẩy) lọc theo chi nhánh; người bị giới hạn chi nhánh được ép về phạm vi.',
   // [2026-12-26 05:16 PM Nguyễn Văn Thủy] PHAN-QUYEN — việc của tôi mở cho mọi thành viên: việc đã lọc theo quyền của ghế (tasksOf), không đòi documents:read toàn đơn vị (Kế toán hàng hoá, Thủ kho trước bị 403) (đóng góp)
   permission: 'catalog:read', effect: 'read', idempotency: 'none',
-  input: z.object({ branchCodes: z.string().trim().max(500).optional() }),
+  // [2026-12-29 08:52 PM Nguyễn Văn Thủy] DOC-CHUNG — tham số chi nhánh theo khuôn chung (chuỗi 'A,B' hoặc mảng, không giới hạn độ dài): kế toán trưởng vùng 60+ chi nhánh bị 400 (đóng góp)
+  input: z.object({ branchCodes: thamSoChiNhanh.describe('Mã chi nhánh, cách nhau dấu phẩy') }),
   output: z.object({
     entries: z.array(z.object({ part: z.enum(['returned', 'drafts', 'waiting', 'toApprove', 'blocked', 'held', 'policy']), source: sourceEnum, statusRaw: z.string(), count: z.number(), amount: z.number(), oldestDays: z.number() })),
     viec: z.array(z.object({ key: z.string(), level: z.enum(['error', 'warn', 'info']), text: z.string(), count: z.number(), amount: z.number().optional(), path: z.string(), groups: z.array(z.string()) })),
@@ -472,7 +473,7 @@ const mine = defineAction({
     const auth = ctx.legacyAuth;
     const uid = auth.kind === 'user' && auth.actor.startsWith('user:') ? auth.actor.slice(5) : null;
     const seat = (uid ? await seatOf(ctx.tenant.id, uid) : null) ?? seatOfAuth(auth);
-    const branches = input.branchCodes ? input.branchCodes.split(',').map((x) => x.trim()).filter(Boolean) : undefined;
+    const branches = input.branchCodes;
     // P0-9: entries / viec đếm trên CÙNG tập dòng với tasks / counts — cùng lọc chi nhánh, quyền xét tại chi nhánh của dòng qua ghế.
     const { rows } = await sql<{ source: Source; status_raw: string; status_group: string; flag: string | null; mine: boolean; branch_code: string | null; n: number; amount: string; oldest: number }>`
       SELECT source, status_raw, status_group, flag, mine, branch_code,

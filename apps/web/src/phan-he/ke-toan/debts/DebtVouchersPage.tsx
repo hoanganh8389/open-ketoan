@@ -22,9 +22,9 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { Plus } from 'lucide-react';
 import { VOUCHER_PURPOSES, type VoucherInput, type VoucherPurpose, type VoucherType, cauBaoThieu, kiemChiTietDong, type TaiKhoanChiTiet } from '@ketoan/contracts';
 import { api, errorText, ALL_ROWS } from '@/lib/api';
+import { useQuyenMan } from '@/lib/auth';
 import { ChonThue } from '@/lib/thueGtgt';
 import { money, periodFrom, today } from '@/lib/format';
-import { useAuth } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { useBranches, BranchPicker } from '@/components/filters';
 import { ErrorBox, Field, Loading, Modal } from '@/components/ui';
@@ -82,7 +82,6 @@ const SOURCE_KINDS: Record<Exclude<VoucherPurpose, 'offset'>, string[]> = {
 
 export function DebtVouchersPage({ mode }: { mode: Mode }) {
   const m = MODES[mode];
-  const { can } = useAuth();
   const qc = useQueryClient();
   const { t } = useT();
   const [f, setF] = useState({ from: periodFrom(), to: today(), partnerCode: '', purpose: '', status: 'all', page: 1 });
@@ -120,7 +119,7 @@ export function DebtVouchersPage({ mode }: { mode: Mode }) {
       <div className="card" style={{ padding: 0 }}>
         <ThanhDanhSach huongDan="phieu-cong-no"
           ky={{ from: f.from, to: f.to, onChange: (from, to) => { ch.boChon(); set({ from, to }); } }}
-          them={can('documents:write') ? { chinh: { key: 'lap', label: m.title, onClick: () => { setNotice(null); setAdding(true); } }, luaChon: [] } : undefined}
+          them={{ chinh: { key: 'lap', label: m.title, onClick: () => { setNotice(null); setAdding(true); } }, luaChon: [] }} /* quyền nút: khai ở màn (thanh công cụ tự gác) */
           lamMoi={() => void q.refetch()}
           bang={nb}
           boLoc={bl.boLoc(<>
@@ -169,7 +168,11 @@ export function DebtVouchersPage({ mode }: { mode: Mode }) {
   );
 }
 
+/** Màn chủ của từng chế độ + nút màn ứng với loại phiếu sinh ra (VFER-G4). */
+const MAN_CHE_DO: Record<Mode, string> = { ar: 'ke-toan.cn-cong-no-phai-thu', ap: 'ke-toan.cn-cong-no-phai-tra', deposit: 'ke-toan.cn-cong-no-dat-coc' };
+const NUT_LOAI: Partial<Record<VoucherType, string>> = { manual: 'create', receipt: 'depositReceipt', payment: 'depositPayment', bank_receipt: 'depositBankReceipt', bank_payment: 'depositBankPayment' };
 function DebtVoucherForm({ mode, onClose, onSaved }: { mode: Mode; onClose: () => void; onSaved: (docNo: string, docDate: string) => void }) {
+  const qm = useQuyenMan(MAN_CHE_DO[mode]);
   const { t } = useT();
   const m = MODES[mode];
   const { data: branches } = useBranches();
@@ -218,12 +221,14 @@ function DebtVoucherForm({ mode, onClose, onSaved }: { mode: Mode; onClose: () =
   const coThue = dongs.some((d) => d.taxCode);
   const changePurpose = (p: typeof purpose) => { setPurpose(p); set({ debt: DEF[p].debtDefault }); setDongs((ds) => ds.map((d) => ({ ...d, counter: DEF[p].counterDefault || d.counter, taxCode: '', taxAmount: '' }))); };
   const pickTax = (d: Dong, code: string) => { const rate = taxCodes.find((t) => t.code === code)?.rate ?? 0; setDong(d.k, { taxCode: code, taxAmount: code ? money(Math.round((parseAmount(d.amount) * rate) / 100)) : '' }); };
+  // Phiếu đặt cọc đi qua tiền: tài khoản 111 → phiếu thu / chi; 112 → báo có / báo nợ.
+  const bank = (dongs[0]?.counter ?? '').trim().startsWith('112');
+  const docType: VoucherType = !def.money ? 'manual' : purpose === 'deposit_received' ? (bank ? 'bank_receipt' : 'receipt') : bank ? 'bank_payment' : 'payment';
+  // [2026-12-29 06:17 PM Nguyễn Văn Thủy] VFER-G4 — Ghi sổ khoá sẵn kèm lý do theo đúng mã máy chủ chặn loại phiếu sẽ sinh ra (đóng góp)
+  const khoaQuyen = qm.lyDo(NUT_LOAI[docType] ?? 'create');
   const save = useMutation({
     mutationFn: () => {
       const cap = (counter: string) => (def.debtSide === 'debit' ? [v.debt.trim(), counter.trim()] : [counter.trim(), v.debt.trim()]);
-      // Phiếu đặt cọc đi qua tiền: tài khoản 111 → phiếu thu / chi; 112 → báo có / báo nợ.
-      const bank = (dongs[0]?.counter ?? '').trim().startsWith('112');
-      const docType: VoucherType = !def.money ? 'manual' : purpose === 'deposit_received' ? (bank ? 'bank_receipt' : 'receipt') : bank ? 'bank_payment' : 'payment';
       const description = v.description.trim() || VOUCHER_PURPOSES[purpose];
       const body: VoucherInput = {
         docType, branchCode, docDate: v.docDate, description, counterparty: v.counterparty, partnerCode: v.partnerCode, reference: v.reference, purpose, dueDate: v.dueDate || undefined, sourceDocKey: source?.docKey,
@@ -244,7 +249,7 @@ function DebtVoucherForm({ mode, onClose, onSaved }: { mode: Mode; onClose: () =
   const canSave = !thieu;
   return (
     <Modal wide title={`Lập phiếu — ${m.title.toLowerCase()}`} onClose={onClose}
-      footer={<><button className="btn" onClick={onClose}>Đóng</button><button className="btn btn-primary" disabled={!canSave || save.isPending} title={thieu || undefined} onClick={() => save.mutate()}>Ghi sổ</button></>}>
+      footer={<><button className="btn" onClick={onClose}>Đóng</button><button className="btn btn-primary" disabled={!canSave || !!khoaQuyen || save.isPending} title={khoaQuyen ?? (thieu || undefined)} onClick={() => save.mutate()}>Ghi sổ</button></>}>
       <Field label="Loại phiếu">
         <select className="select input" value={purpose} onChange={(e) => changePurpose(e.target.value as typeof purpose)}>{m.purposes.map((p) => <option key={p} value={p}>{VOUCHER_PURPOSES[p]}</option>)}</select>
       </Field>

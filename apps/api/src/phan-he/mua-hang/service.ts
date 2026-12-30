@@ -173,14 +173,15 @@ export function docChanges(b: StoredDoc, a: StoredDoc): string[] {
 export const purchaseService = {
   list: async (auth: AuthContext, f: Parameters<typeof listDocs>[2] = {}) => withLedgerStatus(db, auth.tenantId, await withDebtStatus(db, auth.tenantId, await withUserLabels(db, auth.tenantId, await listDocs(db, auth.tenantId, f)))),
 
-  async get(auth: AuthContext, id: string): Promise<{ doc: StoredDoc; analysis: Analysis; duyet: { nhieuCap: boolean; tiep: { buoc: BuocDuyet; hanhDong: HanhDong; ten: string } | null; vet: VetDuyet[] } }> {
+  async get(auth: AuthContext, id: string): Promise<{ doc: StoredDoc; analysis: Analysis; duyet: { nhieuCap: boolean; tiep: { buoc: BuocDuyet; hanhDong: HanhDong; ten: string; quyen: string } | null; vet: VetDuyet[] } }> {
     const doc = await getDoc(db, auth.tenantId, id);
     const docs = await listDocsFor(db, auth.tenantId, doc);
     // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — khâu duyệt kế tiếp + vết duyệt (giao diện hiện đúng nút của khâu, dải người đã duyệt) (đóng góp)
     const cdd = caiDatDuyet((await loadSettings(db, auth.tenantId)).approval);
     const tiep = buocTiep(doc, cdd);
     const row = await db.selectFrom('purchase_documents').select('data').where('id', '=', id).executeTakeFirst();
-    const duyet = { nhieuCap: coNhieuCap(doc.kind, cdd), tiep: tiep ? { ...tiep, ten: TEN_BUOC[tiep.buoc] } : null, vet: vetCua((row?.data ?? {}) as Record<string, unknown>) };
+    // [2026-12-29 04:44 PM Nguyễn Văn Thủy] THANH-NUT-CHUNG — khâu kế tiếp kèm mã quyền của khâu: giao diện khoá nút có lý do khi người xem không giữ quyền (máy chủ vẫn kiểm ở kiemBuoc) (đóng góp)
+    const duyet = { nhieuCap: coNhieuCap(doc.kind, cdd), tiep: tiep ? { ...tiep, ten: TEN_BUOC[tiep.buoc], quyen: QUYEN_BUOC[tiep.buoc] } : null, vet: vetCua((row?.data ?? {}) as Record<string, unknown>) };
     return { doc, analysis: await analyze(db, auth.tenantId, doc, await loadCtx(db, auth.tenantId, docs)), duyet };
   },
 

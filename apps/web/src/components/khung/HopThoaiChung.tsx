@@ -16,6 +16,8 @@ import { useRef, type ReactNode } from 'react';
 import { FileSpreadsheet, Search, Settings } from 'lucide-react';
 import { Modal, type useViewAgain } from '@/components/ui';
 import { useInXuatMan } from '@/lib/auth';
+import { useT } from '@bizcity/web-shell/i18n';
+import { NutMenu } from './NutMenu';
 import './khung.css';
 
 // [2026-12-02 08:42 PM kiennt] NT-MH-039 — toanMan: hộp phiếu phủ toàn màn hình như phiếu MH11 (đóng góp)
@@ -51,7 +53,8 @@ export function OTimNho({ value, onChange, onKeyDown, autoFocus, rong = 240, goi
 // [2026-12-02 05:50 PM kiennt] NT-MH-039 — nút bị khoá ghi lý do (title) theo R-BLOCK-1 (đóng góp)
 // [2026-12-02 09:30 PM kiennt] NT-MH-039 — `xemDuoc`: bấm được cả khi phiếu đang xem (data-view-ok), vd Xuất Excel bảng hàng (đóng góp)
 export function NutBieuTuong({ ten, onClick, children, disabled, title, cot, xemDuoc, className = '' }: { ten: string; onClick: () => void; children: ReactNode; disabled?: boolean; /** Vì sao nút đang khoá (hiện khi rê chuột; chỉ dùng khi disabled). */ title?: string; /** Nút mở hộp chọn cột của DataGrid. */ cot?: boolean; /** Vẫn bấm được khi hộp thoại đang ở chế độ xem. */ xemDuoc?: boolean; className?: string }) {
-  return <button type="button" className={`btn btn-sm btn-icon ${className}`.trim()} data-tip={ten} aria-label={ten} disabled={disabled} title={disabled ? (title ?? `${ten}: chưa dùng được lúc này`) : undefined} onClick={onClick} {...(cot ? { 'data-dgrid-cot': '' } : {})} {...(xemDuoc ? { 'data-view-ok': '' } : {})}>{children}</button>;
+  // [2026-12-30 08:29 AM Nguyễn Văn Thủy] VFER-D1 — nút thanh có chữ cạnh biểu tượng (nhìn là biết chức năng), không giấu chữ vào chú thích (đóng góp)
+  return <button type="button" className={`btn btn-sm btn-icon nut-co-chu ${className}`.trim()} aria-label={ten} disabled={disabled} title={disabled ? (title ?? `${ten}: chưa dùng được lúc này`) : undefined} onClick={onClick} {...(cot ? { 'data-dgrid-cot': '' } : {})} {...(xemDuoc ? { 'data-view-ok': '' } : {})}>{children}<span className="nut-chu">{ten}</span></button>;
 }
 
 /** Hai ref nối nút với DataGrid: `<DataGrid exportRef={b.xuat} columnsRef={b.cot} />` + `<NutBang b={b} />`. */
@@ -61,9 +64,11 @@ export function useNutBang() {
 
 /** Nút Xuất Excel + Thiết lập cột của một bảng chung (thường đặt cuối thanh nút, trong `ct-toolbar-phai`). */
 export function NutBang({ b, xuat = true, cot = true }: { b: ReturnType<typeof useNutBang>; /** Ẩn nút Xuất Excel. */ xuat?: boolean; /** Ẩn nút Thiết lập cột. */ cot?: boolean }) {
-  const { xuatDuoc } = useInXuatMan(); // [2026-12-26 03:28 PM Nguyễn Văn Thủy] PHAN-QUYEN — nút theo mã print / export của màn đang mở (useInXuatMan) (đóng góp)
+  const { t } = useT();
+  const { khoaXuat } = useInXuatMan(); // [2026-12-26 03:28 PM Nguyễn Văn Thủy] PHAN-QUYEN — nút theo mã print / export của màn đang mở (useInXuatMan) (đóng góp)
   return <>
-    {xuat && xuatDuoc && <NutBieuTuong ten="Xuất Excel" onClick={() => b.xuat.current?.()}><FileSpreadsheet size={16} /></NutBieuTuong>}
-    {cot && <NutBieuTuong ten="Thiết lập cột" cot onClick={() => b.cot.current?.()}><Settings size={16} /></NutBieuTuong>}
+    {/* [2026-12-30 09:42 AM Nguyễn Văn Thủy] VFER-D1 — chữ ngắn cho thoáng: Xuất ▾ (danh sách cách xuất, hiện có Excel) · Cột (đóng góp) */}
+    {xuat && <NutMenu chu nhan={t('ketoan:action.export')} icon={<FileSpreadsheet size={16} />} khoa={khoaXuat} muc={[{ key: 'excel', label: t('grid.export'), onClick: () => b.xuat.current?.() }]} />}
+    {cot && <NutBieuTuong ten={t('grid.columns')} cot onClick={() => b.cot.current?.()}><Settings size={16} /></NutBieuTuong>}
   </>;
 }

@@ -10,6 +10,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useChiNhanhHoi } from '@/components/ChiNhanhLamViec';
 import { homQuaVn, nguonCaBan, trangThaiNguon, type DoDuCaBan, type NguonViec } from './nguonViec';
 
 export type ViecLevel = 'error' | 'warn' | 'info';
@@ -66,20 +67,24 @@ export function useViec() {
   const enabled = can('documents:read');
   const opts = { enabled, retry: false, staleTime: 60_000, refetchInterval: 120_000 } as const;
   const mua = useQuery({ ...opts, queryKey: ['rail', 'purchase-todo'], queryFn: () => api.getQuiet<{ items: { key: string; level: ViecLevel; text: string; count: number; amount?: number; path: string }[] }>('/api/v1/purchase/todo').then((r) => r.data) });
-  const cn = useQuery({ ...opts, queryKey: ['rail', 'alerts'], queryFn: () => api.getQuiet<Alerts>('/api/v1/alerts').then((r) => r.data) });
+  // [2026-12-30 02:54 AM Nguyễn Văn Thủy] VFER-D1 — cảnh báo công nợ theo chi nhánh đang làm / được giao (đóng góp)
+  const branchCodes = useChiNhanhHoi();
+  const cn = useQuery({ ...opts, queryKey: ['rail', 'alerts', branchCodes], queryFn: () => api.getQuiet<Alerts>('/api/v1/alerts', { branchCodes }).then((r) => r.data) });
   const hv = useQuery({ ...opts, queryKey: QUEUE_MINE_KEY, queryFn: queueMine });
   const items: Viec[] = [
     ...(cn.data ? fromAlerts(cn.data) : []),
     ...(mua.data?.items ?? []).map((v) => ({ ...v, key: `mua:${v.key}`, groups: MUA_GROUPS[v.key] ?? ['mua-hang'] })),
     ...(hv.data?.viec ?? []),
   ].sort((a, b) => RANK[a.level] - RANK[b.level]);
-  const ca = useQuery({ ...opts, queryKey: ['rail', 'ca-ban', homQuaVn()], queryFn: () => api.getQuiet<DoDuCaBan>('/api/v1/m/pos/data-completeness', { date: homQuaVn() }).then((r) => r.data) });
+  // [2026-12-30 05:30 AM Nguyễn Văn Thủy] VFER-D1 — độ đủ ca bán gác pos:report ở máy chủ: chỉ hỏi khi có quyền đó (KT tổng hợp không có → không gọi lệnh bị chặn) (đóng góp)
+  const coCa = enabled && can('pos:report');
+  const ca = useQuery({ ...opts, enabled: coCa, queryKey: ['rail', 'ca-ban', homQuaVn()], queryFn: () => api.getQuiet<DoDuCaBan>('/api/v1/m/pos/data-completeness', { date: homQuaVn() }).then((r) => r.data) });
   const st = (q: { isLoading: boolean; error: unknown }) => trangThaiNguon({ enabled, isLoading: q.isLoading, error: q.error });
   const nguon: NguonViec[] = [
     { key: 'hang-viec', label: 'Hàng việc chứng từ', state: st(hv) },
     { key: 'mua', label: 'Mua hàng', state: st(mua) },
     { key: 'cong-no', label: 'Công nợ', state: st(cn) },
-    nguonCaBan({ enabled, isLoading: ca.isLoading, error: ca.error, data: ca.data }),
+    nguonCaBan({ enabled: coCa, isLoading: ca.isLoading, error: ca.error, data: ca.data }),
   ];
   return {
     items, nguon, coQuyen: enabled,

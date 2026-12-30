@@ -65,6 +65,7 @@ const SAMPLE_QUERY: Record<string, string> = {
   'trace3.warehouse.list': 'branchCode=CN01',
   'trace3.doc.list': 'dir=scan&from=2026-12-01&to=2026-12-31',
   'nhan-su.trich-truoc.goi-y': 'period=2026-01&branchCode=CN01', 'pos.chot-ngay.detail': 'branch=CN01&date=2026-10-05', // [2026-12-25 10:21 PM Johnny Chu - Chu Hoàng Anh] L1-10 — chốt ngày BH31: khuôn input bắt buộc cửa hàng và ngày
+  'pos.chot-ngay-cua-hang.detail': 'branchCode=CN01&date=2026-10-05', // [2026-12-29 12:11 PM Johnny Chu - Chu Hoàng Anh] L2-02 — đường đọc BH31 của người đóng ngày
 };
 
 describe.skipIf(!targets.length)('Hợp đồng module SDK', () => {

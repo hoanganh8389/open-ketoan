@@ -17,31 +17,8 @@ import { boDau } from '../lib/bang-quyen';
 import { HanMucUyQuyen } from '../uy-quyen/HanMucUyQuyen'; // [2026-12-27 01:28 PM Johnny Chu - Chu Hoàng Anh] BL-16 lát 2
 
 export interface TaiKhoan { id: string; email: string; fullName: string; role: string; isActive: boolean; createdAt?: string | null; invitedBy?: string | null; lastLoginAt?: string | null }
-// [2026-12-28 07:40 PM Johnny Chu - Chu Hoàng Anh] BA-G3-1-KY — chủ dự án chốt 28/12 phương án (a): kyDuyetId = lần gán ký duyệt (mục đích approve) đi kèm lần gán làm việc này
-export interface PhanCong { id: string; ma: string | null; ten: string; tenantRoleId: string | null; scopeType: string; scopeId: string | null; noi: string | null; den: string | null; kyDuyetId?: string | null }
+export interface PhanCong { id: string; ma: string | null; ten: string; tenantRoleId: string | null; scopeType: string; scopeId: string | null; noi: string | null; den: string | null }
 
-/** Vai trò được ký duyệt: có lần gán làm việc và mọi lần gán làm việc của vai trò đều có lần gán ký duyệt đi kèm. */
-export function vaiKyDuyet(ds: PhanCong[], maVai: (p: PhanCong) => string | null): Set<string> {
-  const theoVai = new Map<string, PhanCong[]>();
-  for (const p of ds) { const ma = maVai(p); if (ma) theoVai.set(ma, [...(theoVai.get(ma) ?? []), p]); }
-  return new Set([...theoVai].filter(([, ps]) => ps.every((p) => !!p.kyDuyetId)).map(([ma]) => ma));
-}
-
-/**
- * Sau khi lưu lần gán làm việc: vai trò còn giữ và được tick Ký duyệt ⇒ mỗi nơi làm việc chưa có lần gán ký duyệt thì gán (cùng vai, cùng nơi);
- * không tick ⇒ thu hồi lần gán ký duyệt đang có. `ds` là phân công đọc lại sau khi lưu.
- */
-export function keHoachKyDuyet(ds: PhanCong[], maVai: (p: PhanCong) => string | null, ky: Set<string>): { gan: { role: string; scope: { type: string; id?: string } }[]; thuHoi: string[] } {
-  const gan: { role: string; scope: { type: string; id?: string } }[] = [];
-  const thuHoi: string[] = [];
-  for (const p of ds) {
-    const ma = maVai(p);
-    if (!ma || laRieng(ma) || ma === 'owner') continue;
-    if (ky.has(ma) && !p.kyDuyetId) gan.push({ role: ma, scope: p.scopeType === 'tenant' ? { type: 'tenant' } : { type: p.scopeType, id: String(p.scopeId) } });
-    if (!ky.has(ma) && p.kyDuyetId) thuHoi.push(p.kyDuyetId);
-  }
-  return { gan, thuHoi };
-}
 interface TenantRole { id: string; code: string; label: string; isActive: boolean }
 /** Hai ô danh sách (vai trò, cây chi nhánh) cùng chiều cao, cuộn bên trong — nhiều vai trò vẫn gọn. */
 const HOP_CAO = 300;
@@ -109,14 +86,6 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
   const chinh = moi ? 'staff' : u.role;
   const [vai, setVai] = useState<Set<string> | null>(null);
   const chonVai = vai ?? new Set(daCo);
-  // [2026-12-28 07:40 PM Johnny Chu - Chu Hoàng Anh] BA-G3-1-KY — ô Ký duyệt cạnh vai trò; mặc định theo lần gán ký duyệt đang có
-  const kyGoc = useMemo(() => (moi ? new Set<string>() : vaiKyDuyet(cua, maVai)), [cua, roles.data]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [kySua, setKy] = useState<Set<string> | null>(null);
-  const chonKy = kySua ?? kyGoc;
-  const doiKy = kySua !== null && (kySua.size !== kyGoc.size || [...kySua].some((x) => !kyGoc.has(x)));
-  const batKy = (ma: string) => setKy(() => { const n = new Set(chonKy); if (n.has(ma)) n.delete(ma); else n.add(ma); return n; });
-  /** Lần gán ký duyệt đi kèm từng lần gán làm việc đang có — thu hồi lần gán làm việc thì thu hồi luôn lần gán ký duyệt. */
-  const kyCua = new Map(cua.map((p) => [String(p.id), p.kyDuyetId ?? null]));
   const ganCuaVai = (ma: string) => cua.filter((p) => maVai(p) === ma).map((p) => ({ ...p, scopeId: p.scopeId === null ? null : String(p.scopeId) }));
   const goc = useMemo(() => chonTuGan(cua.map((p) => ({ ...p, scopeId: p.scopeId === null ? null : String(p.scopeId) }))), [cua]);
   const [sua, setSua] = useState<BoChon | null>(null);
@@ -173,7 +142,7 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
   };
   const doiVai = vai !== null && (vai.size !== daCo.length || daCo.some((x) => !vai.has(x)));
   const doi = moi ? /^\S+@\S+\.\S+$/.test(email) && ten.trim().length > 0 && matKhau.length >= 8
-    : ten.trim() !== u.fullName || doiVai || doiKy || sua !== null || toan !== laToanGoc;
+    : ten.trim() !== u.fullName || doiVai || sua !== null || toan !== laToanGoc;
 
   /**
    * Lưu: nhóm chính trên tài khoản giữ nguyên nếu còn tick (bỏ tick ⇒ về Nhân viên). Mỗi nhóm khác đang tick (kể cả Quyền riêng) được gán
@@ -190,8 +159,6 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
     }
     const reason = moi?.tu ? `Nhân bản từ ${moi.tu}` : 'Phân quyền tài khoản';
     const thuHoi = async (id: string) => {
-      const k = kyCua.get(String(id));
-      if (k) await api.post(`/api/v1/users/${uid}/roles/${k}/revoke`, { reason });
       await api.post(`/api/v1/users/${uid}/roles/${id}/revoke`, { reason });
     };
     const gan = new Set([...chonVai].filter((x) => x !== chinh));
@@ -213,14 +180,6 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
         for (const g of k.gan) await api.post(`/api/v1/users/${uid}/roles`, { role: ma, scope: g, reason, ...xn });
       }
     }
-    // [2026-12-28 07:40 PM Johnny Chu - Chu Hoàng Anh] BA-G3-1-KY — ký duyệt theo đúng nơi làm việc vừa lưu: đọc lại phân công rồi gán / thu hồi lần gán mục đích approve qua core.roles.assign / revoke
-    const ky = new Set([...chonKy].filter((x) => gan.has(x)));
-    if (ky.size || [...kyCua.values()].some(Boolean)) {
-      const sau = (await api.get<Record<string, PhanCong[]>>('/api/v1/quyen-chi-nhanh/phan-cong'))[String(uid)] ?? [];
-      const kh = keHoachKyDuyet(sau, maVai, ky);
-      for (const id of kh.thuHoi) await api.post(`/api/v1/users/${uid}/roles/${id}/revoke`, { reason });
-      for (const g of kh.gan) await api.post(`/api/v1/users/${uid}/roles`, { role: g.role, scope: g.scope, purpose: 'approve', reason: `${reason} — được ký duyệt`, ...xn });
-    }
     await xong();
   }).then((ok) => ok && onClose());
   const khoa = () => ghi.chay(async (xn) => {
@@ -240,7 +199,6 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
     const n = new Set(vaiCua(k.u, k.cua));
     if (n.has('owner') && !chonVai.has('owner') && !hoiToanQuyen()) n.delete('owner');
     setVai(n);
-    setKy(vaiKyDuyet(k.cua, maVai)); // [2026-12-28 07:40 PM Johnny Chu - Chu Hoàng Anh] BA-G3-1-KY
     setSua(chonTuGan(k.cua.filter((p) => !(p.ma && laRieng(p.ma))).map((p) => ({ ...p, scopeId: p.scopeId === null ? null : String(p.scopeId) }))));
     setToan(toanDonVi.includes(String(k.u.id)));
   };
@@ -322,10 +280,6 @@ export function SuaTaiKhoan({ u, cua, toanDonVi, onClose, moi, khac = [] }: { u:
                     <>{tenVai(x)} <span className="muted">· {coVai(x).length} quyền</span></>,
                     <input type="checkbox" checked={chonVai.has(x)} onChange={() => bat(x)} />,
                     <>
-                      {/* [2026-12-28 07:40 PM Johnny Chu - Chu Hoàng Anh] BA-G3-1-KY — Ký duyệt: thêm lần gán mục đích ký duyệt cùng vai, cùng nơi (ký / mở lại việc cần duyệt như đóng ngày cửa hàng) */}
-                      <label className="muted" style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 12, whiteSpace: 'nowrap' }} title="Được ký duyệt ở đúng nơi làm việc của vai trò này (ví dụ ký đóng ngày cửa hàng)">
-                        <input type="checkbox" aria-label={`Ký duyệt — ${tenVai(x)}`} disabled={!chonVai.has(x)} checked={chonVai.has(x) && chonKy.has(x)} onChange={() => batKy(x)} /> Ký duyệt
-                      </label>
                       <button type="button" className="btn btn-xs" title="Xem các quyền của vai trò này" onClick={() => setHop(x)}>Xem</button>
                     </>)),
                 ] : null;

@@ -9,7 +9,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, X } from 'lucide-react';
 import { Modal } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useScreenActions } from '@/lib/screenActions';
 import { P } from '../du-lieu';
 import './dieu-khoan.css';
 import { num } from '@/lib/format';
@@ -97,13 +97,13 @@ const bo = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ
 
 /** Chọn mẫu đang dùng, xem nội dung, chèn (M03). */
 function ChonMauDk({ daCo, onClose, onChen, toiDa }: { daCo: DieuKhoan[]; onClose: () => void; onChen: (rows: DieuKhoan[]) => void; toiDa: number }) {
-  const q = useMauDk(); const { can } = useAuth();
+  const q = useMauDk(); const tt = useScreenActions('mua-hang.hop-dong');
   const [tim, setTim] = useState(''); const [chon, setChon] = useState<string[]>([]); const [xem, setXem] = useState<string | null>(null); const [quanLy, setQuanLy] = useState(false);
   const ds = (q.data ?? []).filter((m) => m.isActive && (!tim || bo(`${m.code} ${m.title} ${m.content}`).includes(bo(tim))));
   const mau = (q.data ?? []).find((m) => m.code === (xem ?? chon[chon.length - 1] ?? ds[0]?.code));
   const vuot = chon.length > toiDa;
   return <Modal wide title="Chọn mẫu điều khoản bổ sung" onClose={onClose}
-    footer={<>{can('settings:write') && <button type="button" className="btn btn-link" style={{ marginRight: 'auto' }} onClick={() => setQuanLy(true)}>Quản lý mẫu</button>}
+    footer={<>{tt.termTemplate && <button type="button" className="btn btn-link" style={{ marginRight: 'auto' }} onClick={() => setQuanLy(true)}>Quản lý mẫu</button>}
       {vuot && <span className="dk-loi" style={{ marginRight: 8 }}>Chỉ còn chèn được {toiDa} điều khoản</span>}
       <button type="button" className="btn btn-primary" disabled={!chon.length || vuot} title={!chon.length ? "Tích ít nhất một mẫu để chèn" : vuot ? "Chèn thêm sẽ vượt số điều khoản tối đa — bỏ bớt" : undefined} onClick={() => onChen(chon.map((c) => (q.data ?? []).find((m) => m.code === c)!).filter(Boolean).map((m) => ({ title: m.title, content: m.content })))}>Chèn vào hợp đồng{chon.length ? ` (${chon.length})` : ''}</button>
       <button type="button" className="btn" onClick={onClose}>Thoát</button></>}>
@@ -111,7 +111,7 @@ function ChonMauDk({ daCo, onClose, onChen, toiDa }: { daCo: DieuKhoan[]; onClos
       <input type="search" className="input" autoFocus value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm theo mã, tiêu đề, nội dung" />
       <div className="dk-mau-2">
         <div className="dk-mau-ds">
-          {q.isLoading ? <div className="muted" style={{ padding: 12 }}>Đang tải…</div> : !ds.length ? <div className="dk-trong">{(q.data ?? []).some((m) => m.isActive) ? 'Không thấy mẫu phù hợp.' : 'Chưa có mẫu đang dùng.'}{can('settings:write') && <> <button type="button" className="btn btn-link" onClick={() => setQuanLy(true)}>Thêm mẫu</button></>}</div>
+          {q.isLoading ? <div className="muted" style={{ padding: 12 }}>Đang tải…</div> : !ds.length ? <div className="dk-trong">{(q.data ?? []).some((m) => m.isActive) ? 'Không thấy mẫu phù hợp.' : 'Chưa có mẫu đang dùng.'}{tt.termTemplate && <> <button type="button" className="btn btn-link" onClick={() => setQuanLy(true)}>Thêm mẫu</button></>}</div>
             : ds.map((m) => { const co = chon.includes(m.code); const trung = daCo.some((t) => t.title.trim() === m.title.trim());
               return <label key={m.code} className={`dk-mau-dong${co ? ' on' : ''}`} onMouseEnter={() => setXem(m.code)} onMouseLeave={() => setXem(null)}>
                 <input type="checkbox" checked={co} onChange={() => setChon(co ? chon.filter((c) => c !== m.code) : [...chon, m.code])} />
@@ -127,7 +127,7 @@ function ChonMauDk({ daCo, onClose, onChen, toiDa }: { daCo: DieuKhoan[]; onClos
 
 /** Danh mục mẫu điều khoản bổ sung (M02): tìm, lọc trạng thái, thêm / sửa / ngừng. */
 export function DanhMucMauDk({ onClose }: { onClose: () => void }) {
-  const q = useMauDk(); const qc = useQueryClient(); const { can } = useAuth(); const duocSua = can('settings:write');
+  const q = useMauDk(); const qc = useQueryClient(); const manHd = useScreenActions('mua-hang.hop-dong'); const duocSua = manHd.termTemplate;
   const [tim, setTim] = useState(''); const [tt, setTt] = useState<'' | 'on' | 'off'>('');
   const [sua, setSua] = useState<(MauDk & { goc?: string }) | null>(null);
   const [loi, setLoi] = useState<Record<string, string>>({}); const [loiChung, setLoiChung] = useState(''); const [busy, setBusy] = useState(false); const [bao, setBao] = useState('');

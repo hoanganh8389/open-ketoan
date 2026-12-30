@@ -10,6 +10,8 @@
  * Quyền như bản máy tính: nhận hàng theo nút receive của KHO01; xem / lập đề nghị theo nút read / create của KHO04.
  * ============================================================================================================================
  */
+// [2026-12-29 10:31 PM Nguyễn Văn Thủy] O-NGAY — ô gốc ngày / giờ → NgayInput / GioInput (dd/mm/yyyy, 24 giờ) theo rào o-ngay-goc (đóng góp)
+import { NgayInput } from '@/components/NgayInput';
 import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -298,7 +300,7 @@ function NhanHangForm({ doc }: { doc: CkDoc }) {
         </ul>
         </div>)}
         <div className="dd-hai-lech">
-          <label className="dd-o">{t('didong:dc.ngay_nhan')}<input type="date" value={ngay} min={ngayNhanSomNhat(doc)} onChange={(e) => setNgay(e.target.value)} /></label>
+          <label className="dd-o">{t('didong:dc.ngay_nhan')}<NgayInput value={ngay} min={ngayNhanSomNhat(doc)} onChange={(e) => setNgay(e.target.value)} /></label>
           <label className={kiem.thieu ? 'dd-o dd-o-can' : 'dd-o'}>{t(kiem.thieu ? 'didong:dc.ghi_chu_bat_buoc' : 'didong:dc.ghi_chu')}<input maxLength={500} value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} /></label>
         </div>
         {m.isError && <div className="dd-bao dd-bao-loi">{cauLoi(m.error)}</div>}

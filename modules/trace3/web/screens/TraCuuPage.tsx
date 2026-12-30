@@ -1,7 +1,7 @@
 /** KHO19 Tra cứu nguồn gốc (NT-KHO-019) — quét một VnUid; danh sách VnUid; mọi phiếu của một lô (thu hồi); nơi cần đối chiếu. Khuôn MH11 (BIZCITY-EXTENSION §3g). */
 // [2026-12-27 08:10 PM khanhtd] NGHIEM-THU — NT-KHO-019: màn tra cứu nguồn gốc (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, Field, ItemPicker, PageHeader, ThanhDanhSach, TheDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient, useT, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Field, ItemPicker, PageHeader, ThanhDanhSach, TheDanhSach, errorText, useApi, useBoLoc, useCan, useKhoaQuyen, useChonDong, useNutBang, useQuery, useQueryClient, useT, type GridColumn } from '@ketoan/ui-kit';
 import { M, P_CANCEL, P_CREATE, labelOf, type LotTrace, type Mismatch, type Status, type Uid } from '../lib';
 import { ChiTietUid } from './ChiTietUid';
 import { HopLyDo, InTem } from './hop-thoai';
@@ -13,6 +13,7 @@ const STATUSES: Status[] = ['in_stock', 'out', 'opened', 'cancelled'];
 function DanhSachUid({ onOpen }: { onOpen: (code: string) => void }) {
   const api = useApi();
   const can = useCan();
+  const khoa = useKhoaQuyen(); // [2026-12-29 09:38 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const { t } = useT();
   const [branches, setBranches] = useState('');
@@ -60,8 +61,8 @@ function DanhSachUid({ onOpen }: { onOpen: (code: string) => void }) {
         </>)}
         chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
           <button type="button" className="btn btn-sm" disabled={ch.so !== 1} onClick={() => onOpen(ch.daChon[0]!.code)}>{t('trace3:action.detail')}</button>
-          {can(P_CREATE) && <button type="button" className="btn btn-sm" onClick={() => setPrint(ch.daChon)}>{t('trace3:action.print')}</button>}
-          {can(P_CANCEL) && <button type="button" className="btn btn-sm" disabled={ch.daChon.some((u) => u.status !== 'in_stock' && u.status !== 'opened')} title={t('trace3:cancel.only_in_stock')} onClick={() => setCancel(ch.daChon.map((u) => u.code))}>{t('trace3:action.cancel_uid')}</button>}
+          <button title={khoa(P_CREATE)} disabled={!!khoa(P_CREATE)} type="button" className="btn btn-sm" onClick={() => setPrint(ch.daChon)}>{t('trace3:action.print')}</button>
+          <button type="button" className="btn btn-sm" disabled={(ch.daChon.some((u) => u.status !== 'in_stock' && u.status !== 'opened')) || !!khoa(P_CANCEL)} title={khoa(P_CANCEL) ?? (t('trace3:cancel.only_in_stock'))} onClick={() => setCancel(ch.daChon.map((u) => u.code))}>{t('trace3:action.cancel_uid')}</button>
         </> }} />
       <DataGrid<Uid> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={[ch.cot, ...columns]} rowKey={(r) => r.code} storageKey="trace3-uid" exportName="trace3-uid" emptyText={t('trace3:lookup.empty_uid')} onRowDoubleClick={(r) => onOpen(r.code)} />
       {print && <InTem uids={print} onClose={() => setPrint(null)} onDone={(m) => { setNotice(m); refresh(); }} />}
@@ -128,7 +129,7 @@ function DoiChieu() {
   return (
     <>
       <ErrorBox error={q.error ? errorText(q.error) : null} />
-      {rows.length > 0 && <div className="alert alert-warn">{t('trace3:reconcile.note')}</div>}
+      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
       <ThanhDanhSach huongDan="trace3" lamMoi={() => void q.refetch()} bang={nb} chiNhanh={{ value: branches, onChange: setBranches }} />
       <DataGrid<Mismatch> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={columns} rowKey={(r) => [r.level, r.branchCode, r.warehouseCode, r.sku, r.lotNo, r.expDate].join('|')} storageKey="trace3-doi-chieu" exportName="trace3-doi-chieu" footerLabel={false} emptyText={t('trace3:reconcile.empty')} />
     </>

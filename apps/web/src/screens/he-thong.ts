@@ -129,13 +129,14 @@ export const heThong: AreaFile = {
     {
       id: 'he-thong.nhap-du-lieu-tu-excel', code: 'TI14', name: 'Nhập dữ liệu từ Excel', menuKey: 'nhap-excel', kind: 'report', area: 'he-thong', section: 'Thiết lập', order: 311, module: 'he-thong', path: '/tien-ich/nhap-excel', status: 'active',
       actions: {
-        read: { permission: 'catalog:write', label: 'Xem', kind: 'read' },
+        read: { permission: 'he-thong:data-import', label: 'Xem', kind: 'read' }, // [2026-12-29 03:20 PM Nguyễn Văn Thủy] QUYEN-TI14 — mã quyền riêng thay catalog:write: IT, KT tổng hợp, KTT mở được (đóng góp)
       },
     },
     {
       id: 'ke-toan.cn-tien-ich-du-lieu-goc', code: 'TI08', name: 'Dữ liệu gốc', menuKey: 'du-lieu-goc', kind: 'utility', area: 'he-thong', section: 'Thiết lập', order: 312, module: 'ke-toan', path: '/tien-ich/du-lieu-goc', status: 'active',
       actions: {
         read: { permission: 'ke-toan:source-data-read', label: 'Xem', kind: 'read' },
+        restore: { permission: 'settings:write', label: 'Quay về dữ liệu gốc', kind: 'write' },
       },
     },
     {
@@ -187,18 +188,21 @@ export const heThong: AreaFile = {
       id: 'ke-toan.cn-tien-ich-ct-mat-lien-ket', code: 'ACC3A', name: 'CT kế toán bị mất liên kết phiếu gốc', menuKey: 'mat-lien-ket', kind: 'utility', area: 'he-thong', section: 'Kiểm tra dữ liệu', order: 405, module: 'ke-toan', path: '/tien-ich/ct-mat-lien-ket', status: 'active',
       actions: {
         read: { permission: 'ke-toan:check-entry-orphan-read', label: 'Xem', kind: 'read' },
+        unpost: { permission: 'documents:write', label: 'Bỏ định khoản', kind: 'cancel' },
       },
     },
     {
       id: 'ke-toan.cn-tien-ich-ct-lech-than-chi-tiet', code: 'ACC3B', name: 'CT kế toán lệch giữa thân và chi tiết', menuKey: 'lech-than', kind: 'utility', area: 'he-thong', section: 'Kiểm tra dữ liệu', order: 406, module: 'ke-toan', path: '/tien-ich/ct-lech-than-chi-tiet', status: 'active',
       actions: {
         read: { permission: 'ke-toan:check-entry-line-mismatch-read', label: 'Xem', kind: 'read' },
+        unpost: { permission: 'documents:write', label: 'Bỏ định khoản', kind: 'cancel' },
       },
     },
     {
       id: 'ke-toan.cn-tien-ich-ct-lech-phieu-goc', code: 'ACC3C', name: 'CT kế toán lệch so với phiếu gốc', menuKey: 'lech-goc', kind: 'utility', area: 'he-thong', section: 'Kiểm tra dữ liệu', order: 407, module: 'ke-toan', path: '/tien-ich/ct-lech-phieu-goc', status: 'active',
       actions: {
         read: { permission: 'ke-toan:check-entry-source-mismatch-read', label: 'Xem', kind: 'read' },
+        unpost: { permission: 'documents:write', label: 'Bỏ định khoản', kind: 'cancel' },
       },
     },
     {
@@ -211,18 +215,22 @@ export const heThong: AreaFile = {
       id: 'he-thong.sua-dau-but-toan', code: 'SC02', name: 'Sửa đầu bút toán', menuKey: 'sua-dau-but-toan', kind: 'report', area: 'he-thong', section: 'Kiểm tra dữ liệu', order: 409, module: 'he-thong', path: '/so-cai/sua-dau-but-toan', status: 'active',
       actions: {
         read: { permission: 'ledger:read', label: 'Xem', kind: 'read' },
+        ack: { permission: 'periods:lock', label: 'Xác nhận sửa đầu bút toán', kind: 'write' },
       },
     },
     {
       id: 'ke-toan.cn-nghiep-vu-but-toan-mau', code: 'BT01', name: 'Bút toán mẫu', menuKey: 'but-toan-mau', kind: 'document', area: 'he-thong', section: 'Kiểm tra dữ liệu', order: 410, module: 'ke-toan', path: '/nghiep-vu/but-toan-mau', status: 'active',
       actions: {
         read: { permission: 'ke-toan:entry-template-read', label: 'Xem', kind: 'read' },
+        update: { permission: 'documents:write', label: 'Thêm / sửa mẫu', kind: 'write' },
       },
     },
     {
       id: 'ke-toan.cn-nghiep-vu-but-toan-lap', code: 'BT02', name: 'Bút toán lặp', menuKey: 'but-toan-lap', kind: 'document', area: 'he-thong', section: 'Kiểm tra dữ liệu', order: 411, module: 'ke-toan', path: '/nghiep-vu/but-toan-lap', status: 'active',
       actions: {
         read: { permission: 'ke-toan:recurring-entry-read', label: 'Xem', kind: 'read' },
+        update: { permission: 'documents:write', label: 'Thêm / sửa lịch lặp', kind: 'write' },
+        generate: { permission: 'documents:write', label: 'Lập chứng từ đến hạn', kind: 'write' },
       },
     },
     {
@@ -336,27 +344,27 @@ export const heThong: AreaFile = {
       id: 'ban-hang.chuong-trinh', code: 'BH12', name: 'Chương trình bán', kind: 'document', area: 'he-thong', section: 'Khác', order: 9000, module: 'ban-hang', path: '/ban-hang/chuong-trinh', status: 'off-menu',
       actions: {
         read: { permission: 'ban-hang:sales-program-read', label: 'Xem', kind: 'read' },
-        create: { permission: 'ban-hang:sales-program-create', label: 'Thêm', kind: 'write' },
-        update: { permission: 'ban-hang:sales-program-update', label: 'Sửa / ngừng', kind: 'write' },
-        limitUpdate: { permission: 'ban-hang:sales-program-limit-update', label: 'Đổi hạn mức cửa hàng', kind: 'write' },
+        create: { permission: 'ban-hang:sales-program-create', label: 'Thêm', kind: 'write', base: 'catalog:write' },
+        update: { permission: 'ban-hang:sales-program-update', label: 'Sửa / ngừng', kind: 'write', base: 'catalog:write' },
+        limitUpdate: { permission: 'ban-hang:sales-program-limit-update', label: 'Đổi hạn mức cửa hàng', kind: 'write', base: 'catalog:write' },
       },
     },
     {
       id: 'he-thong.chi-nhanh', code: 'DM02', name: 'Chi nhánh', kind: 'catalog', area: 'he-thong', section: 'Khác', order: 9001, module: 'he-thong', path: '/danh-muc/chi-nhanh', status: 'off-menu',
       actions: {
         read: { permission: 'catalog:read', label: 'Xem', kind: 'read' },
-        create: { permission: 'he-thong:branch-create', label: 'Thêm', kind: 'write' },
-        update: { permission: 'he-thong:branch-update', label: 'Sửa', kind: 'write' },
-        delete: { permission: 'he-thong:branch-delete', label: 'Xoá', kind: 'cancel' },
+        create: { permission: 'he-thong:branch-create', label: 'Thêm', kind: 'write', base: 'catalog:write' },
+        update: { permission: 'he-thong:branch-update', label: 'Sửa', kind: 'write', base: 'catalog:write' },
+        delete: { permission: 'he-thong:branch-delete', label: 'Xoá', kind: 'cancel', base: 'catalog:write' },
       },
     },
     {
       id: 'he-thong.kho', code: 'DM20', name: 'Danh mục kho', kind: 'catalog', area: 'he-thong', section: 'Khác', order: 9002, module: 'he-thong', path: '/danh-muc/kho', status: 'off-menu',
       actions: {
         read: { permission: 'catalog:read', label: 'Xem', kind: 'read' },
-        create: { permission: 'he-thong:warehouse-create', label: 'Thêm', kind: 'write' },
-        update: { permission: 'he-thong:warehouse-update', label: 'Sửa', kind: 'write' },
-        delete: { permission: 'he-thong:warehouse-delete', label: 'Xoá', kind: 'cancel' },
+        create: { permission: 'he-thong:warehouse-create', label: 'Thêm', kind: 'write', base: 'catalog:write' },
+        update: { permission: 'he-thong:warehouse-update', label: 'Sửa', kind: 'write', base: 'catalog:write' },
+        delete: { permission: 'he-thong:warehouse-delete', label: 'Xoá', kind: 'cancel', base: 'catalog:write' },
       },
     },
     {
@@ -415,40 +423,40 @@ export const heThong: AreaFile = {
       id: 'quy.phieu-thu', code: 'ACC51', name: 'Thu tiền', menuKey: 'phieu-thu', kind: 'document', area: 'he-thong', section: 'Khác', order: 9010, module: 'quy', path: '/nghiep-vu/phieu-thu', hidden: true, status: 'active',
       actions: {
         read: { permission: 'quy:receipt-voucher-read', label: 'Xem', kind: 'read' },
-        create: { permission: 'quy:receipt-voucher-create', label: 'Thêm', kind: 'write' },
-        update: { permission: 'quy:receipt-voucher-update', label: 'Sửa', kind: 'write' },
-        cancel: { permission: 'quy:receipt-voucher-cancel', label: 'Huỷ', kind: 'cancel' },
-        approve: { permission: 'quy:receipt-voucher-approve', label: 'Duyệt / ghi sổ', kind: 'write' },
+        create: { permission: 'quy:receipt-voucher-create', label: 'Thêm', kind: 'write', base: 'documents:write' },
+        update: { permission: 'quy:receipt-voucher-update', label: 'Sửa', kind: 'write', base: 'documents:write' },
+        cancel: { permission: 'quy:receipt-voucher-cancel', label: 'Huỷ', kind: 'cancel', base: 'documents:write' },
+        approve: { permission: 'quy:receipt-voucher-approve', label: 'Duyệt / ghi sổ', kind: 'write', base: 'documents:write' },
       },
     },
     {
       id: 'quy.phieu-chi', code: 'ACC52', name: 'Chi tiền', menuKey: 'phieu-chi', kind: 'document', area: 'he-thong', section: 'Khác', order: 9011, module: 'quy', path: '/nghiep-vu/phieu-chi', hidden: true, status: 'active',
       actions: {
         read: { permission: 'quy:payment-voucher-read', label: 'Xem', kind: 'read' },
-        create: { permission: 'quy:payment-voucher-create', label: 'Thêm', kind: 'write' },
-        update: { permission: 'quy:payment-voucher-update', label: 'Sửa', kind: 'write' },
-        cancel: { permission: 'quy:payment-voucher-cancel', label: 'Huỷ', kind: 'cancel' },
-        approve: { permission: 'quy:payment-voucher-approve', label: 'Duyệt / ghi sổ', kind: 'write' },
+        create: { permission: 'quy:payment-voucher-create', label: 'Thêm', kind: 'write', base: 'documents:write' },
+        update: { permission: 'quy:payment-voucher-update', label: 'Sửa', kind: 'write', base: 'documents:write' },
+        cancel: { permission: 'quy:payment-voucher-cancel', label: 'Huỷ', kind: 'cancel', base: 'documents:write' },
+        approve: { permission: 'quy:payment-voucher-approve', label: 'Duyệt / ghi sổ', kind: 'write', base: 'documents:write' },
       },
     },
     {
       id: 'quy.bao-co', code: 'ACC54', name: 'Thu tiền gửi', menuKey: 'phieu-bao-co', kind: 'document', area: 'he-thong', section: 'Khác', order: 9012, module: 'quy', path: '/nghiep-vu/phieu-bao-co', hidden: true, status: 'active',
       actions: {
         read: { permission: 'quy:bank-credit-read', label: 'Xem', kind: 'read' },
-        create: { permission: 'quy:bank-credit-create', label: 'Thêm', kind: 'write' },
-        update: { permission: 'quy:bank-credit-update', label: 'Sửa', kind: 'write' },
-        cancel: { permission: 'quy:bank-credit-cancel', label: 'Huỷ', kind: 'cancel' },
-        approve: { permission: 'quy:bank-credit-approve', label: 'Duyệt / ghi sổ', kind: 'write' },
+        create: { permission: 'quy:bank-credit-create', label: 'Thêm', kind: 'write', base: 'documents:write' },
+        update: { permission: 'quy:bank-credit-update', label: 'Sửa', kind: 'write', base: 'documents:write' },
+        cancel: { permission: 'quy:bank-credit-cancel', label: 'Huỷ', kind: 'cancel', base: 'documents:write' },
+        approve: { permission: 'quy:bank-credit-approve', label: 'Duyệt / ghi sổ', kind: 'write', base: 'documents:write' },
       },
     },
     {
       id: 'quy.bao-no', code: 'ACC53', name: 'Uỷ nhiệm chi', menuKey: 'phieu-bao-no', kind: 'document', area: 'he-thong', section: 'Khác', order: 9013, module: 'quy', path: '/nghiep-vu/phieu-bao-no', hidden: true, status: 'active',
       actions: {
         read: { permission: 'quy:bank-debit-read', label: 'Xem', kind: 'read' },
-        create: { permission: 'quy:bank-debit-create', label: 'Thêm', kind: 'write' },
-        update: { permission: 'quy:bank-debit-update', label: 'Sửa', kind: 'write' },
-        cancel: { permission: 'quy:bank-debit-cancel', label: 'Huỷ', kind: 'cancel' },
-        approve: { permission: 'quy:bank-debit-approve', label: 'Duyệt / ghi sổ', kind: 'write' },
+        create: { permission: 'quy:bank-debit-create', label: 'Thêm', kind: 'write', base: 'documents:write' },
+        update: { permission: 'quy:bank-debit-update', label: 'Sửa', kind: 'write', base: 'documents:write' },
+        cancel: { permission: 'quy:bank-debit-cancel', label: 'Huỷ', kind: 'cancel', base: 'documents:write' },
+        approve: { permission: 'quy:bank-debit-approve', label: 'Duyệt / ghi sổ', kind: 'write', base: 'documents:write' },
       },
     },
     {

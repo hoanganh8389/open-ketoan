@@ -31,13 +31,14 @@ export function HopCaiApp({ onClose }: { onClose: () => void }) {
       footer={<button type="button" className="btn" onClick={onClose}>{t('didong:cai.dong')}</button>}>
       <div style={{ display: 'grid', gap: 12, gridColumn: '1 / -1' }}>
         <p className="muted" style={{ margin: 0 }}>{t('didong:cai.hop_mo_ta')}</p>
-        {qr ? (
+        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
+        {qr && (
           <svg viewBox={`0 0 ${canh} ${canh}`} width={220} height={220} shapeRendering="crispEdges" role="img" aria-label={t('didong:cai.qr_tip')}
             style={{ justifySelf: 'center', background: '#fff', border: '1px solid var(--line)', borderRadius: 8 }}>
             <title>{t('didong:cai.qr_tip')}</title>
             <path d={duongVeQr(qr, vien)} fill="#000" />
           </svg>
-        ) : <div className="alert alert-warn">{t('didong:cai.qr_dai')}</div>}
+        )}
         <label className="field" style={{ margin: 0 }}>
           <span>{t('didong:cai.duong_dan')}</span>
           <div className="row" style={{ gap: 8 }}>
@@ -46,7 +47,6 @@ export function HopCaiApp({ onClose }: { onClose: () => void }) {
           </div>
         </label>
         {chep === 'loi' && <div className="alert alert-warn">{t('didong:cai.chep_loi')}</div>}
-        {window.location.protocol !== 'https:' && <div className="alert alert-warn">{t('didong:cai.can_https')}</div>}
       </div>
     </Modal>
   );

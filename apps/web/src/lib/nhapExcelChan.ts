@@ -14,5 +14,5 @@ export interface NhapLoaiChan extends NhapLoai {
   tongHopLoi?: (rows: NhapDong[]) => { nhan: string; ma: string[] }[];
   // [2026-12-23 11:00 PM Võ Hoàng] NT-DM-032 — cảnh báo không chặn trước khi ghi (vd giá bán thấp hơn giá nhập): tính ở bước kiểm tra (đóng góp)
   /** Cảnh báo không chặn, tính sau bước kiểm tra: có thì hiện dòng nhắc ở bước kiểm tra và hỏi lại (hộp `hop`) khi bấm ghi — xong(true) = vẫn ghi. */
-  canhBaoGhi?: () => { nhac: ReactNode; hop: (xong: (ghi: boolean) => void) => ReactNode } | null;
+  canhBaoGhi?: () => { nhac?: ReactNode; hop: (xong: (ghi: boolean) => void) => ReactNode } | null;
 }

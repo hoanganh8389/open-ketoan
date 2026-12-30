@@ -16,12 +16,20 @@ export const kho: AreaFile = {
       id: 'kho.cn-phieu-nhap', code: 'KHO08', name: 'Phiếu nhập kho', menuKey: 'kho-phieu-nhap', kind: 'document', area: 'kho', section: '', order: 100, module: 'kho', path: '/kho/phieu-nhap', status: 'active',
       actions: {
         read: { permission: 'kho:receipt-read', label: 'Xem', kind: 'read' },
+        // [2026-12-29 06:51 PM Nguyễn Văn Thủy] VFER-G4 — thao tác phiếu kho lập ở Kho khai ở màn (trước gắn cứng can() trong trang); máy chủ chặn bằng đúng các mã này (đóng góp)
+        create: { permission: 'kho:adjustment-create', label: 'Lập / sửa / điều chỉnh phiếu', kind: 'write' },
+        cancel: { permission: 'kho:adjustment-cancel', label: 'Huỷ phiếu', kind: 'cancel' },
+        approve: { permission: 'kho:adjustment-approve', label: 'Duyệt (ghi sổ)', kind: 'write' },
       },
     },
     {
       id: 'kho.cn-phieu-xuat', code: 'KHO09', name: 'Phiếu xuất kho', menuKey: 'kho-phieu-xuat', kind: 'document', area: 'kho', section: '', order: 101, module: 'kho', path: '/kho/phieu-xuat', status: 'active',
       actions: {
         read: { permission: 'kho:issue-read', label: 'Xem', kind: 'read' },
+        // [2026-12-29 06:51 PM Nguyễn Văn Thủy] VFER-G4 — thao tác phiếu kho lập ở Kho khai ở màn (trước gắn cứng can() trong trang); máy chủ chặn bằng đúng các mã này (đóng góp)
+        create: { permission: 'kho:adjustment-create', label: 'Lập / sửa / điều chỉnh phiếu', kind: 'write' },
+        cancel: { permission: 'kho:adjustment-cancel', label: 'Huỷ phiếu', kind: 'cancel' },
+        approve: { permission: 'kho:adjustment-approve', label: 'Duyệt (ghi sổ)', kind: 'write' },
       },
     },
     {
@@ -52,6 +60,9 @@ export const kho: AreaFile = {
         adjustApprove: { permission: 'kho:transfer-adjust-approve', label: 'Duyệt điều chỉnh', kind: 'write' },
         cancel: { permission: 'kho:transfer-cancel', label: 'Huỷ', kind: 'cancel' },
         reject: { permission: 'kho:transfer-reject', label: 'Từ chối nhận (bên nhận)', kind: 'cancel' },
+        // [2026-12-29 05:08 PM Nguyễn Văn Thủy] THANH-NUT-CHUNG — In / Xuất Excel của KHO01 khai ở màn (PrintButton, NutBang gác theo đây) (đóng góp)
+        print: { permission: 'kho:transfer-print', label: 'In phiếu', kind: 'export' },
+        export: { permission: 'kho:transfer-export', label: 'Xuất Excel', kind: 'export' },
       },
     },
     {
@@ -125,22 +136,23 @@ export const kho: AreaFile = {
       id: 'he-thong.cn-danh-muc-so-do-to-chuc', code: 'DM16', name: 'Cơ cấu tổ chức', menuKey: 'so-do-to-chuc', kind: 'catalog', area: 'kho', section: 'Danh mục', order: 201, module: 'he-thong', path: '/danh-muc/so-do-to-chuc', alsoIn: [{ area: 'danh-muc', section: 'Tổ chức', order: 110 }], status: 'active',
       actions: {
         read: { permission: 'he-thong:catalog-org-chart-read', label: 'Xem', kind: 'read' },
+        update: { permission: 'catalog:write', label: 'Thêm / sửa đơn vị', kind: 'write' },
       },
     },
     {
       id: 'he-thong.loai-kho', code: 'DM18', name: 'Loại kho', menuKey: 'loai-kho', kind: 'catalog', area: 'kho', section: 'Danh mục', order: 202, module: 'he-thong', path: '/danh-muc/loai-kho', alsoIn: [{ area: 'danh-muc', section: 'Hàng hoá và kho', order: 411 }], status: 'active',
       actions: {
         read: { permission: 'catalog:read', label: 'Xem', kind: 'read' },
-        update: { permission: 'he-thong:warehouse-type-update', label: 'Thêm / sửa', kind: 'write' },
+        update: { permission: 'he-thong:warehouse-type-update', label: 'Thêm / sửa', kind: 'write', base: 'catalog:write' },
       },
     },
     {
       id: 'he-thong.don-vi-tinh', code: 'DM15', name: 'Đơn vị tính', menuKey: 'don-vi-tinh', kind: 'catalog', area: 'kho', section: 'Danh mục', order: 203, module: 'he-thong', path: '/danh-muc/don-vi-tinh', alsoIn: [{ area: 'danh-muc', section: 'Hàng hoá và kho', order: 410 }], status: 'active',
       actions: {
         read: { permission: 'catalog:read', label: 'Xem', kind: 'read' },
-        create: { permission: 'he-thong:unit-create', label: 'Thêm', kind: 'write' },
-        update: { permission: 'he-thong:unit-update', label: 'Sửa', kind: 'write' },
-        delete: { permission: 'he-thong:unit-delete', label: 'Xoá', kind: 'cancel' },
+        create: { permission: 'he-thong:unit-create', label: 'Thêm', kind: 'write', base: 'catalog:write' },
+        update: { permission: 'he-thong:unit-update', label: 'Sửa', kind: 'write', base: 'catalog:write' },
+        delete: { permission: 'he-thong:unit-delete', label: 'Xoá', kind: 'cancel', base: 'catalog:write' },
       },
     },
     {

@@ -6,7 +6,7 @@
 | Phân hệ | Bán hàng (giao diện phiếu bán dùng chung `apps/web/src/components/phieu-hang/`) |
 | Màn hình | BH10 Phiếu bán hàng, BH11 Trả lại hàng bán (Thêm / Sửa / Xem) |
 | Ngày tạo | 22/12/2026 |
-| Trạng thái | **Nháp** — phần giao diện thuần (mục 3) đã được người chỉ đạo lane 2 chốt; mục 5 chờ kế toán trưởng |
+| Trạng thái | **Đã chốt** — mục 3 người chỉ đạo lane 2 chốt; mục 5 **chủ chốt 29/12**: duyệt cả 6 đề xuất Q1–Q6 |
 | Viết tiếp | [NT-BH-036](NT-BH-036-phieu-ban-cung-mau-phieu-mua.md) (phiếu bán cùng mẫu phiếu mua cũ), [NT-BH-130](NT-BH-130-bh10-day-du.md) (BH10 đủ như máy bán) |
 | Mã việc | S047-49 (PHASE-047, lát 0–2: khung + BH10 / BH11; MH11 sang khung ở lát 3) |
 
@@ -44,16 +44,19 @@ Một **khung chứng từ chung** ở app (`apps/web/src/components/chung-tu/Kh
 4. Màn của module dùng `DocSheet` (BH20, POS hạn mức, voucher) không vỡ; `KhungPhieu` giữ nguyên chữ ký.
 5. MH11 nhìn không đổi.
 
-## 5. Chưa chốt — hỏi kế toán trưởng
+## 5. Đã chốt (chủ chốt 29/12)
+<!-- [2026-12-29 08:38 PM Johnny Chu - Chu Hoàng Anh] S047-49 — chủ chốt 29/12 duyệt cả 6 đề xuất Q1–Q6; lát 4 làm theo -->
 
-| # | Câu hỏi | Đề xuất |
-|---|---|---|
-| Q1 | Tách **ngày chứng từ** khỏi **ngày hạch toán** trên phiếu bán (như MH11)? Khuyến mại, giá, hạn thanh toán theo ngày nào? | Tách, giống MH11: ngày chứng từ quyết chính sách / giá; ngày hạch toán quyết kỳ ghi sổ |
-| Q2 | **Nộp vào TK** (thu tiền ngay qua ngân hàng): theo hình thức thanh toán đã khai, hay chọn từng phiếu? | Theo hình thức thanh toán (danh mục đã có tài khoản); không cho chọn số tài khoản kế toán trên phiếu |
-| Q3 | **Chiết khấu thương mại** trên dòng bán: hạch toán riêng (5211) hay trừ thẳng vào giá? | Giữ như máy bán hiện nay; nếu đổi thì là sự việc kế toán, làm ở lane 1 qua luật định khoản |
-| Q4 | Có trường hợp **bán không kiêm phiếu xuất** (xuất kho ở phiếu riêng) không? | Không — BH10 luôn xuất kho; ô *Kiêm phiếu xuất* khoá |
-| Q5 | **Hoá đơn máy tính tiền / hoá đơn thay thế** có đưa vào BH10 không, hay chỉ ở máy bán / BH27? | Chưa đưa; làm ở phiếu riêng khi có nghiệp vụ chốt |
-| Q6 | MH11 có giữ cho **sửa tài khoản trên dòng mua** không (BH10 chỉ hiển thị)? | Đổi MH11 sang chỉ hiển thị khi chuyển MH11 vào khung (lát 3), theo luật không viết số tài khoản |
+Chủ dự án duyệt cả 6 đề xuất đúng như cột Đề xuất (29/12/2026). Sổ, định khoản không đổi: Q3 giữ như máy bán, Q6 chỉ đổi cách hiển thị.
+
+| # | Câu hỏi | Đề xuất | Chủ chốt 29/12 |
+|---|---|---|---|
+| Q1 | Tách **ngày chứng từ** khỏi **ngày hạch toán** trên phiếu bán (như MH11)? Khuyến mại, giá, hạn thanh toán theo ngày nào? | Tách, giống MH11: ngày chứng từ quyết chính sách / giá; ngày hạch toán quyết kỳ ghi sổ | Duyệt — làm ở lát 4 |
+| Q2 | **Nộp vào TK** (thu tiền ngay qua ngân hàng): theo hình thức thanh toán đã khai, hay chọn từng phiếu? | Theo hình thức thanh toán (danh mục đã có tài khoản); không cho chọn số tài khoản kế toán trên phiếu | Duyệt — làm ở lát 4 |
+| Q3 | **Chiết khấu thương mại** trên dòng bán: hạch toán riêng (5211) hay trừ thẳng vào giá? | Giữ như máy bán hiện nay; nếu đổi thì là sự việc kế toán, làm ở lane 1 qua luật định khoản | Duyệt — giữ như máy bán, không đổi |
+| Q4 | Có trường hợp **bán không kiêm phiếu xuất** (xuất kho ở phiếu riêng) không? | Không — BH10 luôn xuất kho; ô *Kiêm phiếu xuất* khoá | Duyệt — đã đúng (ô khoá), test khẳng định |
+| Q5 | **Hoá đơn máy tính tiền / hoá đơn thay thế** có đưa vào BH10 không, hay chỉ ở máy bán / BH27? | Chưa đưa; làm ở phiếu riêng khi có nghiệp vụ chốt | Duyệt — chưa đưa vào BH10 |
+| Q6 | MH11 có giữ cho **sửa tài khoản trên dòng mua** không (BH10 chỉ hiển thị)? | Đổi MH11 sang chỉ hiển thị khi chuyển MH11 vào khung (lát 3), theo luật không viết số tài khoản | Duyệt — làm ở lát 4 |
 
 ## 6. Kết quả mong đợi
 
@@ -80,3 +83,13 @@ Lát 1–2 đã vào `dev` ở #2469 (22/12/2026). Mã chưa lên `main`.
   - `s047-49-khung-chung-tu.test.tsx`, `s047-49-phieu-ban-khung.test.tsx`: qua;
   - cả bộ web: 361/363 qua, 2 đỏ có sẵn trên `main`.
 - **Câu ở mục 5**: vẫn chờ kế toán trưởng. Phiếu giữ trạng thái Nháp.
+
+### Lát 4 (S047-49, 2026-12-29)
+<!-- [2026-12-29 08:38 PM Johnny Chu - Chu Hoàng Anh] S047-49 — chủ chốt 29/12 duyệt cả 6 đề xuất Q1–Q6; lát 4 làm theo -->
+
+- **Q1**: BH10 có hai ô *Ngày hạch toán (*)* (`docDate`: kỳ ghi sổ, số phiếu, thuế mặc định, khoá kỳ) và *Ngày chứng từ* (`ngayChungTu`, trống = bằng ngày hạch toán). Khuyến mại, quà, chính sách không VAT, voucher xét theo ngày chứng từ ở cả màn lẫn máy chủ (lưu nháp `saveSaleDraft`, kiểm voucher, duyệt). Ngày chứng từ sau ngày hạch toán thì chặn Ghi; lùi quá 30 ngày thì nhắc, như MH11. Bút toán vẫn mang ngày hạch toán.
+- **Q2**: cạnh hình thức thanh toán hiện *Nộp vào TK* chỉ đọc: tài khoản ngân hàng · TK kế toán khai ở danh mục Hình thức thanh toán. Không có ô chọn trên phiếu.
+- **Q3 / Q5**: không đổi. **Q4**: ô *Kiêm phiếu xuất* tích sẵn và khoá (có từ lát 1–2), nay có test.
+- **Q6**: MH11 bỏ ô chọn TK Nợ / TK Có / TK thuế trên dòng (và nút chép xuống), chỉ hiển thị. TK đã lưu trên phiếu cũ giữ nguyên nên sổ không đổi.
+- **Phép thử sổ trước / sau** (Postgres thật, `apps/api/test/s047-49-ngay-chung-tu.test.ts`): cùng phiếu có và không có ngày chứng từ → số dư từng tài khoản, ngày chứng từ / ngày ghi sổ / kỳ của bút toán giống hệt. Phiếu không có ngày chứng từ lưu y như trước (không thêm ô).
+- Test màn: `apps/web/src/components/phieu-hang/s047-49-ngay-ct-nop-tk.test.tsx`.

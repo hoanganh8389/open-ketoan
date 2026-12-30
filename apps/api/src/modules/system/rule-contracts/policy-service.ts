@@ -19,7 +19,8 @@ import { getRuleContract, policyAvailability, policyContent, type Treatment } fr
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const KEY_RE = /^[A-Z0-9][A-Z0-9_.-]{0,63}$/;
 /** Miền → module chủ khi phát hành inline. Chỉ miền có module chủ mới phát hành inline được. */
-const OWNER_OF_DOMAIN: Record<string, string> = { sale: 'ban-hang' };
+// [2026-12-29 08:53 PM Johnny Chu - Chu Hoàng Anh] TRINH-DUYET — miền approval (cấp duyệt chứng từ, approval.levels@1) do module phân quyền làm chủ: mỗi loại chứng từ một chính sách DUYET.<LOẠI>[.<CHI NHÁNH>] (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+const OWNER_OF_DOMAIN: Record<string, string> = { sale: 'ban-hang', approval: 'phan-quyen' };
 
 export interface PolicyScope { branchCodes?: string[]; channels?: string[] }
 const scopeOf = (e: PolicyEnvelope): PolicyScope => {
