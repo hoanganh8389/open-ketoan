@@ -8,7 +8,7 @@
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 // [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
-import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
+import { ErrorBox, Field, Modal, errorText, useApi, useCan, useKhoaQuyen, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
 import { C_STATUS, KIND, LEVEL, M, P, fieldErrors, focusFirst, money, type Contract, type DanhMuc, type Employee, type Finding, type Kind } from '../lib';
 
 /** Giải thích dấu ? cạnh nhãn từng ô (mỗi ý một dòng). Chỉ ghi điều máy chủ / tài liệu NSU03 thật sự làm. */
@@ -84,6 +84,7 @@ const GT = {
 export function HopDongForm({ contract, dm, onClose, onSaved }: { contract: Contract | null; dm: DanhMuc | undefined; onClose: () => void; onSaved: (c: Contract, msg: string) => void }) {
   const api = useApi();
   const can = useCan();
+  const khoa = useKhoaQuyen(); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const isNew = !contract;
   const draft = isNew || contract.status === 'draft';
@@ -169,21 +170,21 @@ export function HopDongForm({ contract, dm, onClose, onSaved }: { contract: Cont
     } catch (e) { fail(e); } finally { setBusy(false); }
   }
 
-  const canEnd = !isNew && can(P.hdHuy) && (contract.status === 'draft' || contract.status === 'running');
+  const canEnd = !isNew && (contract.status === 'draft' || contract.status === 'running'); const khoaHuy = khoa(P.hdHuy); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — trạng thái quyết định nút hiện, quyền chỉ khoá kèm lý do (đóng góp)
   const title = isNew ? 'Lập hợp đồng lao động' : `Hợp đồng ${contract.contractNo} — ${contract.employeeCode} ${contract.employeeName} · ${C_STATUS[contract.status]}`;
   return (
     <Modal wide title={title} onClose={onClose} footer={<>
       {editable && <button type="button" className="btn btn-primary" disabled={busy} onClick={save} title="Lưu bản nháp (máy chủ kiểm luật lao động)">Lưu nháp</button>}
-      {!isNew && contract.status === 'draft' && can(P.hdDuyet) && <button type="button" className="btn btn-primary" disabled={busy} onClick={approve}
-        title="Kế toán trưởng duyệt — kiểm lại luật với tham số tại thời điểm duyệt">Duyệt</button>}
-      {canEnd && <button type="button" className="btn" disabled={busy} onClick={cancelOrEnd}
-        title={contract.status === 'draft' ? 'Huỷ bản nháp (giữ lại, không xoá)' : 'Chấm dứt hợp đồng đang hiệu lực'}>{contract.status === 'draft' ? 'Huỷ nháp' : 'Chấm dứt'}</button>}
+      {!isNew && contract.status === 'draft' && <button type="button" className="btn btn-primary" disabled={(busy) || !!khoa(P.hdDuyet)} onClick={approve}
+        title={khoa(P.hdDuyet) ?? "Kế toán trưởng duyệt — kiểm lại luật với tham số tại thời điểm duyệt"}>Duyệt</button>}
+      {canEnd && <button type="button" className="btn" disabled={(busy) || !!khoaHuy} onClick={cancelOrEnd}
+        title={khoaHuy ?? (contract.status === 'draft' ? 'Huỷ bản nháp (giữ lại, không xoá)' : 'Chấm dứt hợp đồng đang hiệu lực')}>{contract.status === 'draft' ? 'Huỷ nháp' : 'Chấm dứt'}</button>}
       <button type="button" className="btn" onClick={onClose}>Thoát</button>
     </>}>
       <div className="full" style={{ display: 'grid', gap: 10, minWidth: 0 }}>
         <ErrorBox error={error} />
         {warnings.length > 0 && <div className="alert alert-warn" role="status">{warnings.map((w) => <div key={w.code + (w.field ?? '')}>{w.title}</div>)}</div>}
-        {!isNew && contract.expiringSoon && <div className="alert alert-warn" role="status">Hợp đồng sắp hết hạn ({contract.endDate}) — chuẩn bị gia hạn hoặc lập hợp đồng mới.</div>}
+        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
         {!draft && <div className="alert" role="note">Hợp đồng đã duyệt không sửa được. Thay đổi điều khoản: lập hợp đồng mới.</div>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px 16px' }}>
           <div data-field="employeeId"><Field label="Nhân viên (bắt buộc)" hint={GT.employeeId}>

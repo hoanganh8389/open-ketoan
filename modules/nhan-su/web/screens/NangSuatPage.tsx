@@ -52,7 +52,7 @@ export function NangSuatPage() {
         <ThanhDanhSach lamMoi={() => { void list.refetch(); }} bang={nb}
           chiNhanh={{ value: branches, onChange: setBranches }}
           trai={list.data && <span className="muted">Tổng quỹ: {money((list.data.items ?? []).filter((f) => f.status !== 'cancelled').reduce((a, f) => a + f.fund, 0))}</span>}
-          them={can(P.nsLap) ? { chinh: { key: 'lap', label: 'Quỹ năng suất', onClick: () => { setNotice(null); setCreating(true); } }, luaChon: [] } : undefined}
+          them={{ quyen: P.nsLap, chinh: { key: 'lap', label: 'Quỹ năng suất', onClick: () => { setNotice(null); setCreating(true); } }, luaChon: [] }}
           boLoc={bl.boLoc(<>
             <label>Kỳ <input className="input" type="month" value={bl.nhap.period} onChange={(e) => bl.dat('period', e.target.value)} title="Lọc theo kỳ lương" /></label>
             <label>Trạng thái <select className="input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value as FundStatus | '')} title="Trạng thái quỹ">

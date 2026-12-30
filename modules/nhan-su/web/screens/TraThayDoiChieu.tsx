@@ -29,7 +29,8 @@ export function TraThayDoiChieu({ period }: { period: string }) {
       </div>
       <ErrorBox error={q.error ? errorText(q.error) : null} />
       {v && v.received !== null && v.diff !== null && <>
-        <div className={`alert ${v.diff === 0 ? 'alert-ok' : 'alert-warn'}`} role="status">
+        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
+        <div role="status">
           {t('nhan-su:bhxh_recon.received')}: <Money value={v.received} blankZero={false} /> đ · {t('nhan-su:bhxh_recon.paid')}: <Money value={v.paid} blankZero={false} /> đ · {v.diff === 0 ? t('nhan-su:bhxh_recon.matched')
             : <>{v.diff > 0 ? t('nhan-su:bhxh_recon.over') : t('nhan-su:bhxh_recon.advance')}: <Money value={Math.abs(v.diff)} bold /> đ</>}
           {v.pending > 0 && <> · {t('nhan-su:bhxh_recon.pending')}: <Money value={v.pending} /> đ</>}
