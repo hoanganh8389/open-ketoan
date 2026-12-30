@@ -8,7 +8,7 @@
  * Máy chủ trả mọi lỗi một lần, tô đỏ đúng ô (đường dẫn policies.0.…, target).
  */
 import { useMemo, useState, type ReactNode } from 'react';
-import { FormPage, errorText, useApi, useCan, useMutation, useQuery, NgayInput } from '@ketoan/ui-kit';
+import { FormPage, ItemPicker, errorText, useApi, useCan, useMutation, useQuery, NgayInput } from '@ketoan/ui-kit';
 import { ApDungCho } from './ApDungCho';
 import { Err } from './parts';
 import {
@@ -23,6 +23,17 @@ type Props = {
 type SaveOut = { items: { id: string; branchCode: string; status: string }[]; targets: string[]; stopped: string[]; published: boolean };
 const AT = 'policies.0';
 const INFO_FIELDS = /^(policies\.0\.(code|title|priority|startDate|endDate|notes|status|autoApply)|target|policy)$/;
+
+// [2026-12-14 08:40 AM khanhtd] NGHIEM-THU — BH19: ô mã hàng (tích theo mã hàng, mã hàng quà) là ô chọn mặt hàng chung ItemPicker — gõ mã / tên,
+//   danh sách gợi ý như form khuyến mại BH18 (NT-BH-104); lỗi máy chủ vẫn hiện dưới ô theo đường dẫn (đóng góp)
+function OMaHangDong({ value, onChange, errs, path }: { value: unknown; onChange: (v: string) => void; errs: FieldErrors; path: string }) {
+  return (
+    <span style={{ display: 'grid' }}>
+      <ItemPicker value={String(value ?? '')} onChange={onChange} placeholder="Mã / tên hàng…" />
+      <Err errs={errs} path={path} />
+    </span>
+  );
+}
 
 /** Dán từ Excel: mỗi dòng một mục, cột cách nhau tab / chấm phẩy; dòng tiêu đề tự bỏ. */
 export function parseRows(text: string): string[][] {
@@ -124,7 +135,7 @@ export function ChuongTrinhModal({ initial, target, isNew, published, group, bra
     </span>
   );
   const cols: Col[] = p.type === 2 ? [
-    { h: 'Mã hàng *', w: 150, cell: (x, j, u) => inp(x.sku, (v) => u({ sku: v }), { path: `${rowsAt}.${j}.sku`, ph: 'Mã SKU…' }) },
+    { h: 'Mã hàng *', w: 220, cell: (x, j, u) => <OMaHangDong value={x.sku} onChange={(v) => u({ sku: v })} errs={errs} path={`${rowsAt}.${j}.sku`} /> },
     { h: 'Tên sản phẩm', cell: (x) => <span className="muted" style={{ fontSize: 12.5 }}>{nameOf(x.sku)}</span> },
     { h: 'Điểm / đơn vị *', tip: 'Mỗi đơn vị bán được cộng bấy nhiêu điểm', w: 130, cell: (x, j, u) => num(x.points, (v) => u({ points: v }), { path: `${rowsAt}.${j}.points` }) },
   ] : p.type === 4 ? [
@@ -135,7 +146,7 @@ export function ChuongTrinhModal({ initial, target, isNew, published, group, bra
     { h: 'Tên quà *', w: 180, cell: (x, j, u) => inp(x.name, (v) => u({ name: v }), { path: `${rowsAt}.${j}.name` }) },
     { h: 'Điểm cần *', w: 90, cell: (x, j, u) => num(x.points_required, (v) => u({ points_required: v }), { path: `${rowsAt}.${j}.points_required` }) },
     { h: 'Hạng tối thiểu', tip: 'Khách dưới hạng này máy bán báo "chưa đủ hạng"', w: 130, cell: (x, j, u) => tierSel(x, u, `${rowsAt}.${j}.min_tier`) },
-    { h: 'Mã hàng quà *', tip: 'Mặt hàng đang dùng ở danh mục (không tạo tại chỗ)', w: 130, cell: (x, j, u) => inp(x.sku, (v) => u({ sku: v }), { path: `${rowsAt}.${j}.sku`, ph: 'Mã SKU…' }) },
+    { h: 'Mã hàng quà *', tip: 'Mặt hàng đang dùng ở danh mục (không tạo tại chỗ)', w: 200, cell: (x, j, u) => <OMaHangDong value={x.sku} onChange={(v) => u({ sku: v })} errs={errs} path={`${rowsAt}.${j}.sku`} /> },
     { h: 'Tên mặt hàng', cell: (x) => <span className="muted" style={{ fontSize: 12.5 }}>{nameOf(x.sku)}</span> },
     { h: 'SL', w: 70, cell: (x, j, u) => num(x.quantity ?? 1, (v) => u({ quantity: v }), { path: `${rowsAt}.${j}.quantity` }) },
     { h: 'Theo dõi tồn', tip: 'Tích = quà tính vào tồn kho quà', w: 90, cell: (x, _j, u) => <input type="checkbox" checked={Number(x.is_tracking ?? 0) === 1} onChange={(e) => u({ is_tracking: e.target.checked ? 1 : 0 })} /> },

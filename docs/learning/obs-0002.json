@@ -1,0 +1,58 @@
+{
+  "schema": "bizcity_capability_learning@1",
+  "record_type": "observation",
+  "id": "open-ketoan:obs-0002",
+  "observed_at": "2026-12-14T10:30:00+07:00",
+  "source": {
+    "repo": "open-ketoan",
+    "ref": "fe74b43823d5ab5815e17fa9c23806f6a332b319",
+    "work_item": "BH21-BH19-CHON-MA-HANG",
+    "author": "khanhtd"
+  },
+  "capability_key": "ui.item-picker-table",
+  "trigger": "duplicate",
+  "problem": "Màn voucher BH21 (modules/voucher) cần bảng mã hàng nhiều dòng giống hệt form khuyến mại BH18 (modules/pos — BangDong: STT | Mã SKU (ItemPicker) | Tên sản phẩm, × ẩn khi còn một dòng, + Thêm dòng, Import Excel, đếm N mã). Module không được import module khác (SC-MOD-1), @ketoan/ui-kit chỉ có ItemPicker một mã (PickerProps không có multiple), nên BH21 phải dựng lại cùng markup: jscpd báo clone 32 dòng với PolicyForm.tsx:53.",
+  "context": "Người dùng yêu cầu BH21 / BH19 tìm mã hàng giống BH18 cả giao diện lẫn logic (2026-12-14), chọn đẩy bản bảng giống BH18 kèm ghi nợ trùng và đề xuất rút lên ui-kit. BH19 (modules/loyalty) đã có bảng riêng tương tự.",
+  "discovery": {
+    "searched": [
+      "library-agent search \"chọn mặt hàng tìm theo mã tên item picker\" --release 0.8.0-beta.21 (thu-vien sha256:6ecbb841236d)",
+      "packages/ui-kit/src/index.tsx, packages/ui-kit/src/grid.tsx (PickerProps)",
+      "apps/web/src/components/pickers.tsx (CodePicker multiple, ItemPicker)"
+    ],
+    "existing_assets": [
+      "@bizcity/web-shell/picker-kit#CodePicker (lõi, có chế độ chọn nhiều)",
+      "@ketoan/ui-kit ItemPicker (một mã)",
+      "modules/pos/web/screens/khuyen-mai/PolicyForm.tsx BangDong (cục bộ module pos)"
+    ],
+    "result": "found",
+    "why_not_reuse": "BangDong nằm trong module pos (không import chéo được); ui-kit chưa có bảng mã hàng nhiều dòng hay ItemPicker chọn nhiều."
+  },
+  "classification_proposed": null,
+  "core_first_route_proposed": "A",
+  "scope": {
+    "confirmed_apps": [
+      "open-ketoan"
+    ],
+    "potential_apps": []
+  },
+  "alternatives": [
+    "Đưa bảng mã hàng nhiều dòng (BangDong) vào @ketoan/ui-kit, BH18 / BH19 / BH21 cùng dùng",
+    "Mở `multiple` trong PickerProps của @ketoan/ui-kit (CodePicker đã hỗ trợ)"
+  ],
+  "impact": {
+    "core_change": "unknown",
+    "new_tables": 0,
+    "new_dependencies": 0
+  },
+  "evidence_refs": [
+    {
+      "kind": "other",
+      "ref": "code-quality-check: nợ mới jscpd:clone modules/pos/web/screens/khuyen-mai/PolicyForm.tsx:53 (32)",
+      "result": "not_applicable",
+      "note": "mô tả hiện trạng trùng; giải pháp chờ quyết định"
+    }
+  ],
+  "failure_refs": [],
+  "status": "observed",
+  "case_ref": null
+}
