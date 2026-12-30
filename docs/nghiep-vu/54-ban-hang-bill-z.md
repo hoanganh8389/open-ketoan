@@ -1,4 +1,5 @@
 # 54. Bán hàng: bill Z (quà không hoá đơn) — quy tắc cho máy bán POS
+> **Thay một phần (30/12/2026):** phần mã hàng (bỏ mã Z) đã được thay bởi [72-ma-z-khong-hoa-don.md](72-ma-z-khong-hoa-don.md) — hàng không hoá đơn dùng mã đuôi Z.
 
 <!-- [2026-12-11 Nguyễn Văn Thủy] HOADONZ — quy tắc bill Z ở bán hàng, gửi đội POS multisite WordPress; phía ERP đã làm theo (đóng góp) -->
 

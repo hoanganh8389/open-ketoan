@@ -150,6 +150,15 @@
   },
   {
     "partnerCode": "NCC-QUATANG",
+    "sku": "QT-BO-TRIAN",
+    "unit": "Bộ",
+    "price": null,
+    "priceIncludesVat": false,
+    "warnPct": 2,
+    "note": "Bộ quà tri ân TGS tự mua — giá theo từng đợt (có / không hoá đơn VAT)"
+  },
+  {
+    "partnerCode": "NCC-QUATANG",
     "sku": "QT-BO-TRIANZ",
     "unit": "Bộ",
     "price": null,

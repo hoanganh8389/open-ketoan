@@ -74,6 +74,17 @@
     "giftValue": 85000
   },
   {
+    "sku": "QT-BO-TRIAN",
+    "name": "Bộ quà tri ân khách hàng TGS (có hoá đơn)",
+    "unit": "Bộ",
+    "brandCode": "QUA",
+    "groupCode": "QUA",
+    "industry": "QUA",
+    "taxCode": "V10",
+    "isGiftItem": true,
+    "giftValue": 150000
+  },
+  {
     "sku": "QT-BO-TRIANZ",
     "name": "Bộ quà tri ân khách hàng TGS",
     "unit": "Bộ",

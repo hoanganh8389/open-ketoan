@@ -12,6 +12,7 @@ import { findChannel, type ChannelItem } from './domain/doc.js';
 // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067: kiểm điều kiện kênh của khuyến mại trên phiếu (đóng góp)
 import { DEFAULT_CHANNEL, promoChannelIssues, promoChannelMessage, type ChannelCond } from './domain/doc.js';
 import { laPhieuZ } from './domain/doc.js';
+import { kiemMaZ, laMaZ } from '@ketoan/contracts'; // [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — quy tắc mã đuôi Z dùng chung (đóng góp)
 // [2026-12-29 03:23 PM Johnny Chu - Chu Hoàng Anh] S047-49 — NT-BH-136 Q1 (chủ duyệt 29/12): khuyến mại / chính sách / voucher áp theo ngày chứng từ; sổ, kỳ, số phiếu theo ngày hạch toán
 import { ngayCTBan } from './domain/doc.js';
 // [2026-12-15 12:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT trên dòng (thay cột Z) — kế thừa chính sách / Khai thuế, quyền, khoá (đóng góp)
@@ -331,6 +332,13 @@ async function prepare(tx: Tx, kind: Kind, input0: DocInput, selfId?: string) {
   const catalog = await catalogFor(tx, input.lines.map((l) => l.sku));
   const partner = input.partner?.code ? await partnerByCode(tx, input.partner.code) : null;
   const { body, problems } = computeDoc(input, { catalog, taxRates: await taxRates(tx), methods: await activeMethods(tx), partner });
+  // [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — phiếu Z / dòng bỏ tích Xuất VAT (tách sang phiếu Z) chỉ mã đuôi Z; dòng có hoá đơn không được mã Z; phiếu trả theo phiếu gốc (docs/nghiep-vu/72) (đóng góp)
+  const zTra = kind === 'sale_return' && (laPhieuZ(input.docNo) || laPhieuZ(original?.doc_no));
+  const laZ = (l: DocInput['lines'][number]) => (kind === 'sale' ? laPhieuZ(input.docNo) || !coXuatVat(l) : zTra);
+  if (input.lines.some((l) => laMaZ(l.sku) !== laZ(l))) {
+    const coZ = await catalogFor(tx, input.lines.map((l) => `${l.sku}Z`));
+    for (const z of [true, false]) { const m = kiemMaZ(input.lines.filter((l) => laZ(l) === z).map((l) => l.sku), z, (s) => coZ.has(s)); if (m) problems.push(m); }
+  }
   return { body, problems: [...returnProblems, ...problems], catalog, original };
 }
 

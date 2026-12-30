@@ -10,6 +10,7 @@
     "test": "vitest run --root . test"
   },
   "dependencies": {
+    "@ketoan/contracts": "0.1.0",
     "@ketoan/ledger-port": "0.1.0"
   },
   "peerDependencies": {

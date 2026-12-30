@@ -10,6 +10,7 @@
  * Chặn: dòng có tiền (đã thu tiền phải lên hoá đơn), đơn chưa hoàn tất, đơn đã huỷ.
  */
 import { Errors, defineAction, docRef, sql, z } from '@bizcity/module-sdk';
+import { kiemMaZ } from '@ketoan/contracts'; // [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — quy tắc mã đuôi Z dùng chung (đóng góp)
 import { withSourceVersion } from '../domain/einvoice-hold.js';
 import { soPos } from '../ghi-so.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
 import { lockKey } from '../order-service.js';
@@ -30,6 +31,9 @@ export function moveLineToZ(snap: Snap, orderCode: string, lineId: string): Snap
   if (Number(line.amount) + Number(line.taxAmount) !== 0) {
     throw Errors.conflict('Chỉ chuyển được dòng 0đ sang bill Z (dòng đã thu tiền phải lên hoá đơn)', { lineId });
   }
+  // [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — bill Z chỉ chứa mã đuôi Z: chuyển dòng mã thường sang bill Z bị chặn (docs/nghiep-vu/72) (đóng góp)
+  const loiZ = kiemMaZ([String(line.sku ?? '')], true);
+  if (loiZ) throw Errors.conflict(loiZ, { lineId, reason: 'POS_BILLZ_MA_Z' });
   return {
     ...snap,
     lines: (snap.lines ?? []).filter((l) => l !== line),

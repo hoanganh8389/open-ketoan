@@ -94,8 +94,9 @@ describe('Đợt test 30/10', () => {
     await policy({ code: 'NS3010', kind: 'gift_budget', name: 'Ngân sách quà thử 1 triệu', validFrom: '2026-10-01', validTo: '2026-12-31', rule: { program: 'P3010', amount: 1_000_000 } });
     const gift = (qty: number) => ({ kind: 'gift_in', docDate: '2026-10-05', branchCode: 'CN-NA', partnerCode: 'NCC-QA3010', priceIncludesVat: false, gift: { source: 'ncc_program', program: 'P3010', hasVat: false },
       lines: [line(qty, 100_000, { sku: QSKU, taxCode: 'KKKN', lineType: 'gift_consumer', program: 'P3010' })] });
-    // [2026-12-04 Nguyễn Văn Thủy] HD — bỏ chặn mã theo đường thuế (docs/nghiep-vu/38): mã chính vào phiếu quà không hoá đơn được (đóng góp)
-    expect((await analyze({ ...gift(1), lines: [line(1, 100_000, { taxCode: 'KKKN', lineType: 'gift_consumer', program: 'P3010' })] })).some((c) => c.code === 'tax_path_gift')).toBe(false);
+    // [2026-12-04 Nguyễn Văn Thủy] HD — (đã thay 30/12 bởi MA-Z, docs/nghiep-vu/72) (đóng góp)
+    // [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — docs/nghiep-vu/72: phiếu quà không hoá đơn chỉ nhận mã đuôi Z — mã chính bị chặn duyệt (đóng góp)
+    expect((await analyze({ ...gift(1), lines: [line(1, 100_000, { taxCode: 'KKKN', lineType: 'gift_consumer', program: 'P3010' })] })).find((c) => c.code === 'tax_path_z')?.blocking).toBe(true);
     await approve((await save(gift(8))).id); // 800.000
     const w = (await analyze(gift(3))).find((c) => c.code === 'gift_budget_over');
     expect(w?.level).toBe('warn');

@@ -16,7 +16,7 @@
  *   postingFor      bút toán xem trước (Nợ / Có) theo bảng hạch toán
  *   addDays         cộng ngày làm việc (trừ cuối tuần, ngày nghỉ / lễ) hoặc ngày lịch
  */
-import { allocate as moneyAllocate, roundMoney } from '@ketoan/contracts';
+import { allocate as moneyAllocate, roundMoney, kiemMaZ, laMaZ } from '@ketoan/contracts';
 import { donQuaChinhSach } from './thuong-mai.js';
 import { priceFor, ratioOf, type ProductUnit, type SupplierProduct } from './gia-mua.js';
 
@@ -1042,12 +1042,22 @@ export function giftPlan(doc: PDoc, policies: Policy[]): GiftPlanRow[] {
 }
 
 /**
- * ĐƯỜNG THUẾ THEO MÃ — ĐÃ BỎ.
- * [2026-12-04 Nguyễn Văn Thủy] HD — chứng từ không hoá đơn (docs/nghiep-vu/38): mã hàng không quyết định có hoá đơn hay không;
- * hàng nằm trong phiếu không hoá đơn (số đuôi Z) là không hoá đơn, mã nào / kho nào cũng được. Giữ hàm (trả rỗng) cho nơi gọi cũ (đóng góp)
+ * ĐƯỜNG THUẾ THEO MÃ ĐUÔI Z (docs/nghiep-vu/72, thay phần mã của tài liệu 38).
+ * [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — phiếu Z (không hoá đơn) chỉ chứa mã đuôi Z; phiếu có hoá đơn: dòng bỏ tích Xuất VAT (tách sang phiếu Z) phải là mã Z, dòng còn lại không được là mã Z — chặn duyệt (đóng góp)
  */
-export function taxPathChecks(_doc: PDoc, _c: Pick<CheckCtx, 'products' | 'noTaxFor'>): Check[] {
-  return [];
+export function taxPathChecks(doc: PDoc, c: Pick<CheckCtx, 'products' | 'noTaxFor'>): Check[] {
+  if (!['receipt', 'return', 'gift_in', 'gift_out'].includes(doc.kind)) return [];
+  const docZ = doc.kind === 'gift_out' || (doc.kind === 'gift_in' ? !doc.gift?.hasVat : doc.invoicePlan?.mode === 'none' || (Boolean(doc.gift) && !doc.gift?.hasVat));
+  const coMa = (s: string) => c.products.some((p) => p.sku === s);
+  const ls = doc.lines.filter((l) => l.sku);
+  const out: Check[] = [];
+  const kiem = (code: string, lines: PLine[], z: boolean) => {
+    const m = kiemMaZ(lines.map((l) => l.sku), z, coMa);
+    if (m) out.push({ level: 'error', code, blocking: true, lineKey: lines.find((l) => laMaZ(l.sku) !== z)?.lineKey, text: m });
+  };
+  if (docZ) kiem('tax_path_z', ls, true);
+  else { kiem('tax_path_z', ls.filter((l) => l.xuatVat === false), true); kiem('tax_path_main', ls.filter((l) => l.xuatVat !== false), false); }
+  return out;
 }
 
 export function checkDoc(doc: PDoc, calc: DocCalc, c: CheckCtx): Check[] {

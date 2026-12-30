@@ -20,7 +20,7 @@ import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
 import type { AuthContext } from '../../core/auth.js';
 import { applyItemGate } from '../products/item.hints.js';
-import { CATALOG_HINTS, catalogFinding, type CatalogFinding } from '@ketoan/contracts';
+import { CATALOG_HINTS, catalogFinding, laMaZ, type CatalogFinding } from '@ketoan/contracts';
 import { codeRuleOf, maTienToHopNhom, parentFromSku, tienToNhom } from './sku-rule.js';
 
 // ----------------------------------------------------------------------------------------------- kiểu dữ liệu
@@ -243,8 +243,12 @@ export async function sameNameProduct(trx: Db, tenantId: string, name: string, e
  * Lưu trọn một mặt hàng. units gửi kèm = THAY cả bộ đơn vị tính; prices gửi kèm = ghi các ô giá gửi lên (price null =
  * xoá ô giá đó). Dòng giá của đơn vị không còn trong bộ đơn vị tính bị xoá theo.
  */
-export async function saveProduct(trx: Db, tenantId: string, actor: string, sku: string, b: ProductInput, opts: { isNew?: boolean; source?: string; quiet?: boolean; checkName?: boolean; by?: string } = {}) {
+// [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — mã đuôi Z (hàng không hoá đơn) chỉ người có quyền cài đặt toàn đơn vị (settings:write) tạo mới (docs/nghiep-vu/72) (đóng góp)
+export const QUYEN_TAO_MA_Z = 'settings:write';
+export const MSG_MA_Z_QUAN_TRI = 'Mã đuôi Z (hàng không hoá đơn) do bộ phận IT / quản trị danh mục tạo';
+export async function saveProduct(trx: Db, tenantId: string, actor: string, sku: string, b: ProductInput, opts: { isNew?: boolean; source?: string; quiet?: boolean; checkName?: boolean; by?: string; taoMaZ?: boolean } = {}) {
   const exists = await trx.selectFrom('products').select(['id', 'name']).where('tenant_id', '=', tenantId).where('sku', '=', sku).executeTakeFirst();
+  if (!exists && laMaZ(sku) && !opts.taoMaZ) throw Errors.forbidden(MSG_MA_Z_QUAN_TRI); // MA-Z — tạo mới mã Z phải được phép rõ (taoMaZ)
   // [2026-11-19 Nguyễn Văn Thủy] kiểm hết một lượt, gom mọi điều chưa đạt (mã quy tắc + ô) rồi mới báo (docs/nghiep-vu/25) (đóng góp)
   // [2026-12-21 06:30 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018 D-MA-2: mã mới không có khoảng trắng ở mọi chế độ (trước chỉ chặn gián tiếp qua luật chữ đầu / cuối, chế độ free bỏ luật đó) (đóng góp)
   if (opts.isNew && /\s/.test(sku)) throw Errors.validation('Mã hàng không được có khoảng trắng', { findings: [{ code: 'VALIDATION_ERROR', field: 'sku', title: 'Mã hàng có khoảng trắng' }] });
@@ -624,7 +628,7 @@ export interface ImportInput {
  * Nạp dữ liệu từ hệ thống bán hàng (lần chuyển sang khai ở phần mềm kế toán). Ghi đè theo khoá; mặt hàng chưa có thì
  * thêm. Bỏ qua (không lỗi) mã phân loại / đơn vị / bảng giá / chi nhánh chưa có — trả danh sách bỏ qua để xem lại.
  */
-export async function importCatalog(trx: Db, tenantId: string, actor: string, b: ImportInput) {
+export async function importCatalog(trx: Db, tenantId: string, actor: string, b: ImportInput, opts: { taoMaZ?: boolean } = {}) {
   const skipped: string[] = [];
   const now = new Date();
   for (const l of b.priceLists ?? []) await savePriceList(trx, tenantId, actor, l.code, l);
@@ -632,7 +636,11 @@ export async function importCatalog(trx: Db, tenantId: string, actor: string, b:
     await trx.updateTable('item_classes').set({ sku_code: g.skuCode, updated_at: now }).where('tenant_id', '=', tenantId).where('kind', '=', 'group').where('code', '=', g.code).execute();
   }
   const groups = new Set((await trx.selectFrom('item_classes').select('code').where('tenant_id', '=', tenantId).where('kind', '=', 'group').execute()).map((g) => g.code));
+  // [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — mã đuôi Z chưa có: chỉ người có quyền quản trị danh mục (settings:write) nạp được, còn lại bỏ qua kèm lý do (đóng góp)
+  const zMoi = opts.taoMaZ ? new Set<string>() : new Set((b.products ?? []).map((p) => p.sku).filter((s) => laMaZ(s)));
+  if (zMoi.size) for (const r of await trx.selectFrom('products').select('sku').where('tenant_id', '=', tenantId).where('sku', 'in', [...zMoi]).execute()) zMoi.delete(r.sku);
   for (const p of b.products ?? []) {
+    if (zMoi.has(p.sku)) { skipped.push(`${p.sku}: ${MSG_MA_Z_QUAN_TRI}`); continue; }
     if (p.groupCode && !groups.has(p.groupCode)) { skipped.push(`${p.sku}: nhóm hàng ${p.groupCode} chưa có — bỏ nhóm`); p.groupCode = null; }
     p.industryCode = undefined; p.brandCode = undefined; p.typeCode = undefined; // giữ phân loại đang có ở phần mềm kế toán
     if (p.units && checkUnits(p.units)) {
@@ -640,7 +648,7 @@ export async function importCatalog(trx: Db, tenantId: string, actor: string, b:
       p.units = undefined;
     }
     const { prices: _ignored, ...rest } = p;
-    await saveProduct(trx, tenantId, actor, p.sku, rest, { source: 'import', quiet: true });
+    await saveProduct(trx, tenantId, actor, p.sku, rest, { source: 'import', quiet: true, taoMaZ: true });
   }
   if (b.prices?.length) {
     const lists = new Set((await trx.selectFrom('price_lists').select('code').where('tenant_id', '=', tenantId).execute()).map((l) => l.code));

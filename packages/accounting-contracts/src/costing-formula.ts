@@ -72,3 +72,15 @@ export function returnValueAtOpening(qty: number, amount: number, openingQty: nu
 // [2026-12-30 06:22 PM Nguyễn Văn Thủy] TON-DAU — phiếu cân tồn đầu kỳ (dữ liệu khởi đầu): giá trị tồn đã nằm trong số dư TK hàng tồn,
 // nên TK đối ứng = chính TK hàng tồn của dòng (Nợ 1561 / Có 1561, không cộng trùng số dư; kho vẫn nhận giá trị) (đóng góp)
 export const OPENING_STOCK_COUNTER = '@ton-dau-ky';
+
+// [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — hàng không hoá đơn dùng mã đuôi Z (SP001Z là bản không hoá đơn của SP001); phiếu Z chỉ chứa mã Z, phiếu có hoá đơn không chứa mã Z (docs/nghiep-vu/72) (đóng góp)
+export const laMaZ = (sku: string) => /Z$/i.test(sku.trim());
+/** Lỗi trộn mã của một phiếu / bill (null = hợp lệ). `coMa` (tuỳ chọn) để báo mã đuôi Z còn thiếu trong danh mục. */
+export function kiemMaZ(skus: string[], khongHoaDon: boolean, coMa?: (sku: string) => boolean): string | null {
+  const ds = [...new Set(skus.map((s) => (s ?? '').trim()).filter(Boolean))];
+  const sai = ds.filter((s) => laMaZ(s) !== khongHoaDon);
+  if (!sai.length) return null;
+  if (!khongHoaDon) return `Phiếu có hoá đơn không được chứa mã đuôi Z — tách sang phiếu Z: ${sai.join(', ')}`;
+  const thieu = coMa ? sai.map((s) => `${s}Z`).filter((z) => !coMa(z)) : [];
+  return `Phiếu không hoá đơn (Z) chỉ được chứa mã hàng đuôi Z — mã sai: ${sai.join(', ')}${thieu.length ? ` (chưa có mã ${thieu.join(', ')}: bộ phận IT / quản trị danh mục tạo mã đuôi Z)` : ' (chưa có mã đuôi Z thì bộ phận IT / quản trị danh mục tạo)'}`;
+}

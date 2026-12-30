@@ -12,7 +12,7 @@
  * (ghi ở ackError).
  */
 import {
-  SECRET_MASK, connectionSchema, ingestDocumentSchema,
+  SECRET_MASK, connectionSchema, ingestDocumentSchema, laMaZ,
   type Connection, type ConnectionView, type IngestDocument, type PullResult,
 } from '@ketoan/contracts';
 import { db, type Db } from '../../db/client.js';
@@ -57,7 +57,11 @@ export const connectionService = {
    */
   async prepareIncoming(tenantId: string, raw: unknown): Promise<{ doc: unknown; skip?: string }> {
     if (env.BOOK_MODE === 'tax' && !isInvoicedTrade(raw)) return { doc: raw, skip: 'Sổ thuế chỉ nhận phiếu bán / hoàn có số hoá đơn' };
-    if (env.BOOK_MODE === 'tax') raw = await linesToParentSku(tenantId, raw);
+    if (env.BOOK_MODE === 'tax') {
+      const coHd = boMaZ(raw); // [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — sổ thuế bỏ phiếu / dòng mã đuôi Z (đóng góp)
+      if (coHd === null) return { doc: raw, skip: 'Sổ thuế không nhận hàng không hoá đơn (số / mã đuôi Z)' };
+      raw = await linesToParentSku(tenantId, coHd);
+    }
     const code = (raw as { sourceSystem?: unknown })?.sourceSystem;
     if (typeof code !== 'string' || !code) return { doc: raw };
     const c = readConnections(await loadSettings(tenantId)).find((x) => x.code === code);
@@ -159,8 +163,10 @@ export const connectionService = {
       for (const raw of got.docs) {
         // Sổ thuế: bỏ qua (không nhận, không báo nhận) chứng từ không phải bán / hoàn có hoá đơn — cổng chờ đã lọc, đây là chốt chặn.
         if (env.BOOK_MODE === 'tax' && !isInvoicedTrade(raw)) continue;
+        const coHd = env.BOOK_MODE === 'tax' ? boMaZ(raw) : raw; // [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — sổ thuế bỏ phiếu / dòng mã đuôi Z (đóng góp)
+        if (coHd === null) continue;
         result.fetched++;
-        const doc = env.BOOK_MODE === 'tax' ? await linesToParentSku(auth.tenantId, raw) : raw;
+        const doc = env.BOOK_MODE === 'tax' ? await linesToParentSku(auth.tenantId, coHd) : raw;
         const parsed = ingestDocumentSchema.safeParse(mapMethods({ ...(doc as object), sourceSystem: c.code }, c.methodMap));
         const key = String((raw as { docKey?: unknown })?.docKey ?? '?');
         const no = String((raw as { docNo?: unknown })?.docNo ?? key);
@@ -223,6 +229,16 @@ function gateUrl(c: Connection): URL {
   const u = new URL(c.url);
   if (env.BOOK_MODE === 'tax') u.searchParams.set('consumer', 'tax');
   return u;
+}
+
+// [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — sổ thuế bỏ hàng không hoá đơn: chứng từ số đuôi Z bỏ cả phiếu, dòng mã đuôi Z bỏ dòng (trước khi quy mã cha) — docs/nghiep-vu/72 (đóng góp)
+/** null = bỏ cả chứng từ (số đuôi Z, hoặc mọi dòng là mã Z). */
+function boMaZ(raw: unknown): unknown | null {
+  const d = raw as { docNo?: unknown; lines?: { sku?: string }[] };
+  if (typeof d?.docNo === 'string' && laMaZ(d.docNo)) return null;
+  if (!Array.isArray(d?.lines) || !d.lines.some((l) => laMaZ(l.sku ?? ''))) return raw;
+  const lines = d.lines.filter((l) => !laMaZ(l.sku ?? ''));
+  return lines.length ? { ...(raw as object), lines } : null;
 }
 
 // [2026-11-12 Nguyễn Văn Thủy] sổ thuế ghi mã con theo mã cha (đóng góp)
