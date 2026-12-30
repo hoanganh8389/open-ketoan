@@ -23,7 +23,8 @@
     "Mua hàng",
     "Máy bán POS",
     "Voucher",
-    "Điểm thành viên"
+    "Điểm thành viên",
+    "Kiểm kê & KSNB"
    ],
    "permissions": [
     "ban-hang:invoice-export",
@@ -38,6 +39,7 @@
     "kho:transfer-export",
     "kho:transfer-print",
     "kho:transfer-receive",
+    "kiem-ke-ksnb:count-entry-create",
     "loyalty:read",
     "mua-hang:max-stock-request-create",
     "mua-hang:max-stock-request-read",
@@ -67,7 +69,8 @@
     "Nhân sự",
     "Quỹ",
     "Voucher",
-    "Đề nghị điều chuyển"
+    "Đề nghị điều chuyển",
+    "Kiểm kê & KSNB"
    ],
    "permissions": [
     "ban-hang:invoice-approve",
@@ -112,6 +115,10 @@
     "kho:transfer-export",
     "kho:transfer-print",
     "kho:transfer-receive",
+    "kiem-ke-ksnb:alert-explain",
+    "kiem-ke-ksnb:count-entry-create",
+    "kiem-ke-ksnb:count-task-manage",
+    "kiem-ke-ksnb:count-task-read",
     "mua-hang:max-stock-read",
     "mua-hang:max-stock-print",
     "mua-hang:max-stock-export",
@@ -267,7 +274,8 @@
     "Kho",
     "Mua hàng",
     "Phiếu xuất điều chỉnh",
-    "Trace 3"
+    "Trace 3",
+    "Kiểm kê & KSNB"
    ],
    "permissions": [
     "kho:adjustment-create",
@@ -294,6 +302,10 @@
     "kho:transfer-print",
     "kho:transfer-receive",
     "kho:transfer-update",
+    "kiem-ke-ksnb:alert-explain",
+    "kiem-ke-ksnb:count-entry-create",
+    "kiem-ke-ksnb:count-task-manage",
+    "kiem-ke-ksnb:count-task-read",
     "mua-hang:document-read",
     "mua-hang:document-print",
     "mua-hang:document-export",
@@ -326,7 +338,8 @@
     "Kế toán",
     "Mua hàng",
     "Phiếu xuất điều chỉnh",
-    "Trace 3"
+    "Trace 3",
+    "Kiểm kê & KSNB"
    ],
    "permissions": [
     "catalog:write",
@@ -384,6 +397,8 @@
     "kho:transfer-receive",
     "kho:transfer-reject",
     "kho:transfer-update",
+    "kiem-ke-ksnb:count-task-manage",
+    "kiem-ke-ksnb:count-task-read",
     "mua-hang:ai-read",
     "mua-hang:ai-recognize",
     "mua-hang:document-cancel",
@@ -755,7 +770,8 @@
     "Quỹ",
     "Thuế",
     "Tài sản",
-    "Trace 3"
+    "Trace 3",
+    "Kiểm kê & KSNB"
    ],
    "permissions": [
     "ban-hang:invoice-export",
@@ -1025,6 +1041,7 @@
     "kho:transfer-read",
     "kho:transfer-export",
     "kho:transfer-print",
+    "kiem-ke-ksnb:count-task-read",
     "ledger:read",
     "mua-hang:ai-read",
     "mua-hang:contract-read",
@@ -1189,7 +1206,8 @@
     "Quỹ",
     "Thuế",
     "Tài sản",
-    "Trace 3"
+    "Trace 3",
+    "Kiểm kê & KSNB"
    ],
    "permissions": [
     "ban-hang:invoice-approve",
@@ -1476,6 +1494,10 @@
     "kho:transfer-read",
     "kho:transfer-export",
     "kho:transfer-print",
+    "kiem-ke-ksnb:alert-handle",
+    "kiem-ke-ksnb:control-read",
+    "kiem-ke-ksnb:count-task-manage",
+    "kiem-ke-ksnb:count-task-read",
     "ledger:read",
     "mua-hang:ai-read",
     "mua-hang:contract-approve",
@@ -1772,7 +1794,8 @@
     "Hệ thống",
     "Kho",
     "Mua hàng",
-    "Trace 3"
+    "Trace 3",
+    "Kiểm kê & KSNB"
    ],
    "permissions": [
     "ban-hang:report-collection-by-method-export",
@@ -1812,6 +1835,7 @@
     "kho:report-transfer-analysis-export",
     "kho:report-transfer-analysis-print",
     "kho:report-transfer-analysis-read",
+    "kiem-ke-ksnb:control-read",
     "mua-hang:ai-read",
     "mua-hang:contract-approve",
     "mua-hang:contract-read",
@@ -1903,7 +1927,8 @@
     "Quỹ",
     "Thuế",
     "Tài sản",
-    "Trace 3"
+    "Trace 3",
+    "Kiểm kê & KSNB"
    ],
    "permissions": [
     "ban-hang:invoice-export",
@@ -2137,6 +2162,9 @@
     "kho:transfer-read",
     "kho:transfer-export",
     "kho:transfer-print",
+    "kiem-ke-ksnb:alert-handle",
+    "kiem-ke-ksnb:control-read",
+    "kiem-ke-ksnb:count-task-read",
     "ledger:read",
     "mua-hang:ai-read",
     "mua-hang:contract-approve",
@@ -2309,7 +2337,8 @@
     "Điểm thành viên",
     "Đề nghị điều chuyển",
     "Đối soát bill QR",
-    "Trace 3"
+    "Trace 3",
+    "Kiểm kê & KSNB"
    ],
    "permissions": [
     "ban-hang:invoice-approve",
@@ -2580,6 +2609,8 @@
     "kho:transfer-read",
     "kho:transfer-export",
     "kho:transfer-print",
+    "kiem-ke-ksnb:control-read",
+    "kiem-ke-ksnb:count-task-read",
     "loyalty:adjustment-approve",
     "loyalty:policy-approve",
     "loyalty:read",

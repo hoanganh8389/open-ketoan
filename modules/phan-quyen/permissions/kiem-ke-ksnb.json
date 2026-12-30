@@ -1,0 +1,91 @@
+{
+  "$schema": "./_schema.json",
+  "module": "kiem-ke-ksnb",
+  "label": "Kiểm kê & KSNB",
+  "groups": [
+    {
+      "key": "count-task",
+      "label": "Nhiệm vụ kiểm kê",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": "kiennt"
+      },
+      "doc": "docs/nghiem-thu/kho/NT-KHO-020-kiem-ke-dien-thoai-ksnb.md",
+      "permissions": [
+        {
+          "key": "kiem-ke-ksnb:count-task-read",
+          "action": "read",
+          "label": "Kiểm kê — xem nhiệm vụ, đối chiếu, biên bản",
+          "risk": "low"
+        },
+        {
+          "key": "kiem-ke-ksnb:count-task-manage",
+          "action": "manage",
+          "label": "Kiểm kê — tạo / giao / huỷ nhiệm vụ, trả lại, chốt, lập và gửi biên bản",
+          "risk": "low"
+        }
+      ]
+    },
+    {
+      "key": "count-entry",
+      "label": "Đếm kiểm kê",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": "kiennt"
+      },
+      "doc": "docs/nghiem-thu/kho/NT-KHO-020-kiem-ke-dien-thoai-ksnb.md",
+      "permissions": [
+        {
+          "key": "kiem-ke-ksnb:count-entry-create",
+          "action": "create",
+          "label": "Kiểm kê — đếm (nhiệm vụ được giao)",
+          "risk": "low"
+        }
+      ]
+    },
+    {
+      "key": "control",
+      "label": "Tổng quan kiểm soát nội bộ",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": "kiennt"
+      },
+      "doc": "docs/nghiem-thu/kho/NT-KHO-020-kiem-ke-dien-thoai-ksnb.md",
+      "permissions": [
+        {
+          "key": "kiem-ke-ksnb:control-read",
+          "action": "read",
+          "label": "KSNB — xem dashboard, cảnh báo",
+          "risk": "low"
+        }
+      ]
+    },
+    {
+      "key": "alert",
+      "label": "Cảnh báo kiểm soát",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": "kiennt"
+      },
+      "doc": "docs/nghiem-thu/kho/NT-KHO-020-kiem-ke-dien-thoai-ksnb.md",
+      "permissions": [
+        {
+          "key": "kiem-ke-ksnb:alert-handle",
+          "action": "handle",
+          "label": "KSNB — nhận xử lý, yêu cầu giải trình, kết luận, tạo / quét cảnh báo",
+          "risk": "low"
+        },
+        {
+          "key": "kiem-ke-ksnb:alert-explain",
+          "action": "explain",
+          "label": "KSNB — cửa hàng gửi giải trình cảnh báo",
+          "risk": "low"
+        }
+      ]
+    }
+  ]
+}
