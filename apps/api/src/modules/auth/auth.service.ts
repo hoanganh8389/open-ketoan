@@ -10,10 +10,18 @@ import type { AuthContext } from '../../core/auth.js';
 import { verifyPassword } from '../../core/security/password.js';
 import { signSession } from '../../core/security/tokens.js';
 import { authRepository } from './auth.repository.js';
+import { trongDonVi } from './trong-don-vi.js';
 import type { LoginBody, SessionUser } from './auth.schemas.js';
 
 export const authService = {
+  // [2026-12-28 10:57 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — gắn đơn vị của mã đơn vị trước khi đọc users (RLS lõi đóng khi thiếu đơn vị); mã lạ ⇒ cùng một thông báo sai như trước
   async login(body: LoginBody): Promise<{ token: string; user: SessionUser }> {
+    const tenantId = await authRepository.findTenantIdByCode(db, body.tenantCode);
+    if (!tenantId) throw Errors.unauthorized('Mã đơn vị, email hoặc mật khẩu không đúng');
+    return trongDonVi(tenantId, () => this.loginInTenant(body));
+  },
+
+  async loginInTenant(body: LoginBody): Promise<{ token: string; user: SessionUser }> {
     const row = await authRepository.findUserForLogin(db, body.tenantCode, body.email);
     // Cùng một thông báo cho mọi trường hợp sai để không lộ email nào tồn tại.
     const invalid = Errors.unauthorized('Mã đơn vị, email hoặc mật khẩu không đúng');

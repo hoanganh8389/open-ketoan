@@ -53,6 +53,7 @@ import { openWorkspace, requireSeatOf, seatScope } from '@bizcity/platform/core/
 import { checkRouteGuards } from './route-guards.js';
 import { damBaoVaiTroNen } from './tenant-role.service.js';
 import { permissionRoutes } from './permission-routes.js';
+import { trongDonVi } from '../auth/trong-don-vi.js';
 
 const TODAY_VN = sql`(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date`;
 // [2026-11-17 04:40 PM khanhtd] NT-HT-003 — GĐ5: khai triển lần gán (chi nhánh / kho / nút sơ đồ tổ chức) lấy từ Core — một nơi tính phạm vi
@@ -701,9 +702,10 @@ async function dangHieuLuc(alias: 'a' | 'o') {
 export async function vaiCuaNguoi(tenantId: string, actor: string): Promise<string[]> {
   const uid = actor.startsWith('user:') ? actor.slice(5) : '';
   if (!/^\d+$/.test(uid)) return [];
-  const { rows } = await sql<{ ma: string }>`
+  // [2026-12-30 08:25 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — gắn đúng đơn vị được hỏi: gọi ngoài yêu cầu thì RLS lõi trả 0 dòng, luật nâng cấp duyệt lặng lẽ rớt xuống ít cấp hơn
+  const { rows } = await trongDonVi(tenantId, async () => sql<{ ma: string }>`
     SELECT DISTINCT r.code AS ma FROM user_role_assignments a JOIN tenant_roles r ON r.tenant_id = a.tenant_id AND r.id = a.tenant_role_id
-     WHERE a.tenant_id = ${tenantId} AND a.user_id::text = ${uid} AND a.revoked_at IS NULL AND r.is_active AND ${await dangHieuLuc('a')}`.execute(db);
+     WHERE a.tenant_id = ${tenantId} AND a.user_id::text = ${uid} AND a.revoked_at IS NULL AND r.is_active AND ${await dangHieuLuc('a')}`.execute(db));
   return rows.map((r) => r.ma);
 }
 /** Ngày (giờ Việt Nam) → thời điểm 00:00 của ngày đó. */

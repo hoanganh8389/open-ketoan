@@ -27,7 +27,8 @@ import { fileURLToPath } from 'node:url';
 import { db, closeDb } from '@bizcity/platform/db/client';
 import { runMigrations } from '@bizcity/platform/db/migrate';
 import { randomBytes } from 'node:crypto';
-import { sql } from 'kysely';
+import { sql, type Transaction } from 'kysely';
+import type { Database } from '@bizcity/platform/db/types';
 import { generateApiKey, hashApiKey, hashPassword } from '@bizcity/platform/core/security/password';
 import { PACKS_DIR, SEEDS_DIR } from '@bizcity/platform/db/paths';
 import { installPack, parsePack } from '../modules/posting-config/pack.js';
@@ -134,10 +135,9 @@ export async function seed(opts: SeedOptions = {}): Promise<SeedResult> {
     // Đơn vị
     let tenant = await trx.selectFrom('tenants').select('id').where('code', '=', tenantCode).executeTakeFirst();
     const tenantCreated = !tenant;
-    if (!tenant) {
-      tenant = await trx.insertInto('tenants').values({ code: tenantCode, name: tenantName, tax_code: null, address: null, phone: null }).returning('id').executeTakeFirstOrThrow();
-      console.log(`+ Đơn vị ${tenantCode}`);
-    }
+    if (tenant) await ganDonVi(trx, String(tenant.id));
+    else tenant = await taoDonVi(trx, tenantCode, tenantName);
+    if (tenantCreated) console.log(`+ Đơn vị ${tenantCode}`);
     const tid = tenant.id;
     tenantId = String(tid);
     if (opts.isSample) await sql`UPDATE tenants SET is_sample = true WHERE id = ${tid}`.execute(trx);
@@ -242,6 +242,16 @@ export async function seed(opts: SeedOptions = {}): Promise<SeedResult> {
     console.log(`✓ Đã khởi tạo dữ liệu cho đơn vị ${tenantCode} (${accounts.length} tài khoản)`);
   });
   return { tenantId, tenantCode, adminEmail, adminPassword: admin.password, generated: admin.generated };
+}
+
+// [2026-12-28 10:29 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — RLS lõi đóng khi thiếu đơn vị (0039): gắn đơn vị vào giao dịch TRƯỚC khi ghi — trigger của bảng tenants (ĐVT, loại kho) ghi dòng của đơn vị ngay khi thêm
+// [2026-12-30 09:18 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — tách hai bước gắn / tạo đơn vị ra khỏi seed()
+type Trx = Transaction<Database>;
+const ganDonVi = (trx: Trx, id: string) => sql`SELECT set_config('bizcity.tenant_id', ${id}, true)`.execute(trx);
+async function taoDonVi(trx: Trx, code: string, name: string) {
+  const id = (await sql<{ id: string }>`SELECT nextval(pg_get_serial_sequence('tenants', 'id'))::text AS id`.execute(trx)).rows[0]!.id;
+  await ganDonVi(trx, id);
+  return trx.insertInto('tenants').values({ id, code, name, tax_code: null, address: null, phone: null }).returning('id').executeTakeFirstOrThrow();
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
