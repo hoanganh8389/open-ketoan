@@ -55,11 +55,7 @@ export function BalanceSheetPage() {
           {d.unmapped.length > 0 && <> Tài khoản có số dư nhưng chưa thuộc chỉ tiêu nào: {d.unmapped.map((u) => `${u.account} (${u.debit ? 'dư Nợ' : 'dư Có'})`).join(', ')}.</>}
         </div>
       )}
-      {d && d.unclosedProfit !== 0 && (
-        <div className="alert alert-info" style={{ marginBottom: 12 }}>
-          Kỳ này còn {d.unclosedProfit > 0 ? 'lãi' : 'lỗ'} <b><Money value={Math.abs(d.unclosedProfit)} blankZero={false} /></b> chưa kết chuyển. Số này đã được cộng vào chỉ tiêu 420b để bảng cân; kết chuyển lãi lỗ (ACC6) thì số chuyển hẳn về tài khoản 4212.
-        </div>
-      )}
+      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
       {/* [2026-12-19 10:29 AM Võ Hoàng] PHASE-047 — rà soát toàn bộ màn: Xuất Excel vào bảng lọc ⇒ biểu tượng Xuất trên thanh MH11, đầu trang không còn nút chữ (đóng góp) */}
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
         xuat={{ disabled: !d, onClick: () => void api.download('/api/v1/addins/excel-export/balance-sheet.csv', f, `can-doi-ke-toan-${f.to}.csv`) }}

@@ -9,6 +9,7 @@ import { DataGrid, ErrorBox, Loading, errorText, useApi, useQuery, useQueryClien
 import { WriteDialog } from './WriteDialog';
 import { MOI, RoleEditor, XemQuyen, type TickSan } from './RoleEditor';
 import { NutCaiDat, NutLamMoi, OChucNang, cotChucNang } from './NutChung';
+import { NutBangKeQuyen } from './BangKeQuyen';
 import { CaiDatPhanQuyen } from './CaiDatPhanQuyen';
 import { SoSanhTab } from './SoSanhTab'; // [2026-12-22 03:45 PM Nguyễn Văn Thủy] HT12-CHUAN — tiện ích So sánh quyền (đóng góp)
 // [2026-12-22 11:55 PM Nguyễn Văn Thủy] HT12-CHUAN — làm đơn giản: bỏ hẳn Nhập / Xuất JSON (đóng góp)
@@ -81,6 +82,8 @@ export function RolesTab() {
         <h3 style={{ margin: 0, flex: 1 }}>Danh sách vai trò</h3>
         <button type="button" className="btn btn-sm" onClick={() => void capNhatNen()}>Cập nhật vai trò nền</button>
         <button type="button" className="btn btn-sm" onClick={() => setMaTran(true)}>So sánh quyền</button>
+        {/* [2026-12-29 08:30 PM Nguyễn Văn Thủy] BANG-KE-QUYEN — xuất / nhập bảng kê quyền vị trí (đóng góp) */}
+        <NutBangKeQuyen matrix={matrix.data} />
         <NutCaiDat onClick={() => setCaiDat(true)} />
         <NutLamMoi onClick={() => void refresh()} />
         {/* [2026-12-23 04:15 PM Nguyễn Văn Thủy] HT12-CHUAN — bỏ Dùng mẫu có sẵn (đã có vai trò mặc định để Nhân bản) (đóng góp) */}

@@ -29,10 +29,10 @@ describe('BL-16 lát 2 — Thẩm quyền duyệt xuất trên phiếu', () => {
     expect(h).not.toContain('AUTHZ-');
   });
 
-  it('được duyệt: không nêu người khác; dòng chưa có giá vốn thì nhắc hạn mức chưa xét đủ', () => {
+  it('được duyệt: không nêu người khác; dòng chưa có giá vốn không hiện dải nhắc', () => {
     const h = ve('draft', { ...goc, giaTri: 0, dongChuaGia: 1, skuChuaGia: ['HANG-MOI'], giaiThich: { duoc: true, lyDo: 'AUTHZ-ALLOW', dieuKienTruot: null, buoc: [] } });
     expect(h).toContain('Duyệt xuất được phiếu này.');
-    expect(h).toContain('1 dòng chưa có giá vốn (HANG-MOI)');
+    expect(h).not.toContain('1 dòng chưa có giá vốn (HANG-MOI)');
     expect(h).not.toContain('Người duyệt được');
   });
 

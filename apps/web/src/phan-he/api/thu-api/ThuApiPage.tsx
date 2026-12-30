@@ -187,7 +187,7 @@ export function ThuApiPage() {
                   <button type="button" className="btn btn-sm" onClick={() => void navigator.clipboard?.writeText(curl())}>Chép lệnh curl</button>
                   <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void send()}>{busy ? 'Đang gửi…' : 'Gửi'}</button>
                 </div>
-                {cur.method !== 'GET' && <div className="alert alert-info" style={{ fontSize: 12 }}>Lệnh POST / PUT / DELETE ghi THẬT vào dữ liệu của đơn vị đang đăng nhập — thử trên bản test.</div>}
+                {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
                 {res && (
                   <div>
                     <div className="row" style={{ gap: 10 }}>

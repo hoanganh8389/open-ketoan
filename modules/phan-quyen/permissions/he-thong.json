@@ -100,6 +100,24 @@
       ]
     },
     {
+      "key": "data-import",
+      "label": "Nhập dữ liệu từ Excel",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": "Nguyễn Văn Thủy"
+      },
+      "permissions": [
+        {
+          "key": "he-thong:data-import",
+          "action": "read",
+          "label": "Mở màn Nhập dữ liệu từ Excel (TI14) — từng loại vẫn kiểm quyền thêm / sửa của danh mục đó",
+          "risk": "low",
+          "screenOnly": "TI14 chỉ là trang dẫn các bước nhập; mỗi bước gọi lệnh ghi của danh mục / chứng từ đã gác bằng mã quyền riêng (he-thong:item-import, …)"
+        }
+      ]
+    },
+    {
       "key": "setting-payment-method",
       "label": "Hình thức thanh toán",
       "scope": "tenant",
@@ -279,7 +297,8 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": "Nguyễn Văn Thủy"      },
+        "technical": "Nguyễn Văn Thủy"
+      },
       "permissions": [
         {
           "key": "he-thong:account-read",
@@ -334,7 +353,8 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": "Nguyễn Văn Thủy"      },
+        "technical": "Nguyễn Văn Thủy"
+      },
       "permissions": [
         {
           "key": "he-thong:bank-account-read",

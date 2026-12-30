@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — sửa thông tin người nộp thuế theo thao tác màn TT01 (đóng góp)
 import { useScreenActions } from '@/lib/screenActions';
 import { PageHeader } from '@/components/PageHeader';
@@ -20,7 +19,6 @@ const FIELDS: [string, string, boolean?][] = [
 export function TaxpayerPage() {
   const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const qc = useQueryClient();
-  const { can } = useAuth();
   const q = useQuery({ queryKey: ['taxpayer'], queryFn: () => api.get<Record<string, string> & { updatedBy?: string; updatedAt?: string }>('/api/v1/taxpayer') });
   const [v, setV] = useState<Record<string, string>>({});
   useEffect(() => { if (q.data) setV(q.data); }, [q.data]);
@@ -29,7 +27,7 @@ export function TaxpayerPage() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['taxpayer'] }),
   });
   const tt = useScreenActions('thue.nguoi-nop-thue');
-  const readOnly = !can('catalog:write') || !tt.update;
+  const readOnly = !tt.update;
   return (
     <>
       <PageHeader title="Thông tin người nộp thuế" code="TT01" subtitle="In ở phần đầu tờ khai thuế GTGT, quyết toán thuế TNDN" helpKey="quyet-toan-tndn"

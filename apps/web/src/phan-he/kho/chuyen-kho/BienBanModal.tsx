@@ -45,10 +45,7 @@ export function BienBanModal({ doc, saving, error, onOk, onClose }: {
         <button className="btn" onClick={onClose}>Đóng</button>
       </>}>
       {Boolean(error) && <div className="alert alert-bad">{errorText(error)}</div>}
-      <div className="alert alert-info" role="status">
-        Phần lập biên bản thôi là <b>hàng đang chuyển</b>. <b>Bên xuất giao thiếu</b> / <b>hàng quay về</b>: kho {doc.fromBranchCode} được trả lại số đó.
-        Mất / quy trách nhiệm / hao hụt: ghi giảm ở kho {doc.toBranchCode} theo Mục đích xuất. Lập nhầm thì <b>Bỏ nhận</b> (bỏ lần cuối).
-      </div>
+      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
       <div className="ph-the-gop">
         <KhungThongTin tomTat={[['Phiếu', doc.docNo], ['Xuất', doc.fromBranchCode], ['Nhập', doc.toBranchCode], ['Ngày', viDate(date)]]}>
           <NhomThongTin ten="Biên bản" className="nhom-ncc">

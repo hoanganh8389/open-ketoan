@@ -14,7 +14,7 @@
 //   bộ lọc FilterLayout, khối card / card-body (đóng góp)
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  BranchCheckList, ChonCuaHang, DataGrid, DocSheetPanel, ErrorBox, Field, FilterLayout, FormGrid, FormPage, useFormParam, Loading, Modal, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useCan, useChonDong, useNutBang, useMutation, useQuery, useQueryClient, type GridColumn, NgayInput
+  BranchCheckList, ChonCuaHang, DataGrid, DocSheetPanel, ErrorBox, Field, FilterLayout, FormGrid, FormPage, useFormParam, Loading, Modal, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useCan, useKhoaQuyen, useChonDong, useNutBang, useMutation, useQuery, useQueryClient, type GridColumn, NgayInput
 } from '@ketoan/ui-kit';
 
 const M = '/api/v1/m/voucher';
@@ -238,7 +238,8 @@ function CampaignForm({ initial, id, onClose }: { initial: Form; id?: string; on
   );
 }
 
-function IssueBox({ campaign }: { campaign: Campaign }) {
+// [2026-12-30 07:13 AM Nguyễn Văn Thủy] VFER-D2 — ô phát mã luôn hiện; thiếu voucher:write thì nút Phát mờ + lý do (`khoa`) (đóng góp)
+function IssueBox({ campaign, khoa }: { campaign: Campaign; khoa?: string }) {
   const api = useApi();
   const qc = useQueryClient();
   const [mode, setMode] = useState<'generate' | 'import' | 'batch'>('generate');
@@ -267,7 +268,7 @@ function IssueBox({ campaign }: { campaign: Campaign }) {
         {mode === 'generate' && <Field label="Số mã mỗi SĐT"><input className="input" type="number" value={per} onChange={(e) => setPer(e.target.value)} style={{ width: 80 }} /></Field>}
         {mode === 'batch' && <Field label="Tiền tố"><input className="input" value={prefix} onChange={(e) => setPrefix(e.target.value.toUpperCase())} style={{ width: 110 }} title="Chữ không dấu và số, tối đa 12 ký tự — mã = tiền tố + 8 ký tự ngẫu nhiên" /></Field>}
         {mode === 'batch' && <Field label="Số lượng mã"><input className="input" type="number" min={1} max={5000} value={qty} onChange={(e) => setQty(e.target.value)} style={{ width: 100 }} title="Tối đa 5.000 mã mỗi lần" /></Field>}
-        <button type="button" className="btn btn-sm btn-primary" title="Phát mã theo cách đã chọn" disabled={(mode === 'batch' ? !(Number(qty) > 0) : !text.trim()) || run.isPending || campaign.status !== 'active'} onClick={() => run.mutate()}>Phát</button>
+        <button type="button" className="btn btn-sm btn-primary" title={khoa ?? 'Phát mã theo cách đã chọn'} disabled={!!khoa || (mode === 'batch' ? !(Number(qty) > 0) : !text.trim()) || run.isPending || campaign.status !== 'active'} onClick={() => run.mutate()}>Phát</button>
       </div>
       {mode === 'batch' ? (
         <p className="muted" style={{ marginTop: 6 }}>Mã lô không gắn khách: in / phát tay, ai cầm mã cũng dùng được (máy bán vẫn phải chọn khách để đếm giới hạn mỗi khách{campaign.perCustomer ? ` — đợt này tối đa ${campaign.perCustomer} mã / khách` : ''}). Danh sách mã ở bảng dưới, bấm Xuất Excel để in.</p>
@@ -286,9 +287,10 @@ function IssueBox({ campaign }: { campaign: Campaign }) {
 function CampaignDetail({ campaign, onClose, onEdit }: { campaign: Campaign; onClose: () => void; onEdit: () => void }) {
   const api = useApi();
   const can = useCan();
+  const khoa = useKhoaQuyen(); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const codes = useQuery({ queryKey: ['voucher', 'codes', campaign.id], queryFn: () => api.get<Code[]>(`${M}/codes`, { campaignId: campaign.id }) });
   return (
-    <Modal title={`${campaign.code} · ${campaign.name}`} onClose={onClose} wide footer={<>{can('voucher:write') && <button type="button" className="btn" onClick={onEdit}>Sửa / ngừng</button>}<button type="button" className="btn" onClick={onClose}>Đóng</button></>}>
+    <Modal title={`${campaign.code} · ${campaign.name}`} onClose={onClose} wide footer={<><button title={khoa('voucher:write')} disabled={!!khoa('voucher:write')} type="button" className="btn" onClick={onEdit}>Sửa / ngừng</button><button type="button" className="btn" onClick={onClose}>Đóng</button></>}>
       {/* [2026-12-23 03:50 PM Nguyễn Văn Thủy] LOI-HDSD-#49 — thân hộp thoại là lưới nhiều cột: dòng mô tả, ô phát mã, bảng mã chiếm hết bề rộng (class full) (đóng góp) */}
       <p className="muted full">
         {KIND[campaign.kind]} · {campaign.issuer === 'brand' ? `Hãng ${campaign.issuerPartnerCode} — thanh toán ${campaign.paymentMethodCode}` : 'TGS — chiết khấu'} · {campaign.discountType === 'percent' ? valueText(campaign) : `mệnh giá ${vndText(campaign.faceValue)}`}
@@ -297,7 +299,7 @@ function CampaignDetail({ campaign, onClose, onEdit }: { campaign: Campaign; onC
         {campaign.skus.length || campaign.brandCodes.length ? ` · áp dụng ${[...campaign.skus, ...campaign.brandCodes.map((b) => `nhãn ${b}`)].join(', ')}` : ''}
         {campaign.autoRule ? ` · tự phát khi mua ${[...campaign.autoRule.skus, ...campaign.autoRule.brandCodes.map((b) => `nhãn ${b}`)].join(', ')} ≥ ${campaign.autoRule.minQty}` : ''}
       </p>
-      {can('voucher:write') && campaign.issueMode === 'manual' && <div className="full"><IssueBox campaign={campaign} /></div>}
+      {campaign.issueMode === 'manual' && <div className="full"><IssueBox campaign={campaign} khoa={khoa('voucher:write')} /></div>}
       <div className="full">
         {codes.isLoading ? <Loading /> : codes.error ? <ErrorBox error={errorText(codes.error)} /> : (
           <DataGrid rows={codes.data ?? []} columns={codeCols} rowKey={(r) => r.code} storageKey="voucher.codes" maxHeight="40vh"
@@ -311,6 +313,7 @@ function CampaignDetail({ campaign, onClose, onEdit }: { campaign: Campaign; onC
 function CampaignTab() {
   const api = useApi();
   const can = useCan();
+  const khoa = useKhoaQuyen(); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const q = useQuery({ queryKey: ['voucher', 'campaigns'], queryFn: () => api.get<Campaign[]>(`${M}/campaigns`) });
   const [pick, setPick] = useState<Campaign | null>(null);
   const [form, setFormState] = useState<{ initial: Form; id?: string } | null>(null);
@@ -339,10 +342,10 @@ function CampaignTab() {
   return (
     <>
       <ThanhDanhSach huongDan="voucher" lamMoi={() => void q.refetch()} bang={nb}
-        them={can('voucher:write') ? { chinh: themDot, luaChon: [] } : undefined}
+        them={{ quyen: 'voucher:write', chinh: themDot, luaChon: [] }}
         chon={{ so: ch.so, boChon: ch.boChon, thaoTac: mot ? <>
           <button type="button" className="btn btn-sm" title="Xem đợt đang chọn: mã đã phát, phát thêm mã (bấm đúp dòng cũng mở)" onClick={() => setPick(mot)}>Xem / phát mã</button>
-          {can('voucher:write') && <button type="button" className="btn btn-sm" title="Sửa / ngừng đợt đang chọn" onClick={() => setForm({ initial: toForm(mot), id: mot.id })}>Sửa</button>}
+          <button disabled={!!khoa('voucher:write')} type="button" className="btn btn-sm" title={khoa('voucher:write') ?? "Sửa / ngừng đợt đang chọn"} onClick={() => setForm({ initial: toForm(mot), id: mot.id })}>Sửa</button>
         </> : <span className="muted">Chọn một đợt để xem / phát mã / sửa</span> }} />
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
         <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={ds} columns={[ch.cot, ...campaignCols]} rowKey={(r) => r.id} storageKey="voucher.campaigns" onRowDoubleClick={setPick}
@@ -369,6 +372,7 @@ function LookupTab() {
   const api = useApi();
   const qc = useQueryClient();
   const can = useCan();
+  const khoaThuHoi = useKhoaQuyen()('voucher:write');
   const [code, setCode] = useState('');
   const [phone, setPhone] = useState('');
   const [find, setFind] = useState<{ code?: string; phone?: string }>({});
@@ -399,8 +403,9 @@ function LookupTab() {
           </p>
           {d.usedRefCode && <p>Đã dùng ở {d.usedSource === 'phieu-ban' ? 'phiếu' : 'đơn'} <b>{d.usedRefCode}</b> ngày {d.usedOn} tại {d.usedBranch} — trừ {(d.usedAmount ?? 0).toLocaleString('vi-VN')}đ</p>}
           {d.revokeReason && <p>Thu hồi: {d.revokeReason}</p>}
-          {can('voucher:write') && d.state === 'active' && (
-            <button type="button" className="btn btn-xs" onClick={() => { const r = window.prompt('Lý do thu hồi'); if (r) revoke.mutate(r); }}>Thu hồi</button>
+          {/* [2026-12-30 06:49 AM Nguyễn Văn Thủy] VFER-D2 — nút không giấu: thiếu quyền thì hiện mờ + lý do (đóng góp) */}
+          {d.state === 'active' && (
+            <button type="button" className="btn btn-xs" disabled={!can('voucher:write')} title={khoaThuHoi} onClick={() => { const r = window.prompt('Lý do thu hồi'); if (r) revoke.mutate(r); }}>Thu hồi</button>
           )}
           <ErrorBox error={revoke.error ? errorText(revoke.error) : null} />
           </div>

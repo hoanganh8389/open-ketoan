@@ -85,7 +85,7 @@ export function LoaiTruNoiBoPage() {
             </span>
           )}
         </div>
-        <HuongDan />
+        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
         {lap.error && <ErrorBox error={errorText(lap.error)} />}
         {buoc.error && <ErrorBox error={errorText(buoc.error)} />}
         {q.error ? <ErrorBox error={errorText(q.error)} /> : q.isLoading || !d ? <Loading /> : (
@@ -107,15 +107,6 @@ export function LoaiTruNoiBoPage() {
 }
 
 // [2026-12-24 10:30 PM Nguyễn Văn Thủy] HOP-NHAT — chữ Đang chuyển gồm cả hàng chuyển kho chưa nhận (đóng góp)
-function HuongDan() {
-  return (
-    <div className="alert alert-info" style={{ marginBottom: 8 }}>
-      <b>Cách dùng:</b> chọn tháng và phạm vi (≥ 2 chi nhánh) → xem ma trận → bấm ô để xem chứng từ hai bên → <b>Lập bảng</b> → <b>Gửi duyệt</b> → kế toán trưởng <b>Duyệt</b>.
-      {' '}Chỉ loại trừ khi cả hai bên cùng trong phạm vi. <b>Đang chuyển</b>: tiền chưa xác nhận nhận hoặc hàng chuyển kho chưa nhận. <b>Chưa khớp</b>: hai bên ghi lệch — kiểm tra chứng từ, không tự cân. Bảng không ghi vào sổ.
-    </div>
-  );
-}
-
 function TongCong({ t }: { t: Tong }) {
   return (
     <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', margin: '4px 0 8px' }}>

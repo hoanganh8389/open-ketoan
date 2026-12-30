@@ -286,8 +286,10 @@ export async function dongBoVaiTroNen(trx: ActionTx, tenantId: string, actor: st
 }
 
 // [2026-12-26 06:05 PM Nguyễn Văn Thủy] HT12-CHUAN — đơn vị tạo khi API đang chạy (seed) cũng có vai trò nền ngay: đảm bảo ở lần gọi API đầu của đơn vị, nhớ trong tiến trình; khởi động chỉ còn chạy nền (đóng góp)
-/** Dấu băm của vai-tro-nen.json hiện tại — lưu ở tenants.settings.vaiTroNen của đơn vị đã đồng bộ. */
-const bamNen = (() => { let b: string | null = null; return () => (b ??= createHash('sha256').update(JSON.stringify(vaiTroNen())).digest('hex').slice(0, 16)); })();
+// [2026-12-29 10:06 PM Nguyễn Văn Thủy] HT12-CHUAN — băm theo bộ quyền THỰC áp (sau lọc mã đã khai): tệp vị trí không đổi mà danh mục quyền thêm mã (vd quy:*) thì
+//   dấu băm vẫn đổi → khởi động tự đồng bộ lại (trước: Kế toán quỹ kẹt 13/72 quyền vì lần đồng bộ đầu mã quy:* chưa khai) (đóng góp)
+/** Dấu băm bộ vai trò nền sẽ áp (mã, tên, quyền đã khai) — lưu ở tenants.settings.vaiTroNen của đơn vị đã đồng bộ. */
+const bamNen = (() => { let b: string | null = null; return () => (b ??= createHash('sha256').update(JSON.stringify(vaiTroNen().map((v) => [v.code, v.label, v.permissions.filter((p) => isKnownPermission(p as never))]))).digest('hex').slice(0, 16)); })();
 const daDungNen = new Set<string>();
 const dangDongBo = new Map<string, Promise<void>>();
 type NhatKy = { warn: (o: object, m: string) => void; info: (o: object, m: string) => void };

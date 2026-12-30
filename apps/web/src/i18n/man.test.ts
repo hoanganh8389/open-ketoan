@@ -63,7 +63,7 @@ describe('dichMenu', () => {
     const ten = (path: string) => en.find(({ m }) => m.path === path)?.m.label;
     expect(ten('/kho/chuyen-kho')).toBe('Stock transfer');
     expect(ten('/bao-cao/chuyen-kho')).toBe('Internal transfer ledger');
-    expect(ten('/app/pos/don-ban')).toBe('POS sales orders');
+    // [2026-12-30 08:58 AM Nguyễn Văn Thủy] VFER-D1 — mục Đơn bán máy POS (BH13) đã gộp vào Bán hàng (Đ3): không còn mục menu riêng (đóng góp)
     expect(en.find(({ m }) => m.key === 'mod-pos')?.m.label).toBe('POS retail');
     expect(en.filter(({ m, nhom }) => !CHUA_DICH.has(nhom) && /[ăâđêôơưạảãáàặẳẵắằậẩẫấầẹẻẽéèệểễếềịỉĩíìọỏõóòộổỗốồợởỡớờụủũúùựửữứừỵỷỹýỳ]/i.test(m.label)).map(({ m }) => m.key)).toEqual([]);
     expect(phang(CORE_MENU).map(({ m }) => m.label)).toEqual(tatCa.map(({ m }) => m.label));

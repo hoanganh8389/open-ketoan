@@ -11,6 +11,8 @@
  * Ghi cần settings:write như BH18.
  * ============================================================================================================================
  */
+// [2026-12-29 10:31 PM Nguyễn Văn Thủy] O-NGAY — ô gốc ngày / giờ → NgayInput / GioInput (dd/mm/yyyy, 24 giờ) theo rào o-ngay-goc (đóng góp)
+import { GioInput, NgayInput } from '@/components/NgayInput';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -207,8 +209,8 @@ function BuocThoiGian({ f, set }: { f: OldForm; set: DatForm }) {
           <Tich lop="dd-chon-dam" nhan={t('didong:ct.khoang_ngay')} v={f.dateOn} on={(v) => set({ dateOn: v })} />
           {f.dateOn && (
             <div className="dd-hai">
-              <label className="dd-o">{t('didong:ct.tu_ngay')}<input type="date" value={f.validFrom} onChange={(e) => set({ validFrom: e.target.value })} /></label>
-              <label className="dd-o">{t('didong:ct.den_ngay')}<input type="date" value={f.validTo} onChange={(e) => set({ validTo: e.target.value })} /></label>
+              <label className="dd-o">{t('didong:ct.tu_ngay')}<NgayInput value={f.validFrom} onChange={(e) => set({ validFrom: e.target.value })} /></label>
+              <label className="dd-o">{t('didong:ct.den_ngay')}<NgayInput value={f.validTo} onChange={(e) => set({ validTo: e.target.value })} /></label>
             </div>
           )}
         </div>
@@ -216,8 +218,8 @@ function BuocThoiGian({ f, set }: { f: OldForm; set: DatForm }) {
           <Tich lop="dd-chon-dam" nhan={t('didong:ct.khung_gio')} v={f.timeOn} on={(v) => set({ timeOn: v })} />
           {f.timeOn ? (
             <div className="dd-hai">
-              <label className="dd-o">{t('didong:ct.tu_gio')}<input type="time" value={f.timeFrom} onChange={(e) => set({ timeFrom: e.target.value })} /></label>
-              <label className="dd-o">{t('didong:ct.den_gio')}<input type="time" value={f.timeTo} onChange={(e) => set({ timeTo: e.target.value })} /></label>
+              <label className="dd-o">{t('didong:ct.tu_gio')}<GioInput value={f.timeFrom} onChange={(e) => set({ timeFrom: e.target.value })} /></label>
+              <label className="dd-o">{t('didong:ct.den_gio')}<GioInput value={f.timeTo} onChange={(e) => set({ timeTo: e.target.value })} /></label>
             </div>
           ) : <span className="dd-ca-ngay">{t('didong:ct.ca_ngay')}</span>}
         </div>

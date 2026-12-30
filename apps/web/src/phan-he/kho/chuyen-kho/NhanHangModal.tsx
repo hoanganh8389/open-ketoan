@@ -72,7 +72,7 @@ export function NhanHangModal({ doc, saving, error, onOk, onClose, phieuDo, onLu
           <button type="button" className="btn btn-sm" onClick={dungSoMoi}>{t('phieudo:nhan.dung_so_moi')}</button>
         </div>
       )}
-      {phieuDo && !gocDoi.doi && <div className="alert alert-info" role="status">{t('phieudo:nhan.tu_phieu_do')}</div>}
+      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
       {/* [2026-12-12 11:45 AM kiennt] NT-KHO-014 — dải báo luôn chiếm chỗ (đủ / thiếu / thừa đổi chữ, không chèn thêm): gõ số ở dòng đầu không đẩy bảng
           xuống làm cú bấm kế tiếp rơi nhầm dòng; số lẻ viết kiểu Việt (9,75) (đóng góp) */}
       {over.length > 0
@@ -80,7 +80,7 @@ export function NhanHangModal({ doc, saving, error, onOk, onClose, phieuDo, onLu
         : short
           ? <div className="alert alert-warn" role="status">Nhận thiếu {qtyText(Math.round((total - got) * 10000) / 10000)}: kho {doc.toBranchCode} nhập đúng số thực nhận. Phần chưa nhận vẫn là
             <b> hàng đang chuyển</b>, phiếu ở trạng thái <b>Đang nhận</b> — nhận tiếp khi hàng tới, hoặc kế toán lập biên bản chênh lệch.</div>
-          : <div className="alert alert-info" role="status">{lanTruoc ? `Lần nhận ${lanTruoc + 1}: mặc định nhận đủ số còn chờ.` : 'Mặc định nhận đủ số xuất.'} Dòng nào thiếu thì sửa ô <b>Thực nhận</b> và ghi lý do ở ô Ghi chú — phần thiếu chờ nhận tiếp.</div>}
+          : <div className="alert" role="status" aria-hidden="true" style={{ visibility: 'hidden' }}>&nbsp;</div>}
       <div className="ph-the-gop">
         <KhungThongTin tomTat={[['Phiếu', doc.docNo], ['Xuất', `${doc.fromBranchCode}${doc.fromWarehouse ? ` · ${doc.fromWarehouse}` : ''}`], ['Nhập', `${doc.toBranchCode}${doc.toWarehouse ? ` · ${doc.toWarehouse}` : ''}`], ['Ngày nhận', viDate(date)]]}>
           <NhomThongTin ten="Chuyển kho" className="nhom-ncc">

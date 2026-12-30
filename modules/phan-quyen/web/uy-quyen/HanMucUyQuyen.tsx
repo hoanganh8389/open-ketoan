@@ -4,8 +4,9 @@
  * Gán qua POST /api/v1/users/:id/roles (core.roles.assign: amountMax, validUntil); thu hồi qua …/roles/:id/revoke. Hạn mức chỉ áp cho quyền duyệt
  * (vd duyệt xuất phiếu chuyển kho); hết giờ thì máy chủ từ chối, không cần ai thu hồi. Thiết kế: docs/dac-ta-nghiep-vu/van-hanh-chuoi/bl-16-thiet-ke.md.
  */
+// [2026-12-29 10:31 PM Nguyễn Văn Thủy] O-NGAY — ô gốc ngày / giờ → NgayInput / NgayGioInput theo rào o-ngay-goc (đóng góp)
 import { useState } from 'react';
-import { ErrorBox, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { ErrorBox, errorText, useApi, useQuery, useQueryClient, NgayGioInput } from '@ketoan/ui-kit';
 import { needsPassword } from '../lib/matrix';
 import { laRieng } from '../lib/luu-quyen';
 
@@ -91,7 +92,7 @@ export function HanMucUyQuyen({ userId }: { userId: string }) {
           {dsNoi.map((x) => <option key={x.id} value={String(x.id)}>{x.code} · {x.name}</option>)}
         </select>}</label>
         <label>Hạn mức duyệt (đ)<br /><input className="input input-sm" inputMode="numeric" placeholder="Không giới hạn" value={hanMuc} onChange={(e) => setHanMuc(e.target.value)} /></label>
-        <label>Hiệu lực đến<br /><input className="input input-sm" type="datetime-local" value={den} onChange={(e) => setDen(e.target.value)} /></label>
+        <label>Hiệu lực đến<br /><NgayGioInput className="input input-sm" value={den} onChange={(e) => setDen(e.target.value)} /></label>
         <button type="button" className="btn btn-sm" disabled={ban || Boolean(thieu)} title={thieu || 'Giao phân công có hạn mức / giờ hết'} onClick={() => void giao()}>Giao</button>
       </div>
       {hoiMk ? <label style={{ display: 'block', marginTop: 6 }}>Mật khẩu của bạn <input className="input input-sm" type="password" autoComplete="current-password" value={mk} onChange={(e) => setMk(e.target.value)} /></label> : null}

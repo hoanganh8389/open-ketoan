@@ -5,7 +5,7 @@
 // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — màn chốt ngày cửa hàng (đóng góp)
 // [2026-12-24 04:50 PM Võ Hoàng] STORE-DAY-RT — trạng thái "Đã chuyển kế toán, chờ ghi sổ" (chứng từ) / "Chờ kế toán ghi sổ" (ngày), tách số đã ghi và chờ ghi; chữ mới qua t() (đóng góp)
 import { useMemo, useState } from 'react';
-import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, ThanhDanhSach, errorText, useApi, useCan, useMutation, useNutBang, useQuery, useT, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, ThanhDanhSach, errorText, useApi, useCan, useKhoaQuyen, useMutation, useNutBang, useQuery, useT, type GridColumn } from '@ketoan/ui-kit';
 import { M, kyThang, useLocThanh, usePage, useRange, vnd } from '../lib';
 
 type Ngay = { branch: string; date: string; cho: number; loi: number; daChuyen: number; daGhi: number; huy: number; trangThai: 'chua-chot' | 'chot-loi' | 'cho-ghi-so' | 'da-chot'; chotBoi: string; chotLuc: string | null; doanhThu: number | null };
@@ -54,6 +54,7 @@ export function ChotNgayPage() {
   const nb = useNutBang();
   const api = useApi();
   const can = useCan();
+  const khoa = useKhoaQuyen();
   // [2026-12-29 12:07 PM Johnny Chu - Chu Hoàng Anh] L2-02 — người có pos:close-day mà không có pos:report (Cửa hàng trưởng) đọc qua đường riêng gác bằng quyền đóng ngày (chủ chốt (b) 29/12)
   const goc = can('pos:report') ? '/chot-ngay' : '/chot-ngay/cua-hang';
   const q = usePage<Ngay[]>(goc === '/chot-ngay' ? 'chot-ngay' : 'chot-ngay-cua-hang', goc, r.applied);
@@ -94,10 +95,11 @@ export function ChotNgayPage() {
               {(d.data?.kiem ?? []).map((k) => (
                 <div key={k.ma} className={`alert ${k.muc === 'chan' ? 'alert-bad' : 'alert-warn'}`}>{k.noiDung}: <b>{k.so}</b>{k.muc === 'chan' ? ' — phải xử lý trước khi chốt' : ''}</div>
               ))}
-              {can('pos:close-day') && conCho && (
+              {/* [2026-12-30 06:49 AM Nguyễn Văn Thủy] VFER-D2 — nút không giấu: thiếu quyền thì hiện mờ + lý do (đóng góp) */}
+              {conCho && (
                 <div className="row" style={{ gap: 8, alignItems: 'center' }}>
-                  <input className="input" style={{ maxWidth: 360 }} placeholder="Ghi chú (không bắt buộc)" value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} />
-                  <button type="button" className="btn btn-primary" disabled={chan.length > 0 || chot.isPending} onClick={() => chot.mutate()}>
+                  <input className="input" style={{ maxWidth: 360 }} placeholder="Ghi chú (không bắt buộc)" value={ghiChu} disabled={!can('pos:close-day')} onChange={(e) => setGhiChu(e.target.value)} />
+                  <button type="button" className="btn btn-primary" disabled={!can('pos:close-day') || chan.length > 0 || chot.isPending} title={khoa('pos:close-day')} onClick={() => chot.mutate()}>
                     {chot.isPending ? 'Đang chốt…' : `Chốt ngày (${pick.cho + pick.loi} chứng từ)`}
                   </button>
                 </div>

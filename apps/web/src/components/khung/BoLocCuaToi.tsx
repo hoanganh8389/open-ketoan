@@ -79,11 +79,12 @@ export function vaiChiaSe(ds: readonly VaiDonVi[], locale: 'vi' | 'en'): RoleOpt
 
 /** Nút "Bộ lọc của tôi ▾" của lõi cho một màn danh sách. `search` = chuỗi query đang xem; `onSearch` nhận chuỗi của bộ lọc được chọn. */
 export function BoLocCuaToi({ meta, search, onSearch }: { meta: ScreenMeta; search: string; onSearch: (s: string) => void }) {
-  const { user } = useAuth();
+  const { user, can } = useAuth();
   const goc = `ketoan.views.${user?.tenant.id ?? '-'}.${user?.id ?? '-'}`;
   const { locale } = useT();
   // [2026-12-28 10:41 PM Johnny Chu - Chu Hoàng Anh] BL-28-VITRI — chỉ người lưu được bộ lọc dùng chung (settings:write) đọc được; người khác ⇒ rỗng, lõi không hiện ô chọn vai cho họ
-  const ds = useQuery({ queryKey: ['views', 'share-roles', user?.tenant.id ?? '-'], enabled: !!user, staleTime: 300_000, retry: false,
+  // [2026-12-30 08:37 AM Nguyễn Văn Thủy] VFER-D1 — chỉ hỏi khi có settings:write (người khác máy chủ trả 403) (đóng góp)
+  const ds = useQuery({ queryKey: ['views', 'share-roles', user?.tenant.id ?? '-'], enabled: !!user && can('settings:write'), staleTime: 300_000, retry: false,
     queryFn: () => api.getQuiet<{ items?: VaiDonVi[] }>('/api/v1/views/share-roles').then((r) => r.data?.items ?? [], () => []) });
   const call = useMemo(() => boLocMayChu(mayChu, khoTrinhDuyet(), goc, meta.key), [goc, meta.key]);
   const vai = useMemo(() => vaiChiaSe(ds.data ?? [], locale === 'en' ? 'en' : 'vi'), [ds.data, locale]);

@@ -86,11 +86,7 @@ export function CongThucGiaVonPage() {
   return (
     <div>
       <PageHeader title="Công thức giá vốn" code="ACC49A" subtitle="Bình quân gia quyền theo tháng, theo từng mã hàng, từng chi nhánh" helpKey="cong-thuc-gia-von" />
-      {d.withUnit < d.branches && (
-        <div className="alert alert-warn" style={{ marginBottom: 12 }}>
-          {d.branches - d.withUnit} / {d.branches} chi nhánh chưa gán đơn vị hạch toán. Các chi nhánh này đang dùng chung một đơn giá, chưa tính riêng theo chi nhánh.
-        </div>
-      )}
+      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 12, marginBottom: 12 }}>
         {(['internal', 'tax'] as const).map((b) => <FormulaCard key={b} f={COST_FORMULAS[b]} active={b === d.book} />)}
       </div>

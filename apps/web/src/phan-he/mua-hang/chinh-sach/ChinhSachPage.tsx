@@ -7,6 +7,7 @@
  *  - Dự kiến do người lập ước tính; đã hạch toán đọc từ chứng từ đã ghi sổ (không bảng riêng).
  */
 import { ChevronDown } from 'lucide-react';
+import { useInXuatMan } from '@/lib/auth';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
@@ -44,6 +45,7 @@ const TABS: [Tab, string][] = [['tong-quan', 'Tổng quan'], ['ds', 'Chính sác
 const THE_CU: Record<string, KieuBc> = { ncc: 'ncc', loai: 'nhom', kt: 'kt', 'hach-toan': 'tung' };
 
 export function ChinhSachPage() {
+  const { khoaXuat } = useInXuatMan(); // [2026-12-29 06:41 PM Nguyễn Văn Thủy] VFER-G4 — nút Xuất Excel theo mã export của MH04 (đóng góp)
   const navigate = useNavigate();
   const { data, isLoading, refresh } = useMuaHang();
   const tt = useScreenActions('mua-hang.chinh-sach');
@@ -132,7 +134,7 @@ export function ChinhSachPage() {
           <div className="cs-thanh-loc">
             <Doan<'ds' | 'so-sanh'> ds={[['so-sanh', 'So sánh chính sách'], ['ds', 'Danh sách', all.length]]} chon={kieuDs} onChon={(v) => doi({ kieu: v })} />
             <span style={{ flex: 1 }} />
-            <button type="button" className="btn btn-sm" onClick={() => xuatMt.current?.()}>Xuất Excel</button>
+            <button type="button" className="btn btn-sm" disabled={!!khoaXuat} title={khoaXuat} onClick={() => xuatMt.current?.()}>Xuất Excel</button>
           </div>
           <div className="ss-page cs-ma-tran"><MaTranMua policies={all} docs={data.docs} cua={cnLv.code} tenCua={cnLv.name} xuatRef={xuatMt} /></div>
         </>}

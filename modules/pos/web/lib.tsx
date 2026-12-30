@@ -1,6 +1,6 @@
 /** Dùng chung cho các màn quản trị bán lẻ (NT-BH-008): bảng tham số kỳ / chi nhánh, gọi API module, nhãn trạng thái. */
-import { createContext, useContext, useState, type ReactNode } from 'react';
-import { BranchCheckList, FilterLayout, PeriodField, useApi, useBoLoc, useQuery } from '@ketoan/ui-kit';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { BranchCheckList, FilterLayout, Loading, PeriodField, useApi, useBoLoc, useQuery } from '@ketoan/ui-kit';
 import { nhanMucChon, type MucChon } from './screens/khuyen-mai/muc-chon';
 
 export const M = '/api/v1/m/pos';
@@ -193,3 +193,10 @@ export const time = (iso: string | null | undefined): string => {
 /** Kỳ cho tiêu đề Excel / dòng chú thích: "01/12/2026 – 07/12/2026"; thiếu một đầu thì chỉ ghi đầu có. */
 export const ky = (from?: string | null, to?: string | null): string => [from, to].filter(Boolean).map((x) => ngay(x)).join(' – ');
 export const vnd = (n: number | null | undefined) => (n === null || n === undefined ? '' : new Intl.NumberFormat('vi-VN').format(n));
+
+// [2026-12-29 08:25 PM Nguyễn Văn Thủy] POS-VAO-BAN-HANG — màn đã thành thẻ của màn lõi (BH16 → BH29, BH13 → BH10, BH14 → BH11):
+//   mở thẳng đường cũ (link / màn ghim cũ) thì chuyển sang màn lõi đúng thẻ (đóng góp)
+export function ChuyenSang({ den }: { den: string }) {
+  useEffect(() => { window.location.replace(den); }, [den]);
+  return <Loading />;
+}

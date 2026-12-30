@@ -348,6 +348,22 @@ tr.nx-loi td { background: #fff5f5; }
 .nx-the small { color: var(--ink-500); font-size: 12px; }
 .nx-the:hover { border-color: var(--brand-500); text-decoration: none; }
 .nx-the:disabled { opacity: 0.55; cursor: not-allowed; }
+/* [2026-12-29 02:18 PM Nguyễn Văn Thủy] NHAP-DAU-KY — TI14 hai cột: các bước bên trái, bước đang chọn bên phải (đóng góp) */
+.nx-trang { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 14px; align-items: start; }
+.nx-buoc-ds { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 8px; max-height: calc(100vh - 140px); overflow: auto; padding-right: 4px; }
+.nx-buoc-ds h4 { margin: 10px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--ink-500); }
+.nx-buoc-ds h4:first-child { margin-top: 0; }
+.nx-buoc-muc { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 13px; color: var(--ink-700); text-align: left; cursor: pointer; }
+.nx-buoc-muc b { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--line-soft); font-size: 11px; }
+.nx-buoc-muc:hover { background: var(--brand-50); }
+.nx-buoc-muc.on { background: var(--brand-50); color: var(--brand-700); font-weight: 600; }
+.nx-buoc-muc.on b { background: var(--brand-600); color: #fff; }
+.nx-buoc-ct { padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.nx-buoc-ct h3 { margin: 0; font-size: 17px; }
+.nx-buoc-ct p { margin: 0; }
+.nx-buoc-nut { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
+.nx-buoc-tiep { align-self: flex-start; background: none; border: 0; padding: 2px 0; color: var(--base); font-weight: 600; cursor: pointer; }
+.nx-buoc-tiep:hover { text-decoration: underline; }
 .nx-table table.grid th { background: var(--gd-head, var(--n-100)); color: var(--ink-900); }
 .nx-the-list > .card + .card { margin-top: 0; }
 

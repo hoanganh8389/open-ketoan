@@ -31,7 +31,7 @@ const memKey = (id: string) => `ketoan.nhap-excel.${id}`;
 const readMem = (id: string): Partial<Saved> => { try { return JSON.parse(localStorage.getItem(memKey(id)) ?? '{}') as Partial<Saved>; } catch { return {}; } };
 
 /** Tệp mẫu: dòng tiêu đề + dòng ví dụ (hoặc dữ liệu điền sẵn của loại — NT-DM-017); sheet "Hướng dẫn" liệt kê từng cột. */
-async function taiMau(loai: NhapLoai) {
+export async function taiMau(loai: NhapLoai) {
   const XLSX = await import('@/lib/excelChuan').then((m) => m.xlsxChuan()); // [2026-11-11 Nguyễn Văn Thủy] xuất Excel định dạng chuẩn (đóng góp)
   const wb = XLSX.utils.book_new();
   const san = loai.mau ? await loai.mau() : null; // [2026-11-20 kiennt] NT-DM-017 — mẫu có sẵn dữ liệu (đóng góp)
@@ -180,7 +180,7 @@ export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoaiChan; onClose
 
   return (
     <Modal voucher={{ keys: 'Các bước: chọn tệp → ghép cột → kiểm tra (chưa ghi) → nhập dòng hợp lệ · Esc - Thoát' }} title={`Nhập ${loai.title.toLowerCase()} từ Excel`} onClose={onClose} footer={footer}>
-      {loai.dich && <div className="full alert alert-info" style={{ marginBottom: 6 }}><b>{loai.dich}</b></div>}
+      {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
       <div className="full nx-steps">
         {STEPS.map((s, i) => <span key={s} className={i === step ? 'on' : i < step ? 'xong' : undefined}><b>{i + 1}</b>{s}</span>)}
       </div>

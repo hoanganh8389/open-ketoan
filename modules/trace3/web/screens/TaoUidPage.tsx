@@ -1,7 +1,7 @@
 /** KHO17 Tạo VnUid và in tem (NT-KHO-019) — danh sách các lần tạo theo khuôn MH11 (BIZCITY-EXTENSION §3g) + form tạo. */
 // [2026-12-27 08:10 PM khanhtd] NGHIEM-THU — NT-KHO-019: màn tạo VnUid (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient, useT, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useKhoaQuyen, useChonDong, useNutBang, useQuery, useQueryClient, useT, type GridColumn } from '@ketoan/ui-kit';
 import { M, P_CANCEL, P_CREATE, labelOf, monthStart, today, type Batch, type Uid } from '../lib';
 import { HopLyDo, InTem } from './hop-thoai';
 import { TaoUidForm } from './TaoUidForm';
@@ -9,6 +9,7 @@ import { TaoUidForm } from './TaoUidForm';
 export function TaoUidPage() {
   const api = useApi();
   const can = useCan();
+  const khoa = useKhoaQuyen(); // [2026-12-29 09:38 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const { t } = useT();
   const [from, setFrom] = useState(monthStart());
@@ -67,12 +68,12 @@ export function TaoUidPage() {
         <ThanhDanhSach huongDan="trace3" lamMoi={() => void list.refetch()} bang={nb}
           ky={{ from, to, onChange: (f, v) => { setFrom(f); setTo(v); } }}
           chiNhanh={{ value: branches, onChange: setBranches }}
-          them={can(P_CREATE) ? { chinh: { key: 'them', label: t('trace3:create.add'), onClick: () => { setNotice(null); setForm(true); } }, luaChon: [] } : undefined}
+          them={{ quyen: P_CREATE, chinh: { key: 'them', label: t('trace3:create.add'), onClick: () => { setNotice(null); setForm(true); } }, luaChon: [] }}
           boLoc={bl.boLoc(<label>{t('trace3:filter.search')} <input className="input" value={bl.nhap.q} placeholder={t('trace3:filter.search_batch')} onChange={(e) => bl.dat('q', e.target.value)} /></label>)}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
             <button type="button" className="btn btn-sm" onClick={() => void withUids(ch.daChon, setPrint)}>{t('trace3:action.print')}</button>
-            {can(P_CANCEL) && <button type="button" className="btn btn-sm" disabled={!ch.daChon.some((b) => b.inStock > 0) || ch.so > 1} title={t('trace3:cancel.only_in_stock')}
-              onClick={() => void withUids(ch.daChon, (u) => setCancel(u.filter((x) => x.status === 'in_stock' || x.status === 'opened').map((x) => x.code)))}>{t('trace3:action.cancel_uid')}</button>}
+            <button type="button" className="btn btn-sm" disabled={(!ch.daChon.some((b) => b.inStock > 0) || ch.so > 1) || !!khoa(P_CANCEL)} title={khoa(P_CANCEL) ?? (t('trace3:cancel.only_in_stock'))}
+              onClick={() => void withUids(ch.daChon, (u) => setCancel(u.filter((x) => x.status === 'in_stock' || x.status === 'opened').map((x) => x.code)))}>{t('trace3:action.cancel_uid')}</button>
           </> }} />
         <DataGrid<Batch> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={[ch.cot, ...columns]} rowKey={(r) => r.id} storageKey="trace3-lan-tao" exportName="trace3-lan-tao-uid"
           emptyText={t('trace3:create.empty')} onRowDoubleClick={(r) => void withUids([r], setPrint)} />

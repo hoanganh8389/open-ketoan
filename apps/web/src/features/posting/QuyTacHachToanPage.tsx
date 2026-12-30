@@ -14,7 +14,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useQuyenMan } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { nhapLoai } from '@/lib/nhapExcel';
@@ -88,8 +88,9 @@ const thuTuNhom = (tenDu: string) => {
 const xepNhom = <G extends { name: string }>(gs: G[]): G[] => gs.map((g, i) => ({ g, i })).sort((a, b) => thuTuNhom(a.g.name) - thuTuNhom(b.g.name) || a.i - b.i).map((x) => x.g);
 
 export function QuyTacHachToanPage() {
-  const { can } = useAuth();
-  const canWrite = can('settings:write');
+  const qmQt = useQuyenMan('he-thong.cn-cau-hinh-quy-tac-hach-toan');
+  const canWrite = qmQt.co('update');
+  const khoa = qmQt.lyDo('update'); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const q = useQuery({ queryKey: ['posting-scheme'], queryFn: () => api.get<Scheme>('/api/v1/posting/scheme') });
   const [params] = useSearchParams();
   const moThang = params.get('nghiep-vu');
@@ -181,7 +182,7 @@ export function QuyTacHachToanPage() {
                       const l = r.l;
                       const k = kOf(l);
                       return <>{l.source === 'rule' && k && <button className="btn btn-sm" disabled={!canWrite} title={`Đổi tài khoản — chỉ chọn trong ${k.range.join(', ')}`} onClick={() => setEditKey(k)}>Đổi</button>}
-                        {l.source === 'reason' && canWrite && reasonAcc(l, data.reasons) && <button className="btn btn-sm" title="Đổi cặp Nợ / Có của lý do" onClick={() => setEditReason(reasonAcc(l, data.reasons)!.r)}>Đổi</button>}</>;
+                        {l.source === 'reason' && reasonAcc(l, data.reasons) && <button className="btn btn-sm" disabled={!!khoa} title={khoa ?? 'Đổi cặp Nợ / Có của lý do'} onClick={() => setEditReason(reasonAcc(l, data.reasons)!.r)}>Đổi</button>}</>;
                     } },
                   ]}
                 />
@@ -633,6 +634,7 @@ const uniq = (a: string[]) => [...new Set(a.filter(Boolean))];
 const boDau = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 
 function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Scheme; canWrite: boolean; nutXem: React.ReactNode; onRefresh: () => unknown; onPurpose: (p: Partial<Purpose> & { isNew?: boolean }) => void }) {
+  const khoa = useQuyenMan('he-thong.cn-cau-hinh-quy-tac-hach-toan').lyDo('update'); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, khoá kèm lý do (đóng góp)
   const { t } = useT();
   const exportRef = useRef<(() => void) | null>(null);
   const nb = useNutBang();
@@ -791,14 +793,14 @@ function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Schem
         <ThanhDanhSach huongDan="quy-tac-hach-toan"
           them={luaChonThem.length ? { luaChon: luaChonThem } : undefined}
           lamMoi={() => void onRefresh()}
-          nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+          nhapExcel={() => setNhapExcel(true)}
           bang={bang}
           boLoc={bl.boLoc(<>
             <Field label={t('ketoan:action.search')}><input className="input" value={bl.nhap.tim} onChange={(e) => bl.dat('tim', e.target.value)} placeholder="Tìm chứng từ, tài khoản…" /></Field>
             <label className="checkbox"><input type="checkbox" checked={bl.nhap.moHet} onChange={(e) => bl.dat('moHet', e.target.checked)} /> Mở mọi nhóm</label>
           </>)}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
-            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={t('ketoan:hint.select_row')} onClick={() => mot && moDong(mot, true)}>{t('modal.edit')}</button>}
+            <button type="button" className="btn btn-sm" disabled={(!mot) || !!khoa} title={khoa ?? (t('ketoan:hint.select_row'))} onClick={() => mot && moDong(mot, true)}>{t('modal.edit')}</button>
           </> }} />
         <DataGrid compact columnsRef={nb.cot} storageKey="acc41-gon-v5" exportName="tai-khoan-ngam-dinh" exportRef={exportRef} rows={rows} rowKey={(r) => r.id} columns={[ch.cot, ...cols]}
           rowKind={(r) => (r.kind === 'nhom' ? 'group' : 'data')}
@@ -1065,7 +1067,7 @@ function ReasonCard({ reasons, codes, canWrite, onEdit }: { reasons: ReasonRow[]
         { key: 'debitAccount', header: <span title="Tài khoản ghi Nợ">TK Nợ</span>, title: 'TK Nợ', render: (r) => acc(r.debitAccount, r.debitName, r.debitStatus) },
         { key: 'creditAccount', header: <span title="Tài khoản ghi Có">TK Có</span>, title: 'TK Có', render: (r) => acc(r.creditAccount, r.creditName, r.creditStatus) },
         { key: 'debitRange', header: <span title="Đầu số được chọn">Phạm vi</span>, title: 'Phạm vi', className: 'mono muted', render: (r) => <span title="Nợ trong … / Có trong …">Nợ {r.debitRange.join(', ')} · Có {r.creditRange.join(', ')}</span> },
-        { key: 'exists', header: '', noFilter: true, noSort: true, noExport: true, render: (r) => canWrite && <button className="btn btn-sm" onClick={() => onEdit(r)} title="Đổi cặp Nợ / Có">{r.exists ? 'Đổi' : 'Khai'}</button> },
+        { key: 'exists', header: '', noFilter: true, noSort: true, noExport: true, render: (r) => <button className="btn btn-sm" disabled={!canWrite} onClick={() => onEdit(r)} title={canWrite ? 'Đổi cặp Nợ / Có' : 'Cần quyền sửa quy tắc hạch toán (ACC41)'}>{r.exists ? 'Đổi' : 'Khai'}</button> },
       ]} />
       </>
       <div className="muted" style={{ padding: '6px 10px', fontSize: 12 }}>Đổi tài khoản chỉ áp cho phiếu lập sau; phiếu đã ghi giữ nguyên (muốn sửa: đảo rồi lập lại ở Sổ ca bán).</div>

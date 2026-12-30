@@ -18,7 +18,7 @@ import { api, errorText } from '@/lib/api';
 import { date, dateTime, today, num } from '@/lib/format';
 import { BranchCheckList, SideField, branchesPicked } from '@/components/ReportPanel';
 import { DataGrid, type Column } from '@/components/DataGrid';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useQuyenMan } from '@/lib/auth';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — nút kết chuyển theo thao tác màn ACC6 (chay / namTruoc / huy / cauHinh) (đóng góp)
 import { useScreenActions } from '@/lib/screenActions';
 import { PageHeader } from '@/components/PageHeader';
@@ -317,7 +317,7 @@ function ClosingAddForm({ initialPeriod, initialBranches, onClose, onDone }: { i
         </div>
         <div style={{ minWidth: 0 }}>
           <ErrorBox error={rules.error ? errorText(rules.error) : periods.error ? errorText(periods.error) : saveOrder.error ? errorText(saveOrder.error) : run.error ? errorText(run.error) : null} />
-          {orderChanged && <div className="alert alert-warn" style={{ marginBottom: 6 }}>Đã sửa thứ tự trên lưới: bấm Kết chuyển sẽ lưu thứ tự mới vào danh mục bút toán kết chuyển (phiên bản mới) rồi mới kết chuyển.</div>}
+          {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
           {results && (
             <div style={{ marginBottom: 8 }}>
               {results.filter((r) => r.status === 'error' || r.status === 'blocked').map((r) => (
@@ -523,7 +523,6 @@ function CatalogueList({ onClose }: { onClose: () => void }) {
           {' '}Sửa danh mục thì các kỳ đã kết chuyển theo bộ cũ được đánh dấu "Cần kết chuyển lại".
         </div>
         {q.data?.errors.length ? <div className="alert alert-bad" style={{ marginBottom: 6 }}>Bút toán kết chuyển mẫu có lỗi, chưa kết chuyển được:<ul style={{ margin: '4px 0 0 18px' }}>{q.data.errors.map((e) => <li key={e}>{e}</li>)}</ul></div> : null}
-        {q.data?.warnings.length ? <div className="alert alert-warn" style={{ marginBottom: 6 }}><ul style={{ margin: '0 0 0 18px' }}>{q.data.warnings.map((w) => <li key={w}>{w}</li>)}</ul></div> : null}
         <ErrorBox error={q.error ? errorText(q.error) : save.error && !editing ? errorText(save.error) : null} />
         {q.isLoading ? <Loading /> : (
           <DataGrid
@@ -648,6 +647,7 @@ function YearEndTab() {
   const qc = useQueryClient();
   const { can } = useAuth();
   const tt = useScreenActions('ke-toan.ket-chuyen');
+  const khoaKc = useQuyenMan().lyDoMa('periods:lock');
   const { data: branches = [] } = useBranches();
   const [f, setF] = useState({ year: new Date().getFullYear(), fromAccount: '4212', toAccount: '4211' });
   const [rows, setRows] = useState<YearEndResult[] | null>(null);
@@ -665,8 +665,9 @@ function YearEndTab() {
         <div className="field"><label>TK lợi nhuận năm nay</label><AccountPicker className="input mono" value={f.fromAccount} onChange={(fromAccount) => change({ fromAccount })} /></div>
         <div className="field"><label>TK lợi nhuận năm trước</label><AccountPicker postingOnly className="input mono" value={f.toAccount} onChange={(toAccount) => change({ toAccount })} /></div>
         <button className="btn" disabled={!branchCodes.length || preview.isPending} title={!branchCodes.length ? t("bang:khoa.need_branch") : preview.isPending ? t("bang:busy") : undefined} onClick={() => preview.mutate()}>Xem trước</button>
-        {can('periods:lock') && tt.priorYear && (
-          <button className="btn btn-primary" disabled={!isPreview || run.isPending} title={isPreview ? '' : 'Bấm Xem trước để kiểm tra trước khi ghi sổ'}
+        {/* [2026-12-30 06:45 AM Nguyễn Văn Thủy] VFER-D2 — nút không giấu: thiếu quyền thì hiện mờ + lý do (đóng góp) */}
+        {tt.priorYear && (
+          <button className="btn btn-primary" disabled={!can('periods:lock') || !isPreview || run.isPending} title={khoaKc ?? (isPreview ? '' : 'Bấm Xem trước để kiểm tra trước khi ghi sổ')}
             onClick={() => window.confirm(`Chuyển số dư ${f.fromAccount} đến 31/12/${f.year - 1} sang ${f.toAccount}, ghi ngày 01/01/${f.year}?`) && run.mutate()}>Kết chuyển</button>
         )}
       </div>

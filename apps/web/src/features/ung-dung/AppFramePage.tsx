@@ -19,7 +19,8 @@ export function AppFramePage() {
   if (q.isLoading) return <Loading />;
   if (q.error) return <ErrorBox error={errorText(q.error)} />;
   if (!app) return <div className="alert alert-bad">Bản cài này không có app "{key}".</div>;
-  if (!app.ui) return <div className="alert alert-info">App {app.label} không có giao diện nhúng.</div>;
+  // [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp)
+  if (!app.ui) return <span className="muted">App {app.label} không có giao diện nhúng.</span>;
   if (app.installation?.status !== 'active') {
     return <div className="alert alert-info">App {app.label} chưa kết nối hoặc đang tắt cho đơn vị. Xem <Link to="/tien-ich/ung-dung">Ứng dụng kết nối</Link>.</div>;
   }

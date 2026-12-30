@@ -404,8 +404,10 @@ export async function dependentsOf(trx: Db, tenantId: string, id: string): Promi
 }
 
 /** Danh sách chứng từ; bộ lọc chạy trong SQL (chỉ mục theo NCC / trạng thái / ngày). */
-export async function listDocs(trx: Db, tenantId: string, f: { kind?: string; status?: string; partnerCode?: string; from?: string; to?: string } = {}): Promise<StoredDoc[]> {
+// [2026-12-29 04:50 PM Nguyễn Văn Thủy] THANH-NUT-CHUNG — danh sách MH11 nhận branchCodes: người giao theo chi nhánh / vùng mở được danh sách (lớp quyền chi nhánh ép về phạm vi được giao; thiếu tham số này lớp đó bỏ quyền đọc ⇒ 403 cho mọi vị trí chi nhánh) (đóng góp)
+export async function listDocs(trx: Db, tenantId: string, f: { kind?: string; status?: string; partnerCode?: string; from?: string; to?: string; branchCodes?: string[] } = {}): Promise<StoredDoc[]> {
   let q = trx.selectFrom('purchase_documents').selectAll().where('tenant_id', '=', tenantId);
+  if (f.branchCodes?.length) q = q.where('branch_code', 'in', f.branchCodes);
   if (f.kind) q = q.where('kind', 'in', f.kind.split(','));
   if (f.status) q = q.where('status', '=', f.status);
   if (f.partnerCode) q = q.where('partner_code', '=', f.partnerCode);

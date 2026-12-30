@@ -99,7 +99,7 @@ export function TaoUidForm({ branchCode, onClose, onCreated }: { branchCode: str
         <BangDong rows={rows} cot={cols} rowKey={keyOf} rongToiThieu={760} onRowClick={(l) => { if (line !== l) { reset(); setLine(keyOf(l)); } }}
           trong={ready && !lines.isFetching ? t('trace3:create.lines_none') : t('trace3:create.lines_wait')} />
         {lotBlank && <div className="alert alert-warn">{t('trace3:create.lot_blank')}</div>}
-        {scope === 'item' && line?.tracksLot && <div className="alert alert-warn">{t('trace3:create.tracks_lot')}</div>}
+        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
         {line && unit && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px 16px' }}>
             <Field label={t('trace3:col.unit')}>

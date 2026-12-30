@@ -37,8 +37,7 @@ export default defineWebModule({
   label: 'Bán lẻ máy POS',
   // [2026-12-20 12:40 AM Võ Hoàng] PHASE-047 — I18N đợt 3: labelKey cho mục menu, chữ ở web/messages.ts (đóng góp)
   menu: [
-    { key: 'pos-don-ban', label: 'Đơn bán máy POS', labelKey: 'pos:menu.don_ban', path: '/app/pos/don-ban', code: 'BH13', permission: P },
-    { key: 'pos-tra-hang', label: 'Phiếu trả hàng máy POS', labelKey: 'pos:menu.tra_hang', path: '/app/pos/tra-hang', code: 'BH14', permission: P },
+    // [2026-12-29 08:25 PM Nguyễn Văn Thủy] POS-VAO-BAN-HANG — BH13 / BH14 thành thẻ Máy POS của BH10 / BH11, không còn mục menu riêng (đóng góp)
     { key: 'pos-ca-ban', label: 'Sổ ca bán', labelKey: 'pos:menu.ca_ban', path: '/app/pos/ca-ban', code: 'BH15', permission: P },
     { key: 'pos-chot-ngay', label: 'Chốt ngày', path: '/app/pos/chot-ngay', code: 'BH31', permission: P },
     // [2026-12-14 09:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-123: BH16 không còn mục menu — mở ở BH29 thẻ "Bán lẻ tại quầy" (/ban-hang/bieu-do?the=ban-le);

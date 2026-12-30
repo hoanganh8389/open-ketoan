@@ -10,7 +10,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useQuyenMan } from '@/lib/auth';
 import { useMaLoi } from '@/components/QuyTacDanhMuc';
 import { PageHeader } from '@/components/PageHeader';
 import { CanhBao, ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
@@ -46,7 +46,7 @@ export function BranchesPage() {
   // [2026-12-15 10:21 AM Võ Hoàng] PHASE-047 — S047-38: nút "Mã lỗi" rời dòng tiêu đề (bị ẩn theo §3g) thành mục "Mã lỗi…" của Thêm ▾ (useMaLoi); người chỉ xem vẫn mở được (đóng góp)
   const maLoi = useMaLoi({ entity: 'branch', logEntity: 'branches', ten: 'chi nhánh' });
   const { can } = useAuth();
-  const canWrite = can('catalog:write');
+  const qm_canWrite = useQuyenMan(); const canWrite = qm_canWrite.co('update');
   const [editing, setEditing] = useState<(Partial<Branch> & { isNew?: boolean }) | null>(null);
   const [nhapExcel, setNhapExcel] = useState(false);
   const nb = useNutBang();
@@ -86,9 +86,9 @@ export function BranchesPage() {
             {/* [2026-11-13 Nguyễn Văn Thủy] lỗi kết nối hệ thống bán hàng: dấu ! nhỏ, rê chuột xem chi tiết (đóng góp) */}
             {sites.data?.error ? <> <CanhBao text={sites.data.error} /></> : null}
           </span> : undefined}
-          them={{ chinh: canWrite ? { key: 'them', label: 'Thêm chi nhánh', onClick: () => setEditing({ isNew: true, isActive: true, accountingUnitCode: mot?.accountingUnitCode ?? null }) } : undefined, luaChon: [maLoi.luaChon] }}
+          them={{ chinh: { key: 'them', label: 'Thêm chi nhánh', onClick: () => setEditing({ isNew: true, isActive: true, accountingUnitCode: mot?.accountingUnitCode ?? null }) }, luaChon: [maLoi.luaChon] }}
           lamMoi={() => { void q.refetch(); void sites.refetch(); }}
-          nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+          nhapExcel={() => setNhapExcel(true)}
           bang={nb}
           boLoc={bl.boLoc(<>
             <div className="muted" style={{ fontSize: 12 }}>
@@ -107,7 +107,7 @@ export function BranchesPage() {
             <CayDonVi tree={org.data} selected={bl.nhap.org || null} onSelect={(n) => bl.dat('org', n.level === 0 ? null : n.code)} height="calc(100vh - 330px)" openLevel={2} />
           </>)}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
-            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa'} onClick={() => mot && setEditing(mot)}>Sửa</button>}
+            <button type="button" className="btn btn-sm" disabled={(!mot) || !!qm_canWrite.lyDo('update')} title={qm_canWrite.lyDo('update') ?? (mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa')} onClick={() => mot && setEditing(mot)}>Sửa</button>
           </> }} />
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (

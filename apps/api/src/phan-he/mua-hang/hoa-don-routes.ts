@@ -64,45 +64,48 @@ const invoiceCtx = async (tenantId: string, partnerCode?: string) => ({
 
 export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
-  const read = requirePermission('documents:read');
-  const write = requirePermission('documents:write');
+  // [2026-12-29 01:57 PM Nguyễn Văn Thủy] QUYEN-API-MH — hoá đơn đầu vào (MH22) gác bằng quyền phân hệ Hoá đơn NCC; cầu nối (khoá API máy) giữ quyền lõi (đóng góp)
+  const read = coMotTrong(perm('mua-hang:supplier-invoice-read'), perm('mua-hang:document-read'));
+  // [2026-12-30 09:17 AM Nguyễn Văn Thủy] VFER-D1 — route đọc khai [requireAuthenticated(), read] như GET /purchase/invoices (SC-API-3 nhận được lớp gác) (đóng góp)
+  const write = requirePermission(perm('mua-hang:supplier-invoice-update'));
+  const mayCauNoi = requirePermission('documents:write');
 
   // [2026-12-04 11:00 PM Nguyễn Văn Thủy] HD — hàng NCC chưa ghép / chờ duyệt / đã ghép + tồn còn dưới mã tạm (đóng góp)
-  r.get('/api/v1/purchase/provisional-items', { preHandler: read, schema: { tags, summary: 'Hàng NCC chưa ghép mã (mã tạm) — tồn, đề nghị ghép, đã ghép', querystring: z.object({ status: z.enum(['cho_ghep', 'cho_duyet', 'da_ghep']).optional() }) },
+  r.get('/api/v1/purchase/provisional-items', { preHandler: [requireAuthenticated(), read], schema: { tags, summary: 'Hàng NCC chưa ghép mã (mã tạm) — tồn, đề nghị ghép, đã ghép', querystring: z.object({ status: z.enum(['cho_ghep', 'cho_duyet', 'da_ghep']).optional() }) },
     handler: async (req) => ok(await dsHangNcc(db, authOf(req).tenantId, req.query.status)) });
   // [2026-12-27 07:45 AM Nguyễn Văn Thủy] HT12-CHUAN — danh sách hoá đơn NCC dùng ở MH22, MH31 (đối chiếu) và form phiếu mua: gác theo quyền của các màn đó (đóng góp)
   r.get('/api/v1/purchase/invoices', { preHandler: [requireAuthenticated(), coMotTrong(perm('mua-hang:supplier-invoice-read'), perm('mua-hang:invoice-match-read'), perm('mua-hang:document-read'))], schema: { tags, summary: 'Hoá đơn NCC + tình trạng đối soát', querystring: z.object({ partnerCode: z.string().optional(), from: day.optional(), to: day.optional(), status: z.enum(['active', 'cancelled']).optional() }) },
     handler: async (req) => { const a = authOf(req); const c = await invoiceCtx(a.tenantId, req.query.partnerCode); return ok(await listInvoices(db, a.tenantId, c.docs, c.policies, req.query)); } });
   // [2026-11-23 11:20 AM Nguyễn Văn Thủy] MH22 — cầu nối hoá đơn hỏi khoá thuộc công ty nào, MH22 đọc tình trạng cầu nối (đóng góp)
-  r.get('/api/v1/purchase/invoices/bridge/whoami', { preHandler: write, schema: { tags, summary: 'Khoá API này thuộc đơn vị nào (mã, tên, MST) — cầu nối so với công ty trước khi đẩy' },
+  r.get('/api/v1/purchase/invoices/bridge/whoami', { preHandler: mayCauNoi, schema: { tags, summary: 'Khoá API này thuộc đơn vị nào (mã, tên, MST) — cầu nối so với công ty trước khi đẩy' },
     handler: async (req) => { const a = authOf(req); return ok(await whoami(db, a.tenantId, a.actorName)); } });
   // [2026-11-23 01:50 PM Nguyễn Văn Thủy] MH22 — MST nhận hoá đơn: danh sách đang áp + gợi ý từ đơn vị, chi nhánh, hoá đơn đã nhận (đóng góp)
-  r.get('/api/v1/purchase/invoices/buyer-tax-codes', { preHandler: read, schema: { tags, summary: 'MST nhận hoá đơn đầu vào: danh sách đã cấu hình, đang áp và gợi ý' },
+  r.get('/api/v1/purchase/invoices/buyer-tax-codes', { preHandler: [requireAuthenticated(), read], schema: { tags, summary: 'MST nhận hoá đơn đầu vào: danh sách đã cấu hình, đang áp và gợi ý' },
     handler: async (req) => { const a = authOf(req); return ok({ ...(await mstNhan(db, a.tenantId)), suggestions: await goiYMst(db, a.tenantId) }); } });
-  r.get('/api/v1/purchase/invoices/bridge/status', { preHandler: read, schema: { tags, summary: 'Tình trạng cầu nối hoá đơn mới nhất theo máy × công ty × kết nối' },
+  r.get('/api/v1/purchase/invoices/bridge/status', { preHandler: [requireAuthenticated(), read], schema: { tags, summary: 'Tình trạng cầu nối hoá đơn mới nhất theo máy × công ty × kết nối' },
     handler: async (req) => ok(await bridgeStatus(authOf(req).tenantId)) });
   // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — đọc hoá đơn bằng AI dùng chung Cấu hình AI (HT21): đã bật + đã đặt khoá thì dùng được (đóng góp)
-  r.get('/api/v1/purchase/invoices/scan/config', { preHandler: read, schema: { tags, summary: 'Đọc hoá đơn bằng AI dùng được chưa (theo Cấu hình AI HT21)' },
+  r.get('/api/v1/purchase/invoices/scan/config', { preHandler: [requireAuthenticated(), read], schema: { tags, summary: 'Đọc hoá đơn bằng AI dùng được chưa (theo Cấu hình AI HT21)' },
     handler: async (req) => { const a = authOf(req); const cfg = await docCauHinh(db, a.tenantId); const khoa = await trangThaiKhoa(db, a.tenantId, a.actorName);
       return ok({ configured: cfg.batDat && khoa.set, lyDo: !cfg.batDat ? 'Chưa bật AI ở Hệ thống › Cấu hình AI (HT21)' : !khoa.set ? 'Chưa đặt khoá API ở Hệ thống › Cấu hình AI (HT21)' : '' }); } });
   // [2026-12-02 04:10 PM Nguyễn Văn Thủy] MH22 — truy vết hoá đơn thay thế / điều chỉnh (đóng góp)
   // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — tuỳ chọn lập chứng từ từ hoá đơn (đóng góp)
-  r.get('/api/v1/purchase/invoices/posting-options', { preHandler: read, schema: { tags, summary: 'Tuỳ chọn lập chứng từ từ hoá đơn đầu vào' }, handler: async (req) => ok(await docTuyChon(db, authOf(req).tenantId)) });
+  r.get('/api/v1/purchase/invoices/posting-options', { preHandler: [requireAuthenticated(), read], schema: { tags, summary: 'Tuỳ chọn lập chứng từ từ hoá đơn đầu vào' }, handler: async (req) => ok(await docTuyChon(db, authOf(req).tenantId)) });
   // [2026-12-03 06:00 PM Nguyễn Văn Thủy] MH22 — ngày hoá đơn mới nhất: màn mở lần đầu tự chọn kỳ có hoá đơn, không mở ra bảng trống (đóng góp)
-  r.get('/api/v1/purchase/invoices/latest-date', { preHandler: read, schema: { tags, summary: 'Ngày hoá đơn đầu vào mới nhất (để chọn kỳ mặc định)' },
+  r.get('/api/v1/purchase/invoices/latest-date', { preHandler: [requireAuthenticated(), read], schema: { tags, summary: 'Ngày hoá đơn đầu vào mới nhất (để chọn kỳ mặc định)' },
     handler: async (req) => { const x = await db.selectFrom('supplier_invoices').select((eb) => eb.fn.max('invoice_date').as('d')).where('tenant_id', '=', authOf(req).tenantId).executeTakeFirst();
       const d = x?.d as unknown; return ok({ date: d instanceof Date ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : d ? String(d).slice(0, 10) : null }); } });
   // [2026-12-13 Nguyễn Văn Thủy] MH22 — hoá đơn thay thế / điều chỉnh: danh sách (cảnh báo chưa xử lý, màn báo cáo) + gợi ý thay đổi so với phiếu nhập (đóng góp)
-  r.get('/api/v1/purchase/invoices/thay-the', { preHandler: read, schema: { tags, summary: 'Hoá đơn thay thế / điều chỉnh: hoá đơn gốc → phiếu nhập giữ hoá đơn gốc → đã đưa hoá đơn mới vào phiếu chưa', querystring: z.object({ from: z.string().optional(), to: z.string().optional() }) },
+  r.get('/api/v1/purchase/invoices/thay-the', { preHandler: [requireAuthenticated(), read], schema: { tags, summary: 'Hoá đơn thay thế / điều chỉnh: hoá đơn gốc → phiếu nhập giữ hoá đơn gốc → đã đưa hoá đơn mới vào phiếu chưa', querystring: z.object({ from: z.string().optional(), to: z.string().optional() }) },
     handler: async (req) => ok(await dsHoaDonThayThe(db, authOf(req).tenantId, { from: req.query.from || undefined, to: req.query.to || undefined })) });
-  r.get('/api/v1/purchase/invoices/:id/goi-y-thay-doi', { preHandler: read, schema: { tags, summary: 'Đối soát hoá đơn thay thế / điều chỉnh với dòng phiếu nhập (gợi ý sửa, không tự sửa)', params: idParamSchema, querystring: z.object({ receiptId: z.string().regex(/^[1-9][0-9]*$/) }) },
+  r.get('/api/v1/purchase/invoices/:id/goi-y-thay-doi', { preHandler: [requireAuthenticated(), read], schema: { tags, summary: 'Đối soát hoá đơn thay thế / điều chỉnh với dòng phiếu nhập (gợi ý sửa, không tự sửa)', params: idParamSchema, querystring: z.object({ receiptId: z.string().regex(/^[1-9][0-9]*$/) }) },
     handler: async (req) => ok(await goiYThayDoi(db, authOf(req).tenantId, req.params.id, req.query.receiptId)) });
-  r.get('/api/v1/purchase/invoices/:id/related', { preHandler: read, schema: { tags, summary: 'Chuỗi hoá đơn liên quan: gốc → thay thế / điều chỉnh, kể cả hoá đơn gốc chưa có trên phần mềm', params: idParamSchema },
+  r.get('/api/v1/purchase/invoices/:id/related', { preHandler: [requireAuthenticated(), read], schema: { tags, summary: 'Chuỗi hoá đơn liên quan: gốc → thay thế / điều chỉnh, kể cả hoá đơn gốc chưa có trên phần mềm', params: idParamSchema },
     handler: async (req) => ok(await lienQuanHoaDon(db, authOf(req).tenantId, req.params.id)) });
-  r.get('/api/v1/purchase/invoices/:id', { preHandler: read, schema: { tags, summary: 'Một hoá đơn NCC + gợi ý mã + đối soát phiếu nhập', params: idParamSchema },
+  r.get('/api/v1/purchase/invoices/:id', { preHandler: [requireAuthenticated(), read], schema: { tags, summary: 'Một hoá đơn NCC + gợi ý mã + đối soát phiếu nhập', params: idParamSchema },
     handler: async (req) => { const a = authOf(req); const inv = await db.selectFrom('supplier_invoices').select('partner_code').where('tenant_id', '=', a.tenantId).where('id', '=', req.params.id).executeTakeFirst(); const c = await invoiceCtx(a.tenantId, inv?.partner_code ?? '-'); return ok(await getInvoice(db, a.tenantId, req.params.id, c.docs, c.policies)); } });
 
-  r.get('/api/v1/purchase/invoice-aliases', { preHandler: read, schema: { tags, summary: 'Bảng nhận diện mã hàng NCC (dữ liệu học)', querystring: z.object({ partnerCode: z.string().optional() }) },
+  r.get('/api/v1/purchase/invoice-aliases', { preHandler: [requireAuthenticated(), read], schema: { tags, summary: 'Bảng nhận diện mã hàng NCC (dữ liệu học)', querystring: z.object({ partnerCode: z.string().optional() }) },
     handler: async (req) => ok(await listAliases(db, authOf(req).tenantId, req.query.partnerCode)) });
   mountActions(app, hoaDonRoutesWriteActions);
   mountActions(app, hoaDonRoutesMoreWriteActions);
@@ -116,7 +119,7 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
   // [2026-12-13 Nguyễn Văn Thủy] MH22 — Xử lý hoá đơn thay thế / điều chỉnh vào phiếu nhập cũ: bỏ ghi sổ phiếu (nếu đã ghi sổ), thay / thêm hoá đơn; ngày hạch toán giữ nguyên (đóng góp)
   defineAction({
     id: 'mua-hang.invoice.xu-ly-thay-the', title: 'Đưa hoá đơn thay thế / điều chỉnh vào phiếu nhập cũ (bỏ ghi sổ phiếu, thay hoá đơn; phiếu về nháp chờ sửa)', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:supplier-invoice-update'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
     input: idParamSchema.extend({ receiptId: z.string().regex(/^[1-9][0-9]*$/) }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/:id/xu-ly-thay-the' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'invoice', objectId: (i) => String(i.id) },
@@ -130,7 +133,7 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.invoice.create', title: 'Thêm hoá đơn NCC', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'required',
+    get permission() { return perm('mua-hang:supplier-invoice-create'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'required',
     input: invoiceInputSchema, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices', status: 201 }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'invoice' },
@@ -139,7 +142,7 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.invoice.update', title: 'Sửa hoá đơn NCC', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:supplier-invoice-update'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: (invoiceInputSchema).merge(idParamSchema), output: anyOut,
     expose: { http: { method: 'PUT', path: '/api/v1/purchase/invoices/:id' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'invoice', objectId: (i) => String(i.id) },
@@ -149,7 +152,7 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.invoice.cancel', title: 'Huỷ hoá đơn NCC (bắt buộc lý do)', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:supplier-invoice-cancel'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: (z.object({ reason: z.string().trim().min(3, 'Ghi lý do huỷ') })).merge(idParamSchema), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/:id/cancel' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'invoice', objectId: (i) => String(i.id) },
@@ -160,7 +163,7 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
   // [2026-12-04 11:00 PM Nguyễn Văn Thủy] HD — phiếu ghép mã hàng NCC: đề nghị → người khác duyệt (chuyển tồn mã tạm sang mã mình) / từ chối (docs/nghiep-vu/39 GĐ3, 0207–0208) (đóng góp)
   defineAction({
     id: 'mua-hang.provisional-item.propose', title: 'Đề nghị ghép hàng NCC chưa ghép vào mã mình', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:supplier-invoice-update'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: deNghiSchema.merge(idParamSchema), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/provisional-items/:id/propose' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'item_mapping', objectId: (i) => String(i.id) },
@@ -168,7 +171,7 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.provisional-item.approve', title: 'Duyệt ghép mã hàng NCC: ghi đã học, chuyển tồn mã tạm sang mã mình', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:supplier-invoice-update'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
     input: idParamSchema, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/provisional-items/:id/approve' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'item_mapping', objectId: (i) => String(i.id) },
@@ -176,7 +179,7 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.provisional-item.reject', title: 'Từ chối đề nghị ghép mã hàng NCC', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:supplier-invoice-update'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: tuChoiSchema.merge(idParamSchema), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/provisional-items/:id/reject' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'item_mapping', objectId: (i) => String(i.id) },
@@ -185,7 +188,7 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
   // [2026-12-07 Nguyễn Văn Thủy] VD — màn rà soát lập chứng từ: ghép mã các dòng hoá đơn (phiếu ghép mã, tạm tự duyệt) (đóng góp)
   defineAction({
     id: 'mua-hang.invoice.map-lines', title: 'Ghép mã mình cho các dòng hoá đơn NCC (phiếu ghép mã, duyệt)', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['documents', 'masterdata', 'ledger'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:supplier-invoice-update'); }, effect: 'write', sideEffects: ['documents', 'masterdata', 'ledger'], idempotency: 'natural',
     input: ghepDongSchema.merge(idParamSchema), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/:id/ghep-dong' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'invoice', objectId: (i) => String(i.id) },
@@ -194,7 +197,7 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
   // [2026-12-04 07:45 PM Nguyễn Văn Thủy] HD — cấp mã tạm hàng NCC cho dòng chưa ghép mã trước khi lập phiếu nhập (docs/nghiep-vu/39) (đóng góp)
   defineAction({
     id: 'mua-hang.invoice.provisional-items', title: 'Cấp mã tạm hàng NCC cho dòng hoá đơn chưa ghép mã', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:supplier-invoice-update'); }, effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
     input: idParamSchema, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/:id/ma-tam' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'invoice', objectId: (i) => String(i.id) },
@@ -204,7 +207,7 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
   // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — đánh dấu đã hạch toán / phân loại; lưu tuỳ chọn lập chứng từ (đóng góp)
   defineAction({
     id: 'mua-hang.invoice.mark', title: 'Đánh dấu hoá đơn đã hạch toán / đổi phân loại mua hàng – dịch vụ', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:supplier-invoice-update'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: danhDauSchema.merge(idParamSchema), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/:id/mark' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'invoice', objectId: (i) => String(i.id) },
@@ -214,7 +217,7 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.invoice.posting-options', title: 'Lưu tuỳ chọn lập chứng từ từ hoá đơn đầu vào', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:supplier-invoice-update'); }, effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
     input: tuyChonSchema, output: anyOut,
     expose: { http: { method: 'PUT', path: '/api/v1/purchase/invoices/posting-options' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'settings' },
@@ -223,7 +226,7 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.invoice.prepare', title: 'Chuẩn hoá + nhận diện mã + báo trùng (không lưu)', tags,
-    permission: 'documents:read', effect: 'read', idempotency: 'none',
+    get permission() { return perm('mua-hang:supplier-invoice-read'); }, effect: 'read', idempotency: 'none',
     input: z.object({ partnerCode: z.string().default(''), invoices: z.array(parsedInvoiceSchema).min(1).max(500) }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/prepare' }, mcp: false, ai: 'read' },
     handler: async (ctx, input) => {
@@ -233,7 +236,7 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.invoice.import', title: 'Ghi nhiều hoá đơn NCC (trùng bỏ qua)', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:supplier-invoice-create'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: z.object({ invoices: z.array(invoiceInputSchema).min(1).max(500) }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/import' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'invoice' },
@@ -243,7 +246,7 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
   // [2026-12-03 07:30 PM Nguyễn Văn Thủy] MH22 — Excel không chọn NCC: tìm / tạo NCC theo MST người bán từng hoá đơn (đóng góp)
   defineAction({
     id: 'mua-hang.invoice.prepare-mst', title: 'Chuẩn hoá hoá đơn Excel, tìm NCC theo MST người bán từng hoá đơn (không lưu)', tags,
-    permission: 'documents:read', effect: 'read', idempotency: 'none',
+    get permission() { return perm('mua-hang:supplier-invoice-read'); }, effect: 'read', idempotency: 'none',
     input: z.object({ invoices: z.array(parsedInvoiceSchema).min(1).max(500) }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/prepare-mst' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'invoice' },
@@ -251,7 +254,7 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.invoice.import-mst', title: 'Ghi hoá đơn Excel theo MST người bán: tạo NCC còn thiếu, trùng bỏ qua', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:supplier-invoice-create'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: ghiTheoMstInput, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/import-mst' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'invoice' },
@@ -259,7 +262,7 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.invoice-alias.delete', title: 'Xoá một cách ghi đã học', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:supplier-invoice-update'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: idParamSchema, output: anyOut,
     expose: { http: { method: 'DELETE', path: '/api/v1/purchase/invoice-aliases/:id' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'invoice_alias', objectId: (i) => String(i.id) },
@@ -303,7 +306,7 @@ export const hoaDonRoutesMoreWriteActions: AnyActionDef[] = [
   defineAction({
     id: 'mua-hang.invoice.ingest-xml', title: 'Nhận hoá đơn điện tử XML kèm tệp gốc', tags,
     description: 'Đọc XML, kiểm người mua, tìm hoặc tạo NCC theo MST, lưu hoá đơn. Trùng thì chỉ đính thêm tệp mới. Hoá đơn bị thay thế / huỷ không nhập.',
-    permission: 'documents:write', effect: 'write', sideEffects: ['documents', 'masterdata'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:supplier-invoice-create'); }, effect: 'write', sideEffects: ['documents', 'masterdata'], idempotency: 'natural',
     input: ingestXmlSchema, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/ingest-xml', bodyLimit: 24 * 1024 * 1024 }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'invoice', objectId: (_i, o) => (o as { invoiceId?: string } | undefined)?.invoiceId },
@@ -313,7 +316,7 @@ export const hoaDonRoutesMoreWriteActions: AnyActionDef[] = [
   // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — đọc PDF / ảnh hoá đơn bằng AI → đề xuất; ghi (tạo NCC nếu cần, đính tệp gốc, lưu bản AI đọc); đính tệp vào hoá đơn đã có (đóng góp)
   defineAction({
     id: 'mua-hang.invoice.ai-doc', title: 'Đọc PDF / ảnh hoá đơn đầu vào bằng AI → đề xuất (chưa ghi)', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['external'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:ai-recognize'); }, effect: 'write', sideEffects: ['external'], idempotency: 'natural',
     input: docHoaDonInput, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/ai/doc', bodyLimit: 30 * 1024 * 1024 }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'invoice' },
@@ -321,7 +324,7 @@ export const hoaDonRoutesMoreWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.invoice.ai-ghi', title: 'Ghi hoá đơn đầu vào AI đọc (sau khi xem lại): tạo NCC nếu cần, đính tệp gốc', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:supplier-invoice-create'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: ghiHoaDonAiInput, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/ai/ghi', bodyLimit: 30 * 1024 * 1024 }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'invoice' },
@@ -329,7 +332,7 @@ export const hoaDonRoutesMoreWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.invoice.ai-gan-tep', title: 'Đính tệp PDF / ảnh vào hoá đơn đầu vào đã có', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:supplier-invoice-update'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: ganTepInput, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/ai/gan-tep', bodyLimit: 30 * 1024 * 1024 }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'invoice' },

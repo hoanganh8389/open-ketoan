@@ -9,7 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { RECURRENCE_FREQUENCIES, VOUCHER_TYPES, type RecurrenceFrequency, type VoucherTemplateInput, type VoucherType } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
 import { money } from '@/lib/format';
-import { useAuth } from '@/lib/auth';
+import { useQuyenMan } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { Empty, ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -31,13 +31,14 @@ interface Recurrence {
 interface Due { recurrenceId: string; period: string; periodLabel: string; docDate: string; name: string; templateCode: string; docType: VoucherType; branchCode: string; description: string; total: number; problem: string | null }
 interface GenResult { recurrenceId: string; period: string; ok: boolean; docNo?: string; error?: string }
 
-export const useTemplates = (docType?: VoucherType) =>
-  useQuery({ queryKey: ['voucher-templates', docType ?? 'all'], queryFn: () => api.get<Template[]>('/api/v1/voucher-templates', docType ? { docType, status: 'active' } : {}), staleTime: 30_000 });
+// [2026-12-29 11:59 PM Nguyễn Văn Thủy] VFER-G3B — `docDuoc` = có quyền xem bút toán mẫu (ke-toan:entry-template-read): màn khác (Thu, chi tiền) chỉ đọc mẫu khi có quyền (đóng góp)
+export const useTemplates = (docType?: VoucherType, docDuoc = true) =>
+  useQuery({ queryKey: ['voucher-templates', docType ?? 'all'], queryFn: () => api.get<Template[]>('/api/v1/voucher-templates', docType ? { docType, status: 'active' } : {}), staleTime: 30_000, enabled: docDuoc });
 const lastDayOfMonth = () => { const d = new Date(); const e = new Date(d.getFullYear(), d.getMonth() + 1, 0); return `${e.getFullYear()}-${String(e.getMonth() + 1).padStart(2, '0')}-${String(e.getDate()).padStart(2, '0')}`; };
 const monthText = (m: string | null) => (m ? `${m.slice(5)}/${m.slice(0, 4)}` : '');
 
 export function VoucherTemplatesPage() {
-  const { can } = useAuth();
+  const { co } = useQuyenMan('ke-toan.cn-nghiep-vu-but-toan-mau');
   const [search, setSearch] = useState('');
   const [docType, setDocType] = useState('');
   const [editing, setEditing] = useState<{ type: VoucherType; draft: TemplateDraft } | null>(null);
@@ -51,7 +52,7 @@ export function VoucherTemplatesPage() {
       <PageHeader title="Bút toán mẫu" code="BT01" subtitle="Phiếu dựng sẵn để lập nhanh hoặc lặp định kỳ: thuê nhà, phân bổ, trích trước, lương…" helpKey="but-toan-mau" />
       <div className="card">
         <ThanhDanhSach huongDan="but-toan-mau" bang={nb} lamMoi={() => void q.refetch()}
-          them={can('documents:write') ? { chinh: { key: 'them-mau', label: 'Thêm mẫu', onClick: () => setNewType('manual') }, luaChon: [] } : undefined}
+          them={{ nut: 'update', chinh: { key: 'them-mau', label: 'Thêm mẫu', onClick: () => setNewType('manual') }, luaChon: [] }}
           boLoc={bl.boLoc(<>
             <SearchFilter value={bl.nhap.search} onChange={(v) => bl.dat('search', v)} />
             <div className="field">
@@ -64,7 +65,7 @@ export function VoucherTemplatesPage() {
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : !rows.length ? <Empty text="Chưa có bút toán mẫu. Bấm Thêm mẫu, chọn loại phiếu rồi soạn như lập phiếu thường." /> : (
           <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="bt01" rows={rows} rowKey={(t) => t.code} footerLabel={false}
-            onRowClick={(t) => can('documents:write') && setEditing({ type: t.docType, draft: { code: t.code, name: t.name, isActive: t.isActive, isNew: false, voucher: t.voucher } })}
+            onRowClick={(t) => co('update') && setEditing({ type: t.docType, draft: { code: t.code, name: t.name, isActive: t.isActive, isNew: false, voucher: t.voucher } })}
             columns={[
               { key: 'code', header: 'Mã mẫu', type: 'code' },
               { key: 'name', header: 'Tên mẫu' },
@@ -93,7 +94,7 @@ export function VoucherTemplatesPage() {
 }
 
 export function VoucherRecurrencesPage() {
-  const { can } = useAuth();
+  const { co, lyDo } = useQuyenMan('ke-toan.cn-nghiep-vu-but-toan-lap'); // [2026-12-30 06:47 AM Nguyễn Văn Thủy] VFER-D2 — Sinh phiếu đã chọn luôn hiện, thiếu quyền mờ + lý do (đóng góp)
   const qc = useQueryClient();
   const [the, setThe] = useState<'den-han' | 'lich-lap'>('den-han');
   const [to, setTo] = useState(lastDayOfMonth());
@@ -130,9 +131,9 @@ export function VoucherRecurrencesPage() {
       <div className="card">
         <TheDanhSach ds={[['den-han', 'Kỳ đến hạn chưa sinh phiếu'], ['lich-lap', 'Lịch lặp']] as const} chon={the} onChon={(k) => { setThe(k); ch.boChon(); }} />
         <ThanhDanhSach huongDan="but-toan-mau" bang={nb} lamMoi={() => { void due.refetch(); void recs.refetch(); }}
-          them={can('documents:write') ? { chinh: { key: 'them-lich', label: 'Thêm lịch lặp', onClick: () => setEditing({ frequency: 'monthly', dayOfMonth: 1, isActive: true }) }, luaChon: [] } : undefined}
+          them={{ nut: 'update', chinh: { key: 'them-lich', label: 'Thêm lịch lặp', onClick: () => setEditing({ frequency: 'monthly', dayOfMonth: 1, isActive: true }) }, luaChon: [] }}
           boLoc={the === 'den-han' ? bl.boLoc(<div className="field"><label>Đến ngày</label><NgayInput className="input" value={bl.nhap.to} onChange={(e) => bl.dat('to', e.target.value)} /></div>) : undefined}
-          chon={the === 'den-han' ? { so: ch.so, boChon: ch.boChon, thaoTac: can('documents:write') && <button type="button" className="btn btn-sm btn-primary" onClick={() => !gen.isPending && gen.mutate()}>Sinh {ch.so || ''} phiếu đã chọn</button> } : undefined} />
+          chon={the === 'den-han' ? { so: ch.so, boChon: ch.boChon, thaoTac: <button type="button" className="btn btn-sm btn-primary" disabled={!co('generate')} title={lyDo('generate')} onClick={() => !gen.isPending && gen.mutate()}>Sinh {ch.so || ''} phiếu đã chọn</button> } : undefined} />
         {the === 'den-han' ? <>
           <ErrorBox error={due.error ? errorText(due.error) : gen.error ? errorText(gen.error) : null} />
           {results && (
@@ -147,7 +148,7 @@ export function VoucherRecurrencesPage() {
         </> : <>
           <ErrorBox error={recs.error ? errorText(recs.error) : null} />
           {recs.isLoading ? <Loading /> : !recs.data?.length ? <Empty text="Chưa có lịch lặp. Tạo bút toán mẫu (BT01) trước, rồi bấm Thêm lịch lặp." /> : (
-            <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="bt02" rows={recs.data} rowKey={(r) => r.id} footerLabel={false} onRowClick={(r) => can('documents:write') && setEditing(r)}
+            <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="bt02" rows={recs.data} rowKey={(r) => r.id} footerLabel={false} onRowClick={(r) => co('update') && setEditing(r)}
               columns={[
                 { key: 'name', header: 'Tên' },
                 { key: 'templateCode', header: 'Mẫu', type: 'code' },

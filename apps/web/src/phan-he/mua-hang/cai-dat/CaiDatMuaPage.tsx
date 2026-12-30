@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download, FileUp, Plus } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
+import { useQuyenMan } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { BangDong } from '@/components/khung';
 import { Loading, Modal } from '@/components/ui';
@@ -29,6 +30,7 @@ const num = (s: string) => Number(String(s).replace(/\./g, '').replace(/,/g, '')
 
 export function CaiDatMuaPage() {
   const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
+  const qm = useQuyenMan(); // [2026-12-29 05:58 PM Nguyễn Văn Thủy] VFER-G4 — nút Lưu theo khai báo màn MH12 (update), khoá kèm lý do khi thiếu quyền (đóng góp)
   const q = useQuery({ queryKey: ['mua-hang', 'settings'], queryFn: () => api.get<Settings>(`${P}/settings`) });
   const brands = useBrands();
   const names = useNames();
@@ -43,6 +45,8 @@ export function CaiDatMuaPage() {
   const [ob, setOb] = useState({ brand: '', branch: '', amount: '' });
   useEffect(() => { if (q.data) { setS(q.data); setDirty(false); } }, [q.data]);
   const years = useMemo(() => [...new Set([String(new Date().getFullYear()), ...(s?.holidays ?? []).map((h) => h.slice(0, 4))])].sort().reverse(), [s]);
+  // [2026-12-29 06:12 PM Nguyễn Văn Thủy] VFER-G4 — lệnh đọc bị từ chối / lỗi: báo lỗi thay vì quay mãi "Đang tải" (đóng góp)
+  if (q.isError) return <><PageHeader title="Cài đặt mua hàng" code="MH12" helpKey="mua-hang-cai-dat" /><div className="alert alert-bad">{errorText(q.error)}</div></>;
   if (q.isLoading || !s) return <><PageHeader title="Cài đặt mua hàng" code="MH12" helpKey="mua-hang-cai-dat" /><Loading /></>;
   const upd = (p: Partial<Settings>) => { setS({ ...s, ...p }); setDirty(true); };
   const addDays = (list: string[]) => upd({ holidays: [...new Set([...s.holidays, ...list])].sort() });
@@ -153,7 +157,7 @@ export function CaiDatMuaPage() {
         </div>
       </div>
       <div className="mh-savebar">
-        <button className="btn btn-primary" disabled={!dirty} title={!dirty ? t("bang:khoa.no_changes_save") : undefined} onClick={() => void save()}>Lưu cài đặt</button>
+        <button className="btn btn-primary" disabled={!dirty || !!qm.lyDo('update')} title={qm.lyDo('update') ?? (!dirty ? t("bang:khoa.no_changes_save") : undefined)} onClick={() => void save()}>Lưu cài đặt</button>
         {dirty && <span className="mh-warn">Có thay đổi chưa lưu</span>}
         {msg && <span className={msg.ok ? 'mh-ok' : 'mh-bad'}>{msg.text}</span>}
       </div>
