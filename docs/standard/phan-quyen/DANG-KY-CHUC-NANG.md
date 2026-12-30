@@ -2,6 +2,9 @@
 <!-- [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — hướng dẫn ngắn: tệp quyền là nơi khai duy nhất, route gắn mã quyền, cổng quét chặn khi đẩy (đóng góp) -->
 <!-- [2026-12-23 12:30 AM Nguyễn Văn Thủy] BL-25 — thành tệp đọc trước của cả team: mô hình người × vai × nơi, API lấy quyền (POS dùng được), bàn làm việc của lõi, bản đồ tệp (đóng góp) -->
 <!-- [2026-12-26 02:20 PM Nguyễn Văn Thủy] HT12-CHUAN — viết lại theo mô hình mới: hai tệp nguồn (tệp quyền + vai trò nền), bỏ vai trò hệ thống đời đầu, đúng bốn phần của HT12 (đóng góp) -->
+<!-- [2026-12-30 10:37 AM Nguyễn Văn Thủy] VFER-D1 — cập nhật sau đợt 29–30/12: thẻ HT12, nút không giấu (useQuyenMan), In / Xuất mã riêng từng màn, phạm vi đọc theo chi nhánh (thamSoChiNhanh, đọc cấu hình chung), trình duyệt chứng từ một khung (capDuyet / cổng APPROVAL), API mới (đóng góp) -->
+
+> **Đọc cho cả người và AI:** mọi phiên code (Claude, Codex…) trên repo này phải đọc hết tệp này trước khi đụng route, màn, nút hay chứng từ. Quyền sai là lỗi chặn đẩy, không phải lỗi giao diện.
 
 > **Hai tệp nguồn, mỗi tệp một việc:**
 > 1. `modules/phan-quyen/permissions/<module>.json` — **quyền nào tồn tại** (mã, nhãn, rủi ro, vòng đời chứng từ).
@@ -12,6 +15,16 @@
 Làm tính năng mới: **khai quyền → thêm mã vào vị trí cần có → code → chạy cổng**. Khai sai thì người khai sửa; git giữ vết, cả team cùng thấy.
 
 ## 1. Mô hình — đúng như màn HT12
+
+HT12 (Quản lý người dùng) có năm thẻ:
+
+| Thẻ | Làm gì |
+|---|---|
+| **Danh sách tài khoản** | Mỗi người: Vai trò · Chi nhánh làm việc · Quyền riêng (bảng dưới) |
+| **Danh sách vai trò** | Vai trò nền (khoá, chỉ Nhân bản) và biến thể; **Bảng kê quyền**: ma trận vị trí × quyền, xuất / nhập Excel |
+| **Trình duyệt chứng từ** | Mỗi loại chứng từ có vòng đời: các khâu duyệt, ai đang giữ quyền từng khâu, số cấp theo số tiền (mục 4) |
+| **Danh mục quyền** | Mọi mã quyền đã khai, vị trí nào nắm |
+| **Nhật ký** | Ai giao / thu hồi / đổi quyền, lúc nào, lý do |
 
 Mỗi tài khoản ở **HT12 › Danh sách tài khoản › Sửa** có bốn phần:
 
@@ -30,6 +43,19 @@ Mỗi tài khoản ở **HT12 › Danh sách tài khoản › Sửa** có bốn 
 - Chuyển người về làm riêng một chi nhánh = gán vị trí tại chi nhánh mới **và thu hồi** lần gán Toàn đơn vị (lịch sử giữ nguyên). Chỉ gán thêm tại chi nhánh thì người đó vẫn làm mọi nơi.
 - Chỉ có vị trí gán tại chi nhánh / vùng ⇒ chỉ thấy và ghi ở đúng các chi nhánh đó; chi nhánh khác trả 403.
 - "Toàn đơn vị" ở HT12 không phải danh sách cài đặt riêng: tích Toàn đơn vị = gán vai trò với phạm vi cả đơn vị.
+- **Không có ô "Ký duyệt"** ở tài khoản: người duyệt một khâu = người có quyền của khâu đó tại chi nhánh của chứng từ (mục 4).
+
+**Lệnh đọc (GET) của người bị giới hạn chi nhánh** — máy chủ tự xử, phân hệ chỉ cần khai đúng tham số:
+
+| Lệnh | Máy chủ làm |
+|---|---|
+| Có tham số lọc chi nhánh (`branchCodes` / `branches` / `branchCode`) | Tự điền = phạm vi người xem khi không chọn; chọn ngoài phạm vi → 403 `BRANCH_OUT_OF_SCOPE` |
+| Đọc theo mã bản ghi | Chi nhánh của bản ghi phải trong phạm vi |
+| Không lọc được theo chi nhánh | Tước quyền đọc số liệu (`ledger:read`, `reports:read`, `documents:read`) cho riêng yêu cầu đó — đóng mặc định |
+| Cấu hình / danh mục chung toàn đơn vị (cài đặt, danh mục nhân sự, chính sách…) | Danh sách `DOC_CHUNG` ở `quyen-chi-nhanh.ts`: đọc bằng quyền tại chi nhánh đang làm, không tước. Chỉ thêm lệnh **không** trả số liệu chứng từ / sổ theo chi nhánh |
+
+Lệnh danh sách / báo cáo mới của phân hệ: khai trong schema `branchCodes: thamSoChiNhanh` (`quyen-chi-nhanh.ts`) là đủ — nhận `'A,B'` hoặc mảng, tầng quyền tự điền / ép phạm vi. Đặt đúng tên tham số, đừng tự đặt tên khác.
+Action dùng được cho **mọi người đã đăng nhập** (dữ liệu khởi tạo màn, phiếu dở của tôi…, không chứa số liệu nghiệp vụ): `permission: 'core:signed-in'` — không mượn quyền xem của một màn.
 
 ### Vai trò — chỉ có ba loại
 
@@ -145,8 +171,28 @@ Khai `workflow` ở nhóm, theo khuôn workflow của lõi:
 
 Tuỳ chọn bước: `requires: ["reason"]` · `ledger: true` chạm sổ · `sod: true | "warn"` người lập không tự duyệt · `levels: [...]` nhiều cấp · `blocked` câu báo khi sai trạng thái.
 Luật đã chốt: **sửa sau ghi sổ = lập điều chỉnh**, **huỷ = đảo bút toán**, không xoá phiếu đã ghi sổ.
-Máy chủ: `workflowOf('kho.transfer').plan(verb, phieu, nguoi)`; giao diện hỏi `.allowed(...)` để chỉ hiện nút bấm được.
-**Trình duyệt chứng từ** (HT12, thẻ riêng): bật / tắt các khâu duyệt thêm theo QT.KS.02 cho từng loại chứng từ (vd mua hàng: `PUT /api/v1/purchase/settings/approval`). Mỗi khâu gác bằng một mã quyền; chứng từ hiện "đang chờ khâu nào", mỗi khâu ghi nhật ký người làm.
+Máy chủ: `workflowOf('kho.transfer').plan(verb, phieu, nguoi)`; giao diện hỏi `.allowed(...)` để biết nút nào bấm được (nút vẫn hiện, khoá kèm lý do — mục 5).
+
+### Trình duyệt chứng từ — một khung cho mọi loại
+
+- **Khâu duyệt** khai ở `workflow` (bước duyệt có `levels: [{ "permission": "…" }, …]` = các cấp theo thứ tự). Ai có quyền của cấp tại chi nhánh của phiếu = người duyệt cấp đó.
+- **Số cấp phải duyệt** theo số tiền (nâng cấp theo số lượng / vị trí người lập): chính sách `approval.levels@1`, mã `DUYET.<LOẠI>` (chung) và `DUYET.<LOẠI>.<CHI NHÁNH>` (riêng, thắng chung). Đặt ở **HT12 › Trình duyệt chứng từ**, phát hành có bản + ngày hiệu lực + lý do (`POST /api/v1/policies`, `settings:write`). Chưa phát hành ⇒ phân hệ dùng mặc định của mình.
+- **Phải đi hết các khâu**: chứng từ chỉ Ghi sổ sau khâu duyệt cuối; không có nút tắt bỏ qua khâu. Người lập không tự duyệt khi bước có `sod`.
+- Mua hàng còn bật / tắt các khâu kiểm theo QT.KS.02 (`PUT /api/v1/purchase/settings/approval`). Chứng từ hiện "đang chờ khâu nào", mỗi khâu ghi nhật ký người làm.
+
+**Thêm một loại chứng từ vào khung** (mẫu: Yêu cầu thanh toán CN05 — `phan-he/quy/payment-requests`):
+1. Tệp quyền: `group.workflow` có bước gửi duyệt + bước duyệt có `levels`.
+2. Lúc Gửi duyệt hỏi số cấp:
+   ```ts
+   // phân hệ trong app (apps/api)
+   const cap = await capDuyet(trx, tenantId, 'quy.payment-request', { amount, branchCode });
+   // module SDK (modules/*): không đọc bảng chính sách, hỏi qua cổng
+   import { APPROVAL } from '@ketoan/ledger-port/approval';
+   const cap = await ctx.port(APPROVAL).levels('nhan-su.bang-luong', { amount, branchCode });
+   const levelsRequired = cap?.count ?? 1;   // null = chưa phát hành chính sách → mặc định của phân hệ
+   ```
+   Module chỉ hỏi được loại chứng từ của chính mình (tiền tố `<module>.`).
+3. Bước duyệt gọi `workflowOf('<type>').plan(...)`. Xong: loại tự hiện ở HT12 · Trình duyệt chứng từ.
 
 ## 5. Gắn quyền vào code
 
@@ -167,17 +213,29 @@ API của module mà **nhiều màn cùng gọi** (route-guards chỉ cho mượ
 ```
 Có mã của màn → được mượn quyền gốc rủi ro thấp (`reports:read`, `documents:read`…) **trong đúng yêu cầu đó**; bị Cấm mã → 403. Vì vậy vị trí chỉ cần giữ mã của màn, không cần `reports:read` (Kế toán quỹ mở sổ quỹ nhưng không mở được Bảng cân đối). `reports:read` = "xem mọi báo cáo", chỉ giao vị trí cần thấy hết (Kế toán trưởng, tổng hợp, kiểm soát, giám đốc). Thêm dòng gác thì test `apps/api/test/phan-quyen-gac-bao-cao-man.test.ts` kiểm lệnh có thật + mã đã khai.
 
-**In / Xuất Excel** chạy ở trình duyệt: khai nút `print` / `export` của màn ở `src/screens` là đủ — nút In (`PrintButton`, thanh báo cáo, thanh danh mục) và nút Xuất Excel (`NutBang`) tự ẩn theo mã của màn đang mở (`useInXuatMan` ở `lib/auth.tsx`). Không tự viết điều kiện trong trang.
+**In / Xuất / Nhập** chạy ở trình duyệt: **mỗi màn một mã riêng** `<module>:<resource>-print` / `-export` / `-import` (vd `mua-hang:document-print`), khai trong tệp quyền và ở `actions` của màn (`kind: 'export'`). Thanh nút chung (`ThanhDanhSach`, thanh báo cáo, `NutBang`, `PrintButton`) tự khoá theo mã của màn đang mở (`useInXuatMan`). Không tự viết điều kiện trong trang.
 
 **Giao diện** — khai màn ở `apps/web/src/screens/<nhóm menu>.ts`:
 ```ts
 { id: 'kho.chuyen-kho', code: 'KHO01', name: 'Chuyển kho', module: 'kho', path: '/kho/chuyen-kho',
   actions: {
     read:    { permission: 'kho:transfer-read',    label: 'Xem',   kind: 'read' },
+    create:  { permission: 'kho:transfer-create',  label: 'Thêm',  kind: 'write' },
     approve: { permission: 'kho:transfer-approve', label: 'Duyệt', kind: 'write' },
+    print:   { permission: 'kho:transfer-print',   label: 'In',    kind: 'export' },
+    export:  { permission: 'kho:transfer-export',  label: 'Xuất Excel', kind: 'export' },
   } },
 ```
-Trang: `const can = useScreenActions('kho.chuyen-kho'); {can.approve && <button>Duyệt</button>}`. **Không** viết cứng mã quyền hay tên vai trò trong trang; **không** kiểm `role === '…'` ở máy chủ (trừ `owner`).
+
+**Nút không giấu.** Thiếu quyền thì nút **vẫn hiện, khoá lại, rê chuột thấy lý do** — người dùng biết chức năng có, cần xin quyền gì. Trang hỏi qua `useQuyenMan` (`lib/auth.tsx`):
+```tsx
+const q = useQuyenMan('kho.chuyen-kho');           // bỏ id = màn đang mở theo đường dẫn
+<button disabled={!q.co('approve')} title={q.lyDo('approve')}>Duyệt</button>
+// q.co(nut): được bấm · q.lyDo(nut): câu khoá chung ("Thiếu quyền Duyệt (kho:transfer-approve)") · q.quyen(nut): mã của nút
+```
+Thanh nút chung đã làm sẵn việc này cho Thêm / Nhập / Xuất / In — màn dùng `ThanhDanhSach` thì không phải viết gì thêm.
+`useScreenActions(id)` (trả `true/false` từng nút) vẫn còn cho mã cũ; màn mới dùng `useQuyenMan`.
+**Không** viết cứng mã quyền hay tên vai trò trong trang; **không** kiểm `role === '…'` ở máy chủ (trừ `owner`); **không** `{can && <button>}` để giấu nút. Quyết định cuối luôn ở máy chủ.
 
 ## 6. Bốn bước khi làm tính năng
 
@@ -218,7 +276,7 @@ await ganViTri(ctx, userId, VI_TRI.keToanTruong);                            // 
 
 Route không gác quyền: kiểm chuẩn SC-API-3 chặn (bộ kiểm nhận `requirePermission`, `requireAuthenticated` ở `preHandler` — route gác bằng `coMotTrong` / hàm tự viết thì đặt `[requireAuthenticated(), <hàm gác>]`).
 
-**Trước khi mở PR có đụng quyền:** `npm run kiem:quyen` (= cổng quyền) · `node scripts/sinh-quyen.mjs --kiem` · test theo vị trí (mục 6) · kiểm lại vị trí nào có quyền mới ở `vai-tro-nen.json` (P10).
+**Trước khi mở PR có đụng quyền:** `npm run kiem:quyen` (= cổng quyền) · `node scripts/sinh-quyen.mjs --kiem` · sinh lại `bizcity.authz.json` (mục 12) · test theo vị trí (mục 6) · kiểm lại vị trí nào có quyền mới ở `vai-tro-nen.json` (P10).
 
 ## 8. API lấy quyền (JSON)
 
@@ -240,6 +298,14 @@ Route không gác quyền: kiểm chuẩn SC-API-3 chặn (bộ kiểm nhận `r
 | `GET /api/v1/permissions/access/:userId` | quản trị (`users:write`) | Như trên cho một nhân viên |
 | `GET /api/v1/users/:id/effective-permissions` | quản trị | "Xem như": quyền hiệu lực và nguồn (vai trò, Cho, Cấm) |
 | `GET /api/v1/quyen-chi-nhanh/khong-gian` | chính người đăng nhập | Vai trò chọn được ở Không gian làm việc |
+| `GET /api/v1/quyen-chi-nhanh/ghe-cua-toi` | chính người đăng nhập | Các ghế (vai trò × nơi × từ / đến ngày, trạng thái hiệu lực / hết hạn / thu hồi) |
+
+**Duyệt:**
+
+| API | Ai gọi | Trả |
+|---|---|---|
+| `GET /api/v1/trinh-duyet` | mọi người dùng | Mọi loại chứng từ có vòng đời: khâu gửi duyệt, các cấp duyệt (mã quyền), chính sách số cấp đang hiệu lực |
+| `POST /api/v1/policies` | `settings:write` | Phát hành chính sách số cấp `DUYET.<LOẠI>[.<CN>]` |
 
 ```jsonc
 // GET /api/v1/permissions/access/2783 — Kế toán công nợ, làm việc ở NA
@@ -290,8 +356,12 @@ Che bằng `maskFields` của lõi **ở máy chủ**: trường bị che thành
 | `apps/api/src/modules/access/quyen-chi-nhanh.ts` | Chi nhánh làm việc, quyền theo chi nhánh, không gian làm việc |
 | `apps/api/src/modules/access/route-guards.ts` | Gác lệnh dùng chung của lõi |
 | `apps/api/src/modules/access/workflows.ts` | Vòng đời chứng từ (`workflowOf`) |
+| `apps/api/src/modules/access/trinh-duyet.ts` | Trình duyệt: `capDuyet`, `GET /trinh-duyet` |
+| `packages/ledger-port/src/approval.ts` | Cổng `APPROVAL` cho module SDK hỏi số cấp duyệt |
+| `apps/web/src/lib/auth.tsx` | `useQuyenMan`, `useInXuatMan` — nút theo màn, khoá kèm lý do |
+| `bizcity.authz.json` | Sổ quyền tổng hợp (bản sinh). Đổi quyền có chủ đích: `UPDATE_AUTHZ=1 npx vitest run test/authz-manifest.test.ts` (trong `apps/api`) rồi commit — thiếu là hook chặn đẩy |
 | `apps/api/src/modules/access/permission-routes.ts` | API mục 8 |
 | `apps/api/src/modules/access/desks.ts`, `ban-lam-viec.ts` | Bàn làm việc, việc theo ghế |
 | `apps/web/src/screens/<nhóm>.ts`, `lib/screenActions.ts` | Màn, menu, nút → mã quyền |
-| `modules/phan-quyen/web` | Màn HT12 |
-| `scripts/sinh-quyen.mjs`, `scripts/cong-quyen.mjs` | Sinh manifest; cổng quyền P1–P9 |
+| `modules/phan-quyen/web` | Màn HT12 (thẻ Trình duyệt: `TrinhDuyetChung.tsx`; Bảng kê quyền: `BangKeQuyen.tsx`) |
+| `scripts/sinh-quyen.mjs`, `scripts/cong-quyen.mjs` | Sinh manifest; cổng quyền P1–P11 |
