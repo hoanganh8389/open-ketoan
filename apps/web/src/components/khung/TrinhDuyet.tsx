@@ -85,8 +85,8 @@ export function HopTrinhDuyet({ nguon, onClose, onDone, them }: { nguon: NguonTr
         {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : d ? <>
           <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
             <span>{t('ketoan:approval.status')} <b>{tt(d.status)}</b></span>
-            <span className="muted">Chi nhánh <b>{d.branchCode ?? '—'}</b></span>
-            <span className="muted">Tổng tiền <b>{tien(d.total)}</b></span>
+            <span className="muted">{t('ketoan:approval.branch')} <b>{d.branchCode ?? '—'}</b></span>
+            <span className="muted">{t('ketoan:approval.total')} <b>{tien(d.total)}</b></span>
             {d.createdByName ? <span className="muted">{t('ketoan:approval.created_by')} <b>{d.createdByName}</b></span> : null}
           </div>
           {them}
@@ -163,7 +163,7 @@ export function NutTrinhDuyet({ nguon, moi, dangTrinh, nhap, onTrinh, onDone }: 
   return <>
     <button type="button" className="btn btn-primary" disabled={ban} onClick={() => void bam()}
       title={dt ? (dang ? t('ketoan:approval.waiting_step', { step: dang.ten }) : t('ketoan:approval.view_flow')) : t('ketoan:approval.submit_hint')}>
-      {!dt && q.data?.lichSu.length ? 'Gửi lại trình duyệt' : 'Trình duyệt'}{dt && ds.length ? <span style={{ opacity: 0.85, fontWeight: 400 }}> · {xong}/{ds.length}</span> : null}
+      {!dt && q.data?.lichSu.length ? t('ketoan:approval.resubmit') : t('ketoan:approval.submit')}{dt && ds.length ? <span style={{ opacity: 0.85, fontWeight: 400 }}> · {xong}/{ds.length}</span> : null}
     </button>
     {mo ? <HopTrinhDuyet nguon={nguon} onClose={() => setMo(false)} onDone={() => { void q.refetch(); onDone(); }} /> : null}
   </>;
