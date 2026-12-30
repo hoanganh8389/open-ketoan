@@ -58,21 +58,26 @@ export interface PermissionGroup {
   doc?: string;
   permissions: PermissionDef[];
   workflow?: WorkflowDef;
-  // [2026-12-30 01:20 PM Johnny Chu - Chu Hoàng Anh] VONG-DOI — loại chứng từ dùng động cơ vòng đời chung, khai cạnh nhóm quyền (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
-  /** Vòng đời chứng từ (modules/access/vong-doi.ts): các loại chứng từ của nhóm đi Ghi nháp → Trình duyệt → khâu → Duyệt cuối. */
-  vongDoi?: VongDoiDef[];
+  // [2026-12-30 01:20 PM Johnny Chu - Chu Hoàng Anh] VONG-DOI — loại chứng từ dùng quy trình duyệt chung, khai cạnh nhóm quyền (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+  // [2026-12-30 02:06 PM Johnny Chu - Chu Hoàng Anh] APPROVAL-FLOW — đổi tên trường sang tiếng Anh; 02:29 PM cấp duyệt = dòng quyền, đơn vị chỉ bật / tắt (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+  /** Quy trình duyệt (modules/access/approval-flow.ts): các loại chứng từ của nhóm đi Ghi nháp → Trình duyệt → các cấp → Duyệt cuối. */
+  approvalFlows?: ApprovalFlowDef[];
 }
-/** Một loại chứng từ khai vòng đời ở tệp quyền (module SDK không gọi được dangKyVongDoi — app đăng ký từ đây). */
-export interface VongDoiDef {
+/**
+ * Một loại chứng từ có quy trình duyệt, khai ở tệp quyền (lõi — chỉ lập trình sửa). Mỗi cấp là MỘT DÒNG QUYỀN của nhóm (cột Duyệt ở màn Vai trò);
+ * tên cấp = nhãn của dòng quyền đó. Đơn vị chỉ bật / tắt (HT12 › Quy trình duyệt, lưu database).
+ */
+export interface ApprovalFlowDef {
   /** Mã loại `<module>.<loại>`. */
   type: string; label: string;
+  /** Mặc định quy trình bật (đơn vị chưa chỉnh). */
+  defaultOn?: boolean;
   /** Quyền lập & trình duyệt. */
-  lap: string;
-  cuoi: { label?: string; permission: string; ghiSo: boolean };
-  /** Khâu mặc định (thường để trống — đơn vị tự thêm ở HT12). */
-  khau?: { key: string; label: string; permission: string; enabled?: boolean }[];
-  /** Cho thêm khâu tự đặt (mặc định có). */
-  themKhau?: boolean;
+  submit: string;
+  /** Các cấp theo thứ tự; `minAmount` = chỉ cần khi phiếu từ số tiền này (đ); `label` trống = nhãn dòng quyền. */
+  levels?: { key: string; permission: string; label?: string; minAmount?: number }[];
+  /** Duyệt cuối (luôn có); `posts` = đồng thời ghi sổ. */
+  final: { permission: string; posts: boolean; label?: string };
 }
 export interface PermissionFile { module: string; label: string; groups: PermissionGroup[] }
 

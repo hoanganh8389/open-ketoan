@@ -9,31 +9,31 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "pos:report",
-          "action": "report",
-          "label": "Xem quản trị bán lẻ máy POS: đơn, phiếu trả, sổ ca, tổng quan, cài đặt bán hàng của mọi chi nhánh (kế toán, quản lý)",
+          "action": "read",
+          "label": "Xem quản trị bán lẻ",
           "risk": "low"
         },
         {
           "key": "pos:sell",
-          "action": "sell",
-          "label": "Bán hàng trên máy POS: khởi động màn bán, xin số phiếu, gửi đơn, xem / tra đơn, tìm khách",
+          "action": "create",
+          "label": "Bán hàng trên máy POS",
           "risk": "low"
         },
         {
           "key": "pos:cancel",
-          "action": "cancel",
-          "label": "Huỷ đơn máy POS đang chờ thanh toán",
+          "action": "delete",
+          "label": "Huỷ đơn chờ thanh toán",
           "risk": "low"
         },
         {
           "key": "pos:offline-approve",
-          "action": "offline-approve",
-          "label": "Duyệt đơn bán lúc mất mạng bị lệch (NT-BH-077: bản khuyến mại cũ, tính lại khác, giá / tổng khác, hết lượt, sai kênh, quá tồn) — xác nhận đã xem, chấp nhận số đã thu",
+          "action": "approve",
+          "label": "Duyệt đơn bán lúc mất mạng",
           "risk": "high"
         }
       ]
@@ -49,14 +49,14 @@
       "permissions": [
         {
           "key": "pos:online",
-          "action": "online",
-          "label": "Bot bán hàng online (khoá API riêng, NT-BH-109): đọc tồn / giá / CTKM của cửa hàng, đẩy đơn online chờ vào máy bán — không bán, không ghi sổ",
+          "action": "create",
+          "label": "Bot bán hàng online (khoá máy)",
           "risk": "low"
         },
         {
           "key": "pos:online-order-assign",
-          "action": "assign",
-          "label": "Chia đơn online cho cửa hàng (người điều phối, NT-BH-147): xem hàng Chờ chia ở BH30, chia / chuyển cửa hàng — kèm pos:report để mở BH30",
+          "action": "update",
+          "label": "Chia đơn online cho cửa hàng",
           "risk": "low"
         }
       ]
@@ -67,19 +67,19 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "pos:return",
-          "action": "return",
-          "label": "Trả hàng / đổi hàng trên máy POS (phiếu trả nối đơn gốc)",
+          "action": "create",
+          "label": "Trả / đổi hàng",
           "risk": "low"
         },
         {
           "key": "pos:return-approve",
           "action": "approve",
-          "label": "Duyệt / từ chối yêu cầu trả hàng quá hạn của máy bán (NT-BH-030) — người gửi không tự duyệt; duyệt xong máy bán mới lập phiếu trả đúng nội dung đã duyệt",
+          "label": "Duyệt / từ chối yêu cầu trả hàng quá hạn của máy bán",
           "risk": "high"
         }
       ]
@@ -96,14 +96,14 @@
       "permissions": [
         {
           "key": "pos:close-day",
-          "action": "close-day",
-          "label": "Chốt ngày cửa hàng (BH31): kiểm soát cuối ngày rồi nộp sổ chứng từ máy bán đang chờ của cửa hàng × ngày",
+          "action": "approve",
+          "label": "Chốt ngày",
           "risk": "high"
         },
         {
           "key": "pos:close-day-reopen",
-          "action": "close-day-reopen",
-          "label": "Mở lại ngày cửa hàng đã chốt (kế toán trưởng): mở lại báo cáo kiểm soát cuối ngày để kiểm và ghi sổ lại",
+          "action": "approve",
+          "label": "Mở lại ngày đã chốt",
           "risk": "high",
           "note": "Tách khỏi quyền chốt: có quyền chốt không kéo theo quyền mở lại (STORE-DAY, BA-G3-1)"
         }
@@ -121,8 +121,8 @@
       "permissions": [
         {
           "key": "pos:shift-deposit-confirm",
-          "action": "confirm",
-          "label": "Ghi số thực nhận phiếu nộp tiền của ca bán (BL-07): nối phiếu nộp cũ không mã ca vào ca, lệch thì lập hồ sơ ngoại lệ",
+          "action": "approve",
+          "label": "Xác nhận tiền nộp ca",
           "risk": "high"
         }
       ]
@@ -133,7 +133,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -145,13 +145,13 @@
         {
           "key": "pos:sales-channel-update",
           "action": "update",
-          "label": "Kênh bán hàng — sửa tên / loại online-offline / thứ tự, dùng lại kênh đã ngừng (NT-BH-031)",
+          "label": "Kênh bán hàng",
           "risk": "low"
         },
         {
           "key": "pos:sales-channel-delete",
           "action": "delete",
-          "label": "Kênh bán hàng — ngừng dùng kênh (thay cho xoá: kênh đã dùng không xoá, ECP-13; NT-BH-031)",
+          "label": "Kênh bán hàng — ngừng dùng kênh",
           "risk": "low"
         }
       ]
@@ -168,37 +168,37 @@
         {
           "key": "pos:promo-approve",
           "action": "approve",
-          "label": "Duyệt / từ chối chương trình khuyến mại (BH18) — người lập không tự duyệt; duyệt xong màn phát hành vào sổ chính sách",
+          "label": "Duyệt / từ chối chương trình khuyến mại",
           "risk": "high"
         },
         {
           "key": "pos:promo-control",
-          "action": "control",
-          "label": "Xem kiểm soát chương trình khuyến mại (BH18 thẻ Kiểm soát, NT-BH-085): chương trình sắp hết hạn, hạn mức lượt sắp hết, đơn lệch phạm vi chương trình, chiết khấu tay, tặng thiếu quà — người bị giới hạn cửa hàng chỉ thấy cửa hàng mình",
+          "action": "read",
+          "label": "Xem kiểm soát khuyến mại",
           "risk": "low"
         },
         {
           "key": "pos:promo-alert-handle",
-          "action": "alert-handle",
-          "label": "Xử lý cảnh báo khuyến mại (BH18 thẻ Kiểm soát, NT-BH-092): đánh dấu Đã xem / Đã xử lý / Bỏ qua (bắt ghi chú), chọn nhiều dòng — chỉ có pos:promo-control thì chỉ xem trạng thái / lịch sử; người bị giới hạn cửa hàng chỉ xử lý cảnh báo của cửa hàng mình",
+          "action": "update",
+          "label": "Xử lý cảnh báo khuyến mại",
           "risk": "low"
         },
         {
           "key": "pos:manual-promo-grant",
-          "action": "manual-promo-grant",
-          "label": "Chọn nhân viên máy bán được tặng quà / giảm ngoài CTKM (NT-BH-087, BH18 thẻ Kiểm soát) — người được chọn giảm tay / thêm quà tay trên máy bán, bắt lý do",
+          "action": "update",
+          "label": "Chọn người được giảm / tặng tay",
           "risk": "high"
         }
       ],
-      "vongDoi": [
+      "approvalFlows": [
         {
           "type": "pos.promo",
           "label": "Chương trình khuyến mại (chính sách bán)",
-          "lap": "settings:write",
-          "cuoi": {
+          "submit": "settings:write",
+          "final": {
             "label": "Duyệt cuối, phát hành",
             "permission": "pos:promo-approve",
-            "ghiSo": false
+            "posts": false
           }
         }
       ]
@@ -209,13 +209,13 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "pos:einvoice-issue",
-          "action": "einvoice-issue",
-          "label": "Hoá đơn POS chờ phát hành (BH27, NT-BH-110 — công tắc BH17): xem, sửa đơn chờ (sổ sửa theo, phiếu thu thêm / chi trả lại phần chênh), bấm phát hành sang website",
+          "action": "approve",
+          "label": "Phát hành hoá đơn chờ",
           "risk": "high"
         }
       ]
@@ -231,15 +231,15 @@
       "permissions": [
         {
           "key": "pos:einvoice-result",
-          "action": "einvoice-result",
-          "label": "Website báo kết quả phát hành hoá đơn đơn chờ (NT-BH-110) — khoá cài đặt website, phạm vi documents:write; không gán cho người dùng",
+          "action": "update",
+          "label": "Website báo kết quả hoá đơn (khoá máy)",
           "risk": "low",
           "note": "Khoá cài đặt website báo kết quả phát hành hoá đơn — không gán cho người dùng."
         },
         {
           "key": "pos:settings-read",
-          "action": "settings-read",
-          "label": "Website đọc cài đặt bán hàng an toàn (NT-BH-139: hạn trả, trả khác shop, công tắc tính năng máy bán) — khoá cài đặt website, phạm vi documents:write; không gán cho người dùng",
+          "action": "read",
+          "label": "Website đọc cài đặt bán hàng (khoá máy)",
           "risk": "low",
           "note": "Khoá cài đặt website đọc 11 khoá cài đặt bán hàng an toàn cho cầu nối — không gán cho người dùng."
         }

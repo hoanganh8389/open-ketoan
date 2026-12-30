@@ -42,7 +42,7 @@ const H = {
     'Truy thu làm thực lĩnh âm thì không lưu được — nhập số trừ kỳ này nhỏ hơn, phần còn lại nhập ở kỳ sau. Truy thu vượt 30% thu nhập kỳ chỉ cảnh báo.',
   ].join('\n'),
   reasonUnpost: [
-    'Bắt buộc khi bấm Bỏ ghi sổ.',
+    'Ghi chú khi cần.',
     'Bút toán bảng lương bị đảo, bảng về nháp và phải duyệt lại; lý do hiện ở đầu bảng.',
   ].join('\n'),
 };
@@ -198,7 +198,7 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
   }
   const st = run?.status;
   const canDuyet = can(P.blDuyet);
-  const needReasonBox = (draft && can(P.blHuy)) || ((st === 'submitted' || st === 'approved') && canDuyet) || (st === 'posted' && can(P.blBoDuyet));
+  const needReasonBox = (draft && can(P.blHuy)) || ((st === 'submitted' || st === 'approved') && canDuyet);
 
   const lib = run?.params;
   // [2026-12-16 08:49 AM khanhtd] PHASE-044 — Q044-6 kế toán trưởng chốt 2026-12-16: chỉ miễn thuế phần tiền làm thêm trả cao hơn giờ thường; bảng tính trước khi có cài đặt (không có params.otExempt) đã theo thư viện (đóng góp)
@@ -268,12 +268,9 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
         onClick={() => step('gui-duyet', 'Đã gửi duyệt', 'Gửi duyệt? Bảng bị khoá; muốn sửa phải nhờ người duyệt trả lại.')}>Gửi duyệt</button>}
       {st === 'submitted' && canDuyet && <button type="button" className="btn btn-primary" disabled={busy} title="Duyệt (người tính và người gửi duyệt không được duyệt)"
         onClick={() => step('duyet', 'Đã duyệt')}>{run?.approvalLevels === 2 && !run.approved1By ? 'Duyệt cấp 1' : 'Duyệt'}</button>}
-      {(st === 'submitted' || st === 'approved') && canDuyet && <button type="button" className="btn" disabled={busy} title="Trả bảng về nháp để sửa (nhập lý do)"
-        onClick={() => step('tra-lai', 'Đã trả lại')}>Trả lại</button>}
       {st === 'approved' && canDuyet && <button type="button" className="btn btn-primary" disabled={busy} title="Gửi chứng từ bảng lương vào sổ (Nợ chi phí / Có 334, 338x, 3335)"
         onClick={() => step('ghi-so', 'Đã ghi sổ', 'Ghi sổ bảng lương? Bút toán vào sổ ngay theo chế độ ghi sổ của đơn vị.')}>Ghi sổ</button>}
-      {st === 'posted' && can(P.blBoDuyet) && <button type="button" className="btn" disabled={busy} title="Huỷ chứng từ trong sổ (đảo bút toán), bảng về nháp — chỉ khi chưa có phiếu chi / nộp"
-        onClick={() => step('bo-ghi-so', 'Đã bỏ ghi sổ', 'Bỏ ghi sổ? Bút toán bảng lương bị đảo, bảng về nháp và phải duyệt lại.')}>Bỏ ghi sổ</button>}
+      {/* [2026-12-30 02:54 PM Nguyễn Văn Thủy] APPROVAL-FLOW — ghi sổ rồi là chốt, không Bỏ ghi sổ (đóng góp) */}
       {draft && can(P.blHuy) && <button type="button" className="btn" disabled={busy} onClick={cancel} title="Huỷ bảng nháp (giữ lại, không xoá)">Huỷ bảng</button>}
       {run && (run.lines ?? []).length > 0 && <>
         <button type="button" className="btn" disabled={busy} title="In Bảng thanh toán tiền lương mẫu 02-LĐTL có cột ký nhận (theo số đã lưu; bảng chưa duyệt in kèm dòng BẢN TÍNH THỬ)"

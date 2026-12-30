@@ -13,38 +13,43 @@ export interface ApprovalPort {
   /** Số cấp phải duyệt cho chứng từ loại `type` (mã loại workflow, vd `nhan-su.bang-luong`); null = chưa phát hành chính sách. Người lập = người gọi. */
   levels(type: string, x: ApprovalAsk): Promise<ApprovalLevels | null>;
   // [2026-12-30 01:20 PM Johnny Chu - Chu Hoàng Anh] VONG-DOI — vòng đời chung cho module: khâu áp cho phiếu, khâu đang chờ theo vết (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
-  /** Vòng đời của phiếu loại `type` (khai `vongDoi` ở tệp quyền): khâu áp dụng, khâu đang chờ theo vết `data.duyet` (null = tới Duyệt cuối). */
-  vongDoi(type: string, x: { amount: number; branchCode?: string | null; vet: { buoc: string }[] }): Promise<VongDoiPhieu>;
+  // [2026-12-30 02:06 PM Johnny Chu - Chu Hoàng Anh] APPROVAL-FLOW — đổi tên sang tiếng Anh; 02:31 PM gọn: ai duyệt = quyền của cấp (module tự kiểm bằng ctx.can) (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+  /** Quy trình duyệt của phiếu loại `type` (khai `approvalFlows` ở tệp quyền): cấp áp dụng, cấp đang chờ theo vết (null = tới Duyệt cuối). */
+  flow(type: string, x: { amount: number; trail: FlowTrailEntry[] }): Promise<FlowState>;
 }
-export interface VongDoiPhieu {
-  /** Lần gần nhất của vết là 'trinh' (đang trình), không phải 'sua' / chưa trình. */
-  dangTrinh: boolean;
-  khau: { key: string; label: string; permission: string; xong: boolean }[];
-  dangCho: { key: string; label: string; permission: string } | null;
-  cuoi: { label: string; permission: string; ghiSo: boolean };
-  lap: { label: string; permission: string };
+/** Vết: 'submit' = trình duyệt, 'edit' = sửa phiếu (chạy lại), còn lại = mã cấp đã duyệt. */
+export interface FlowTrailEntry { step: string; by?: string; at?: string }
+export interface FlowLevelState { key: string; label: string; permission: string }
+export interface FlowState {
+  /** Đang trình duyệt (lần gần nhất của vết là 'submit'). */
+  submitted: boolean;
+  levels: (FlowLevelState & { done: boolean })[];
+  /** Cấp đang chờ; null = tới Duyệt cuối. */
+  pending: FlowLevelState | null;
+  final: { label: string; permission: string; posts: boolean };
+  submit: { label: string; permission: string };
 }
-export type VongDoiBackend = (tenantId: string, type: string, x: { amount: number; branchCode?: string | null; vet: { buoc: string }[] }) => Promise<VongDoiPhieu>;
+export type FlowBackend = (tenantId: string, type: string, x: { amount: number; trail: FlowTrailEntry[] }) => Promise<FlowState>;
 export const APPROVAL = definePort<ApprovalPort>('approval');
 
 /** Phần thật do app cấp (modules/access/trinh-duyet.ts · capDuyet), đọc chính sách bằng kết nối của app — giao dịch của module (vai CSDL riêng) không thấy policy_registry. */
 export type ApprovalBackend = (tenantId: string, type: string, x: ApprovalAsk & { nguoiLap: string | null }) => Promise<ApprovalLevels | null>;
 
 /** Loại chứng từ phải thuộc module gọi (tiền tố `<module>.`). */
-export function approvalPortFor(b: ApprovalBackend, c: PortCall, vd?: VongDoiBackend): ApprovalPort {
+export function approvalPortFor(b: ApprovalBackend, c: PortCall, fb?: FlowBackend): ApprovalPort {
   const mod = c.actionId.split('.')[0]!;
   return {
     levels: async (type, x) => {
       if (!type.startsWith(`${mod}.`)) throw new Error(`Module ${mod} không hỏi cấp duyệt loại chứng từ ${type} của module khác`);
       return b(c.tenantId, type, { ...x, nguoiLap: c.auth?.actor ?? null });
     },
-    vongDoi: async (type, x) => {
-      if (!type.startsWith(`${mod}.`)) throw new Error(`Module ${mod} không hỏi vòng đời loại chứng từ ${type} của module khác`);
-      if (!vd) throw new Error('Cổng vòng đời chưa được app cấp');
-      return vd(c.tenantId, type, x);
+    flow: async (type, x) => {
+      if (!type.startsWith(`${mod}.`)) throw new Error(`Module ${mod} không hỏi quy trình duyệt loại chứng từ ${type} của module khác`);
+      if (!fb) throw new Error('Cổng quy trình duyệt chưa được app cấp');
+      return fb(c.tenantId, type, x);
     },
   };
 }
 
 /** App gọi một lần lúc khởi động. */
-export function provideApprovalPort(b: ApprovalBackend, vd?: VongDoiBackend): void { providePort(APPROVAL, (c) => approvalPortFor(b, c, vd)); }
+export function provideApprovalPort(b: ApprovalBackend, fb?: FlowBackend): void { providePort(APPROVAL, (c) => approvalPortFor(b, c, fb)); }

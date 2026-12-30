@@ -28,7 +28,7 @@
     },
     {
       "key": "ke-toan:journal-entry-create",
-      "label": "Lập / sửa bút toán tổng hợp (cửa nạp chứng từ)",
+      "label": "Lập bút toán tổng hợp",
       "risk": "low"
     },
     {
@@ -53,7 +53,7 @@
     },
     {
       "key": "ke-toan:journal-voucher-cancel",
-      "label": "Phiếu kế toán: Huỷ",
+      "label": "Huỷ phiếu kế toán",
       "risk": "low"
     },
     {
@@ -78,7 +78,7 @@
     },
     {
       "key": "ke-toan:opening-balance-cancel",
-      "label": "Số dư tài khoản đầu kỳ: Huỷ",
+      "label": "Huỷ số dư đầu kỳ",
       "risk": "low"
     },
     {
@@ -88,7 +88,7 @@
     },
     {
       "key": "ke-toan:cogs-calculate",
-      "label": "Tính giá vốn: Tính giá vốn",
+      "label": "Tính giá vốn",
       "risk": "low"
     },
     {
@@ -98,22 +98,22 @@
     },
     {
       "key": "ke-toan:closing-run",
-      "label": "Kết chuyển lãi / lỗ: Kết chuyển",
+      "label": "Kết chuyển",
       "risk": "low"
     },
     {
       "key": "ke-toan:closing-prior-year",
-      "label": "Kết chuyển lãi / lỗ: Chuyển lợi nhuận năm trước",
+      "label": "Chuyển lợi nhuận năm trước",
       "risk": "low"
     },
     {
       "key": "ke-toan:closing-cancel",
-      "label": "Kết chuyển lãi / lỗ: Huỷ kết chuyển",
+      "label": "Huỷ kết chuyển",
       "risk": "low"
     },
     {
       "key": "ke-toan:closing-config-update",
-      "label": "Kết chuyển lãi / lỗ: Sửa thứ tự / quy tắc kết chuyển",
+      "label": "Sửa quy tắc kết chuyển",
       "risk": "low"
     },
     {
@@ -123,42 +123,42 @@
     },
     {
       "key": "ke-toan:period-define",
-      "label": "Đóng / mở kỳ kế toán: Khai kỳ (năm)",
+      "label": "Khai kỳ",
       "risk": "low"
     },
     {
       "key": "ke-toan:store-tier-read",
-      "label": "Hạng shop (DM21): Xem hạng, trọng số, báo cáo shop theo hạng",
+      "label": "Hạng shop: Xem hạng, trọng số, báo cáo shop theo hạng",
       "risk": "low"
     },
     {
       "key": "ke-toan:store-tier-update",
-      "label": "Hạng shop (DM21): Thêm / sửa / xoá hạng, đổi hạng của shop",
+      "label": "Hạng shop: Thêm / sửa / xoá hạng, đổi hạng của shop",
       "risk": "low"
     },
     {
       "key": "ke-toan:allocation-run",
-      "label": "Phân bổ chi phí chung (ACC11): Chạy thử, giải trình, gửi duyệt, huỷ (đảo) lần chạy",
+      "label": "Chạy phân bổ",
       "risk": "low"
     },
     {
       "key": "ke-toan:allocation-approve",
-      "label": "Phân bổ chi phí chung (ACC11): Duyệt / trả lại, ghi sổ; chấp nhận chi phí sai khoản mục; ngưỡng biến động",
+      "label": "Phân bổ chi phí chung",
       "risk": "low"
     },
     {
       "key": "ke-toan:allocation-read",
-      "label": "Phân bổ chi phí chung (ACC11): Xem lần chạy, bảng kê, chi phí chưa gắn đơn vị, P&L shop",
+      "label": "Phân bổ chi phí chung",
       "risk": "low"
     },
     {
       "key": "ke-toan:period-lock",
-      "label": "Đóng / mở kỳ kế toán: Khoá kỳ",
+      "label": "Khoá kỳ",
       "risk": "low"
     },
     {
       "key": "ke-toan:period-unlock",
-      "label": "Đóng / mở kỳ kế toán: Mở khoá kỳ",
+      "label": "Mở khoá kỳ",
       "risk": "low"
     },
     {
@@ -173,7 +173,7 @@
     },
     {
       "key": "ke-toan:debt-matching-undo",
-      "label": "Khoản công nợ và đối trừ: Gỡ đối trừ",
+      "label": "Gỡ đối trừ",
       "risk": "low"
     },
     {
@@ -183,7 +183,7 @@
     },
     {
       "key": "ke-toan:financial-statement-save",
-      "label": "Lập báo cáo tài chính: Lưu bộ báo cáo",
+      "label": "Lưu bộ báo cáo",
       "risk": "low"
     },
     {
@@ -193,12 +193,12 @@
     },
     {
       "key": "ke-toan:financial-statement-consolidate",
-      "label": "Lập báo cáo tài chính: Lập / gửi bộ tổng hợp",
+      "label": "Lập bộ tổng hợp",
       "risk": "low"
     },
     {
       "key": "ke-toan:financial-statement-consolidate-approve",
-      "label": "Lập báo cáo tài chính: Duyệt / trả lại bộ tổng hợp",
+      "label": "Duyệt bộ tổng hợp",
       "risk": "high"
     },
     {
@@ -333,7 +333,7 @@
     },
     {
       "key": "ke-toan:report-income-by-branch-export",
-      "label": "Kết quả hoạt động kinh doanh theo nhiều chi nhánh — xuất excel",
+      "label": "Kết quả hoạt động kinh doanh theo nhiều chi nhánh",
       "risk": "low"
     },
     {
@@ -348,7 +348,7 @@
     },
     {
       "key": "ke-toan:report-trial-balance-by-branch-export",
-      "label": "Bảng cân đối tài khoản theo nhiều chi nhánh — xuất excel",
+      "label": "Bảng cân đối tài khoản theo nhiều chi nhánh",
       "risk": "low"
     },
     {
@@ -528,7 +528,7 @@
     },
     {
       "key": "ke-toan:report-account-by-cost-item-export",
-      "label": "Chi tiết phát sinh tài khoản theo khoản mục — xuất excel",
+      "label": "Chi tiết phát sinh tài khoản theo khoản mục",
       "risk": "low"
     },
     {
@@ -1033,7 +1033,7 @@
     },
     {
       "key": "ke-toan:internal-capital-read",
-      "label": "Xem bảng vốn cấp, giá vốn hàng chuyển, chi phí kỳ, nghĩa vụ nội bộ",
+      "label": "Xem vốn cấp, nghĩa vụ nội bộ",
       "risk": "low"
     },
     {
@@ -1058,7 +1058,7 @@
     },
     {
       "key": "ke-toan:tax-feed-read",
-      "label": "Đọc dữ liệu chuyển kho khác MST cho sổ thuế (bot kéo dữ liệu)",
+      "label": "Đọc dữ liệu chuyển kho khác MST cho sổ thuế",
       "risk": "low"
     },
     {

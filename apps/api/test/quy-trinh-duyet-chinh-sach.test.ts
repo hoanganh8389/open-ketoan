@@ -1,15 +1,15 @@
 /**
- * VÒNG ĐỜI CHUNG — Chính sách mua (CSTM): bước duyệt lấy từ HT12 · Vòng đời chứng từ (`mua-hang.policy`).
- * Mặc định: Duyệt cấp 1 → (Phê duyệt Giám đốc khi giá trị dự kiến ≥ 100 triệu) → Duyệt cuối, áp dụng; bước chụp lúc trình;
- * còn khâu thì không duyệt thẳng từ Nháp; tắt hết khâu ⇒ Duyệt cuối ngay; khâu tự thêm hiện đúng tên.
+ * QUY TRÌNH DUYỆT — Chính sách mua: cấp duyệt khai trong tệp quyền (approvalFlows), đơn vị chỉ bật / tắt ở HT12 · Quy trình duyệt.
+ * Mặc định: Duyệt cấp 1 → (Phê duyệt giám đốc khi giá trị dự kiến ≥ 100 triệu) → Duyệt cuối, áp dụng; bước chụp lúc trình.
  */
 // [2026-12-30 01:40 PM Nguyễn Văn Thủy] VONG-DOI — test tích hợp vòng đời chính sách mua (đóng góp)
+// [2026-12-30 02:56 PM Nguyễn Văn Thủy] APPROVAL-FLOW — viết lại theo API /api/v1/approval-flows (bật / tắt quy trình và từng cấp) (đóng góp)
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { call, setupTenant, type TestCtx } from './helpers.js';
 
 const NCC = 'NCC-VD';
 
-describe('vòng đời chung — chính sách mua', () => {
+describe('quy trình duyệt — chính sách mua', () => {
   let t: TestCtx;
   let n = 0;
   const tao = async (est?: number) => {
@@ -21,7 +21,7 @@ describe('vòng đời chung — chính sách mua', () => {
   };
   const life = (id: string, action: string) => call(t, 'POST', `/api/v1/purchase/policies/${id}/lifecycle`, { action });
   const ten = (r: { body: { data: { rule: { duyet?: { khau?: { ten: string }[] } } } } }) => (r.body.data.rule.duyet?.khau ?? []).map((k) => k.ten);
-  const vongDoi = (khau: unknown[]) => call(t, 'PUT', '/api/v1/vong-doi/mua-hang.policy', { type: 'mua-hang.policy', khau, reason: 'Thử vòng đời chính sách' });
+  const quyTrinh = (body: { on: boolean; levels?: Record<string, boolean>; amounts?: Record<string, number> }) => call(t, 'PUT', '/api/v1/approval-flows/mua-hang.policy', { type: 'mua-hang.policy', levels: {}, reason: 'Thử quy trình', ...body });
 
   beforeAll(async () => {
     t = await setupTenant();
@@ -40,41 +40,42 @@ describe('vòng đời chung — chính sách mua', () => {
     expect((await life(a, 'approve')).body.data.docStatus).toBe('approved');
 
     const b = await tao(150_000_000);
-    expect(ten(await life(b, 'submit'))).toEqual(['Duyệt cấp 1', 'Phê duyệt', 'Duyệt cuối, áp dụng']);
+    expect(ten(await life(b, 'submit'))).toEqual(['Duyệt cấp 1', 'Phê duyệt (giám đốc)', 'Duyệt cuối, áp dụng']);
   });
 
-  it('đơn vị đổi vòng đời: khâu tự thêm hiện đúng tên; tắt hết khâu ⇒ Duyệt cuối thẳng', async () => {
-    const r = await vongDoi([{ key: 'phap-che', label: 'Pháp chế duyệt', permission: 'mua-hang:policy-approve', enabled: true }]);
+  it('đơn vị tắt cấp: bước bớt theo; tắt cả quy trình ⇒ Duyệt cuối thẳng; phiếu đang trình giữ bước đã chụp', async () => {
+    const r = await quyTrinh({ on: true, levels: { cap1: false } });
     expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(200);
-    const a = await tao();
-    expect(ten(await life(a, 'submit'))).toEqual(['Pháp chế duyệt', 'Duyệt cuối, áp dụng']);
+    const a = await tao(150_000_000);
+    expect(ten(await life(a, 'submit'))).toEqual(['Phê duyệt (giám đốc)', 'Duyệt cuối, áp dụng']);
 
-    expect((await vongDoi([])).status).toBe(200);
+    expect((await quyTrinh({ on: false })).status).toBe(200);
     const b = await tao();
     const d = await life(b, 'approve');
     expect(d.status, JSON.stringify(d.body).slice(0, 300)).toBe(200);
     expect(d.body.data.docStatus).toBe('approved');
-    // Chính sách đang trình giữ bước đã chụp, không đổi theo vòng đời mới.
     expect((await life(a, 'approve')).body.data.docStatus).toBe('pending');
     expect((await life(a, 'approve')).body.data.docStatus).toBe('approved');
+    expect((await quyTrinh({ on: true })).status).toBe(200);
   });
 
-  it('hợp đồng: mặc định Duyệt một lần; bật khâu theo giá trị ⇒ Duyệt làm khâu trước, rồi mới hiệu lực', async () => {
+  // [2026-12-30 03:32 PM Nguyễn Văn Thủy] APPROVAL-FLOW — hạn mức sửa ở CSDL; thiếu lý do thì không ghi (đóng góp)
+  it('đơn vị sửa hạn mức cấp giám đốc; thay đổi phải có lý do', async () => {
+    const thieu = await call(t, 'PUT', '/api/v1/approval-flows/mua-hang.policy', { type: 'mua-hang.policy', on: true, levels: {} });
+    expect(thieu.status).toBe(400);
+    const r = await quyTrinh({ on: true, amounts: { gd: 200_000_000 } });
+    expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(200);
+    expect(r.body.data.levels.find((l: { key: string }) => l.key === 'gd')).toMatchObject({ minAmount: 200_000_000, defaultMinAmount: 100_000_000 });
+    expect(ten(await life(await tao(150_000_000), 'submit'))).toEqual(['Duyệt cấp 1', 'Duyệt cuối, áp dụng']);
+    expect(ten(await life(await tao(250_000_000), 'submit'))).toEqual(['Duyệt cấp 1', 'Phê duyệt (giám đốc)', 'Duyệt cuối, áp dụng']);
+    expect((await quyTrinh({ on: true, amounts: { gd: 100_000_000 } } as never)).status).toBe(200);
+  });
+
+  it('hợp đồng: Trình duyệt rồi Duyệt là hiệu lực', async () => {
     const hd = (code: string, value: number) => call(t, 'PUT', '/api/v1/purchase/contracts', { code, isNew: true, contract: { partnerCode: NCC, status: 'draft', startDate: '2026-01-01', endDate: '2026-12-31', value } });
     const lam = (code: string, act: string) => call(t, 'POST', `/api/v1/purchase/contracts/${act}`, { code, reason: '' });
     expect((await hd('HD-VD-1', 10_000_000)).status).toBeLessThan(300);
     expect((await lam('HD-VD-1', 'submit')).body.data.to).toBe('pending');
     expect((await lam('HD-VD-1', 'approve')).body.data.to).toBe('active');
-
-    const r = await call(t, 'PUT', '/api/v1/vong-doi/mua-hang.contract', { type: 'mua-hang.contract', khau: [{ key: 'phap-che', label: 'Pháp chế duyệt', permission: 'mua-hang:contract-approve', enabled: true, minAmount: 50_000_000 }], reason: 'Thử' });
-    expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(200);
-    expect((await hd('HD-VD-2', 10_000_000)).status).toBeLessThan(300);
-    await lam('HD-VD-2', 'submit');
-    expect((await lam('HD-VD-2', 'approve')).body.data.to).toBe('active'); // dưới ngưỡng: không khâu
-    expect((await hd('HD-VD-3', 80_000_000)).status).toBeLessThan(300);
-    await lam('HD-VD-3', 'submit');
-    const k = await lam('HD-VD-3', 'approve');
-    expect(k.body.data).toMatchObject({ to: 'pending', khau: 'Pháp chế duyệt' });
-    expect((await lam('HD-VD-3', 'approve')).body.data.to).toBe('active');
   });
 });

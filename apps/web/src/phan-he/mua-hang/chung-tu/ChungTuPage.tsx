@@ -10,7 +10,7 @@ import { dongTuPhieuNhap, dsPhieuNhapCho } from './NhapTruoc';
 import { dongChungTu } from '@/lib/trangThai';
 import { RefreshCw } from 'lucide-react';
 import { chiPhiMuaTheoPhieu } from '../du-lieu/chi-phi-mua';
-import { nhanBanPhieu, phieuDieuChinh } from '../du-lieu/nhan-ban';
+import { nhanBanPhieu } from '../du-lieu/nhan-ban';
 import { laCongNo } from './TraTienTheoHoaDon';
 import { TraTienChung } from '@/features/vouchers/TraTienChung';
 import { hoiXacNhan, thongBao } from '@/components/khung/HopXacNhan';
@@ -180,7 +180,7 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
   // [2026-12-16 09:05 AM Võ Hoàng] PHASE-047 MH-12 — thao tác dòng / hàng loạt hiện theo đúng quyền máy chủ chặn; trả tiền theo quyền Thêm của Phiếu chi / Báo nợ (đóng góp)
   const ttChi = useScreenActions('quy.phieu-chi');
   const ttBaoNo = useScreenActions('quy.bao-no');
-  const quyen: QuyenMH11 = { them: !!tt.create, sua: !!tt.update, duyet: !!tt.approve, boDuyet: !!tt.unapprove, huy: !!tt.cancel, traTien: !!(ttChi.create || ttBaoNo.create) };
+  const quyen: QuyenMH11 = { them: !!tt.create, sua: !!tt.update, duyet: !!tt.approve, huy: !!tt.cancel, traTien: !!(ttChi.create || ttBaoNo.create) };
   const names = useNames();
   const [urlParams] = useSearchParams();
   const embedded = Boolean(embedPartner);
@@ -556,7 +556,6 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
                 {phu.ghiSo && (r.status === 'draft' && r.kind !== 'payment' && r.kind !== 'prepayment'
                   ? <button type="button" className="ct-dong-muc" onClick={() => void lamHangLoat('trình duyệt', [r], (d) => purchaseApi.submit(d.id))}>Trình duyệt</button>
                   : <button type="button" className="ct-dong-muc" onClick={() => void lamHangLoat(r.kind === 'order' ? 'duyệt' : 'ghi sổ', [r], (d) => purchaseApi.approve(d.id))}>{r.kind === 'order' ? 'Duyệt đơn' : 'Ghi sổ'}</button>)}
-                {phu.dieuChinh && <button type="button" className="ct-dong-muc" title="Lập phiếu điều chỉnh (số mới) sao từ phiếu này — chưa Ghi / Ghi sổ thì phiếu này giữ nguyên" onClick={() => setEditing(phieuDieuChinh(r))}>Lập điều chỉnh</button>}
                 {r.adjustedBy && data?.docs.some((d) => d.id === r.adjustedBy!.id) && <button type="button" className="ct-dong-muc" onClick={() => setEditing(data.docs.find((d) => d.id === r.adjustedBy!.id)!)}>Mở phiếu điều chỉnh {r.adjustedBy.docNo}</button>}
                 {phu.huy && <button type="button" className="ct-dong-muc" style={{ color: '#d92d20' }} onClick={() => void huyPhieu(r)}>Xoá</button>}
                 <PrintButton bare label="In phiếu" screen="MH03" memoryKey={`MH03:${r.kind}`} templates={mauInCua(r)} title={`In ${KIND_LABEL[r.kind].toLowerCase()} ${r.docNo}`}

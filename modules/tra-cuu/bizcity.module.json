@@ -30,12 +30,12 @@
     },
     {
       "key": "tra-cuu:exception-work",
-      "label": "Hồ sơ ngoại lệ — nhận việc, ghi chú, giải trình kèm bằng chứng, kiểm tra lại",
+      "label": "Nhận việc, giải trình hồ sơ ngoại lệ",
       "risk": "low"
     },
     {
       "key": "tra-cuu:exception-manage",
-      "label": "Hồ sơ ngoại lệ — mở hồ sơ, giao người và hạn, đóng, mở lại",
+      "label": "Mở, giao, đóng hồ sơ ngoại lệ",
       "risk": "low"
     }
   ],

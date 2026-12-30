@@ -23,7 +23,6 @@ export const muaHang: AreaFile = {
         update: { permission: 'mua-hang:document-update', label: 'Sửa nháp / chờ duyệt', kind: 'write' },
         submit: { permission: 'mua-hang:document-submit', label: 'Gửi duyệt', kind: 'write' },
         approve: { permission: 'mua-hang:document-approve', label: 'Duyệt / ghi sổ', kind: 'write' },
-        unapprove: { permission: 'mua-hang:document-unapprove', label: 'Bỏ duyệt', kind: 'cancel' },
         cancel: { permission: 'mua-hang:document-cancel', label: 'Huỷ', kind: 'cancel' },
         approveException: { permission: 'mua-hang:document-approve-exception', label: 'Duyệt ngoại lệ / rà soát nhập ngoài đơn', kind: 'write' },
         // [2026-12-29 04:46 PM Nguyễn Văn Thủy] THANH-NUT-CHUNG — các khâu duyệt nhiều cấp (hộp Khâu duyệt) khai ở màn: bảng phân quyền, kiểm kê nút thấy đủ (đóng góp)
@@ -44,7 +43,7 @@ export const muaHang: AreaFile = {
         export: { permission: 'mua-hang:supplier-invoice-export', label: 'Xuất Excel', kind: 'export' },
         create: { permission: 'mua-hang:supplier-invoice-create', label: 'Thêm / nhập / đọc hoá đơn', kind: 'write' },
         update: { permission: 'mua-hang:supplier-invoice-update', label: 'Sửa', kind: 'write' },
-        cancel: { permission: 'mua-hang:supplier-invoice-cancel', label: 'Huỷ', kind: 'cancel' },
+        cancel: { permission: 'mua-hang:supplier-invoice-cancel', label: 'Xoá', kind: 'cancel' },
         // [2026-12-29 06:02 PM Nguyễn Văn Thủy] VFER-G4 — Nhận hoá đơn vào phiếu nhập: máy chủ gác documents/:id/attach-invoice bằng document-approve (đóng góp)
         attachInvoice: { permission: 'mua-hang:document-approve', label: 'Nhận hoá đơn vào phiếu nhập', kind: 'write' },
       },
@@ -77,7 +76,7 @@ export const muaHang: AreaFile = {
         create: { permission: 'mua-hang:max-stock-request-create', label: 'Thêm', kind: 'write' },
         update: { permission: 'mua-hang:max-stock-request-update', label: 'Sửa', kind: 'write' },
         approve: { permission: 'mua-hang:max-stock-request-approve', label: 'Duyệt (ghi tồn max)', kind: 'write' },
-        cancel: { permission: 'mua-hang:max-stock-request-cancel', label: 'Huỷ', kind: 'cancel' },
+        cancel: { permission: 'mua-hang:max-stock-request-cancel', label: 'Xoá', kind: 'cancel' },
       },
     },
     {
@@ -123,7 +122,7 @@ export const muaHang: AreaFile = {
         export: { permission: 'mua-hang:store-transfer-export', label: 'Xuất Excel', kind: 'export' },
         create: { permission: 'mua-hang:store-transfer-create', label: 'Chốt đề nghị chuyển', kind: 'write' },
         complete: { permission: 'mua-hang:store-transfer-complete', label: 'Đánh dấu đã lên phiếu / mở lại', kind: 'write' },
-        cancel: { permission: 'mua-hang:store-transfer-cancel', label: 'Huỷ đề nghị', kind: 'cancel' },
+        cancel: { permission: 'mua-hang:store-transfer-cancel', label: 'Xoá đề nghị', kind: 'cancel' },
       },
     },
     {

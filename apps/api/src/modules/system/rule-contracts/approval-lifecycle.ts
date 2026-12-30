@@ -1,104 +1,71 @@
 // @bizcity-layer P module-sdk
-// [2026-12-30 12:25 PM Johnny Chu - Chu Hoàng Anh] VONG-DOI — Rule Contract approval.lifecycle@1: vòng đời của một loại chứng từ = danh sách khâu có thứ tự
-//   (tên tự đặt, mã quyền, bật / tắt, ngưỡng tiền, chi nhánh); bổ sung cạnh approval.levels@1, không đổi cái cũ (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+// [2026-12-30 12:25 PM Johnny Chu - Chu Hoàng Anh] VONG-DOI — Rule Contract approval.lifecycle@1 (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+// [2026-12-30 02:29 PM Johnny Chu - Chu Hoàng Anh] APPROVAL-FLOW — làm gọn: cấp duyệt khai trong code (tệp quyền), database chỉ lưu BẬT / TẮT
+//   quy trình và từng cấp; bỏ tên tự đặt, vai trò, chi nhánh, cấp tự thêm (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+// [2026-12-30 03:31 PM Johnny Chu - Chu Hoàng Anh] APPROVAL-FLOW — thêm `amounts`: đơn vị sửa hạn mức tiền từng cấp (tệp quyền chỉ là giá trị khởi tạo) (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 /**
- * VÒNG ĐỜI CHỨNG TỪ (approval.lifecycle@1). Tham số là các khâu GIỮA "Lập & trình duyệt" và "Duyệt cuối" (hai khâu đầu / cuối luôn có):
+ * QUY TRÌNH DUYỆT (approval.lifecycle@1) — phần đơn vị được chỉnh, lưu ở database:
  *
- *   steps[]     = { key, label, permission, enabled, minAmount?, branchCodes? } theo thứ tự chạy
- *   finalLabel  = tên khâu cuối (mặc định của phân hệ: "Duyệt cuối" / "Duyệt cuối, ghi sổ")
+ *   on      = quy trình của loại chứng từ đang bật (tắt ⇒ chỉ còn Trình duyệt → Duyệt cuối)
+ *   levels  = { <mã cấp>: bật / tắt } — cấp không có trong bản lưu thì theo mặc định (bật)
+ *   amounts = { <mã cấp>: hạn mức } — cấp chỉ áp khi phiếu từ số tiền này; 0 = mọi phiếu; không có ⇒ theo tệp quyền
  *
- * Khâu áp cho một phiếu (evaluate): enabled, (không minAmount hoặc tổng tiền ≥ minAmount), (không branchCodes hoặc chi nhánh phiếu thuộc danh sách).
- * Ai làm một khâu: người giữ vai trò được tích `permission` tại chi nhánh của phiếu (HT12) — không có bảng "người duyệt" riêng.
- * Lưu bằng khung chính sách: mã VONGDOI.<LOẠI> (chung) / VONGDOI.<LOẠI>.<CHI NHÁNH> (riêng thắng chung), có bản, hiệu lực, lý do.
+ * Các cấp (mã, quyền, ngưỡng tiền) khai trong code: `groups[].approvalFlows[].levels` ở modules/phan-quyen/permissions/<module>.json.
+ * Ai duyệt một cấp: người được tích dòng quyền của cấp đó (màn Vai trò) tại chi nhánh của phiếu.
  */
 import { z } from 'zod';
 import type { RuleContract, Treatment } from './types.js';
 
-const step = z.object({
-  /** Mã khâu, duy nhất trong vòng đời (khâu có sẵn của phân hệ giữ mã của phân hệ; khâu thêm: chữ thường, số, gạch). */
-  key: z.string().trim().regex(/^[a-z0-9][a-z0-9-]{0,39}$/, 'Mã khâu: chữ thường, số, dấu gạch, tối đa 40 ký tự'),
-  label: z.string().trim().min(1).max(80),
-  /** Mã quyền (mã phê duyệt) — ai có quyền này tại chi nhánh phiếu thì làm được khâu. */
-  permission: z.string().trim().min(1).max(64),
-  enabled: z.boolean(),
-  /** Chỉ áp khi tổng tiền phiếu ≥ ngưỡng (vượt hạn mức mới phải duyệt). */
-  minAmount: z.number().finite().min(0).optional(),
-  /** Chỉ áp cho các chi nhánh này (trống = mọi chi nhánh). */
-  branchCodes: z.array(z.string().trim().min(1).max(40)).max(200).optional(),
-}).strict();
-
 export const approvalLifecycleParams = z.object({
-  steps: z.array(step).max(20),
-  finalLabel: z.string().trim().min(1).max(80).optional(),
+  on: z.boolean(),
+  levels: z.record(z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/), z.boolean()),
+  amounts: z.record(z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/), z.number().int().min(0).max(1e15)).optional(),
 }).strict();
 export type ApprovalLifecycleParams = z.infer<typeof approvalLifecycleParams>;
-export type KhauVongDoi = ApprovalLifecycleParams['steps'][number];
-export interface ApprovalLifecycleInput { amount: number; branchCode?: string | null }
-export interface ApprovalLifecycleOutput { steps: { key: string; label: string; permission: string }[]; count: number }
 
-/** Khâu có áp cho phiếu này không (thuần). */
-export const khauApCho = (s: KhauVongDoi, x: ApprovalLifecycleInput): boolean =>
-  s.enabled
-  && (s.minAmount === undefined || s.minAmount <= 0 || (Number.isFinite(x.amount) && x.amount >= s.minAmount))
-  && (!s.branchCodes?.length || (!!x.branchCode && s.branchCodes.includes(x.branchCode)));
+/** Một cấp khai trong code. `minAmount` = chỉ cần khi phiếu từ số tiền này. */
+export interface LevelDecl { key: string; minAmount?: number }
+export interface ApprovalLifecycleInput { amount: number; levels: LevelDecl[] }
+export interface ApprovalLifecycleOutput { levels: string[] }
 
-export function evaluateApprovalLifecycle(p: ApprovalLifecycleParams, x: ApprovalLifecycleInput): ApprovalLifecycleOutput {
-  const steps = p.steps.filter((s) => khauApCho(s, x)).map((s) => ({ key: s.key, label: s.label, permission: s.permission }));
-  return { steps, count: steps.length };
-}
-
-export function approvalLifecyclePublishChecks(p: ApprovalLifecycleParams): { path: string; message: string }[] {
-  const issues: { path: string; message: string }[] = [];
-  const seen = new Set<string>();
-  p.steps.forEach((s, i) => {
-    if (seen.has(s.key)) issues.push({ path: `steps.${i}.key`, message: `Khâu ${i + 1}: mã "${s.key}" trùng khâu trước` });
-    seen.add(s.key);
-  });
-  return issues;
-}
-
-const mau: ApprovalLifecycleParams = {
-  steps: [
-    { key: 'check', label: 'Kiểm đơn', permission: 'mua-hang:order-check', enabled: true },
-    { key: 'final', label: 'GĐCN duyệt thêm', permission: 'mua-hang:order-approve-final', enabled: true, minAmount: 50_000_000 },
-    { key: 'ktt', label: 'Kế toán trưởng xem', permission: 'mua-hang:order-approve', enabled: false },
-    { key: 'cn-rieng', label: 'Kiểm riêng chi nhánh', permission: 'mua-hang:order-check', enabled: true, branchCodes: ['CN01'] },
-  ],
+/** Cấp có áp cho phiếu này không (thuần). */
+export const levelApplies = (p: ApprovalLifecycleParams, l: LevelDecl, amount: number): boolean => {
+  const min = p.amounts?.[l.key] ?? l.minAmount;
+  return p.on && (p.levels[l.key] ?? true) && (!min || (Number.isFinite(amount) && amount >= min));
 };
-const ra = (...k: [string, string, string][]): ApprovalLifecycleOutput => ({ steps: k.map(([key, label, permission]) => ({ key, label, permission })), count: k.length });
 
-export const approvalLifecycleVectors = [
-  { name: 'dưới ngưỡng: chỉ khâu luôn áp', params: mau, input: { amount: 10_000_000, branchCode: 'CN02' }, output: ra(['check', 'Kiểm đơn', 'mua-hang:order-check']) },
-  { name: 'bằng ngưỡng: thêm khâu vượt hạn mức', params: mau, input: { amount: 50_000_000, branchCode: 'CN02' }, output: ra(['check', 'Kiểm đơn', 'mua-hang:order-check'], ['final', 'GĐCN duyệt thêm', 'mua-hang:order-approve-final']) },
-  { name: 'khâu riêng chi nhánh', params: mau, input: { amount: 0, branchCode: 'CN01' }, output: ra(['check', 'Kiểm đơn', 'mua-hang:order-check'], ['cn-rieng', 'Kiểm riêng chi nhánh', 'mua-hang:order-check']) },
-  { name: 'tắt hết: không khâu giữa (Trình duyệt → Duyệt cuối)', params: { steps: mau.steps.map((s) => ({ ...s, enabled: false })) }, input: { amount: 1, branchCode: 'CN01' }, output: ra() },
-] satisfies Array<{ name: string; params: ApprovalLifecycleParams; input: ApprovalLifecycleInput; output: ApprovalLifecycleOutput }>;
+export const evaluateApprovalLifecycle = (p: ApprovalLifecycleParams, x: ApprovalLifecycleInput): ApprovalLifecycleOutput =>
+  ({ levels: x.levels.filter((l) => levelApplies(p, l, x.amount)).map((l) => l.key) });
+
+const decl: LevelDecl[] = [{ key: 'level-1' }, { key: 'level-2', minAmount: 50_000_000 }];
+export const approvalLifecycleVectors: Array<{ name: string; params: ApprovalLifecycleParams; input: ApprovalLifecycleInput; output: ApprovalLifecycleOutput }> = [
+  { name: 'dưới ngưỡng: chỉ cấp 1', params: { on: true, levels: {} }, input: { amount: 10_000_000, levels: decl }, output: { levels: ['level-1'] } },
+  { name: 'từ ngưỡng: cả hai cấp', params: { on: true, levels: {} }, input: { amount: 50_000_000, levels: decl }, output: { levels: ['level-1', 'level-2'] } },
+  { name: 'tắt một cấp', params: { on: true, levels: { 'level-1': false } }, input: { amount: 60_000_000, levels: decl }, output: { levels: ['level-2'] } },
+  { name: 'đơn vị đổi hạn mức cấp 2 thành 100 triệu', params: { on: true, levels: {}, amounts: { 'level-2': 100_000_000 } }, input: { amount: 60_000_000, levels: decl }, output: { levels: ['level-1'] } },
+  { name: 'tắt quy trình: không cấp nào', params: { on: false, levels: {} }, input: { amount: 60_000_000, levels: decl }, output: { levels: [] } },
+];
 
 export const approvalLifecycle: RuleContract<ApprovalLifecycleParams, ApprovalLifecycleInput, ApprovalLifecycleOutput> = {
   id: 'approval.lifecycle@1',
   domain: 'approval',
-  title: 'Vòng đời chứng từ (các khâu trình duyệt)',
+  title: 'Quy trình duyệt (bật / tắt)',
   params: approvalLifecycleParams,
-  publishChecks: approvalLifecyclePublishChecks,
+  publishChecks: () => [],
   window: () => ({}),
   evaluate: evaluateApprovalLifecycle,
-  explain: (_p, o) => (o.count ? `${o.count} khâu: ${o.steps.map((s) => s.label).join(' → ')} → Duyệt cuối` : 'Không khâu giữa: Trình duyệt → Duyệt cuối'),
+  explain: (_p, o) => (o.levels.length ? `${o.levels.length} cấp duyệt → Duyệt cuối` : 'Trình duyệt → Duyệt cuối'),
   treatment: (): Treatment[] => [],
   describe: () => ({
     params: [
-      { name: 'steps', type: 'array (0..20) of { key, label, permission, enabled, minAmount?, branchCodes? }', required: true, doc: 'Các khâu giữa, theo thứ tự chạy' },
-      { name: 'steps[].key', type: 'string', required: true, doc: 'Mã khâu, duy nhất' },
-      { name: 'steps[].label', type: 'string', required: true, doc: 'Tên khâu do đơn vị đặt' },
-      { name: 'steps[].permission', type: 'string', required: true, doc: 'Mã quyền — vai trò có quyền này làm được khâu' },
-      { name: 'steps[].enabled', type: 'boolean', required: true, doc: 'Bật / tắt khâu' },
-      { name: 'steps[].minAmount', type: 'number ≥ 0', required: false, doc: 'Chỉ áp khi tổng tiền ≥ ngưỡng' },
-      { name: 'steps[].branchCodes', type: 'array of string', required: false, doc: 'Chỉ áp cho các chi nhánh này' },
-      { name: 'finalLabel', type: 'string', required: false, doc: 'Tên khâu cuối' },
+      { name: 'on', type: 'boolean', required: true, doc: 'Bật quy trình (tắt ⇒ chỉ còn Duyệt cuối)' },
+      { name: 'levels', type: 'record<string, boolean>', required: true, doc: 'Bật / tắt từng cấp; cấp không có ⇒ bật' },
+      { name: 'amounts', type: 'record<string, number>', required: false, doc: 'Hạn mức tiền từng cấp (0 = mọi phiếu); không có ⇒ theo tệp quyền' },
     ],
     spec: {
-      input: '{ amount: number; branchCode?: string } — tổng tiền phiếu (đ), chi nhánh phiếu',
-      steps: ['giữ khâu enabled, đạt ngưỡng (amount ≥ minAmount nếu có), đúng chi nhánh (nếu có branchCodes); giữ nguyên thứ tự'],
-      output: '{ steps[{ key, label, permission }], count }',
+      input: '{ amount: number; levels: { key, minAmount? }[] } — tổng tiền phiếu, các cấp khai trong code',
+      steps: ['ngưỡng = amounts[key] ?? minAmount; giữ cấp khi quy trình bật, cấp bật, và (ngưỡng 0 / không có hoặc amount ≥ ngưỡng); giữ thứ tự khai'],
+      output: '{ levels: string[] }',
     },
     vectors: approvalLifecycleVectors,
   }),

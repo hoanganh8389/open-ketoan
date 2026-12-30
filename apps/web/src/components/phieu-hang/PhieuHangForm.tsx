@@ -136,7 +136,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   const ro = readOnly || viewing;
   /** Vì sao ô đang khoá + cách gỡ (R-BLOCK-1). */
   const dcV = v as DocDc;
-  const khoaTitle = !ro ? undefined : readOnly ? (value.status === 'cancelled' ? 'Phiếu đã huỷ / đã được điều chỉnh — chỉ xem' : onLapDieuChinh ? 'Phiếu đã ghi sổ — chỉ xem (bấm Lập điều chỉnh để sửa)' : 'Phiếu đã duyệt — chỉ xem (bấm Bỏ duyệt ở chân phiếu rồi mới sửa)') : 'Đang xem — bấm Sửa (F2) để thay đổi';
+  const khoaTitle = !ro ? undefined : readOnly ? (value.status === 'cancelled' ? 'Phiếu đã huỷ / đã được điều chỉnh — chỉ xem' : 'Phiếu đã duyệt cuối — chỉ xem') : 'Đang xem — bấm Sửa (F2) để thay đổi';
   const [headOpen, setHeadOpen] = useState(() => value.lines.filter((l) => l.sku).length < 4);
   const [tab, setTab] = useState<'hang' | 'thu' | 'hoa-don' | 'ship' | 'diem' | 'but-toan' | 'nhat-ky'>('hang');
   const set = (p: Partial<TradeDoc>) => setV((x) => recompute({ ...x, ...p }));
@@ -548,13 +548,12 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
           onSua={() => setViewing(false)}
           {...(canApprove && onApprove && !readOnly && v.status !== 'approved' && !(trinhDuyet && value.id) ? { onGhiSo: () => onApprove(saleInput(v), !value.id || (!viewing && v !== value)) } : {})}
           nhanGhiSo={approving ? 'Đang duyệt…' : dcV.adjustOf ? t('chungtu:ghi_so_dc') : 'Duyệt (ghi sổ)'}
-          {...(onLapDieuChinh && readOnly && value.status === 'approved' ? { onLapDieuChinh } : {})}
-          {...(onHuy && value.id && value.status !== 'cancelled' ? { onHuy } : {})}
+          /* [2026-12-30 02:49 PM Nguyễn Văn Thủy] APPROVAL-FLOW — phiếu bán đã Duyệt cuối là chốt: không Lập điều chỉnh, chỉ Huỷ nháp (đóng góp) */
+          {...(onHuy && value.id && value.status === 'draft' ? { onHuy } : {})}
           {...(dcV.adjustOf && !value.id ? { onHuyThaoTac: onClose } : {})}
           onThoat={onClose}
           phai={trinhDuyet && value.id && value.status === 'draft' && viewing && !readOnly
-            ? <NutTrinhDuyet nguon={trinhDuyet.nguon} moi={false} nhap onTrinh={async () => { try { await trinhDuyet.trinh(); return true; } catch (e) { void thongBao({ tieuDe: 'Chưa trình duyệt được', noiDung: errorText(e) }); return false; } }} onDone={trinhDuyet.onDone} />
-            : canApprove && onUnapprove && readOnly ? <button className="btn" disabled={approving} title="Huỷ chứng từ trong sổ (bút toán đảo), phiếu về Nháp để sửa" onClick={onUnapprove}>{approving ? 'Đang bỏ duyệt…' : 'Bỏ duyệt'}</button> : undefined} />
+            ? <NutTrinhDuyet nguon={trinhDuyet.nguon} moi={false} nhap onTrinh={async () => { try { await trinhDuyet.trinh(); return true; } catch (e) { void thongBao({ tieuDe: 'Chưa trình duyệt được', noiDung: errorText(e) }); return false; } }} onDone={trinhDuyet.onDone} /> : undefined} />
       )}>
       <DocumentGateBanner advisories={gate.advisories} />
       {!headOpen && (

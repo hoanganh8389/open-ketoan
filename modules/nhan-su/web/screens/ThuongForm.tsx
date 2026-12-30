@@ -50,8 +50,7 @@ const H_MIEN = [
 const H_GHI_CHU = 'Ghi chú nội bộ của đợt; không ảnh hưởng số tính.';
 const H_SUA = 'Sửa khi đợt còn nháp, rồi bấm Tính lại để lưu.';
 const H_LY_DO = [
-  'Bắt buộc khi Trả lại, Bỏ ghi sổ hoặc Huỷ đợt; lý do hiện ở đầu đợt.',
-  'Bỏ ghi sổ đảo mọi phiếu của đợt (kể cả phiếu hoàn nhập trích trước), đợt về nháp. Đã có phiếu chi thì huỷ phiếu chi ở NSU05 trước.',
+  'Bắt buộc khi Huỷ đợt; lý do hiện ở đầu đợt.',
   'Quý đã ghi nhận nộp tờ khai 05/KK-TNCN thì đợt có kỳ chi trong quý không bỏ ghi sổ được.',
 ].join('\n');
 
@@ -237,11 +236,9 @@ export function ThuongForm({ id, onClose, onChanged }: { id: string; onClose: ()
         onClick={() => step('gui-duyet', 'Đã gửi duyệt', 'Gửi duyệt? Đợt bị khoá; muốn sửa phải nhờ người duyệt trả lại.')}>Gửi duyệt</button>}
       {st === 'submitted' && canDuyet && <button type="button" className="btn btn-primary" disabled={busy} title="Duyệt (người tính và người gửi duyệt không được duyệt)"
         onClick={() => step('duyet', 'Đã duyệt')}>{run?.approvalLevels === 2 && !run.approved1By ? 'Duyệt cấp 1' : 'Duyệt'}</button>}
-      {(st === 'submitted' || st === 'approved') && canDuyet && <button type="button" className="btn" disabled={busy} title="Trả về nháp (nhập lý do)" onClick={() => step('tra-lai', 'Đã trả lại')}>Trả lại</button>}
       {st === 'approved' && canDuyet && <button type="button" className="btn btn-primary" disabled={busy} title="Mỗi người một phiếu kế toán (thưởng Nợ chi phí / Có 33411; thuế Nợ 33411 / Có 3335) và hoàn nhập trích trước 335 nếu có"
         onClick={() => step('ghi-so', 'Đã ghi sổ', 'Ghi sổ đợt thưởng? Bút toán vào sổ ngay.')}>Ghi sổ</button>}
-      {st === 'posted' && canDuyet && <button type="button" className="btn" disabled={busy} title="Đảo chứng từ đợt thưởng và hoàn nhập, đợt về nháp — chỉ khi chưa chi / nộp"
-        onClick={() => step('bo-ghi-so', 'Đã bỏ ghi sổ', 'Bỏ ghi sổ? Bút toán đợt thưởng và hoàn nhập bị đảo.')}>Bỏ ghi sổ</button>}
+      {/* [2026-12-30 02:54 PM Nguyễn Văn Thủy] APPROVAL-FLOW — ghi sổ rồi là chốt, không Bỏ ghi sổ (đóng góp) */}
       {draft && can(P.thLap) && <button type="button" className="btn" disabled={busy} title="Huỷ đợt nháp (giữ lại, không xoá)"
         onClick={() => step('huy', 'Đã huỷ', 'Huỷ đợt thưởng nháp?')}>Huỷ đợt</button>}
       <button type="button" className="btn" onClick={onClose}>Thoát</button>

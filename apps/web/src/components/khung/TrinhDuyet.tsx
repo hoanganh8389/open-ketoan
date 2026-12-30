@@ -33,18 +33,22 @@ const DAU: Record<TrangThaiBuoc, { ky: string; mau: string; nen: string; chu: st
   cho: { ky: '', mau: 'var(--ink-500, #667)', nen: 'var(--n-100, #eef1f4)', chu: 'Chưa tới' },
   huy: { ky: '×', mau: '#fff', nen: 'var(--bad, #c0392b)', chu: 'Đã huỷ' },
 };
-const HUONG_DAN = 'Chứng từ đi lần lượt qua từng khâu (bật ở HT12 · Trình duyệt chứng từ › Vòng đời chứng từ) tới Duyệt cuối — không bỏ qua khâu nào; chứng từ có hạch toán thì Duyệt cuối là ghi sổ.\nAi có quyền của khâu tại chi nhánh của phiếu thì làm được khâu đó.\nMỗi khâu ghi vết: ai làm, lúc nào.\nThấy sai thì không duyệt; người lập sửa phiếu (trước Duyệt cuối) thì quy trình chạy lại từ đầu.';
+const HUONG_DAN = 'Chứng từ đi lần lượt từng cấp tới Duyệt cuối. Bật / tắt cấp ở HT12 › Quy trình duyệt. Ai làm được một cấp = người có quyền của cấp đó tại chi nhánh của phiếu. Chứng từ có hạch toán thì Duyệt cuối là ghi sổ; đã Duyệt cuối thì chốt.';
 
-function DanhSachNguoi({ ds, branch }: { ds: NguoiDuyet[]; branch: string | null }) {
-  if (!ds.length) return <div className="muted" style={{ fontSize: 12.5 }}>Chưa ai có quyền của khâu này tại chi nhánh {branch ?? '—'} — nhờ quản trị giao vai trò ở HT12</div>;
+// [2026-12-30 03:06 PM Nguyễn Văn Thủy] APPROVAL-FLOW — không bày sẵn danh sách: nút "Người dùng liên quan", bấm mới hiện người đang có quyền của bước (kèm vai trò họ giữ) (đóng góp)
+function NguoiLienQuan({ ds, branch }: { ds: NguoiDuyet[]; branch: string | null }) {
+  const [mo, setMo] = useState(false);
+  if (!ds.length) return <div className="muted" style={{ fontSize: 12.5 }}>Chưa ai có quyền này tại chi nhánh {branch ?? '—'}</div>;
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-      {ds.slice(0, 12).map((n) => (
-        <span key={n.userId} className="badge" style={{ fontWeight: 400, padding: '3px 8px' }} title={[n.vaiTro, n.email].filter(Boolean).join('\n')}>
-          <b>{n.name}</b> <span className="muted">· {n.vaiTro}{n.email ? ` · ${n.email}` : ''}</span>
-        </span>
-      ))}
-      {ds.length > 12 ? <span className="muted" style={{ fontSize: 12.5 }}>và {ds.length - 12} người khác</span> : null}
+    <div style={{ marginTop: 2 }}>
+      <button type="button" style={{ fontSize: 12.5, background: 'none', border: 0, padding: 0, color: 'var(--link, #1a5fb4)', cursor: 'pointer' }} onClick={() => setMo((x) => !x)}>{mo ? '▾' : '▸'} Người dùng liên quan ({ds.length})</button>
+      {mo ? (
+        <div style={{ display: 'grid', gap: 2, marginTop: 4 }}>
+          {ds.map((n) => (
+            <div key={n.userId} style={{ fontSize: 12.5 }}><b>{n.name}</b> <span className="muted">· {n.vaiTro}{n.email ? ` · ${n.email}` : ''}</span></div>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -70,7 +74,9 @@ export function HopTrinhDuyet({ nguon, onClose, onDone, them }: { nguon: NguonTr
   };
   const d = q.data?.doc;
   return (
-    <Modal title={<>Trình duyệt {d ? <b>{d.docNo}</b> : null} <Hoi text={HUONG_DAN} /></>} onClose={onClose} footer={<button type="button" className="btn" onClick={onClose}>Đóng</button>}>
+    // [2026-12-30 03:27 PM Nguyễn Văn Thủy] APPROVAL-FLOW — sự kiện chuột trong hộp không truyền lên form bên dưới (bấm đúp = Sửa phiếu) (đóng góp)
+    <div style={{ display: 'contents' }} onDoubleClick={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()}>
+    <Modal title={<>Trình duyệt {d ? <b>{d.docNo}</b> : null} <Hoi text={HUONG_DAN} /></>} onClose={onClose} giuNen footer={<button type="button" className="btn" onClick={onClose}>Đóng</button>}>
       <div style={{ gridColumn: '1 / -1', display: 'grid', gap: 10 }}>
         {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : d ? <>
           <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
@@ -99,10 +105,7 @@ export function HopTrinhDuyet({ nguon, onClose, onDone, them }: { nguon: NguonTr
                       <span className="muted" style={{ fontSize: 12 }}>{dau.chu}</span>
                     </div>
                     {b.trangThai === 'xong' && b.lam ? <div className="muted" style={{ fontSize: 12.5 }}>{b.lam.by}{b.lam.at ? ` · ${gio(b.lam.at)}` : ''}</div> : null}
-                    {(b.trangThai === 'dang' || b.trangThai === 'cho') && b.nguoi ? <>
-                      <div className="muted" style={{ fontSize: 12.5, marginTop: 2 }}>{b.trangThai === 'dang' ? 'Người làm được khâu này:' : 'Sẽ do một trong những người này làm:'}</div>
-                      <DanhSachNguoi ds={b.nguoi} branch={d.branchCode} />
-                    </> : null}
+                    {(b.trangThai === 'dang' || b.trangThai === 'cho') && b.nguoi ? <NguoiLienQuan ds={b.nguoi} branch={d.branchCode} /> : null}
                     {b.trangThai === 'dang' && b.hanhDong ? (
                       <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 8, flexWrap: 'wrap' }}>
                         <button type="button" className="btn btn-sm btn-primary" disabled={ban || !!thieu} title={ban ? 'Đang gửi — chờ máy chủ trả lời' : thieu ?? undefined} onClick={() => void bam(b)}>{b.ten}</button>
@@ -123,6 +126,7 @@ export function HopTrinhDuyet({ nguon, onClose, onDone, them }: { nguon: NguonTr
         </> : null}
       </div>
     </Modal>
+    </div>
   );
 }
 

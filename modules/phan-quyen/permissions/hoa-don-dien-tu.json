@@ -9,7 +9,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -21,7 +21,7 @@
         {
           "key": "hoa-don-dien-tu:setting-update",
           "action": "update",
-          "label": "Hoá đơn điện tử — sửa cài đặt, đặt mật khẩu Viettel, thử kết nối",
+          "label": "Hoá đơn điện tử",
           "risk": "high"
         }
       ]

@@ -4,7 +4,7 @@
 import { SuaNhanhLoi } from './SuaNhanhLoi';
 import { Loading as CoreLoading, ErrorBox as CoreErrorBox, Empty as CoreEmpty, type UiError } from '@bizcity/web-shell/ui-kit';
 import { useKiemLoi } from './useKiemLoi';
-import { isValidElement, lazy, Suspense, useEffect, useState, type InputHTMLAttributes, type ReactNode, type SyntheticEvent } from 'react';
+import { isValidElement, lazy, Suspense, useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode, type SyntheticEvent } from 'react';
 import { DockScope, MinimizeButton, useDockWindow } from '@/layout/WindowDock';
 import { X } from 'lucide-react';
 import '@/features/help/huong-dan.css';
@@ -186,7 +186,18 @@ const KHOA_KHI_XEM = '.picker-drop';
  * "sửa dở" theo luật của app ({@link laOSuaDo}: ô tìm cột / hàng lọc / phễu của lưới app không tính), lớp cũ `modal-*` để CSS và mã đang dò vẫn khớp.
  */
 export type { VoucherFrame } from '@bizcity/web-shell/form-kit';
-export function Modal({ title, onClose, children, footer, wide, small, viewFirst, viewActions, onEdit, viewAgain, voucher, helpKey }: { title: ReactNode; onClose: () => void; children: ReactNode; footer: ReactNode; wide?: boolean; /** [2026-12-04 Nguyễn Văn Thủy] HD — hộp nhỏ ~680px, cao theo nội dung (khai báo vài ô) (đóng góp) */ small?: boolean; viewFirst?: boolean; viewActions?: ReactNode; onEdit?: () => void; viewAgain?: ViewAgain; voucher?: { total?: number | null; totalLabel?: string; keys?: string }; /** Định danh hướng dẫn riêng; bỏ trống = tự sinh theo màn + tiêu đề. */ helpKey?: string }) {
+export function Modal({ title, onClose, children, footer, wide, small, viewFirst, viewActions, onEdit, viewAgain, voucher, helpKey, giuNen }: { title: ReactNode; onClose: () => void; children: ReactNode; footer: ReactNode; wide?: boolean; /** [2026-12-04 Nguyễn Văn Thủy] HD — hộp nhỏ ~680px, cao theo nội dung (khai báo vài ô) (đóng góp) */ small?: boolean; viewFirst?: boolean; viewActions?: ReactNode; onEdit?: () => void; viewAgain?: ViewAgain; voucher?: { total?: number | null; totalLabel?: string; keys?: string }; /** Định danh hướng dẫn riêng; bỏ trống = tự sinh theo màn + tiêu đề. */ helpKey?: string;
+  /** [2026-12-30 03:11 PM Nguyễn Văn Thủy] APPROVAL-FLOW — hộp đang thao tác dở (Trình duyệt…): bấm nền không đóng, chỉ đóng bằng nút (đóng góp) */ giuNen?: boolean }) {
+  // Bấm nền: lõi đóng ngay lúc nhấn chuột, lúc nhả chuột rơi vào nút của hộp bên dưới (vd Sửa) → giữ hộp lại.
+  const maskEl = useRef<HTMLElement | null>(null);
+  const nenLuc = useRef(0);
+  useEffect(() => {
+    if (!giuNen) return;
+    const bat = (e: MouseEvent) => { if (maskEl.current && e.target === maskEl.current) nenLuc.current = Date.now(); };
+    window.addEventListener('mousedown', bat, true);
+    return () => window.removeEventListener('mousedown', bat, true);
+  }, [giuNen]);
+  const dong = giuNen ? () => { if (Date.now() - nenLuc.current < 600) return; onClose(); } : onClose;
   const [help, setHelp] = useState<{ key: string; label: string } | null>(null);
   // Nút Sửa của thanh công cụ (openNextInEdit của app) ⇒ báo lõi mở thẳng chế độ sửa; app giữ trạng thái khoá song song cho báo lỗi tại ô.
   const [locked, setLocked] = useState(() => { const sua = Boolean(viewFirst) && takeEditIntent(); if (sua) coreOpenNextInEdit(); return Boolean(viewFirst) && !sua; });
@@ -198,10 +209,10 @@ export function Modal({ title, onClose, children, footer, wide, small, viewFirst
   // [2026-11-11 Nguyễn Văn Thủy] báo lỗi tại ô: bấm Ghi mà ô bắt buộc trống → tô đỏ, báo ở chân hộp thoại (đóng góp)
   const kl = useKiemLoi(locked);
   // Thu nhỏ xuống thanh dưới: ẩn bằng CSS, không gỡ — dữ liệu đang nhập còn nguyên.
-  const dock = useDockWindow(onClose);
+  const dock = useDockWindow(dong);
   return (
     <DockScope>
-      <CoreModal title={title} onClose={onClose} footer={footer} wide={wide} small={small} viewFirst={viewFirst} viewActions={viewActions} viewAgain={viewAgain}
+      <CoreModal title={title} onClose={dong} footer={footer} wide={wide} small={small} viewFirst={viewFirst} viewActions={viewActions} viewAgain={viewAgain}
         onEdit={() => { setLocked(false); onEdit?.(); }}
         voucher={voucher && { ...voucher, keys: voucher.keys ?? PHIM_CHUNG_TU }}
         helpKey={helpKey} onHelp={setHelp}
@@ -211,7 +222,7 @@ export function Modal({ title, onClose, children, footer, wide, small, viewFirst
         minimized={dock.minimized}
         headExtra={dock.top ? <MinimizeButton onClick={dock.minimize} /> : null}
         // Tên ô thu nhỏ lấy chữ của tiêu đề (không lấy "Chế độ xem" / tổng tiền ở đầu hộp).
-        headRef={(el) => { dock.headRef.current = el?.querySelector<HTMLElement>('.bz-modal-title') ?? el; }}
+        headRef={(el) => { dock.headRef.current = el?.querySelector<HTMLElement>('.bz-modal-title') ?? el; maskEl.current = el?.closest<HTMLElement>('.modal-mask') ?? null; }}
         dirty={suaDo}
         bodyRef={kl.body}
         bodyProps={{ className: 'modal-body', onInputCapture: (e) => { kl.bodyProps.onInputCapture(e); danhDauSua(e); }, onChangeCapture: (e) => { kl.bodyProps.onChangeCapture(e); danhDauSua(e); } }}

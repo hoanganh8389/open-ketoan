@@ -67,17 +67,11 @@ describe('Chính sách mua ngoài hợp đồng + vòng đời chứng từ', ()
     expect(await bd()).not.toBe('draft');
     expect(await ck(doc('receipt'))).toBe(4_000_000);
     expect((await life(id, 'approve')).status).toBe(409);
-    // Bỏ duyệt khi chưa áp vào phiếu nào → về Nháp, thôi áp.
-    expect((await life(id, 'unapprove')).status).toBe(200);
-    expect(await ck(doc('receipt'))).toBe(0);
-    expect((await life(id, 'stop')).status).toBe(409); // nháp không ngừng được
-    expect((await duyet(id)).status).toBe(200);
+    // Không còn Bỏ duyệt: thôi áp thì Ngừng áp dụng.
+    expect((await life(id, 'unapprove')).status).toBe(400);
     // Lưu phiếu áp chính sách → không bỏ duyệt được nữa.
     const r = await call(t, 'POST', '/api/v1/purchase/documents', doc('receipt'));
     expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(201);
-    const u = await life(id, 'unapprove');
-    expect(u.status).toBe(409);
-    expect(JSON.stringify(u.body)).toMatch(/Ngừng áp dụng/);
     // Ngừng áp dụng → phiếu mới không áp; áp lại → áp.
     expect((await life(id, 'stop')).status).toBe(200);
     expect(await get('CSN-NHAP')).toMatchObject({ docStatus: 'approved', isActive: false });

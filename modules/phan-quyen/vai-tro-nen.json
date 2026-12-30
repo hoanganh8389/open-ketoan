@@ -131,6 +131,7 @@
     "nhan-su:timesheet-read",
     "phieu-ban:delivery-create",
     "phieu-ban:delivery-update",
+    "phieu-ban:doc-approve-level-1",
     "phieu-ban:read",
     "phieu-ban:write",
     "pos:cancel",
@@ -1169,7 +1170,8 @@
     "thue:tax-info-read",
     "thue:taxpayer-read",
     "thue:vat-return-read",
-    "trace3:uid-read"
+    "trace3:uid-read",
+    "phieu-ban:doc-approve"
    ]
   },
   {
@@ -1492,7 +1494,6 @@
     "mua-hang:document-print",
     "mua-hang:document-export",
     "mua-hang:document-submit",
-    "mua-hang:document-unapprove",
     "mua-hang:gift-read",
     "mua-hang:invoice-match-read",
     "mua-hang:invoice-match-print",
@@ -1570,7 +1571,6 @@
     "nhan-su:payroll-approve",
     "nhan-su:payroll-cancel",
     "nhan-su:payroll-read",
-    "nhan-su:payroll-unapprove",
     "nhan-su:personal-income-tax-approve",
     "nhan-su:personal-income-tax-read",
     "nhan-su:productivity-pay-approve",
@@ -1716,7 +1716,8 @@
     "tra-cuu:exception-manage",
     "tra-cuu:exception-read",
     "tra-cuu:exception-work",
-    "trace3:uid-read"
+    "trace3:uid-read",
+    "phieu-ban:doc-approve"
    ]
   },
   {

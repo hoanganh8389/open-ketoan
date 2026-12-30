@@ -168,13 +168,11 @@ export const purchaseApi = {
   override: (id: string, reason: string) => api.post<StoredDoc>(`${P}/documents/${id}/override`, { reason }),
   /** Rà soát phiếu nhập ngoài đơn đã duyệt. */
   reviewOutside: (id: string, note: string) => api.post<StoredDoc>(`${P}/documents/${id}/review-outside`, { note }),
-  unapprove: (id: string, reason?: string) => api.post<StoredDoc>(`${P}/documents/${id}/unapprove`, reason ? { reason } : {}),
   /** [2026-12-13 Nguyễn Văn Thủy] UXMH — xoá mềm phiếu chưa ghi sổ (đóng góp) */
   xoa: (id: string) => api.post<StoredDoc>(`${P}/documents/${id}/xoa`),
   /** [2026-12-13 Nguyễn Văn Thủy] MH — tồn trước / sau khi ghi sổ (kho của chi nhánh phiếu) (đóng góp) */
   tonSauGhi: (d: PDoc) => api.post<{ branchCode: string; rows: DongTon[] }>(`${P}/ton-sau-ghi`, d),
   /** Lập bản điều chỉnh cho phiếu đã ghi sổ (sổ giữ bản cũ tới khi duyệt bản điều chỉnh). */
-  adjust: (id: string, reason: string) => api.post<StoredDoc>(`${P}/documents/${id}/adjust`, { reason }),
   adjustCancel: (id: string) => api.post<StoredDoc>(`${P}/documents/${id}/adjust-cancel`),
   // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — đánh dấu lại ô Hoá đơn phiếu nhập (Z ↔ đã nhận hoá đơn / bảng kê): số cấp lại đúng dải (đóng góp)
   markInvoice: (id: string, mode: 'with_goods' | 'later' | 'list' | 'none', receivedDate?: string) => api.post<StoredDoc>(`${P}/documents/${id}/mark-invoice`, { mode, ...(receivedDate ? { receivedDate } : {}) }),
@@ -189,7 +187,7 @@ export const purchaseApi = {
   savePolicy: (p: Policy) => (p.id && !p.id.startsWith('new-') ? api.put<{ id: string }>(`${P}/policies/${p.id}`, p) : api.post<{ id: string }>(`${P}/policies`, p)),
   // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — vòng đời chính sách: duyệt / bỏ duyệt / ngừng / áp lại (đóng góp)
   policyComment: (id: string, text: string) => api.post<{ ok: boolean }>(`${P}/policies/${id}/comment`, { text }),
-  policyLifecycle: (id: string, action: 'submit' | 'recall' | 'reject' | 'approve' | 'unapprove' | 'stop' | 'resume', o: { effectiveFrom?: string; reason?: string } = {}) => api.post<Policy>(`${P}/policies/${id}/lifecycle`, { action, ...o }),
+  policyLifecycle: (id: string, action: 'submit' | 'recall' | 'reject' | 'approve' | 'stop' | 'resume', o: { effectiveFrom?: string; reason?: string } = {}) => api.post<Policy>(`${P}/policies/${id}/lifecycle`, { action, ...o }),
   transferLimit: (id: string, b: { from: string; to: string; amount: number }) => api.post(`${P}/policies/${id}/transfer-limit`, b),
   seedDemo: (password: string, reset = false) => api.post<{ documents: number; errors: { docNo: string; error?: string }[]; skipped?: { docNo: string; error?: string }[]; report: { docNo: string; status: string; error?: string }[] }>(`${P}/demo/seed`, { password, reset }),
   demoWarehouses: (password: string) => api.post<{ created: string[]; branches: string[] }>(`${P}/demo/warehouses`, { password }),

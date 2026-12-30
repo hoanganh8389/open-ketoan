@@ -20,43 +20,62 @@
         },
         {
           "key": "phieu-ban:write",
-          "action": "write",
-          "label": "Lập, sửa, duyệt, bỏ duyệt phiếu bán / trả hàng nhập tay",
+          "action": "update",
+          "label": "Lập, sửa phiếu bán / trả",
+          "risk": "low"
+        },
+        {
+          "key": "phieu-ban:doc-approve-level-1",
+          "action": "approve",
+          "label": "Duyệt cấp 1",
+          "risk": "low"
+        },
+        {
+          "key": "phieu-ban:doc-approve",
+          "action": "approve",
+          "label": "Duyệt cuối, ghi sổ",
           "risk": "low"
         },
         {
           "key": "phieu-ban:wholesale",
-          "action": "wholesale",
-          "label": "Lập / sửa phiếu bán và đơn đặt hàng Loại bán = Bán buôn (NT-BH-079)",
+          "action": "update",
+          "label": "Lập phiếu bán buôn",
           "risk": "high"
         },
         {
           "key": "phieu-ban:order-approve",
-          "action": "order-approve",
-          "label": "Duyệt / từ chối đơn đặt hàng chờ duyệt (vượt hạn mức nợ, nợ quá hạn)",
+          "action": "approve",
+          "label": "Duyệt đơn đặt vượt hạn mức nợ",
           "risk": "high"
         },
         {
           "key": "phieu-ban:delivery-create",
           "action": "create",
-          "label": "Giao hàng đơn đặt hàng — lập chuyến giao (Chờ lấy hàng) (NT-BH-032)",
+          "label": "Giao hàng đơn đặt hàng — lập chuyến giao",
           "risk": "low"
         },
         {
           "key": "phieu-ban:delivery-update",
           "action": "update",
-          "label": "Giao hàng đơn đặt hàng — cập nhật trạng thái chuyến: Đang giao (chuyển kho sang KHG), Đã giao (sinh phiếu bán nháp), Hoàn (NT-BH-032)",
+          "label": "Giao hàng đơn đặt hàng",
           "risk": "low"
         }
       ],
-      "vongDoi": [
+      "approvalFlows": [
         {
           "type": "phieu-ban.doc",
           "label": "Phiếu bán / trả hàng nhập tay",
-          "lap": "phieu-ban:write",
-          "cuoi": {
-            "permission": "phieu-ban:write",
-            "ghiSo": true
+          "defaultOn": true,
+          "submit": "phieu-ban:write",
+          "levels": [
+            {
+              "key": "level-1",
+              "permission": "phieu-ban:doc-approve-level-1"
+            }
+          ],
+          "final": {
+            "permission": "phieu-ban:doc-approve",
+            "posts": true
           }
         }
       ]
@@ -72,8 +91,8 @@
       "permissions": [
         {
           "key": "phieu-ban:einvoice-result",
-          "action": "einvoice-result",
-          "label": "Website báo kết quả phát hành hoá đơn phiếu bán (NT-BH-130 P3) — khoá cài đặt website, phạm vi documents:write; không gán cho người dùng",
+          "action": "update",
+          "label": "Website báo kết quả hoá đơn (khoá máy)",
           "risk": "low",
           "note": "Khoá cài đặt website báo kết quả phát hành hoá đơn — không gán cho người dùng.",
           "apiOnly": true
@@ -97,8 +116,8 @@
         },
         {
           "key": "phieu-ban:wholesale-adjust",
-          "action": "adjust",
-          "label": "Lập điều chỉnh, huỷ phiếu bán buôn đã ghi sổ (BH32)",
+          "action": "update",
+          "label": "Điều chỉnh phiếu bán buôn đã ghi sổ",
           "risk": "high"
         }
       ]

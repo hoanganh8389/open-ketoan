@@ -2,7 +2,7 @@
 // [2026-11-01 12:47 AM Johnny Chu - Chu Hoàng Anh] PHASE-010 — gỡ tệp đính kèm = lưu trữ (đính kèm chung, 0046), ghi người gỡ
 /**
  * API phân hệ Mua hàng — hợp đồng: docs/api/14-mua-hang.md.
- *   Chứng từ   GET/POST /api/v1/purchase/documents · GET/PUT /…/:id · POST /…/:id/{submit,approve,override,unapprove,cancel}
+ *   Chứng từ   GET/POST /api/v1/purchase/documents · GET/PUT /…/:id · POST /…/:id/{submit,approve,override,cancel}
  *              POST /api/v1/purchase/analyze (chạy bộ máy, không lưu)
  *   Chính sách GET/POST /api/v1/purchase/policies · PUT /…/:id · POST /…/:id/transfer-limit · GET /api/v1/purchase/policy-lookup (tra theo mã)
  *   Báo cáo    GET /api/v1/purchase/{credit,due,lots,gifts,logs} · POST /…/rebates/preview · GET /…/allocations/:id · GET /…/real-cost/:id
@@ -36,7 +36,7 @@ import { chiTietBanBangGia, dsBanBangGia } from './bang-gia-phien-ban.js';
 import { adoptPricesToContract, deleteSupplierProduct, listSupplierProducts, productCost, saveSupplierProducts, supplierProductSchema, unitsOf } from './gia-mua.js';
 import { sauGiaMua } from './sau-gia-mua.js'; // [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027 (đóng góp)
 import { purchaseService } from './service.js';
-import { boDocCauHinh, buocTiep, caiDatDuyet, gheToiNoi, quyenBuoc, tenBuoc } from './duyet-nhieu-cap.js'; // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — duyệt nhiều cấp QT.KS.02 (đóng góp)
+import { boDocCauHinh, buocTiep, gheToiNoi, quyenBuoc, tenBuoc } from './duyet-nhieu-cap.js'; // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — duyệt nhiều cấp QT.KS.02 (đóng góp)
 import { tonSauGhi } from './ton-sau-ghi.js';
 import { stockLedgerBySku, stockOnHandBySku } from './bao-cao-kho.js';
 import { saveVariantSeparate, variantOverview, variantSeparate } from './bien-the.js';
@@ -376,7 +376,7 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
 
   // ---------------- Cài đặt, dữ liệu mẫu
   r.get('/api/v1/purchase/settings', { preHandler: read, schema: { tags, summary: 'Cài đặt mua hàng: ngày nghỉ, số dư nhãn đầu kỳ, tài khoản' },
-    handler: async (req) => { const a = authOf(req); const s = await loadSettings(db, a.tenantId); return ok({ ...s, approval: caiDatDuyet(s.approval), resolvedAccounts: await resolveAccounts(db, a.tenantId, s), controlRules: Object.fromEntries(Object.entries(CONTROL_RULES).map(([k, r]) => [k, r.label])), controlLevels: CONTROL_LEVELS }); } });
+    handler: async (req) => { const a = authOf(req); const s = await loadSettings(db, a.tenantId); return ok({ ...s, resolvedAccounts: await resolveAccounts(db, a.tenantId, s), controlRules: Object.fromEntries(Object.entries(CONTROL_RULES).map(([k, r]) => [k, r.label])), controlLevels: CONTROL_LEVELS }); } });
   r.get('/api/v1/purchase/variants', { preHandler: read, schema: { tags, summary: 'Biến thể mặt hàng (MH26): đuôi mã, số mã con, đuôi nào tách riêng khi phân tích đặt hàng' },
     handler: async (req) => ok(await variantOverview(db, authOf(req).tenantId)) });
   // @bizcity-route: công cụ dữ liệu tình huống (cần mật khẩu) — dựng / xoá từng tình huống bằng service ghi sổ, mỗi tình huống một giao dịch, cố ý bỏ qua lỗi từng phần
@@ -571,7 +571,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
   defineAction({
     id: 'mua-hang.policy.lifecycle', title: 'Trình duyệt / rút / từ chối / duyệt / bỏ duyệt / ngừng áp dụng / áp dụng lại chính sách mua hàng', tags,
     permission: 'catalog:write', effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
-    input: idParamSchema.extend({ action: z.enum(['submit', 'recall', 'reject', 'approve', 'unapprove', 'stop', 'resume']), effectiveFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), reason: z.string().trim().max(500).optional() }),
+    input: idParamSchema.extend({ action: z.enum(['submit', 'recall', 'reject', 'approve', 'stop', 'resume']), effectiveFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), reason: z.string().trim().max(500).optional() }),
     output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/policies/:id/lifecycle' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'policy', objectId: (i) => String(i.id) },
@@ -669,28 +669,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
       return input;
     },
   }),
-  // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — HT12 · Trình duyệt chứng từ (phần Mua hàng): bật từng khâu, kiểu duyệt GĐCN + ngưỡng (chung / từng chi nhánh);
-  //   cài ở Phân quyền nên cần quyền quản trị người dùng; lưu riêng, giữ nguyên mọi mục khác (đóng góp)
-  defineAction({
-    id: 'mua-hang.purchase.settings.approval', title: 'Lưu trình duyệt chứng từ mua', tags,
-    permission: 'users:write', effect: 'write', seat: 'optional', sideEffects: ['documents'], idempotency: 'natural',
-    input: z.object({
-      order: z.object({ check: z.boolean(), final: z.enum(['off', 'over', 'all']), finalFrom: z.number().min(0).max(1e13), finalFromByBranch: z.record(z.string().max(40), z.number().min(0).max(1e13)).prefault({}) }),
-      receipt: z.object({ confirm: z.boolean(), invoiceCheck: z.boolean() }),
-    }), output: anyOut,
-    expose: { http: { method: 'PUT', path: '/api/v1/purchase/settings/approval' }, mcp: false, ai: 'deny' },
-    evidence: { objectType: 'purchase' },
-    handler: async (ctx, input) => {
-      await gheToiNoi(ctx, 'users:write', true);
-      const trx = ctx.data.tx;
-      const a = ctx.legacyAuth;
-      const cu = await loadSettings(trx, a.tenantId);
-      const moi = caiDatDuyet(input);
-      await saveSettings(trx, a.tenantId, { ...cu, approval: moi });
-      await writeAudit(trx, { tenantId: a.tenantId, actor: a.actor, action: 'purchase.approval_settings', objectType: 'purchase', objectId: 'approval', before: { approval: caiDatDuyet(cu.approval) }, after: { approval: moi } });
-      return moi;
-    },
-  }),
+  // [2026-12-30 02:45 PM Nguyễn Văn Thủy] APPROVAL-FLOW — bỏ PUT /purchase/settings/approval: bật / tắt cấp duyệt ở HT12 › Quy trình duyệt (đóng góp)
   // [2026-12-09 07:30 AM Nguyễn Văn Thủy] MH — bật / tắt chế độ Nhập mua trực tiếp ngay ở phiếu nhập (lưu cấu hình mua hàng của đơn vị, giữ nguyên mọi mục khác) (đóng góp)
   defineAction({
     id: 'mua-hang.purchase.settings.simple-receipt', title: 'Bật / tắt nhập mua trực tiếp', tags,
@@ -1037,15 +1016,7 @@ export const routesWriteActions: AnyActionDef[] = [
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
     handler: (ctx, input) => purchaseService.tachZIn(ctx.data.tx, ctx.legacyAuth, input.id),
   }),
-  // [2026-11-15 12:00 AM Nguyễn Văn Thủy] sửa phiếu đã ghi sổ bằng bản điều chỉnh: sổ giữ bản cũ tới khi duyệt bản mới (đóng góp)
-  defineAction({
-    id: 'mua-hang.purchase.documents-adjust', title: 'Lập điều chỉnh: phiếu nháp mới (số tiếp theo) sao từ phiếu đã ghi sổ, tham chiếu phiếu trước + phiếu gốc (body { reason })', tags,
-    get permission() { return perm('mua-hang:document-update'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
-    input: idParamSchema.extend({ reason: z.string().trim().min(5).max(500) }), output: anyOut,
-    expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/adjust' }, mcp: false, ai: 'deny' },
-    evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
-    handler: (ctx, input) => purchaseService.startAdjustIn(ctx.data.tx, ctx.legacyAuth, input.id, input.reason),
-  }),
+  // [2026-12-30 02:50 PM Nguyễn Văn Thủy] APPROVAL-FLOW — bỏ lệnh Lập điều chỉnh: ghi sổ rồi là chốt (đóng góp)
   defineAction({
     id: 'mua-hang.purchase.documents-adjust-cancel', title: 'Huỷ điều chỉnh: phiếu về bản đã duyệt, sổ không đổi', tags,
     get permission() { return perm('mua-hang:document-update'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
@@ -1054,15 +1025,7 @@ export const routesWriteActions: AnyActionDef[] = [
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
     handler: (ctx, input) => purchaseService.cancelAdjustIn(ctx.data.tx, ctx.legacyAuth, input.id),
   }),
-  // [2026-11-03 06:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 4: bỏ duyệt trong giao dịch của action (huỷ chứng từ con + về nháp cùng lúc)
-  defineAction({
-    id: 'mua-hang.purchase.documents-unapprove', title: 'Mở lại đơn đặt đã duyệt về nháp (chứng từ đã ghi sổ không bỏ ghi sổ — Lập điều chỉnh / Huỷ) (body tuỳ chọn { reason })', tags,
-    get permission() { return perm('mua-hang:document-unapprove'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
-    input: idParamSchema.extend({ reason: z.string().trim().max(500).optional() }), output: anyOut,
-    expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/unapprove' }, mcp: false, ai: 'deny' },
-    evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
-    handler: (ctx, input) => purchaseService.unapproveIn(ctx.data.tx, ctx.legacyAuth, input.id, input.reason || undefined),
-  }),
+  // [2026-12-30 02:38 PM Nguyễn Văn Thủy] APPROVAL-FLOW — bỏ lệnh Bỏ duyệt / Mở lại đơn: đã Duyệt cuối thì chỉ Lập điều chỉnh (đóng góp)
   defineAction({
     id: 'mua-hang.purchase.document-create', title: 'Thêm chứng từ (nháp); số phiếu trống thì tự cấp', tags,
     get permission() { return perm('mua-hang:document-create'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'required',

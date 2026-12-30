@@ -7,7 +7,7 @@
  * traTien → Trả tiền (phiếu chi hoặc báo nợ, `quy.phieu-chi` / `quy.bao-no` thao tác them).
  * Ẩn nút chỉ để người dùng không bấm vào lệnh sẽ bị 403; máy chủ vẫn chặn (`routes.ts` requirePermission).
  */
-export interface QuyenMH11 { them: boolean; sua: boolean; duyet: boolean; boDuyet: boolean; huy: boolean; traTien: boolean }
+export interface QuyenMH11 { them: boolean; sua: boolean; duyet: boolean; huy: boolean; traTien: boolean }
 
 /** Nút chính của dòng. Thiếu quyền làm việc chính thì lùi về Xem, không hiện nút sẽ bị từ chối. */
 export type NutChinh = 'lap-nhap' | 'tra-tien' | 'sua' | 'xem';
@@ -22,13 +22,11 @@ export function nutChinh(r: DongMH11 & { lapNhap: boolean; traDuoc: boolean }, q
 }
 
 /** Các nút phụ (mũi tên Chức năng) và nút hàng loạt được hiện cho một dòng. */
-export function nutPhu(r: DongMH11, q: QuyenMH11): { nhanBan: boolean; ghiSo: boolean; dieuChinh: boolean; huy: boolean } {
+export function nutPhu(r: DongMH11, q: QuyenMH11): { nhanBan: boolean; ghiSo: boolean; huy: boolean } {
   return {
     nhanBan: q.them && r.kind !== 'payment' && r.kind !== 'prepayment',
     ghiSo: q.duyet && (r.status === 'draft' || r.status === 'pending_approval'),
-    // Phiếu đã ghi sổ (không phải đơn đặt), chưa có phiếu điều chỉnh nào.
-    dieuChinh: q.sua && r.status === 'approved' && r.kind !== 'order' && !r.adjustedBy,
-    // Phiếu đang có phiếu điều chỉnh nháp: huỷ / ghi sổ phiếu điều chỉnh trước.
+    // [2026-12-30 02:50 PM Nguyễn Văn Thủy] APPROVAL-FLOW — tạm bỏ Lập điều chỉnh: đã Duyệt cuối là chốt (đóng góp)
     // [2026-12-30 10:52 AM Nguyễn Văn Thủy] VFER-D1 — không còn Huỷ: chỉ Xoá khi chưa duyệt cuối (đã duyệt / ghi sổ thì không xoá) (đóng góp)
     huy: q.huy && r.status !== 'cancelled' && r.status !== 'approved' && !(r.adjustedBy && !r.adjustedBy.posted),
   };

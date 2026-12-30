@@ -40,7 +40,7 @@
     },
     {
       "key": "trace3:uid-cancel",
-      "label": "VnUid — huỷ",
+      "label": "Huỷ VnUid",
       "risk": "high"
     }
   ],

@@ -223,7 +223,7 @@
         {
           "key": "ke-toan:internal-capital-read",
           "action": "read",
-          "label": "Xem bảng vốn cấp, giá vốn hàng chuyển, chi phí kỳ, nghĩa vụ nội bộ",
+          "label": "Xem vốn cấp, nghĩa vụ nội bộ",
           "risk": "low",
           "impliedBy": "reports:read"
         },
@@ -267,7 +267,7 @@
         {
           "key": "ke-toan:tax-feed-read",
           "action": "read",
-          "label": "Đọc dữ liệu chuyển kho khác MST cho sổ thuế (bot kéo dữ liệu)",
+          "label": "Đọc dữ liệu chuyển kho khác MST cho sổ thuế",
           "risk": "low"
         }
       ]
@@ -472,7 +472,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -491,8 +491,8 @@
         },
         {
           "key": "ke-toan:debt-matching-undo",
-          "action": "undo",
-          "label": "Khoản công nợ và đối trừ: Gỡ đối trừ",
+          "action": "delete",
+          "label": "Gỡ đối trừ",
           "risk": "low",
           "impliedBy": "documents:write"
         }
@@ -746,7 +746,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -758,8 +758,8 @@
         },
         {
           "key": "ke-toan:cogs-calculate",
-          "action": "calculate",
-          "label": "Tính giá vốn: Tính giá vốn",
+          "action": "update",
+          "label": "Tính giá vốn",
           "risk": "low",
           "impliedBy": "documents:write"
         }
@@ -1045,7 +1045,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -1071,8 +1071,8 @@
         },
         {
           "key": "ke-toan:journal-voucher-cancel",
-          "action": "cancel",
-          "label": "Phiếu kế toán: Huỷ",
+          "action": "delete",
+          "label": "Huỷ phiếu kế toán",
           "risk": "low",
           "impliedBy": "documents:write"
         },
@@ -1091,25 +1091,25 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "ke-toan:allocation-read",
           "action": "read",
-          "label": "Phân bổ chi phí chung (ACC11): Xem lần chạy, bảng kê, chi phí chưa gắn đơn vị, P&L shop",
+          "label": "Phân bổ chi phí chung",
           "risk": "low"
         },
         {
           "key": "ke-toan:allocation-run",
-          "action": "run",
-          "label": "Phân bổ chi phí chung (ACC11): Chạy thử, giải trình, gửi duyệt, huỷ (đảo) lần chạy",
+          "action": "update",
+          "label": "Chạy phân bổ",
           "risk": "low"
         },
         {
           "key": "ke-toan:allocation-approve",
           "action": "approve",
-          "label": "Phân bổ chi phí chung (ACC11): Duyệt / trả lại, ghi sổ; chấp nhận chi phí sai khoản mục; ngưỡng biến động",
+          "label": "Phân bổ chi phí chung",
           "risk": "low"
         }
       ]
@@ -1120,36 +1120,36 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "ke-toan:closing-run",
-          "action": "run",
-          "label": "Kết chuyển lãi / lỗ: Kết chuyển",
+          "action": "update",
+          "label": "Kết chuyển",
           "risk": "low",
           "impliedBy": "documents:write",
           "requires": "periods:lock"
         },
         {
           "key": "ke-toan:closing-prior-year",
-          "action": "prior-year",
-          "label": "Kết chuyển lãi / lỗ: Chuyển lợi nhuận năm trước",
+          "action": "update",
+          "label": "Chuyển lợi nhuận năm trước",
           "risk": "low",
           "impliedBy": "documents:write",
           "requires": "periods:lock"
         },
         {
           "key": "ke-toan:closing-cancel",
-          "action": "cancel",
-          "label": "Kết chuyển lãi / lỗ: Huỷ kết chuyển",
+          "action": "delete",
+          "label": "Huỷ kết chuyển",
           "risk": "low",
           "impliedBy": "documents:write"
         },
         {
           "key": "ke-toan:closing-config-update",
-          "action": "config-update",
-          "label": "Kết chuyển lãi / lỗ: Sửa thứ tự / quy tắc kết chuyển",
+          "action": "update",
+          "label": "Sửa quy tắc kết chuyển",
           "risk": "low",
           "impliedBy": "documents:write",
           "requires": "settings:write"
@@ -1168,7 +1168,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -1180,8 +1180,8 @@
         },
         {
           "key": "ke-toan:financial-statement-save",
-          "action": "save",
-          "label": "Lập báo cáo tài chính: Lưu bộ báo cáo",
+          "action": "update",
+          "label": "Lưu bộ báo cáo",
           "risk": "low",
           "impliedBy": "documents:write"
         },
@@ -1194,15 +1194,15 @@
         },
         {
           "key": "ke-toan:financial-statement-consolidate",
-          "action": "consolidate",
-          "label": "Lập báo cáo tài chính: Lập / gửi bộ tổng hợp",
+          "action": "create",
+          "label": "Lập bộ tổng hợp",
           "risk": "low",
           "impliedBy": "documents:write"
         },
         {
           "key": "ke-toan:financial-statement-consolidate-approve",
-          "action": "consolidate-approve",
-          "label": "Lập báo cáo tài chính: Duyệt / trả lại bộ tổng hợp",
+          "action": "approve",
+          "label": "Duyệt bộ tổng hợp",
           "risk": "high",
           "requires": "periods:lock"
         }
@@ -1214,7 +1214,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -1226,24 +1226,24 @@
         },
         {
           "key": "ke-toan:period-define",
-          "action": "define",
-          "label": "Đóng / mở kỳ kế toán: Khai kỳ (năm)",
+          "action": "create",
+          "label": "Khai kỳ",
           "risk": "low",
           "impliedBy": "documents:write",
           "requires": "periods:lock"
         },
         {
           "key": "ke-toan:period-lock",
-          "action": "lock",
-          "label": "Đóng / mở kỳ kế toán: Khoá kỳ",
+          "action": "approve",
+          "label": "Khoá kỳ",
           "risk": "low",
           "impliedBy": "documents:write",
           "requires": "periods:lock"
         },
         {
           "key": "ke-toan:period-unlock",
-          "action": "unlock",
-          "label": "Đóng / mở kỳ kế toán: Mở khoá kỳ",
+          "action": "approve",
+          "label": "Mở khoá kỳ",
           "risk": "low",
           "impliedBy": "documents:write",
           "requires": "periods:lock"
@@ -1787,7 +1787,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -1807,7 +1807,7 @@
         {
           "key": "ke-toan:report-account-by-cost-item-export",
           "action": "export",
-          "label": "Chi tiết phát sinh tài khoản theo khoản mục — xuất excel",
+          "label": "Chi tiết phát sinh tài khoản theo khoản mục",
           "risk": "low",
           "impliedBy": "reports:read"
         }
@@ -2011,7 +2011,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -2031,7 +2031,7 @@
         {
           "key": "ke-toan:report-income-by-branch-export",
           "action": "export",
-          "label": "Kết quả hoạt động kinh doanh theo nhiều chi nhánh — xuất excel",
+          "label": "Kết quả hoạt động kinh doanh theo nhiều chi nhánh",
           "risk": "low",
           "impliedBy": "reports:read"
         }
@@ -2043,7 +2043,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -2063,7 +2063,7 @@
         {
           "key": "ke-toan:report-trial-balance-by-branch-export",
           "action": "export",
-          "label": "Bảng cân đối tài khoản theo nhiều chi nhánh — xuất excel",
+          "label": "Bảng cân đối tài khoản theo nhiều chi nhánh",
           "risk": "low",
           "impliedBy": "reports:read"
         }
@@ -2107,19 +2107,19 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "ke-toan:store-tier-read",
           "action": "read",
-          "label": "Hạng shop (DM21): Xem hạng, trọng số, báo cáo shop theo hạng",
+          "label": "Hạng shop: Xem hạng, trọng số, báo cáo shop theo hạng",
           "risk": "low"
         },
         {
           "key": "ke-toan:store-tier-update",
           "action": "update",
-          "label": "Hạng shop (DM21): Thêm / sửa / xoá hạng, đổi hạng của shop",
+          "label": "Hạng shop: Thêm / sửa / xoá hạng, đổi hạng của shop",
           "risk": "low"
         }
       ]
@@ -2130,7 +2130,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -2156,8 +2156,8 @@
         },
         {
           "key": "ke-toan:opening-balance-cancel",
-          "action": "cancel",
-          "label": "Số dư tài khoản đầu kỳ: Huỷ",
+          "action": "delete",
+          "label": "Huỷ số dư đầu kỳ",
           "risk": "low",
           "impliedBy": "documents:write"
         }
@@ -2466,26 +2466,26 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "ke-toan:journal-entry-read",
-          "action": "journal-entry-read",
+          "action": "read",
           "label": "Xem bút toán tổng hợp",
           "risk": "low",
           "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
         },
         {
           "key": "ke-toan:journal-entry-create",
-          "action": "journal-entry-create",
-          "label": "Lập / sửa bút toán tổng hợp (cửa nạp chứng từ)",
+          "action": "create",
+          "label": "Lập bút toán tổng hợp",
           "risk": "low",
           "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
         },
         {
           "key": "ke-toan:journal-entry-cancel",
-          "action": "journal-entry-cancel",
+          "action": "delete",
           "label": "Huỷ bút toán tổng hợp",
           "risk": "low",
           "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."

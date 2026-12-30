@@ -5,9 +5,11 @@
 // [2026-12-30 12:25 PM Nguyễn Văn Thủy] VONG-DOI — khâu duyệt của mọi chứng từ mua đọc từ động cơ vòng đời chung (modules/access/vong-doi.ts):
 //   tên khâu tự đặt, bật / tắt, ngưỡng tiền, chi nhánh, khâu tự thêm (mã quyền chọn trong quyền đã khai) chạy theo vết trước Duyệt cuối.
 //   Chưa phát hành vòng đời ⇒ khâu mặc định lấy từ cài đặt cũ (tenants.settings.purchase.approval) — phiếu đang trình chạy tiếp như cũ (đóng góp)
+// [2026-12-30 02:45 PM Nguyễn Văn Thủy] APPROVAL-FLOW — làm gọn: cấp khai ở mua-hang.json (approvalFlows), đơn vị chỉ bật / tắt ở HT12 › Quy trình duyệt;
+//   bỏ cài đặt cũ purchase.approval, bỏ tên tự đặt / chi nhánh riêng / vai trò. Cấp không có trạng thái riêng thì ghi vết khau:<mã> (đóng góp)
 /**
  * Một nơi cho luật duyệt của chứng từ mua:
- *   cauHinhDuyet()  vòng đời đang hiệu lực của loại phiếu tại chi nhánh phiếu (khâu có sẵn + khâu tự thêm + khâu cuối)
+ *   cauHinhDuyet()  quy trình của loại phiếu (cấp khai trong code + bật / tắt của đơn vị + Duyệt cuối)
  *   buocTiep()      bước kế tiếp của phiếu theo trạng thái + vết + vòng đời (giao diện hiện đúng một nút, máy chủ kiểm đúng bước đó)
  *   quyTrinh()      toàn bộ các bước của phiếu (đã qua / đang chờ / chưa tới)
  *   kiemBuoc()      đúng khâu kế tiếp và người bấm có quyền của khâu (quyền theo chi nhánh của phiếu đã áp vào phiên)
@@ -19,19 +21,18 @@ import { Errors } from '../../core/errors.js';
 import { workspaceWhere, type ActionContext } from '@bizcity/module-sdk'; // [2026-12-26 11:35 AM Nguyễn Văn Thủy] HT12-CHUAN (đóng góp)
 import type { Permission } from '@bizcity/platform/core/auth';
 import type { Db } from '../../db/client.js';
-import { dangKyVongDoi, khauApDung, vetLanNay, vongDoiCua, type Khau, type VetKhau } from '../../modules/access/vong-doi.js';
-import { loadSettings } from './analysis.js';
-import { NGUONG_DUYET_GIAM_DOC, scopeBranches, type Policy } from '@bizcity/mua-hang-domain';
+import { applicableLevels, currentRound, flowDecl, readTrail, resolveFlow, type Flow, type FlowFinal, type FlowLevel } from '../../modules/access/approval-flow.js'; // [2026-12-30 02:32 PM Nguyễn Văn Thủy] APPROVAL-FLOW — cấp khai ở tệp quyền mua-hang.json, đơn vị chỉ bật / tắt (đóng góp)
+/** Vết trên phiếu (dạng cũ { buoc } hoặc mới { step }). */
+export type VetKhau = { buoc?: string; step?: string; by?: string; at?: string };
+/** Cấp có trạng thái riêng của phiếu (còn lại chỉ ghi vết, chạy ngay trước Duyệt cuối). */
+const CO_TRANG_THAI = new Set(['check', 'gdcn', 'confirm', 'invoice']);
+type Khau = FlowLevel;
+import { type Policy } from '@bizcity/mua-hang-domain';
 
 export type BuocCoSan = 'order.check' | 'order.approve' | 'order.final' | 'receipt.confirm' | 'receipt.invoice' | 'receipt.post' | 'doc.approve';
 /** Bước: khâu có sẵn, hoặc `khau:<mã>` = khâu tự thêm ở HT12 · Vòng đời chứng từ. */
 export type BuocDuyet = BuocCoSan | `khau:${string}`;
 export type HanhDong = 'check' | 'escalate' | 'confirm' | 'invoice-check' | 'approve' | 'khau';
-
-export interface CaiDatDuyet {
-  order: { check: boolean; final: 'off' | 'over' | 'all'; finalFrom: number; finalFromByBranch: Record<string, number> };
-  receipt: { confirm: boolean; invoiceCheck: boolean };
-}
 
 export const TEN_BUOC: Record<BuocCoSan, string> = {
   'order.check': 'Kiểm đơn', 'order.approve': 'Duyệt đơn', 'order.final': 'GĐCN duyệt thêm',
@@ -43,100 +44,41 @@ export const QUYEN_BUOC: Record<BuocCoSan, string> = {
 };
 /** Khâu có sẵn ↔ mã khâu trong vòng đời. */
 const MA_KHAU: Partial<Record<BuocCoSan, string>> = { 'order.check': 'check', 'order.final': 'gdcn', 'receipt.confirm': 'confirm', 'receipt.invoice': 'invoice' };
-const so = (v: unknown): number => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.round(Number(v)) : 0);
-
-/** Chuẩn hoá cài đặt cũ đã lưu (thiếu ⇒ tắt hết) — nguồn khâu mặc định khi đơn vị chưa phát hành vòng đời. */
-export function caiDatDuyet(raw: unknown): CaiDatDuyet {
-  const p = (raw && typeof raw === 'object' ? raw : {}) as Record<string, any>;
-  const o = p.order ?? {}; const r = p.receipt ?? {};
-  const theoCN: Record<string, number> = {};
-  for (const [k, x] of Object.entries(o.finalFromByBranch ?? {})) if (so(x)) theoCN[k] = so(x);
-  return {
-    order: { check: Boolean(o.check), final: o.final === 'over' || o.final === 'all' ? o.final : 'off', finalFrom: so(o.finalFrom), finalFromByBranch: theoCN },
-    receipt: { confirm: Boolean(r.confirm), invoiceCheck: Boolean(r.invoiceCheck) },
-  };
-}
-
-// ── Đăng ký vòng đời các loại chứng từ mua ───────────────────────────────────────────────────────────────────────────
-const LOAI: Record<string, { label: string; cuoi: { label: string; permission: string; ghiSo: boolean } }> = {
-  order: { label: 'Đơn đặt hàng nhà cung cấp', cuoi: { label: 'Duyệt cuối', permission: QUYEN_BUOC['order.approve'], ghiSo: false } },
-  receipt: { label: 'Phiếu nhập mua', cuoi: { label: 'Duyệt cuối, ghi sổ', permission: QUYEN_BUOC['receipt.post'], ghiSo: true } },
-  cost: { label: 'Chứng từ mua dịch vụ, chi phí', cuoi: { label: 'Duyệt cuối, ghi sổ', permission: QUYEN_BUOC['doc.approve'], ghiSo: true } },
-  return: { label: 'Phiếu trả hàng nhà cung cấp', cuoi: { label: 'Duyệt cuối, ghi sổ', permission: QUYEN_BUOC['doc.approve'], ghiSo: true } },
-  exchange: { label: 'Phiếu đổi hàng nhà cung cấp', cuoi: { label: 'Duyệt cuối, ghi sổ', permission: QUYEN_BUOC['doc.approve'], ghiSo: true } },
-  rebate: { label: 'Chiết khấu, hỗ trợ nhà cung cấp', cuoi: { label: 'Duyệt cuối, ghi sổ', permission: QUYEN_BUOC['doc.approve'], ghiSo: true } },
-};
-/** Mã vòng đời của loại phiếu mua; null = loại không qua trình duyệt (phiếu trả tiền, ứng trước — chứng từ tiền ghi sổ ngay). */
-export const loaiMua = (kind: string): string | null => (LOAI[kind] ? `mua-hang.${kind}` : null);
-
-/** Khâu mặc định của loại phiếu từ cài đặt cũ (ngưỡng GĐCN theo chi nhánh giữ nguyên). */
-export function khauMacDinh(kind: string, c: CaiDatDuyet, branchCode?: string | null): Khau[] {
-  if (kind === 'order') {
-    const nguong = (branchCode && c.order.finalFromByBranch[branchCode]) || c.order.finalFrom;
-    return [
-      { key: 'check', label: TEN_BUOC['order.check'], permission: QUYEN_BUOC['order.check'], enabled: c.order.check, coDinh: true, ghiChu: 'Kế toán công nợ kiểm giá, chính sách, công nợ' },
-      { key: 'gdcn', label: TEN_BUOC['order.final'], permission: QUYEN_BUOC['order.final'], enabled: c.order.final === 'all' || (c.order.final === 'over' && nguong > 0),
-        ...(c.order.final === 'over' && nguong > 0 ? { minAmount: nguong } : {}), coDinh: true, ghiChu: 'Chạy sau Duyệt đơn (Kế toán trưởng)' },
-    ];
-  }
-  if (kind === 'receipt') return [
-    { key: 'confirm', label: TEN_BUOC['receipt.confirm'], permission: QUYEN_BUOC['receipt.confirm'], enabled: c.receipt.confirm, coDinh: true, ghiChu: 'Quản lý kho / thủ kho' },
-    { key: 'invoice', label: TEN_BUOC['receipt.invoice'], permission: QUYEN_BUOC['receipt.invoice'], enabled: c.receipt.invoiceCheck, coDinh: true, ghiChu: 'Kế toán hàng hoá' },
-  ];
-  return [];
-}
-
-for (const [kind, l] of Object.entries(LOAI)) {
-  dangKyVongDoi({
-    type: `mua-hang.${kind}`, label: l.label, module: 'mua-hang', moduleLabel: 'Mua hàng',
-    lap: { label: 'Ghi nháp & trình duyệt', permission: 'mua-hang:document-create' }, cuoi: l.cuoi, themKhau: true,
-    ...(kind === 'order' || kind === 'receipt' ? { ghiChu: 'Khâu có sẵn chạy theo thứ tự cố định; khâu tự thêm chạy ngay trước Duyệt cuối.' } : {}),
-    macDinh: async (trx, tenantId, branchCode) => khauMacDinh(kind, caiDatDuyet((await loadSettings(trx, tenantId)).approval), branchCode),
-  });
-}
+// ── Loại chứng từ mua ───────────────────────────────────────────────────────────────────────────────────────────────
+/** Mã quy trình của loại phiếu mua (khai ở mua-hang.json); null = loại không qua trình duyệt (phiếu trả tiền, ứng trước — chứng từ tiền ghi sổ ngay). */
+export const loaiMua = (kind: string): string | null => (flowDecl(`mua-hang.${kind}`) ? `mua-hang.${kind}` : null);
 
 // [2026-12-30 01:15 PM Nguyễn Văn Thủy] VONG-DOI — Chính sách mua (CSTM) vào vòng đời chung: khâu duyệt chính sách đọc từ HT12 · Vòng đời chứng từ.
 //   Mặc định giữ đúng số bước đang chạy: Duyệt cấp 1 (Trưởng phòng mua hàng) → Phê duyệt (Giám đốc, chỉ khi giá trị dự kiến từ 100 triệu)
 //   → Duyệt cuối, áp dụng (Kế toán trưởng). Các bước được chụp lại lúc trình, phiếu đang trình không bị đổi khi sửa vòng đời giữa chừng (đóng góp)
 export const LOAI_CHINH_SACH = 'mua-hang.policy';
-dangKyVongDoi({
-  type: LOAI_CHINH_SACH, label: 'Chính sách mua hàng (chính sách thương mại)', module: 'mua-hang', moduleLabel: 'Mua hàng',
-  lap: { label: 'Ghi nháp & trình duyệt', permission: 'mua-hang:policy-create' },
-  cuoi: { label: 'Duyệt cuối, áp dụng', permission: 'mua-hang:policy-approve', ghiSo: false }, themKhau: true,
-  ghiChu: 'Số tiền so ngưỡng = giá trị dự kiến của chính sách. Bước được chụp lúc trình duyệt.',
-  macDinh: async () => [
-    { key: 'cap1', label: 'Duyệt cấp 1', permission: 'mua-hang:policy-approve', enabled: true, ghiChu: 'Trưởng phòng mua hàng' },
-    { key: 'gd', label: 'Phê duyệt', permission: 'mua-hang:policy-approve', enabled: true, minAmount: NGUONG_DUYET_GIAM_DOC, ghiChu: 'Giám đốc' },
-  ],
-});
 /** Một bước duyệt chính sách (chụp vào rule.duyet.khau lúc trình). */
 export interface BuocChinhSach { key: string; ten: string; vaiTro: string; quyen: string }
 /** Các bước duyệt của chính sách theo vòng đời đang hiệu lực: khâu đang áp (theo giá trị dự kiến, chi nhánh) + Duyệt cuối. */
 export async function buocChinhSach(trx: Db, tenantId: string, p: Pick<Policy, 'scope' | 'rule'>): Promise<BuocChinhSach[]> {
-  const ds = scopeBranches(p.scope); const cn = ds.length === 1 ? ds[0] : null;
-  const v = await vongDoiCua(trx, tenantId, LOAI_CHINH_SACH, { branchCode: cn });
+  const v = await resolveFlow(trx, tenantId, LOAI_CHINH_SACH);
   const amount = Number((p.rule.estimate as { value?: number } | undefined)?.value ?? 0);
   return [
-    ...khauApDung(v.khau, { amount, branchCode: cn }).map((k) => ({ key: k.key, ten: k.label, vaiTro: k.ghiChu ?? k.label, quyen: k.permission })),
-    { key: 'final', ten: v.cuoi.label, vaiTro: 'Kế toán trưởng', quyen: v.cuoi.permission },
+    ...applicableLevels(v, amount).map((k) => ({ key: k.key, ten: k.label, vaiTro: k.label, quyen: k.permission })),
+    { key: 'final', ten: v.final.label, vaiTro: v.final.label, quyen: v.final.permission },
   ];
 }
 
 // ── Cấu hình của một phiếu ────────────────────────────────────────────────────────────────────────────────────────────
-export interface CauHinhDuyet { kind: string; khau: Khau[]; cuoi: { label: string; permission: string; ghiSo: boolean } }
+export interface CauHinhDuyet { kind: string; flow: Flow | null; khau: Khau[]; cuoi: FlowFinal }
 
 /** Vòng đời đang hiệu lực cho loại + chi nhánh của phiếu. */
 export async function cauHinhDuyet(trx: Db, tenantId: string, d: { kind: string; branchCode?: string | null }): Promise<CauHinhDuyet> {
   const type = loaiMua(d.kind);
-  if (!type) return { kind: d.kind, khau: [], cuoi: { label: 'Ghi sổ', permission: QUYEN_BUOC['doc.approve'], ghiSo: true } };
-  const v = await vongDoiCua(trx, tenantId, type, { branchCode: d.branchCode });
-  return { kind: d.kind, khau: v.khau, cuoi: v.cuoi };
+  if (!type) return { kind: d.kind, flow: null, khau: [], cuoi: { label: 'Ghi sổ', permission: QUYEN_BUOC['doc.approve'], posts: true } };
+  const flow = await resolveFlow(trx, tenantId, type);
+  return { kind: d.kind, flow, khau: flow.levels, cuoi: flow.final };
 }
 /** Đọc cấu hình nhiều phiếu (hàng việc, danh sách): nhớ theo loại + chi nhánh. */
 export function boDocCauHinh(trx: Db, tenantId: string): (d: { kind: string; branchCode?: string | null }) => Promise<CauHinhDuyet> {
   const nho = new Map<string, Promise<CauHinhDuyet>>();
   return (d) => {
-    const k = `${d.kind}|${d.branchCode ?? ''}`;
+    const k = d.kind;
     if (!nho.has(k)) nho.set(k, cauHinhDuyet(trx, tenantId, d));
     return nho.get(k)!;
   };
@@ -144,8 +86,8 @@ export function boDocCauHinh(trx: Db, tenantId: string): (d: { kind: string; bra
 
 export interface PhieuDuyet { kind: string; status: string; branchCode?: string | null; totals?: { total?: number } }
 
-const apCua = (d: PhieuDuyet, c: CauHinhDuyet) => khauApDung(c.khau, { amount: Number(d.totals?.total ?? 0), branchCode: d.branchCode });
-const co = (ap: Khau[], key: string) => ap.some((k) => k.key === key && k.coDinh);
+const apCua = (d: PhieuDuyet, c: CauHinhDuyet): Khau[] => (c.flow ? applicableLevels(c.flow, Number(d.totals?.total ?? 0)) : []);
+const co = (ap: Khau[], key: string) => ap.some((k) => k.key === key && CO_TRANG_THAI.has(k.key));
 
 /** Phiếu này có đi qua khâu nào (có sẵn hoặc tự thêm) trước Duyệt cuối không. */
 export const coNhieuCap = (d: PhieuDuyet, c: CauHinhDuyet): boolean => apCua(d, c).length > 0;
@@ -170,8 +112,8 @@ export function quyenBuoc(c: CauHinhDuyet, b: BuocDuyet | 'submit'): string {
 export function buocTiep(d: PhieuDuyet, c: CauHinhDuyet, vet: VetKhau[] = []): { buoc: BuocDuyet; hanhDong: HanhDong } | null {
   const ap = apCua(d, c);
   if (!ap.length) return null;
-  const daLam = new Set(vetLanNay(vet).map((v) => v.buoc));
-  const them = ap.find((k) => !k.coDinh && !daLam.has(`khau:${k.key}`));
+  const daLam = new Set(currentRound(readTrail(vet)).map((v) => v.step));
+  const them = ap.find((k) => !CO_TRANG_THAI.has(k.key) && !daLam.has(`khau:${k.key}`));
   const truocCuoi = (cuoi: { buoc: BuocDuyet; hanhDong: HanhDong }) => (them ? { buoc: `khau:${them.key}` as BuocDuyet, hanhDong: 'khau' as const } : cuoi);
   if (d.kind === 'order') {
     const duyet = () => truocCuoi({ buoc: 'order.approve', hanhDong: co(ap, 'gdcn') ? 'escalate' : 'approve' });
@@ -200,7 +142,7 @@ const XONG = new Set(['approved', 'posted', 'adjusting', 'adjusted']);
 export function quyTrinh(d: PhieuDuyet, c: CauHinhDuyet, vet: VetKhau[] = []): BuocQuyTrinh[] {
   if (!loaiMua(d.kind)) return [];
   const ap = apCua(d, c);
-  const them = ap.filter((k) => !k.coDinh).map((k) => `khau:${k.key}` as BuocDuyet);
+  const them = ap.filter((k) => !CO_TRANG_THAI.has(k.key)).map((k) => `khau:${k.key}` as BuocDuyet);
   const ds: (BuocDuyet | 'submit')[] = d.kind === 'order'
     ? ['submit', ...(co(ap, 'check') ? ['order.check' as const] : []), ...them, 'order.approve', ...(co(ap, 'gdcn') ? ['order.final' as const] : [])]
     : d.kind === 'receipt'
@@ -227,7 +169,7 @@ export function quyTrinh(d: PhieuDuyet, c: CauHinhDuyet, vet: VetKhau[] = []): B
 export function kiemBuoc(auth: AuthContext, d: PhieuDuyet & { docNo: string }, hanhDong: HanhDong, c: CauHinhDuyet, vet: VetKhau[] = []): BuocDuyet | null {
   if (!coNhieuCap(d, c)) {
     if (hanhDong === 'approve') return null;
-    throw Errors.conflict(`Phiếu ${d.docNo} không có khâu duyệt nào đang áp (HT12 · Vòng đời chứng từ) — bấm Duyệt cuối`);
+    throw Errors.conflict(`Phiếu ${d.docNo} không có cấp duyệt nào đang áp — bấm Duyệt cuối`);
   }
   if (d.status === 'draft') throw Errors.conflict(`Phiếu ${d.docNo} đang nháp — bấm Trình duyệt trước`);
   const tiep = buocTiep(d, c, vet);
@@ -235,7 +177,7 @@ export function kiemBuoc(auth: AuthContext, d: PhieuDuyet & { docNo: string }, h
     throw Errors.conflict(tiep ? `Phiếu ${d.docNo} đang chờ khâu "${tenBuoc(c, tiep.buoc)}" — chưa tới bước này` : `Phiếu ${d.docNo} không còn khâu duyệt nào`);
   }
   const quyen = quyenBuoc(c, tiep.buoc);
-  if (!auth.permissions.has(quyen as never)) throw Errors.forbidden(`Khâu "${tenBuoc(c, tiep.buoc)}" cần quyền ${quyen} tại chi nhánh ${d.branchCode ?? '—'} — bạn chưa được giao`);
+  if (!auth.permissions.has(quyen as never)) throw Errors.forbidden(`Bạn chưa được giao "${tenBuoc(c, tiep.buoc)}" tại chi nhánh ${d.branchCode ?? '—'}`);
   return tiep.buoc;
 }
 

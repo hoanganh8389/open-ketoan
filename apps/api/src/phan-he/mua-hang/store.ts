@@ -757,7 +757,7 @@ export async function savePolicy(trx: Db, tenantId: string, actor: string, input
 // [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — chính sách là chứng từ (sổ chứng từ pricing.policy), không có sự kiện kinh tế, không ghi sổ:
 //   Nháp —Duyệt→ Đã duyệt (đang áp) —Ngừng áp dụng⇄Áp dụng lại—; Bỏ duyệt về Nháp khi chưa áp vào chứng từ nào; Xoá nháp = deletePolicy (đóng góp)
 // [2026-12-15 Nguyễn Văn Thủy] CSTM — Trình duyệt (nháp / từ chối → chờ duyệt), Rút về nháp, Từ chối (chờ duyệt → từ chối, bắt buộc lý do) — 0253 (đóng góp)
-export type PolicyLifecycleAction = 'submit' | 'recall' | 'reject' | 'approve' | 'unapprove' | 'stop' | 'resume';
+export type PolicyLifecycleAction = 'submit' | 'recall' | 'reject' | 'approve' | 'stop' | 'resume';
 
 /** Phiếu (chưa huỷ) đã áp chính sách: vết tính, chương trình trên dòng hàng, phiếu thưởng — tối đa 5 số phiếu. */
 async function phieuDaAp(trx: Db, tenantId: string, code: string): Promise<string[]> {
@@ -771,8 +771,8 @@ async function phieuDaAp(trx: Db, tenantId: string, code: string): Promise<strin
 }
 
 /**
- * Đổi trạng thái chính sách: approve (Nháp → Đã duyệt, áp từ nay — bản 1 áp từ đầu), unapprove (Đã duyệt → Nháp, chỉ khi chưa áp
- * vào phiếu nào), stop / resume (ngừng / áp lại — ghi thành bản mới áp cho chứng từ từ `effectiveFrom`, phiếu trước ngày đó giữ như cũ).
+ * Đổi trạng thái chính sách: approve (Nháp → Đã duyệt, áp từ nay — bản 1 áp từ đầu), stop / resume (ngừng / áp lại — ghi thành bản mới áp cho chứng từ
+ * từ `effectiveFrom`, phiếu trước ngày đó giữ như cũ). Không có Bỏ duyệt.
  */
 export async function doiTrangThaiChinhSach(trx: Db, tenantId: string, actor: string, id: string, action: PolicyLifecycleAction, opts: PolicyVersionOpts = {}): Promise<{ before: Policy; after: Policy }> {
   const before = (await listPolicies(trx, tenantId)).find((x) => x.id === id);
@@ -806,24 +806,21 @@ export async function doiTrangThaiChinhSach(trx: Db, tenantId: string, actor: st
       if (opts.coQuyen && !opts.coQuyen(ds[0]!.quyen)) throw Errors.forbidden(`Bước "${ds[0]!.ten}" cần quyền ${ds[0]!.quyen} — bạn chưa được giao`);
     }
     if (before.docStatus === 'pending') {
+      // [2026-12-30 03:02 PM Nguyễn Văn Thủy] APPROVAL-FLOW — qua bước giữ nguyên bản chụp các bước lúc trình (trước đây ghi đè làm mất) (đóng góp)
       const buoc = cacBuocDuyet(before); const d = duyetOf(before);
       const dang = buoc[d.buoc];
       if (dang?.quyen && opts.coQuyen && !opts.coQuyen(dang.quyen)) throw Errors.forbidden(`Bước "${dang.ten}" cần quyền ${dang.quyen} — bạn chưa được giao`);
       const lich = [...d.lich, { buoc: d.buoc, ai: actor, luc: new Date().toISOString() }];
       if (d.buoc + 1 < buoc.length) {
-        await sql`UPDATE purchase_policies SET rule = jsonb_set(rule, '{duyet}', ${JSON.stringify({ buoc: d.buoc + 1, lich })}::jsonb), updated_by = ${actor}, updated_at = now() WHERE tenant_id = ${tenantId} AND id = ${id}`.execute(trx);
+        await sql`UPDATE purchase_policies SET rule = jsonb_set(rule, '{duyet}', coalesce(rule->'duyet', '{}'::jsonb) || ${JSON.stringify({ buoc: d.buoc + 1, lich })}::jsonb), updated_by = ${actor}, updated_at = now() WHERE tenant_id = ${tenantId} AND id = ${id}`.execute(trx);
         const after = (await listPolicies(trx, tenantId)).find((x) => x.id === id)!;
         return { before, after };
       }
-      await sql`UPDATE purchase_policies SET rule = jsonb_set(rule, '{duyet}', ${JSON.stringify({ buoc: buoc.length, lich })}::jsonb) WHERE tenant_id = ${tenantId} AND id = ${id}`.execute(trx);
+      await sql`UPDATE purchase_policies SET rule = jsonb_set(rule, '{duyet}', coalesce(rule->'duyet', '{}'::jsonb) || ${JSON.stringify({ buoc: buoc.length, lich })}::jsonb) WHERE tenant_id = ${tenantId} AND id = ${id}`.execute(trx);
     }
     await sql`UPDATE purchase_policies SET doc_status = 'approved', is_active = true, approved_by = ${actor}, approved_at = now(), updated_by = ${actor}, updated_at = now() WHERE tenant_id = ${tenantId} AND id = ${id}`.execute(trx);
     await recordPolicyVersion(trx, tenantId, actor, id, input(true), opts);
-  } else if (action === 'unapprove') {
-    if (nhap) throw Errors.conflict(`Chính sách ${before.code} đang là nháp`);
-    const used = await phieuDaAp(trx, tenantId, before.code);
-    if (used.length) throw Errors.conflict(`Chính sách ${before.code} đã áp vào phiếu ${used.join(', ')}${used.length === 5 ? '…' : ''} — không bỏ duyệt được (phiếu cũ cần tra lại cách tính). Dùng "Ngừng áp dụng" để thôi áp cho phiếu mới.`);
-    await set('draft');
+  // [2026-12-30 02:38 PM Nguyễn Văn Thủy] APPROVAL-FLOW — không Bỏ duyệt chính sách đã duyệt: thôi áp thì Ngừng áp dụng (đóng góp)
   } else {
     if (nhap) throw Errors.conflict(`Chính sách ${before.code} còn là nháp — bấm Duyệt để áp dụng`);
     const on = action === 'resume';

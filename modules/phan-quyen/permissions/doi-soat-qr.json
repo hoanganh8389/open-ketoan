@@ -9,7 +9,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -21,7 +21,7 @@
         {
           "key": "doi-soat-qr:reconcile-create",
           "action": "create",
-          "label": "Đối soát bill QR — lập, bỏ lần tiền về (ghi sổ phiếu chuyển tiền)",
+          "label": "Đối soát bill QR — lập, bỏ lần tiền về",
           "risk": "high"
         }
       ]
@@ -37,8 +37,8 @@
       "permissions": [
         {
           "key": "doi-soat-qr:statement-import",
-          "action": "import",
-          "label": "Nhập dòng sao kê ngân hàng để ghép bill QR (BL-18); cặp tài khoản + mã giao dịch đã có thì từ chối",
+          "action": "create",
+          "label": "Nhập sao kê ngân hàng",
           "risk": "high"
         }
       ]

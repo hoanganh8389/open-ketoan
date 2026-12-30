@@ -5,7 +5,7 @@
   "groups": [
     {
       "key": "document",
-      "label": "Chứng từ mua hàng",
+      "label": "Phiếu nhập mua",
       "scope": "branch",
       "owner": {
         "business": "Kế toán trưởng",
@@ -15,56 +15,49 @@
         {
           "key": "mua-hang:document-read",
           "action": "read",
-          "label": "Xem chứng từ mua hàng",
+          "label": "Xem phiếu nhập mua",
           "risk": "low",
           "impliedBy": "documents:read"
         },
         {
           "key": "mua-hang:document-create",
           "action": "create",
-          "label": "Thêm chứng từ mua hàng (đơn mua, phiếu nhập, trả lại, giảm giá…)",
+          "label": "Thêm phiếu nhập mua",
           "risk": "low",
           "impliedBy": "documents:write"
         },
         {
           "key": "mua-hang:document-update",
           "action": "update",
-          "label": "Sửa chứng từ mua hàng nháp / chờ duyệt",
+          "label": "Sửa phiếu nháp / chờ duyệt",
           "risk": "low",
           "impliedBy": "documents:write"
         },
         {
           "key": "mua-hang:document-submit",
-          "action": "submit",
-          "label": "Gửi duyệt chứng từ mua hàng",
+          "action": "create",
+          "label": "Trình duyệt",
           "risk": "low",
           "impliedBy": "documents:write"
         },
         {
           "key": "mua-hang:document-approve",
           "action": "approve",
-          "label": "Duyệt (ghi sổ) chứng từ mua hàng",
-          "risk": "low",
-          "impliedBy": "documents:write"
-        },
-        {
-          "key": "mua-hang:document-unapprove",
-          "action": "unapprove",
-          "label": "Bỏ duyệt chứng từ mua hàng (huỷ chứng từ kế toán đã sinh)",
+          "label": "Duyệt cuối, ghi sổ",
           "risk": "low",
           "impliedBy": "documents:write"
         },
         {
           "key": "mua-hang:document-cancel",
-          "action": "cancel",
-          "label": "Xoá chứng từ mua hàng chưa duyệt cuối",
+          "action": "delete",
+          "label": "Xoá chứng từ chưa duyệt cuối",
           "risk": "low",
           "impliedBy": "documents:write"
         },
         {
           "key": "mua-hang:document-approve-exception",
-          "action": "approve-exception",
-          "label": "Duyệt ngoại lệ vượt hạn mức / rà soát nhập ngoài đơn (còn cần quyền duyệt chi)",
+          "action": "approve",
+          "label": "Duyệt ngoại lệ vượt hạn mức",
           "risk": "low",
           "impliedBy": "documents:write",
           "requires": "payments:approve"
@@ -72,25 +65,58 @@
         {
           "key": "mua-hang:document-print",
           "action": "print",
-          "label": "In chứng từ mua hàng",
+          "label": "In phiếu nhập mua",
           "risk": "low",
           "impliedBy": "documents:read"
         },
         {
           "key": "mua-hang:document-export",
           "action": "export",
-          "label": "Xuất Excel chứng từ mua hàng",
+          "label": "Xuất Excel phiếu nhập mua",
           "risk": "low",
           "impliedBy": "documents:read"
+        },
+        {
+          "key": "mua-hang:order-check",
+          "action": "approve",
+          "label": "Đơn đặt: duyệt cấp 1, kiểm đơn",
+          "risk": "low"
+        },
+        {
+          "key": "mua-hang:order-approve",
+          "action": "approve",
+          "label": "Đơn đặt: duyệt đơn",
+          "risk": "high"
+        },
+        {
+          "key": "mua-hang:order-approve-final",
+          "action": "approve",
+          "label": "Đơn đặt: duyệt cấp 2, giám đốc chi nhánh",
+          "risk": "high"
+        },
+        {
+          "key": "mua-hang:receipt-confirm",
+          "action": "approve",
+          "label": "Phiếu nhập: duyệt cấp 1, nhận hàng",
+          "risk": "low"
+        },
+        {
+          "key": "mua-hang:receipt-invoice-check",
+          "action": "approve",
+          "label": "Phiếu nhập: duyệt cấp 2, kiểm hoá đơn",
+          "risk": "low"
+        },
+        {
+          "key": "mua-hang:receipt-post",
+          "action": "approve",
+          "label": "Phiếu nhập: duyệt cuối, ghi sổ",
+          "risk": "high"
         }
       ],
       "workflow": {
         "note": [
-          "Luồng chứng từ mua hàng (đơn đặt, phiếu nhập, trả NCC, chi phí, thưởng…) — bizcity_document@1 §5, năng lực documents.workflow.",
-          "Duyệt = ghi sổ (R-WF-3); bỏ duyệt = huỷ các sự việc kế toán đã sinh (bút toán đảo) rồi về nháp.",
-          "Runtime: apps/api/src/core/workflow.ts. Thực thi: service.ts (purchaseService.submit / approve / unapprove / cancel).",
-          "QT.KS.02 — duyệt nhiều người trước khi ghi sổ, bật / tắt từng bước ở Cài đặt mua hàng (MH12 · Duyệt chứng từ): đơn đặt KTCN kiểm → KTT duyệt → GĐCN duyệt thêm (vượt ngưỡng / mọi đơn); phiếu nhập thủ kho xác nhận nhận hàng → kế toán kiểm hoá đơn → KTCN ghi sổ. Tắt hết = như cũ (gửi duyệt → duyệt).",
-          "Quyền từng bước: order-check, order-approve, order-approve-final, receipt-confirm, receipt-invoice-check, receipt-post; người bấm còn phải giữ vai trò nền cài cho bước đó tại chi nhánh của phiếu."
+          "Ghi nháp → Trình duyệt → các cấp duyệt → Duyệt cuối (ghi sổ). Đã Duyệt cuối thì chỉ Lập điều chỉnh.",
+          "Cấp duyệt khai ở approvalFlows của nhóm order / receipt; bật / tắt ở HT12 › Quy trình duyệt."
         ],
         "type": "mua-hang.purchase-document",
         "label": "Chứng từ mua hàng",
@@ -231,18 +257,6 @@
               "cancelled": "Phiếu đã huỷ"
             }
           },
-          "unapprove": {
-            "title": "Bỏ duyệt",
-            "from": [
-              "approved"
-            ],
-            "to": "draft",
-            "permission": "mua-hang:document-unapprove",
-            "ledger": true,
-            "blocked": {
-              "*": "Phiếu chưa duyệt"
-            }
-          },
           "cancel": {
             "title": "Xoá",
             "from": [
@@ -261,65 +275,94 @@
             }
           }
         }
-      }
-    },
-    {
-      "key": "order",
-      "label": "Đơn đặt hàng nhà cung cấp (PO)",
-      "scope": "branch",
-      "owner": {
-        "business": "Kế toán trưởng",
-        "technical": "Nguyễn Văn Thủy"
       },
-      "doc": "D:/t07-nap/quy-trinh-mua/VONG-DOI-CHUNG-TU-MUA.md · QT.KS.02 mục 6 bước 3–4",
-      "permissions": [
+      "approvalFlows": [
         {
-          "key": "mua-hang:order-check",
-          "action": "check",
-          "label": "Kiểm đơn đặt hàng — cấp 1 (số lượng so kế hoạch, chương trình, chính sách, giá, công nợ) / trả lại",
-          "risk": "low"
+          "type": "mua-hang.receipt",
+          "label": "Phiếu nhập mua",
+          "defaultOn": true,
+          "submit": "mua-hang:document-create",
+          "levels": [
+            {
+              "key": "confirm",
+              "permission": "mua-hang:receipt-confirm",
+              "label": "Duyệt cấp 1 — nhận hàng"
+            },
+            {
+              "key": "invoice",
+              "permission": "mua-hang:receipt-invoice-check",
+              "label": "Duyệt cấp 2 — kiểm hoá đơn"
+            }
+          ],
+          "final": {
+            "permission": "mua-hang:receipt-post",
+            "posts": true,
+            "label": "Duyệt cuối, ghi sổ"
+          }
         },
         {
-          "key": "mua-hang:order-approve",
-          "action": "approve",
-          "label": "Duyệt đơn đặt hàng — cấp 2 (kế toán trưởng) / trả lại",
-          "risk": "high"
+          "type": "mua-hang.order",
+          "label": "Đơn đặt hàng nhà cung cấp",
+          "defaultOn": false,
+          "submit": "mua-hang:document-create",
+          "levels": [
+            {
+              "key": "check",
+              "permission": "mua-hang:order-check",
+              "label": "Duyệt cấp 1 — kiểm đơn"
+            },
+            {
+              "key": "gdcn",
+              "permission": "mua-hang:order-approve-final",
+              "minAmount": 100000000,
+              "label": "Duyệt cấp 2 — giám đốc chi nhánh"
+            }
+          ],
+          "final": {
+            "label": "Duyệt đơn",
+            "permission": "mua-hang:order-approve",
+            "posts": false
+          }
         },
         {
-          "key": "mua-hang:order-approve-final",
-          "action": "approve-final",
-          "label": "Duyệt đơn đặt hàng — cấp 3 khi vượt ngưỡng (giám đốc chi nhánh, theo Cài đặt mua hàng) / trả lại",
-          "risk": "high"
-        }
-      ]
-    },
-    {
-      "key": "receipt",
-      "label": "Phiếu nhập mua (nhận hàng theo đơn)",
-      "scope": "branch",
-      "owner": {
-        "business": "Kế toán trưởng",
-        "technical": "Nguyễn Văn Thủy"
-      },
-      "doc": "D:/t07-nap/quy-trinh-mua/VONG-DOI-CHUNG-TU-MUA.md · QT.KS.02 mục 6 bước 5–7",
-      "permissions": [
-        {
-          "key": "mua-hang:receipt-confirm",
-          "action": "confirm",
-          "label": "Xác nhận nhận hàng: chủng loại, số lượng thực nhận, date, tem nhãn (thủ kho / phụ trách nhập hàng)",
-          "risk": "low"
+          "type": "mua-hang.cost",
+          "label": "Chứng từ mua dịch vụ, chi phí",
+          "defaultOn": false,
+          "submit": "mua-hang:document-create",
+          "final": {
+            "permission": "mua-hang:document-approve",
+            "posts": true
+          }
         },
         {
-          "key": "mua-hang:receipt-invoice-check",
-          "action": "invoice-check",
-          "label": "Kiểm hoá đơn ↔ đơn đặt ↔ phiếu giao; hoá đơn sai → chờ hoá đơn (kế toán nhập)",
-          "risk": "low"
+          "type": "mua-hang.return",
+          "label": "Phiếu trả hàng nhà cung cấp",
+          "defaultOn": false,
+          "submit": "mua-hang:document-create",
+          "final": {
+            "permission": "mua-hang:document-approve",
+            "posts": true
+          }
         },
         {
-          "key": "mua-hang:receipt-post",
-          "action": "post",
-          "label": "Ghi nhận công nợ nhà cung cấp — ghi sổ phiếu nhập (kế toán công nợ)",
-          "risk": "high"
+          "type": "mua-hang.exchange",
+          "label": "Phiếu đổi hàng nhà cung cấp",
+          "defaultOn": false,
+          "submit": "mua-hang:document-create",
+          "final": {
+            "permission": "mua-hang:document-approve",
+            "posts": true
+          }
+        },
+        {
+          "type": "mua-hang.rebate",
+          "label": "Chiết khấu, hỗ trợ nhà cung cấp",
+          "defaultOn": false,
+          "submit": "mua-hang:document-create",
+          "final": {
+            "permission": "mua-hang:document-approve",
+            "posts": true
+          }
         }
       ]
     },
@@ -341,8 +384,8 @@
         },
         {
           "key": "mua-hang:supplier-invoice-cancel",
-          "action": "cancel",
-          "label": "Huỷ hoá đơn đầu vào của NCC",
+          "action": "delete",
+          "label": "Xoá hoá đơn đầu vào",
           "risk": "low",
           "impliedBy": "documents:write"
         },
@@ -388,7 +431,7 @@
         {
           "key": "mua-hang:invoice-match-read",
           "action": "read",
-          "label": "Xem đối chiếu hoá đơn (MH31): phiếu nhập theo tình trạng hoá đơn NCC",
+          "label": "Xem đối chiếu hoá đơn",
           "risk": "low",
           "impliedBy": "documents:read"
         },
@@ -426,8 +469,8 @@
         },
         {
           "key": "mua-hang:credit-limit-adjust",
-          "action": "adjust",
-          "label": "Điều chỉnh hạn mức công nợ nhãn: phân bổ theo tuần, điều chuyển giữa chi nhánh",
+          "action": "update",
+          "label": "Điều chỉnh hạn mức",
           "risk": "low",
           "impliedBy": "documents:write"
         },
@@ -479,8 +522,8 @@
         },
         {
           "key": "mua-hang:max-stock-request-cancel",
-          "action": "cancel",
-          "label": "Huỷ phiếu đăng ký tồn max",
+          "action": "delete",
+          "label": "Xoá phiếu đăng ký",
           "risk": "low",
           "impliedBy": "documents:write"
         },
@@ -545,7 +588,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -558,7 +601,7 @@
         {
           "key": "mua-hang:order-formula-update",
           "action": "update",
-          "label": "Lưu công thức đặt hàng (còn cần quyền cấu hình)",
+          "label": "Lưu công thức đặt hàng",
           "risk": "low",
           "impliedBy": "documents:write"
         }
@@ -621,15 +664,15 @@
         },
         {
           "key": "mua-hang:store-transfer-complete",
-          "action": "complete",
-          "label": "Đánh dấu đề nghị chuyển đã lên phiếu / mở lại",
+          "action": "update",
+          "label": "Đánh dấu đã lên phiếu",
           "risk": "low",
           "impliedBy": "documents:write"
         },
         {
           "key": "mua-hang:store-transfer-cancel",
-          "action": "cancel",
-          "label": "Huỷ đề nghị chuyển hàng xuống shop",
+          "action": "delete",
+          "label": "Xoá đề nghị chuyển",
           "risk": "low",
           "impliedBy": "documents:write"
         },
@@ -832,7 +875,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -852,7 +895,7 @@
         {
           "key": "mua-hang:report-summary-by-group-export",
           "action": "export",
-          "label": "Tổng hợp mua hàng theo ngành, nhãn, nhóm hàng — xuất excel",
+          "label": "Tổng hợp mua hàng theo ngành, nhãn, nhóm hàng",
           "risk": "low",
           "impliedBy": "reports:read"
         }
@@ -1002,8 +1045,8 @@
       "permissions": [
         {
           "key": "mua-hang:purchase-price-update",
-          "action": "purchase-price-update",
-          "label": "Thêm / sửa / xoá mặt hàng & giá mua NCC (còn cần quyền danh mục)",
+          "action": "update",
+          "label": "Sửa giá mua nhà cung cấp",
           "risk": "low",
           "impliedBy": "documents:write"
         },
@@ -1042,6 +1085,18 @@
           "risk": "low",
           "impliedBy": "documents:read"
         }
+      ],
+      "approvalFlows": [
+        {
+          "type": "mua-hang.contract",
+          "label": "Hợp đồng mua hàng",
+          "defaultOn": false,
+          "submit": "mua-hang:contract-update",
+          "final": {
+            "permission": "mua-hang:contract-approve",
+            "posts": false
+          }
+        }
       ]
     },
     {
@@ -1063,21 +1118,21 @@
         {
           "key": "mua-hang:policy-create",
           "action": "create",
-          "label": "Thêm chính sách mua hàng (còn cần quyền danh mục)",
+          "label": "Thêm chính sách mua hàng",
           "risk": "low",
           "impliedBy": "documents:write"
         },
         {
           "key": "mua-hang:policy-update",
           "action": "update",
-          "label": "Sửa chính sách mua hàng, điều chuyển hạn mức (còn cần quyền danh mục)",
+          "label": "Sửa chính sách mua hàng, điều chuyển hạn mức",
           "risk": "low",
           "impliedBy": "documents:write"
         },
         {
           "key": "mua-hang:policy-delete",
           "action": "delete",
-          "label": "Xoá chính sách mua hàng chưa áp (còn cần quyền danh mục)",
+          "label": "Xoá chính sách mua hàng chưa áp",
           "risk": "low",
           "impliedBy": "documents:write"
         },
@@ -1093,6 +1148,32 @@
           "label": "Xuất Excel chính sách mua hàng",
           "risk": "low",
           "impliedBy": "documents:read"
+        }
+      ],
+      "approvalFlows": [
+        {
+          "type": "mua-hang.policy",
+          "label": "Chính sách mua hàng",
+          "defaultOn": true,
+          "submit": "mua-hang:policy-create",
+          "levels": [
+            {
+              "key": "cap1",
+              "permission": "mua-hang:policy-approve",
+              "label": "Duyệt cấp 1"
+            },
+            {
+              "key": "gd",
+              "permission": "mua-hang:policy-approve",
+              "minAmount": 100000000,
+              "label": "Phê duyệt (giám đốc)"
+            }
+          ],
+          "final": {
+            "label": "Duyệt cuối, áp dụng",
+            "permission": "mua-hang:policy-approve",
+            "posts": false
+          }
         }
       ]
     },
@@ -1115,8 +1196,8 @@
         },
         {
           "key": "mua-hang:opening-data-import",
-          "action": "import",
-          "label": "Ghi dữ liệu khởi đầu: giá mua, cân tồn, tồn max (còn cần quyền danh mục)",
+          "action": "create",
+          "label": "Nhập dữ liệu khởi đầu",
           "risk": "low",
           "impliedBy": "documents:write"
         }
@@ -1154,25 +1235,25 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "mua-hang:ai-read",
           "action": "read",
-          "label": "Xem cấu hình AI, lịch sử nhận diện, mẫu học (HT21)",
+          "label": "Xem cấu hình AI, lịch sử nhận diện, mẫu học",
           "risk": "low"
         },
         {
           "key": "mua-hang:ai-config-update",
-          "action": "config-update",
-          "label": "Sửa cấu hình AI, đặt khoá API, mẫu học (HT21)",
+          "action": "update",
+          "label": "Sửa cấu hình AI",
           "risk": "high"
         },
         {
           "key": "mua-hang:ai-recognize",
-          "action": "recognize",
-          "label": "Nhận diện văn bản (hợp đồng…) từ bản scan bằng AI",
+          "action": "create",
+          "label": "Nhận diện bản scan bằng AI",
           "risk": "low"
         }
       ]
@@ -1183,7 +1264,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -1196,7 +1277,7 @@
         {
           "key": "mua-hang:variant-update",
           "action": "update",
-          "label": "Lưu biến thể mặt hàng (còn cần quyền cấu hình)",
+          "label": "Lưu biến thể mặt hàng",
           "risk": "low",
           "impliedBy": "documents:write"
         }
@@ -1260,48 +1341,48 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "mua-hang:purchase-voucher-read",
-          "action": "purchase-voucher-read",
+          "action": "read",
           "label": "Xem phiếu mua hàng",
           "risk": "low",
           "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
         },
         {
           "key": "mua-hang:purchase-voucher-create",
-          "action": "purchase-voucher-create",
-          "label": "Lập / sửa phiếu mua hàng (cửa nạp chứng từ)",
+          "action": "create",
+          "label": "Lập phiếu mua hàng",
           "risk": "low",
           "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
         },
         {
           "key": "mua-hang:purchase-voucher-cancel",
-          "action": "purchase-voucher-cancel",
+          "action": "delete",
           "label": "Huỷ phiếu mua hàng",
           "risk": "low",
           "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
         },
         {
           "key": "mua-hang:supplier-return-read",
-          "action": "supplier-return-read",
-          "label": "Xem phiếu trả hàng nhà cung cấp",
+          "action": "read",
+          "label": "Xem phiếu trả hàng",
           "risk": "low",
           "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
         },
         {
           "key": "mua-hang:supplier-return-create",
-          "action": "supplier-return-create",
-          "label": "Lập / sửa phiếu trả hàng nhà cung cấp (cửa nạp chứng từ)",
+          "action": "create",
+          "label": "Lập phiếu trả hàng",
           "risk": "low",
           "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
         },
         {
           "key": "mua-hang:supplier-return-cancel",
-          "action": "supplier-return-cancel",
-          "label": "Huỷ phiếu trả hàng nhà cung cấp",
+          "action": "delete",
+          "label": "Huỷ phiếu trả hàng",
           "risk": "low",
           "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
         }

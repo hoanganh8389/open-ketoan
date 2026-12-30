@@ -1,8 +1,8 @@
 /**
- * VÒNG ĐỜI CHUNG — chương trình khuyến mại (module pos, loại `pos.promo`): chưa bật khâu ⇒ Duyệt như cũ; bật khâu ở HT12 ⇒ phải Gửi duyệt,
- * mỗi lần bấm Duyệt làm đúng một khâu (chưa phát hành), xong hết khâu mới Đã duyệt; sửa nháp đang trình ⇒ chạy lại từ đầu.
+ * QUY TRÌNH DUYỆT — chương trình khuyến mại (pos.promo): chưa khai cấp ⇒ một lần Duyệt cuối, phát hành; bật / tắt ở HT12 không đổi điều đó.
  */
 // [2026-12-30 01:40 PM Nguyễn Văn Thủy] VONG-DOI — test tích hợp vòng đời khuyến mại (đóng góp)
+// [2026-12-30 02:57 PM Nguyễn Văn Thủy] APPROVAL-FLOW — viết lại theo /api/v1/approval-flows (đóng góp)
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,7 +22,7 @@ const READS = ['bizcity_read.branches', 'bizcity_read.products', 'bizcity_read.t
 const M = '/api/v1/m/pos';
 const vnDate = (offset = 0) => new Date(Date.now() + 7 * 3600_000 + offset * 86_400_000).toISOString().slice(0, 10);
 
-describe.skipIf(!HAS)('vòng đời chung — chương trình khuyến mại', () => {
+describe.skipIf(!HAS)('quy trình duyệt — chương trình khuyến mại', () => {
   let ctx: TestCtx;
   let app: FastifyInstance;
   let k = 0;
@@ -55,20 +55,11 @@ describe.skipIf(!HAS)('vòng đời chung — chương trình khuyến mại', (
     expect(a.json().data.status).toBe('approved');
   });
 
-  it('bật khâu: phải Gửi duyệt; mỗi lần Duyệt làm một khâu; sửa nháp đang trình chạy lại', async () => {
-    const p = await req('PUT', '/api/v1/vong-doi/pos.promo', { type: 'pos.promo', khau: [{ key: 'mkt', label: 'Marketing duyệt', permission: 'pos:promo-approve', enabled: true }], reason: 'Thử' });
+  it('bật quy trình (chưa khai cấp): vẫn một lần Duyệt cuối', async () => {
+    const p = await req('PUT', '/api/v1/approval-flows/pos.promo', { type: 'pos.promo', on: true, levels: {}, reason: 'Thử quy trình' });
     expect(p.statusCode, p.body).toBe(200);
-    const nhapChuaGui = await duyet(await tao('KM-VD-2', false));
-    expect(nhapChuaGui.statusCode).toBe(409);
-    expect(nhapChuaGui.json().error.message).toMatch(/Gửi duyệt trước/);
-
-    const id = await tao('KM-VD-3', true);
-    const k1 = await duyet(id);
-    expect(k1.statusCode, k1.body).toBe(200);
-    expect(k1.json().data).toMatchObject({ status: 'pending', khau: 'Marketing duyệt' });
-    // Sửa và gửi lại ⇒ khâu chạy lại từ đầu.
-    expect((await req('PUT', `${M}/promo/drafts/${id}`, nhap('KM-VD-3', true))).statusCode).toBeLessThan(300);
-    expect((await duyet(id)).json().data).toMatchObject({ status: 'pending', khau: 'Marketing duyệt' });
-    expect((await duyet(id)).json().data.status).toBe('approved');
+    const a = await duyet(await tao('KM-VD-2', true));
+    expect(a.statusCode, a.body).toBe(200);
+    expect(a.json().data.status).toBe('approved');
   });
 });

@@ -35,8 +35,7 @@ const H_THU_HOAN = [
   'Ghi sổ: thiếu Nợ 33411 / Có 3335, thừa Nợ 3335 / Có 33411, theo lý do khai ở NSU09 nhóm Quyết toán thuế TNCN năm.',
 ].join('\n');
 const H_LY_DO = [
-  'Bắt buộc khi Bỏ ghi sổ hoặc Huỷ; lý do lần gần nhất hiện ở đầu bản.',
-  'Bỏ ghi sổ đảo các phiếu quyết toán, bản về nháp. Bảng lương kỳ bù trừ đã có phiếu chi lương / nộp thuế thì huỷ phiếu đó ở NSU05 trước.',
+  'Bắt buộc khi Huỷ; lý do lần gần nhất hiện ở đầu bản.',
 ].join('\n');
 
 /** Kiểm trước khi gửi (máy chủ kiểm lại): kỳ bù trừ và ngày chứng từ sau năm quyết toán. */
@@ -148,7 +147,7 @@ export function QuyetToanForm({ id, onClose, onChanged }: { id: string; onClose:
     <Modal title={s ? `Quyết toán thuế TNCN năm ${s.year} — ${SETTLE_STATUS[s.status]}` : 'Quyết toán thuế TNCN năm'} onClose={onClose} wide footer={<>
       {draft && can(P.tncnLap) && <button type="button" className="btn" disabled={busy} onClick={() => act('tinh', 'Đã tính lại quyết toán')} title="Đọc lại bảng đã ghi sổ, uỷ quyền, tham số tại 31/12">Tính lại</button>}
       {draft && can(P.tncnDuyet) && <button type="button" className="btn btn-primary" disabled={busy} onClick={() => act('ghi-so', 'Đã ghi sổ quyết toán')} title="Mỗi người thiếu / thừa một phiếu kế toán">Ghi sổ</button>}
-      {posted && can(P.tncnDuyet) && <button type="button" className="btn" disabled={busy} onClick={() => act('bo-ghi-so', 'Đã bỏ ghi sổ quyết toán')} title="Đảo các phiếu, bản về nháp (cần lý do)">Bỏ ghi sổ</button>}
+      {/* [2026-12-30 02:54 PM Nguyễn Văn Thủy] APPROVAL-FLOW — ghi sổ rồi là chốt, không Bỏ ghi sổ (đóng góp) */}
       {draft && can(P.tncnLap) && <button type="button" className="btn" disabled={busy} onClick={() => act('huy', 'Đã huỷ bản quyết toán')} title="Huỷ bản nháp (cần lý do)">Huỷ</button>}
       <button type="button" className="btn" onClick={onClose}>Thoát</button>
     </>}>

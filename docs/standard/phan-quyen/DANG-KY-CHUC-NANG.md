@@ -4,6 +4,9 @@
 <!-- [2026-12-26 02:20 PM Nguyễn Văn Thủy] HT12-CHUAN — viết lại theo mô hình mới: hai tệp nguồn (tệp quyền + vai trò nền), bỏ vai trò hệ thống đời đầu, đúng bốn phần của HT12 (đóng góp) -->
 <!-- [2026-12-30 10:37 AM Nguyễn Văn Thủy] VFER-D1 — cập nhật sau đợt 29–30/12: thẻ HT12, nút không giấu (useQuyenMan), In / Xuất mã riêng từng màn, phạm vi đọc theo chi nhánh (thamSoChiNhanh, đọc cấu hình chung), trình duyệt chứng từ một khung (capDuyet / cổng APPROVAL), API mới (đóng góp) -->
 
+<!-- [2026-12-30 03:41 PM Nguyễn Văn Thủy] HT12 — hạn mức cấp sửa ở CSDL + bắt lý do, không Huỷ, Mua một nhóm Phiếu nhập mua, tài khoản mới không tích sẵn Toàn đơn vị, bỏ nút đồng bộ vai trò nền, vai trò chỉ thêm (đóng góp) -->
+<!-- [2026-12-30 03:04 PM Nguyễn Văn Thủy] APPROVAL-FLOW — cập nhật: cấp duyệt khai ở tệp quyền (approvalFlows), HT12 chỉ bật / tắt; 7 cột action; Ghi sổ rồi là chốt — không Bỏ ghi sổ, không Lập điều chỉnh, không Trả lại (đóng góp) -->
+
 > **Đọc cho cả người và AI:** mọi phiên code (Claude, Codex…) trên repo này phải đọc hết tệp này trước khi đụng route, màn, nút hay chứng từ. Quyền sai là lỗi chặn đẩy, không phải lỗi giao diện.
 
 > **Hai tệp nguồn, mỗi tệp một việc:**
@@ -21,8 +24,8 @@ HT12 (Quản lý người dùng) có năm thẻ:
 | Thẻ | Làm gì |
 |---|---|
 | **Danh sách tài khoản** | Mỗi người: Vai trò · Chi nhánh làm việc · Quyền riêng (bảng dưới) |
-| **Danh sách vai trò** | Vai trò nền (khoá, chỉ Nhân bản) và biến thể; **Bảng kê quyền**: ma trận vị trí × quyền, xuất / nhập Excel |
-| **Trình duyệt chứng từ** | Mỗi loại chứng từ có vòng đời: các khâu duyệt, ai đang giữ quyền từng khâu, số cấp theo số tiền (mục 4) |
+| **Danh sách vai trò** | Dòng **Chủ đơn vị** · nhóm **Vai trò nền** (khoá, chỉ Nhân bản) · nhóm **Vai trò biến thể** (chỉ hiện vai đang dùng; vai đã Vô hiệu ẩn — sổ vai trò chỉ thêm, không xoá). Bảng phẳng: mỗi chức năng một dòng, 7 cột **Xem · Thêm · Sửa · Xoá · Duyệt · In · Xuất**; chức năng phụ (Nhập Excel, Duyệt cấp 1…) là dòng con. **Xuất Excel** (vai trò nền trước rồi biến thể) để gửi kế toán xem; góp ý thì dev sửa lõi `vai-tro-nen.json`. **Nhập Excel chỉ ở trang Thêm / Sửa vai trò biến thể**: đọc một cột của tệp (cột có mã vai đó, không có thì cột đầu) ra tick, bấm Lưu mới ghi. **Không có nút đồng bộ vai trò nền** — máy chủ tự đồng bộ (mục 3) |
+| **Quy trình duyệt** | Mỗi loại chứng từ một dòng: bật / tắt cả quy trình, từng cấp, **sửa hạn mức tiền** của cấp. Mọi thay đổi hỏi **lý do** (bắt buộc). Nút **Người dùng liên quan** ở từng bước (mục 4) |
 | **Danh mục quyền** | Mọi mã quyền đã khai, vị trí nào nắm |
 | **Nhật ký** | Ai giao / thu hồi / đổi quyền, lúc nào, lý do |
 
@@ -31,7 +34,7 @@ Mỗi tài khoản ở **HT12 › Danh sách tài khoản › Sửa** có bốn 
 | Phần | Nghĩa |
 |---|---|
 | **Vai trò** (tích nhiều) | **Toàn quyền** (Chủ đơn vị) · **Vai trò nền** (vị trí khai sẵn) · **Vai trò biến thể** (đơn vị tự nhân bản từ vai trò nền rồi sửa) |
-| **Chi nhánh làm việc** | **Toàn đơn vị**, hoặc chọn trên cây đơn vị. Tích nút cha = làm việc ở mọi chi nhánh con. Có hiệu lực ngay khi Ghi — **không có công tắc** bật / tắt giới hạn chi nhánh |
+| **Chi nhánh làm việc** | **Toàn đơn vị**, hoặc chọn trên cây đơn vị. Tích nút cha = làm việc ở mọi chi nhánh con. Có hiệu lực ngay khi Ghi — **không có công tắc** bật / tắt giới hạn chi nhánh. Tài khoản **mới chưa tích sẵn** gì (kể cả Toàn đơn vị): người giao phải chọn |
 | **Quyền riêng** | Ngoại lệ ngoài vai trò của đúng một người (cho thêm / cấm), gán cùng nơi làm việc. Chỉ dùng khi thật cần |
 | **Cài đặt** (nút ở đầu HT12) | **Quyền nhạy cảm** (tích sẽ hỏi xác nhận) · **Bắt nhập mật khẩu** khi tích quyền nhạy cảm / giao vai trò có quyền đó |
 
@@ -100,8 +103,9 @@ Một người giữ nhiều vị trí thì quyền **cộng lại**. Một ngư
 | Trường | Nghĩa |
 |---|---|
 | `key` | `<module>:<resource>-<action>` — chữ thường, gạch nối, **tiếng Anh**. Vd `kho:transfer-approve` |
-| `action` | `read` · `create` · `update` · `delete` · `cancel` · `approve` · `unapprove` · `submit` · `reject` · `post` · `print` · `export` · `import` |
-| `label` | **Tiếng Việt**, đủ nghĩa khi đứng một mình ở HT12 ("Duyệt phiếu chuyển kho") |
+| `action` | **Chỉ 7 giá trị**: `read` · `create` · `update` · `delete` · `approve` · `print` · `export` — là cột của quyền ở HT12. Chức năng thêm (Nhập Excel, Trình duyệt, Duyệt cấp 1…) vẫn có mã riêng, chọn cột gần nghĩa nhất (nhập → `create`, trình → `update`, duyệt cấp → `approve`). Cổng P1 chặn giá trị khác |
+| | Máy chủ gác theo **mã** (`kho:transfer-approve`), không theo cột. Tích một ô ở HT12 = gắn đúng mã đó vào vai trò |
+| `label` | **Tiếng Việt ngắn** (≤ 60 ký tự, nên ≤ 30), đủ nghĩa khi đứng ở HT12 ("Duyệt phiếu chuyển kho"). Không giải thích dài trong nhãn |
 | `risk` | `low` / `medium` / `high`. Xoá, duyệt, huỷ, chi tiền: `high` |
 | `impliedBy` | Quyền lõi kéo theo (`documents:read` / `documents:write` / `reports:read`). **Cấm** với quyền `high` |
 | `requires` | Quyền lõi rủi ro cao lệnh vẫn đòi kèm (HT12 nhắc "cần kèm") |
@@ -133,7 +137,9 @@ Vị trí hiện có (17): Thu ngân / NV bán hàng · Quản lý shop / vùng 
 
 Quyền lõi hay dùng (khai thẳng vào `permissions` của vị trí): `catalog:write` sửa danh mục · `documents:read|write` chứng từ chung · `documents:edit-all` sửa phiếu người khác · `documents:bypass-date-lock` vượt khoá ngày · `ledger:read` sổ cái · `reports:read` báo cáo · `periods:lock` khoá / mở kỳ · `settings:write` cấu hình đơn vị · `users:write` quản trị người dùng · `payments:approve` / `payments:approve-final` duyệt chi cấp 1 / 2 · `review:read`, `conformance:*` kiểm soát.
 
-**Thêm / bớt quyền cho một vị trí:** sửa tệp → `npm run kiem:quyen` → đẩy lên. **Máy chủ tự đồng bộ**: băm `vai-tro-nen.json`, đơn vị nào có băm khác (`tenants.settings.vaiTroNen`) thì đưa vai trò nền về đúng tệp — chạy nền lúc khởi động, và chắc chắn xong ở **lần gọi API đầu tiên của đơn vị đó** (`damBaoVaiTroNen`, nên đơn vị vừa tạo bằng seed khi API đang chạy cũng có ngay vị trí để giao). Nút **HT12 › Danh sách vai trò › Đồng bộ vai trò nền** (`POST /api/v1/roles/vai-tro-nen/dong-bo`, cần `users:write`) vẫn còn để đồng bộ tay. Đồng bộ chỉ đụng vai trò nền; biến thể giữ nguyên.
+**Thêm / bớt quyền cho một vị trí:** sửa tệp → `npm run kiem:quyen` → đẩy lên. **Máy chủ tự đồng bộ**: băm `vai-tro-nen.json`, đơn vị nào có băm khác (`tenants.settings.vaiTroNen`) thì đưa vai trò nền về đúng tệp — chạy nền lúc khởi động, và chắc chắn xong ở **lần gọi API đầu tiên của đơn vị đó** (`damBaoVaiTroNen`, nên đơn vị vừa tạo bằng seed khi API đang chạy cũng có ngay vị trí để giao). HT12 **không có nút** đồng bộ (vai trò nền là lõi); lệnh `POST /api/v1/roles/vai-tro-nen/dong-bo` (`users:write`) chỉ để dev / kịch bản gọi khi cần. Đồng bộ chỉ đụng vai trò nền; biến thể giữ nguyên.
+
+**Bỏ vai trò:** `tenant_roles`, `tenant_role_rules`, `user_role_assignments` đều **chỉ thêm** (ADR-0027, CSDL chặn DELETE). Bỏ một biến thể = thu hồi người giữ (`revoked_at`) + **Vô hiệu**; HT12 ẩn vai đã Vô hiệu.
 
 **Mọi quyền khai phải có vị trí nắm** (cổng P10). Màn tra cứu chỉ gác bằng quyền nền (`catalog:read` — ai cũng có để chọn trong form) thì **ai cũng thấy màn**; màn chỉ hợp với một số vị trí (Hệ thống tài khoản, Tài khoản ngân hàng, cài đặt HT09 / HT15 / HT19…) phải dùng **khoá xem riêng** (vd `he-thong:account-read`) gán cho vị trí cần, và có dòng route guard cho API của màn. Quyền chỉ máy gọi (kết quả HĐĐT từ nhà cung cấp…) khai `"apiOnly": true`; quyền để dành khai `reservedFor`.
 
@@ -147,66 +153,78 @@ items.filter((i) => quyen === 'all' || quyen.has(NGUOI_XU_LY[i.key]));
 ```
 Mẫu thật: `apps/api/src/phan-he/mua-hang/routes.ts` (nguồn "Việc mua hàng").
 
-## 4. Chứng từ có vòng đời (Nháp → Duyệt → Điều chỉnh → Huỷ…)
+## 4. Chứng từ: Ghi nháp → Trình duyệt → các cấp → Duyệt cuối
 
-Khai `workflow` ở nhóm, theo khuôn workflow của lõi:
+**Luật đã chốt — mọi chứng từ:**
+
+| Lúc | Nút trên phiếu |
+|---|---|
+| Phiếu mới | **Ghi** · Ghi và đóng (chỉ lưu nháp) |
+| Nháp đã ghi | Sửa · **Trình duyệt** · Xoá |
+| Đang trình | Sửa · **Trình duyệt · x/y** (mở hộp, làm cấp đang chờ) · Xoá |
+| Sửa phiếu đang trình | Ghi xong phiếu về Nháp, các cấp đã duyệt bỏ → **Gửi lại trình duyệt** |
+| Đã Duyệt cuối / ghi sổ | **Chốt — chỉ xem.** Không sửa, không xoá |
+
+- **Không có Huỷ, Bỏ duyệt, Bỏ ghi sổ, Lập điều chỉnh, Trả lại.** Cấp sau thấy sai thì không duyệt; người lập sửa thì chạy lại từ đầu. Quyền `delete` đặt nhãn **"Xoá …"**, không dùng chữ "Huỷ".
+- Bán đã duyệt cuối mà sai: lập **phiếu trả lại hàng** (chứng từ riêng, có vòng đời riêng), không sửa phiếu cũ.
+- Xoá chỉ khi chưa Duyệt cuối, xoá mềm (sổ chứng từ giữ người xoá, lúc xoá).
+- Chứng từ có hạch toán: Duyệt cuối **đồng thời ghi sổ**. Không có Ghi sổ thẳng từ nháp khi quy trình đang bật.
+- Ai duyệt cấp nào = **thuần phân quyền**: vai trò có mã quyền của cấp, tại chi nhánh của phiếu. Quy trình không chọn phòng ban, người hay vai trò.
+
+### Khai quy trình — `approvalFlows` trong tệp quyền (lõi, chỉ dev sửa)
 
 ```json
-"workflow": {
-  "type": "kho.transfer", "label": "Phiếu chuyển kho",
-  "states": {
-    "draft":   { "group": "draft",     "label": "Nháp" },
-    "pending": { "group": "pending",   "label": "Chờ duyệt" },
-    "posted":  { "group": "approved",  "label": "Ghi sổ" },
-    "void":    { "group": "cancelled", "label": "Đã huỷ" }
-  },
-  "transitions": {
-    "submit":  { "title": "Gửi duyệt", "from": ["draft"],   "to": "pending", "permission": "kho:transfer-create" },
-    "approve": { "title": "Duyệt",     "from": ["pending"], "to": "posted",  "permission": "kho:transfer-approve", "ledger": true, "sod": true },
-    "return":  { "title": "Trả lại",   "from": ["pending"], "to": "draft",   "permission": "kho:transfer-approve", "requires": ["reason"] },
-    "cancel":  { "title": "Huỷ",       "from": ["posted"],  "to": "void",    "permission": "kho:transfer-cancel", "ledger": true, "requires": ["reason"] }
-  }
-}
+"permissions": [
+  { "key": "phieu-ban:doc-approve-level-1", "action": "approve", "label": "Duyệt cấp 1", "risk": "high" },
+  { "key": "phieu-ban:doc-approve",         "action": "approve", "label": "Duyệt cuối, ghi sổ", "risk": "high" }
+],
+"approvalFlows": [{
+  "type": "phieu-ban.doc", "label": "Phiếu bán / trả hàng nhập tay", "defaultOn": true,
+  "submit": "phieu-ban:write",
+  "levels": [ { "key": "level-1", "permission": "phieu-ban:doc-approve-level-1" } ],
+  "final":  { "permission": "phieu-ban:doc-approve", "posts": true }
+}]
 ```
 
-Tuỳ chọn bước: `requires: ["reason"]` · `ledger: true` chạm sổ · `sod: true | "warn"` người lập không tự duyệt · `levels: [...]` nhiều cấp · `blocked` câu báo khi sai trạng thái.
-Luật đã chốt: **sửa sau ghi sổ = lập điều chỉnh**, **huỷ = đảo bút toán**, không xoá phiếu đã ghi sổ.
-Máy chủ: `workflowOf('kho.transfer').plan(verb, phieu, nguoi)`; giao diện hỏi `.allowed(...)` để biết nút nào bấm được (nút vẫn hiện, khoá kèm lý do — mục 5).
+| Trường | Nghĩa |
+|---|---|
+| `type` | `<module>.<loại>` |
+| `defaultOn` | Bật sẵn khi đơn vị chưa chỉnh (Mua, Bán, Chuyển kho: `true`) |
+| `submit` | Mã quyền được Trình duyệt |
+| `levels[]` | Các cấp theo thứ tự: `key` (tiếng Anh, cố định), `permission` (một **dòng quyền riêng**, `action: approve` — tích ở cột Duyệt), `label` (mặc định = nhãn quyền), `minAmount` (hạn mức **ban đầu**: chỉ áp khi phiếu từ số tiền này) |
+| `final` | Duyệt cuối: `permission`, `posts` (có ghi sổ), `label` |
 
-### Trình duyệt chứng từ — một khung cho mọi loại
+Tệp quyền chỉ là **giá trị khởi tạo**. Đơn vị sửa hạn mức từng cấp ở HT12 (lưu CSDL, `amounts`); CSDL có thì dùng CSDL. Cổng P1 chặn cấp gác bằng mã chưa khai hoặc không phải `approve`.
 
-- **Khâu duyệt** khai ở `workflow` (bước duyệt có `levels: [{ "permission": "…" }, …]` = các cấp theo thứ tự). Ai có quyền của cấp tại chi nhánh của phiếu = người duyệt cấp đó.
-- **Số cấp phải duyệt** theo số tiền (nâng cấp theo số lượng / vị trí người lập): chính sách `approval.levels@1`, mã `DUYET.<LOẠI>` (chung) và `DUYET.<LOẠI>.<CHI NHÁNH>` (riêng, thắng chung). Đặt ở **HT12 › Trình duyệt chứng từ**, phát hành có bản + ngày hiệu lực + lý do (`POST /api/v1/policies`, `settings:write`). Chưa phát hành ⇒ phân hệ dùng mặc định của mình.
-- **Phải đi hết các khâu**: chứng từ chỉ Ghi sổ sau khâu duyệt cuối; không có nút tắt bỏ qua khâu. Người lập không tự duyệt khi bước có `sod`.
-<!-- [2026-12-30 12:50 PM Nguyễn Văn Thủy] VONG-DOI — động cơ vòng đời chung (đóng góp) -->
-- **Vòng đời chứng từ** (động cơ chung `apps/api/src/modules/access/vong-doi.ts`): mỗi loại chứng từ một **danh sách khâu** — tên tự đặt, mã quyền (chọn trong quyền đã khai), bật / tắt, **từ số tiền** (vượt hạn mức mới phải duyệt), chỉ chi nhánh. Lưu bằng chính sách `approval.lifecycle@1`, mã `VONGDOI.<LOẠI>` / `VONGDOI.<LOẠI>.<CHI NHÁNH>`. Đặt ở **HT12 › Trình duyệt chứng từ › Vòng đời chứng từ** (có Nhập / Xuất Excel). API: `GET /api/v1/vong-doi`, `PUT /api/v1/vong-doi/:type` (`settings:write`).
-- Ai làm một khâu = người có vai trò được tích mã quyền của khâu tại chi nhánh phiếu. **Không có bảng "người duyệt" riêng** — khâu chỉ là một chức năng đặt vào vòng đời cho rành mạch.
-- Khâu **có sẵn** của phân hệ (vd Kiểm đơn, GĐCN duyệt thêm, Xác nhận nhận hàng, Kiểm hoá đơn): đổi tên / bật / ngưỡng, giữ mã quyền. Khâu **tự thêm**: mã quyền nào cũng được, chạy theo vết (`data.duyet`, mã `khau:<mã>`) ngay trước Duyệt cuối; Trình duyệt lại / sửa phiếu thì làm lại từ đầu.
+**Một đối tượng nghiệp vụ = một nhóm quyền.** Không tách hai nhóm cùng nghĩa (vd Mua hàng chỉ một nhóm **Phiếu nhập mua** `mua-hang.document` — các cấp duyệt đơn đặt / phiếu nhập là dòng con của nhóm đó).
 
-<!-- [2026-12-30 11:41 AM Nguyễn Văn Thủy] VFER-D1 — luật Trình duyệt cho MỌI chứng từ (đóng góp) -->
-**Luật chung — mọi chứng từ** (mua, bán, thu, chi, kho, hợp đồng, chính sách, chương trình, nhân sự, ghi tăng / giảm tài sản… và mọi loại thêm sau này):
+### Đơn vị bật / tắt — CSDL
 
-| Lúc | Nút trên phiếu | Ghi chú |
-|---|---|---|
-| Phiếu mới | **Ghi** · Ghi và đóng | chỉ lưu nháp, chưa có Trình duyệt |
-| Nháp đã ghi | Sửa · **Trình duyệt** · Xoá | Trình duyệt = gửi vào quy trình, mở hộp Trình duyệt |
-| Đang trình (chưa Duyệt cuối) | Sửa · **Trình duyệt · x/y** · Xoá | x bước đã xong / y bước; bấm mở hộp, làm khâu đang chờ trong hộp |
-| Sửa phiếu đang trình | Ghi · Ghi và đóng | Ghi xong phiếu **về Nháp**, bước đã duyệt không còn tính → nút **Gửi lại trình duyệt** |
-| Đã Duyệt cuối | Sửa ghi chú · Lập điều chỉnh | không sửa nội dung, **không huỷ, không xoá** |
+- **HT12 › Quy trình duyệt**: bật / tắt cả quy trình, bật / tắt từng cấp, sửa hạn mức tiền của cấp. Mỗi lần đổi mở hộp nhỏ: (số tiền nếu sửa hạn mức) + **lý do bắt buộc** → Ghi. Không ngày hiệu lực, không bản theo chi nhánh.
+- Lưu bằng chính sách `approval.lifecycle@1` (tham số `{ on, levels, amounts? }`), mã `APPROVAL_FLOW.<TYPE>`, lý do ghi vào lần phát hành chính sách (nhật ký). `amounts` chỉ giữ cấp khác giá trị tệp quyền; `0` = mọi phiếu.
+- API: `GET /api/v1/approval-flows` · `PUT /api/v1/approval-flows/:type` thân `{ type, on, levels: { <key>: boolean }, amounts: { <key>: số tiền }, reason }` (`settings:write`; thiếu `reason` → 400 "Ghi lý do thay đổi") · `GET /api/v1/approval-flows/people?permission=<mã>` (`users:write`) — người đang có mã đó, kèm vai trò · nơi.
+- Màn không liệt kê vai trò. Mỗi bước có nút **Người dùng liên quan**: bấm mới tải người đang có quyền của bước (tên · vai trò họ giữ · nơi). Hộp Trình duyệt trên phiếu cũng vậy (chỉ người có quyền tại chi nhánh của phiếu).
+- Tắt quy trình hoặc không còn cấp nào áp ⇒ Duyệt cuối thẳng. Phiếu đang trình giữ các cấp đã chụp lúc trình.
 
-- Khâu cuối tên **Duyệt cuối**; chứng từ có hạch toán thì Duyệt cuối **đồng thời ghi sổ** ("Duyệt cuối, ghi sổ"). Không có nút Ghi sổ thẳng từ nháp.
-- **Không có Trả lại**: khâu sau thấy sai thì không duyệt; người lập sửa thì quy trình chạy lại.
-- **Không còn Huỷ**: chỉ **Xoá** khi chưa Duyệt cuối, xoá mềm — chứng từ vẫn ở sổ chứng từ (người xoá, lúc xoá).
-- Ai làm khâu nào **thuần theo phân quyền** (quyền của khâu tại chi nhánh của phiếu); không có "quyền cao hơn làm thay khâu trước".
-- Hộp Trình duyệt: toàn bộ bước (xong · đang chờ · chưa tới), bước xong ghi ai làm lúc nào, bước chưa xong gợi ý người đủ quyền (tên · vai trò · email), lịch sử. API mẫu: `GET /api/v1/purchase/documents/:id/trinh-duyet`.
-- Bật / tắt khâu ở **HT12 › Trình duyệt chứng từ**; không tắt cả quy trình.
-- Mẫu đang chạy: Mua hàng (`phan-he/mua-hang/duyet-nhieu-cap.ts` · `chung-tu/KhauDuyet.tsx`). Hộp Trình duyệt sẽ lên lõi (`web-shell/document-kit`, hiện chỉ có `DocumentActionBar`) qua VFER — phân hệ chỉ khai bước và gọi.
+### Kiến trúc — ba lớp
 
-**Thêm một loại chứng từ vào Vòng đời** (mẫu: Mua hàng — `phan-he/mua-hang/duyet-nhieu-cap.ts`):
-1. Lúc nạp mã: `dangKyVongDoi({ type: '<module>.<loại>', label, module, moduleLabel, lap: { label, permission }, cuoi: { label: 'Duyệt cuối', permission, ghiSo }, themKhau: true, macDinh: () => [] })`. Loại tự hiện ở HT12.
-2. Lúc chạy: `const v = await vongDoiCua(trx, tenantId, type, { branchCode })`; `const ap = khauApDung(v.khau, { amount, branchCode })`.
-3. Phân hệ không có trạng thái riêng cho từng khâu: `khauDangCho(ap, vet)` cho khâu đang chờ (null = tới Duyệt cuối); người bấm phải có `permission` của khâu; ghi vết `{ buoc: <mã khâu>, by, at }`, lúc Trình duyệt ghi vết `trinh`, lúc sửa ghi `sua`.
-4. Hộp Trình duyệt + nút "Trình duyệt · x/y": dùng bộ ở Mua hàng (`chung-tu/KhauDuyet.tsx`) — sẽ chuyển lên khung chung.
+```
+Tệp quyền (code, dev sửa)          CSDL (đơn vị bật / tắt)                 Phân quyền (HT12)
+approvalFlows: các cấp,       +    APPROVAL_FLOW.<TYPE>:                 +  ai có mã quyền của cấp
+mã quyền, hạn mức ban đầu          { on, levels, amounts } + lý do          tại chi nhánh của phiếu
+                     \                    |                                  /
+                      └──────── approval-flow.ts · flowState(type, { amount, trail }) ────────┘
+                                         |
+                  App: resolveFlow / applicableLevels      Module SDK: ctx.port(APPROVAL).flow
+```
+
+
+- App (`apps/api`): `resolveFlow` · `applicableLevels(f, amount)` · `pendingLevel` · `flowState` ở `apps/api/src/modules/access/approval-flow.ts`. Mẫu: Mua hàng `phan-he/mua-hang/duyet-nhieu-cap.ts`.
+- Module SDK: `ctx.port(APPROVAL).flow(type, { amount, trail })` → `{ submitted, levels, pending, final, submit }`. Mẫu: `modules/phieu-ban/api/approval.ts`.
+- Vết: `trail` là danh sách `{ step: 'submit' | 'edit' | <key cấp>, by, at }` lưu trên phiếu. Trình duyệt ghi `submit`, sửa phiếu ghi `edit` (chạy lại), duyệt cấp ghi key cấp.
+- Hộp Trình duyệt: các bước (xong · đang · chờ) + lịch sử; mẫu `chung-tu/KhauDuyet.tsx`.
+
+`workflow` (trạng thái + bước của chứng từ, `workflowOf(type).plan(...)`) vẫn khai ở nhóm như cũ; **không** khai bước `return` / bỏ ghi sổ / điều chỉnh (cổng P12 chặn khi nhóm có sửa vòng đời).
 
 **Cấp duyệt theo số tiền** (mẫu: Yêu cầu thanh toán CN05 — `phan-he/quy/payment-requests`):
 1. Tệp quyền: `group.workflow` có bước gửi duyệt + bước duyệt có `levels`.
@@ -315,6 +333,9 @@ Route không gác quyền: kiểm chuẩn SC-API-3 chặn (bộ kiểm nhận `r
 |---|---|---|
 | `GET /api/v1/permissions` | mọi người dùng | Module → nhóm → quyền: mã, nhãn, rủi ro, quyền lõi kéo theo, vòng đời; `viTri` = tên các vị trí nền nắm quyền (trực tiếp hoặc qua `impliedBy`) |
 | `GET /api/v1/permissions/workflows` | mọi người dùng | Vòng đời mọi loại chứng từ: trạng thái, bước, mã quyền gác từng bước |
+| `GET /api/v1/approval-flows` | mọi người dùng | Quy trình duyệt mọi loại chứng từ: các cấp (tên, mã quyền, ngưỡng), đang bật / tắt |
+| `PUT /api/v1/approval-flows/:type` | quản trị (`settings:write`) | Bật / tắt quy trình, từng cấp, hạn mức tiền (`amounts`); bắt `reason` |
+| `GET /api/v1/approval-flows/people?permission=` | quản trị (`users:write`) | Người đang có một mã quyền: tên, email, vai trò · nơi |
 | `GET /api/v1/roles/vai-tro-nen` | mọi người dùng | Vai trò nền: mã, tên, nhóm, phạm vi, ai cấp, thời hạn sửa (không kèm quyền) |
 | `GET /api/v1/roles` · `/roles/matrix` | quản trị | Vai trò của đơn vị; ma trận quyền × vai trò (nguồn từng ô) |
 
@@ -385,12 +406,13 @@ Che bằng `maskFields` của lõi **ở máy chủ**: trường bị che thành
 | `apps/api/src/modules/access/quyen-chi-nhanh.ts` | Chi nhánh làm việc, quyền theo chi nhánh, không gian làm việc |
 | `apps/api/src/modules/access/route-guards.ts` | Gác lệnh dùng chung của lõi |
 | `apps/api/src/modules/access/workflows.ts` | Vòng đời chứng từ (`workflowOf`) |
-| `apps/api/src/modules/access/trinh-duyet.ts` | Trình duyệt: `capDuyet`, `GET /trinh-duyet` |
-| `packages/ledger-port/src/approval.ts` | Cổng `APPROVAL` cho module SDK hỏi số cấp duyệt |
+| `apps/api/src/modules/access/approval-flow.ts` | Quy trình duyệt: đọc `approvalFlows`, bật / tắt ở CSDL, `flowState`, API `/api/v1/approval-flows` |
+| `apps/api/src/modules/access/trinh-duyet.ts` | `capDuyet` (yêu cầu thanh toán), `GET /trinh-duyet` |
+| `packages/ledger-port/src/approval.ts` | Cổng `APPROVAL` cho module SDK: `flow(type, { amount, trail })` |
 | `apps/web/src/lib/auth.tsx` | `useQuyenMan`, `useInXuatMan` — nút theo màn, khoá kèm lý do |
 | `bizcity.authz.json` | Sổ quyền tổng hợp (bản sinh). Đổi quyền có chủ đích: `UPDATE_AUTHZ=1 npx vitest run test/authz-manifest.test.ts` (trong `apps/api`) rồi commit — thiếu là hook chặn đẩy |
 | `apps/api/src/modules/access/permission-routes.ts` | API mục 8 |
 | `apps/api/src/modules/access/desks.ts`, `ban-lam-viec.ts` | Bàn làm việc, việc theo ghế |
 | `apps/web/src/screens/<nhóm>.ts`, `lib/screenActions.ts` | Màn, menu, nút → mã quyền |
-| `modules/phan-quyen/web` | Màn HT12 (thẻ Trình duyệt: `TrinhDuyetChung.tsx`; Bảng kê quyền: `BangKeQuyen.tsx`) |
+| `modules/phan-quyen/web` | Màn HT12 (thẻ Quy trình duyệt: `QuyTrinhDuyetTab.tsx`; Xuất Excel + Nhập Excel ở trang Thêm / Sửa: `BangKeQuyen.tsx`) |
 | `scripts/sinh-quyen.mjs`, `scripts/cong-quyen.mjs` | Sinh manifest; cổng quyền P1–P11 |

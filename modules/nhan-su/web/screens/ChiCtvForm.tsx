@@ -18,8 +18,7 @@ const H_CAN_CU = dong('Bắt buộc: số hợp đồng dịch vụ / khoán vi�
 const H_GHI_CHU = 'Ghi chú nội bộ của bảng; không ảnh hưởng số tính.';
 const H_SUA = 'Sửa khi bảng còn nháp, rồi bấm Tính lại để lưu.';
 const H_LY_DO = dong(
-  'Bắt buộc khi Trả lại, Bỏ ghi sổ hoặc Huỷ bảng; lý do hiện ở đầu bảng.',
-  'Bỏ ghi sổ đảo mọi phiếu của bảng, bảng về nháp. Đã có phiếu chi / nộp thuế thì huỷ ở NSU05 trước.',
+  'Bắt buộc khi Huỷ bảng; lý do hiện ở đầu bảng.',
   'Quý đã ghi nhận nộp tờ khai 05/KK-TNCN thì bảng có kỳ chi trong quý không bỏ ghi sổ được.',
 );
 
@@ -169,7 +168,7 @@ export function ChiCtvForm({ id, onClose, onChanged }: { id: string; onClose: ()
       setError(errorText(err)); setErrs(fe); focusFirst(fe);
     } finally { setBusy(false); }
   }
-  const needReasonBox = (draft && can(P.blLap)) || ((st === 'submitted' || st === 'approved') && canDuyet) || (st === 'posted' && can(P.blBoDuyet));
+  const needReasonBox = (draft && can(P.blLap)) || ((st === 'submitted' || st === 'approved') && canDuyet);
   const bad = (f: string) => (errs[f] ? ' o-loi' : '');
   const title = run ? `Chi cộng tác viên: ${run.title} — ${run.period} · ${run.branchCode} · ${RUN_STATUS[run.status]}` : 'Bảng chi cộng tác viên';
 
@@ -180,11 +179,9 @@ export function ChiCtvForm({ id, onClose, onChanged }: { id: string; onClose: ()
         onClick={() => step('gui-duyet', 'Đã gửi duyệt', 'Gửi duyệt? Bảng bị khoá; muốn sửa phải nhờ người duyệt trả lại.')}>Gửi duyệt</button>}
       {st === 'submitted' && canDuyet && <button type="button" className="btn btn-primary" disabled={busy} title="Duyệt (người tính và người gửi duyệt không được duyệt)"
         onClick={() => step('duyet', 'Đã duyệt')}>{run?.approvalLevels === 2 && !run.approved1By ? 'Duyệt cấp 1' : 'Duyệt'}</button>}
-      {(st === 'submitted' || st === 'approved') && canDuyet && <button type="button" className="btn" disabled={busy} title="Trả về nháp (nhập lý do)" onClick={() => step('tra-lai', 'Đã trả lại')}>Trả lại</button>}
       {st === 'approved' && canDuyet && <button type="button" className="btn btn-primary" disabled={busy} title="Mỗi người một phiếu kế toán: chi phí Nợ 641 / 642 / Có 33411; thuế Nợ 33411 / Có 3335"
         onClick={() => step('ghi-so', 'Đã ghi sổ', 'Ghi sổ bảng chi? Bút toán vào sổ ngay.')}>Ghi sổ</button>}
-      {st === 'posted' && can(P.blBoDuyet) && <button type="button" className="btn" disabled={busy} title="Đảo chứng từ của bảng, bảng về nháp — chỉ khi chưa chi / nộp"
-        onClick={() => step('bo-ghi-so', 'Đã bỏ ghi sổ', 'Bỏ ghi sổ? Bút toán của bảng bị đảo.')}>Bỏ ghi sổ</button>}
+      {/* [2026-12-30 02:54 PM Nguyễn Văn Thủy] APPROVAL-FLOW — ghi sổ rồi là chốt, không Bỏ ghi sổ (đóng góp) */}
       {draft && can(P.blHuy) && <button type="button" className="btn" disabled={busy} title="Huỷ bảng nháp (giữ lại, không xoá)"
         onClick={() => step('huy', 'Đã huỷ', 'Huỷ bảng chi nháp?')}>Huỷ bảng</button>}
       <button type="button" className="btn" onClick={onClose}>Thoát</button>

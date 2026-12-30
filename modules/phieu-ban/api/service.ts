@@ -83,7 +83,7 @@ async function apDiemLucDuyet(ctx: ActionContext, r: Pick<DocRow, 'doc_id' | 'br
   return { ...out, loyalty: { ...l0, applied: { rewards: q.rewards ?? [], ...(voucher ? { voucher } : {}) } } };
 }
 // [2026-12-16 11:30 PM Nguyễn Văn Thủy] DIEUCHINH — không bỏ duyệt: Lập điều chỉnh (phiếu mới) + Huỷ (đảo) (đóng góp)
-import { giuVetKhiSua, kiemDuyetCuoi } from './vong-doi.js'; // [2026-12-30 01:30 PM Nguyễn Văn Thủy] VONG-DOI (đóng góp)
+import { keepTrailOnEdit, assertFinalReady } from './approval.js'; // [2026-12-30 02:06 PM Nguyễn Văn Thủy] APPROVAL-FLOW (đóng góp)
 import { chanPhieuTra, chuanBiDieuChinh, datThan, dcCua, phieuSauCua, sauCua, type DieuChinhBan, type HuyBan, type PhieuSauBan } from './dieu-chinh.js';
 import { khachBatBuocCua, khachThieuMessage, khachThieuPhieu, taiKhoanCuaChinhSach } from './domain/khach-bat-buoc.js';
 import { chanHoaDon } from './hoa-don.js';
@@ -451,6 +451,8 @@ export async function saveDraftIn(tx: Tx, ctx: ActionContext, kind: Kind, input:
   if (cur?.status === 'cancelled') throw Errors.conflict(`Phiếu ${cur.doc_no} đã huỷ — không sửa được`);
   // DIEUCHINH: phiếu mới có adjustOf = phiếu điều chỉnh của phiếu đã ghi sổ (số mới); sửa nháp giữ tham chiếu đã lưu.
   const dcYc = (input as { adjustOf?: { id?: string; reason?: string } }).adjustOf;
+  // [2026-12-30 02:49 PM Nguyễn Văn Thủy] APPROVAL-FLOW — phiếu bán đã Duyệt cuối là chốt: không lập điều chỉnh (chỉ phiếu nhập mua được) (đóng góp)
+  if (!cur && dcYc?.id) throw Errors.conflict('Phiếu đã duyệt cuối là chốt, không lập điều chỉnh');
   const dc: DieuChinhBan | undefined = cur ? dcCua(cur.body) : dcYc?.id ? await chuanBiDieuChinh(tx, kind, { id: dcYc.id, ...(dcYc.reason ? { reason: dcYc.reason } : {}) }) : undefined;
   // [2026-12-24 09:30 PM Nguyễn Văn Thủy] BAN-BUON — lập điều chỉnh phiếu Bán buôn cần quyền Điều chỉnh, huỷ phiếu bán buôn (đóng góp)
   if (dc && !cur && kind === 'sale' && saleTypeOf(input.saleType) === 'wholesale') checkBanBuon(ctx, { kind, body: { saleType: 'wholesale' } as Body }, 'adjust');
@@ -493,7 +495,7 @@ export async function saveDraftIn(tx: Tx, ctx: ActionContext, kind: Kind, input:
   });
   if (dc && !cur) await datThan(tx, dc.id, { adjustedBy: { id: docId, docNo, posted: false } satisfies PhieuSauBan });
   // [2026-12-30 01:30 PM Nguyễn Văn Thủy] VONG-DOI — lưu đè thân: giữ vết trình duyệt; phiếu đang trình thì về chưa trình (Gửi lại trình duyệt) (đóng góp)
-  if (cur) await giuVetKhiSua(tx, ctx, docId, cur.body);
+  if (cur) await keepTrailOnEdit(tx, ctx, docId, cur.body);
   return toTradeDoc(await getDoc(tx, docId));
 }
 
@@ -577,7 +579,7 @@ export async function approve(ctx: ActionContext, id: string) {
   const shipFee = String((await ctx.settings.get<unknown>(SHIP_FEE_SKU)) ?? '').trim();
   const head = await ctx.data.module(async (tx) => getDoc(tx, id));
   checkBanBuon(ctx, head, 'approve');
-  await kiemDuyetCuoi(ctx, head); // [2026-12-30 01:30 PM Nguyễn Văn Thủy] VONG-DOI — có khâu đang áp: phải trình và qua hết khâu (đóng góp)
+  await assertFinalReady(ctx, head); // [2026-12-30 01:30 PM Nguyễn Văn Thủy] VONG-DOI — có khâu đang áp: phải trình và qua hết khâu (đóng góp)
   const giftWh = await giftWarehouseOf(ctx, head.kind, head.branch_code, head.body.lines);
   const prepared = await ctx.data.module(async (tx) => {
     const r = await getDoc(tx, id, true);
@@ -712,11 +714,6 @@ export async function approve(ctx: ActionContext, id: string) {
   });
 }
 
-/** DIEUCHINH: không còn bỏ duyệt — phiếu đã ghi sổ sửa bằng Lập điều chỉnh, huỷ bằng Huỷ (đảo). Đường cũ giữ để báo rõ. */
-export async function unapprove(_ctx: ActionContext, id: string, _reason: string): Promise<never> {
-  throw Errors.conflict(`Phiếu ${id} đã ghi sổ không bỏ duyệt — bấm Lập điều chỉnh (phiếu mới số tiếp theo) hoặc Huỷ (đảo chứng từ trong sổ)`);
-}
-
 /** Đảo phiếu trước khi duyệt phiếu điều chỉnh; duyệt lại sau lần lỗi (phiếu trước đã đảo cho chính phiếu này) thì bỏ qua. */
 async function daoPhieuTruoc(ctx: ActionContext, dc: DieuChinhBan, moi: DocRow) {
   const truoc = await ctx.data.module(async (tx) => getDoc(tx, dc.id));
@@ -733,6 +730,8 @@ export async function huyPhieu(ctx: ActionContext, id: string, reason: string) {
     const row = await getDoc(tx, id, true);
     checkBanBuon(ctx, row, 'adjust');
     if (row.status === 'cancelled') throw Errors.conflict(`Phiếu ${row.doc_no} đã huỷ`);
+    // [2026-12-30 02:49 PM Nguyễn Văn Thủy] APPROVAL-FLOW — đã Duyệt cuối là chốt: không huỷ, không đảo (đóng góp)
+    if (row.status === 'approved') throw Errors.conflict(`Phiếu ${row.doc_no} đã duyệt cuối là chốt, không huỷ`);
     // [2026-12-17 10:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-130 P3: hoá đơn đang / đã phát hành → không huỷ (đóng góp)
     chanHoaDon(row, 'huỷ');
     const sau = await phieuSauCua(tx, row.doc_id);

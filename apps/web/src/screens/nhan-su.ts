@@ -76,7 +76,6 @@ export const nhanSu: AreaFile = {
         read: { permission: 'nhan-su:payroll-read', label: 'Xem', kind: 'read' },
         create: { permission: 'nhan-su:payroll-create', label: 'Lập, nhập công, tính lại, gửi duyệt', kind: 'write' },
         approve: { permission: 'nhan-su:payroll-approve', label: 'Duyệt, trả lại, ghi sổ', kind: 'write' },
-        unapprove: { permission: 'nhan-su:payroll-unapprove', label: 'Bỏ ghi sổ', kind: 'cancel' },
         confidentialSalaryRead: { permission: 'nhan-su:confidential-salary-read', label: 'Xem lương nhóm bảo mật', kind: 'read' },
         cancel: { permission: 'nhan-su:payroll-cancel', label: 'Huỷ bảng nháp', kind: 'cancel' },
       },
