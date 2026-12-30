@@ -9,7 +9,7 @@
 | Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / mô hình / chưa chạy | Làm được ngay | Đánh giá |
 |---|---:|---:|---:|---:|---|---|
 | [1 · hoanganh8389](lane-1-hoanganh8389.md) | **100** | 19 / 19 | 0 | 26 / 0 / 0 / 0 | — | Hoàn tất |
-| [2 · H-Joyy](lane-2-h-joyy.md) | **87** | 10 / 15 | 4 | 11 / 1 / 0 / 0 | L2-02 | Ghi xong nhưng ca chưa đạt: BL-28 |
+| [2 · H-Joyy](lane-2-h-joyy.md) | **89,7** | 11 / 15 | 4 | 11 / 1 / 0 / 0 | — | Ghi xong nhưng ca chưa đạt: BL-28 |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **100** | 12 / 12 | 0 | 29 / 0 / 0 / 0 | — | Hoàn tất |
 | [4 · TrongKien125](lane-4-trongkien125.md) | **100** | 11 / 11 | 0 | 26 / 0 / 0 / 0 | — | Hoàn tất |
 
@@ -61,7 +61,7 @@ Làm trước những việc ở đầu bảng.
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
 | A. VFER, UIF/View | chưa giao | 75 | 3 / 6 | 0 / 0 |
-| B. Không gian làm việc: khung thẻ, ghế, phiếu dở | chưa giao | 88,3 | 7 / 9 | 11 / 12 |
+| B. Không gian làm việc: khung thẻ, ghế, phiếu dở | chưa giao | 92,8 | 8 / 9 | 11 / 12 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
@@ -75,11 +75,11 @@ Làm trước những việc ở đầu bảng.
 | BL-21 | ✅ | — | UAT72 đạt |
 | BL-22 | ✅ | — | L2-C02 đạt |
 | BL-23 | ✅ | — | UAT66 đạt, UAT67 đạt |
-| L2-01 | 🟡 | — | UAT63 đạt |
+| L2-01 | ✅ | — | UAT63 đạt |
 | BL-24 | ✅ | — | UAT68 đạt, UAT70 đạt, UAT71 đạt, UAT82 đạt |
 | BL-26 | ✅ | — | UAT69 đạt |
 | BL-28 | ✅ | — | UAT80 **đỏ** |
-| L2-02 | ☐ | — | — |
+| L2-02 | 🟡 | — | — |
 
 ## Lane 3 · Thuy2k: mua hàng, chuyển kho, công nợ nội bộ, bán hàng và dòng tiền, bàn làm việc
 
@@ -139,8 +139,8 @@ Làm trước những việc ở đầu bảng.
 | UAT48 | ĐẠT | apps/api/test/bl-06-hang-treo-theo-lo.test.ts @ 4a45320d7 | 2026-12-26 12:26 PM |
 | UAT47 | ĐẠT | apps/api/test/bl-19-hanh-trinh-chuyen-kho.test.ts @ d90366332 | 2026-12-27 08:11 PM |
 | UAT49 | ĐẠT | apps/api/test/bl-19-hanh-trinh-chuyen-kho.test.ts, apps/api/test/bl-19-nhan-dong-thoi.test.ts @ d90366332 | 2026-12-27 08:11 PM |
-| UAT30 | ĐẠT | apps/api/test/bl-17-viec-dung-ghe.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
-| UAT33 | ĐẠT | apps/api/test/bl-17-viec-dung-ghe.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
+| UAT30 | ĐẠT | apps/api/test/bl-17-viec-dung-ghe.test.ts @ 93157b1a6 | 2026-12-29 10:34 AM |
+| UAT33 | ĐẠT | apps/api/test/bl-17-viec-dung-ghe.test.ts @ 93157b1a6 | 2026-12-29 10:34 AM |
 | UAT21 | ĐẠT | apps/api/test/bl-08-nguon-that.test.ts @ 42d8a2e71 | 2026-12-27 01:09 AM |
 | UAT34 | ĐẠT | apps/api/test/bl-01-uat34-nguon-that.test.ts @ 2885a123c | 2026-12-27 04:23 PM |
 | UAT81 | ĐẠT | apps/api/test/bl-20-uat81-phieu-do-may-chu.test.ts, apps/web/src/layout/bl-20-tach-phieu-do.test.ts @ c39a3a612 | 2026-12-27 07:12 PM |
@@ -151,7 +151,7 @@ Làm trước những việc ở đầu bảng.
 | UAT22 | ĐẠT | bl-14-trung-tam-kiem-soat.test.ts | 2026-12-21 07:19 PM |
 | UAT23 | ĐẠT | apps/api/test/bl-14-uat23-so-that.test.ts @ 2885a123c | 2026-12-27 04:23 PM |
 | UAT24 | ĐẠT | bl-14-trung-tam-kiem-soat.test.ts | 2026-12-21 07:19 PM |
-| L2-C02 | ĐẠT | apps/api/test/bl-22-tuy-chon-may-chu.test.ts @ c94f10fff | 2026-12-26 12:34 AM |
+| L2-C02 | ĐẠT | apps/api/test/bl-22-tuy-chon-may-chu.test.ts, apps/web/src/lib/bl-22-tuy-chon-may-chu.test.ts @ 84d52c2de | 2026-12-28 11:37 PM |
 | UAT56 | ĐẠT | apps/api/test/bl-11-san-sang-khoa-ky.test.ts, apps/web/src/phan-he/ke-toan/periods/bl-11-san-sang-khoa-ky.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
 | UAT57 | ĐẠT | apps/api/test/bl-12-bctc-tong-hop.test.ts, apps/web/src/phan-he/ke-toan/reports/bl-12-bo-tong-hop.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
 | UAT58 | ĐẠT | apps/api/test/bl-12-bctc-tong-hop.test.ts, apps/web/src/phan-he/ke-toan/reports/bl-12-bo-tong-hop.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
@@ -230,13 +230,13 @@ Làm trước những việc ở đầu bảng.
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-27 06:45 PM | 100 | 82 | 84,7 | 94,1 |
-| 2026-12-27 07:10 PM | 53,2 | 77 | 84,7 | 100 |
-| 2026-12-27 07:12 PM | 100 | 77 | 84,7 | 100 |
-| 2026-12-27 07:14 PM | 100 | 82 | 84,7 | 100 |
 | 2026-12-27 07:55 PM | 100 | 82 | 84,7 | 100 |
 | 2026-12-27 08:12 PM | 100 | 82 | 88,4 | 100 |
 | 2026-12-27 10:30 PM | 100 | 82 | 94,6 | 100 |
 | 2026-12-27 11:43 PM | 100 | 82 | 96,7 | 100 |
 | 2026-12-27 11:43 PM | 100 | 82 | 100 | 100 |
 | 2026-12-28 06:29 PM | 100 | 87 | 100 | 100 |
+| 2026-12-28 11:42 PM | 100 | 87 | 100 | 100 |
+| 2026-12-29 10:34 AM | 100 | 88,3 | 100 | 95,4 |
+| 2026-12-29 10:37 AM | 100 | 88,3 | 100 | 100 |
+| 2026-12-29 03:24 PM | 100 | 89,7 | 100 | 100 |

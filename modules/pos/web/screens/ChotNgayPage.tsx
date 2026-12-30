@@ -54,14 +54,16 @@ export function ChotNgayPage() {
   const nb = useNutBang();
   const api = useApi();
   const can = useCan();
-  const q = usePage<Ngay[]>('chot-ngay', '/chot-ngay', r.applied);
+  // [2026-12-29 12:07 PM Johnny Chu - Chu Hoàng Anh] L2-02 — người có pos:close-day mà không có pos:report (Cửa hàng trưởng) đọc qua đường riêng gác bằng quyền đóng ngày (chủ chốt (b) 29/12)
+  const goc = can('pos:report') ? '/chot-ngay' : '/chot-ngay/cua-hang';
+  const q = usePage<Ngay[]>(goc === '/chot-ngay' ? 'chot-ngay' : 'chot-ngay-cua-hang', goc, r.applied);
   const rows = q.data?.data ?? [];
   const [pick, setPick] = useState<Ngay | null>(null);
   const [ghiChu, setGhiChu] = useState('');
   const d = useQuery({
-    queryKey: ['pos-admin', 'chot-ngay-ct', pick?.branch, pick?.date],
+    queryKey: ['pos-admin', 'chot-ngay-ct', goc, pick?.branch, pick?.date],
     enabled: !!pick,
-    queryFn: () => api.get<{ kiem: Kiem[]; chungTu: ChungTu[] }>(`${M}/chot-ngay/chi-tiet?branch=${encodeURIComponent(pick!.branch)}&date=${pick!.date}`),
+    queryFn: () => api.get<{ kiem: Kiem[]; chungTu: ChungTu[] }>(`${M}${goc}/chi-tiet?${goc === '/chot-ngay' ? 'branch' : 'branchCode'}=${encodeURIComponent(pick!.branch)}&date=${pick!.date}`),
   });
   const chot = useMutation({
     mutationFn: () => api.post<{ ghi: number; choGhi: number; loi: number }>(`${M}/chot-ngay`, { branch: pick!.branch, date: pick!.date, ...(ghiChu.trim() ? { ghiChu: ghiChu.trim() } : {}) }),

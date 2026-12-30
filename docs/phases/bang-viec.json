@@ -12975,11 +12975,11 @@
       "status": "partial",
       "column": "doing",
       "claim": {
-        "who": "H-Joyy (Võ Hoàng, phiên Claude, s047-49)",
-        "branch": "feat/s047-49-mh11",
+        "who": "hoanganh8389 (phiên Claude, s047; nhận từ Võ Hoàng)",
+        "branch": "lane1/s047-49",
         "state": "đang làm",
-        "since": "2026-12-26",
-        "dot": "PHASE-047 · S047-48 đợt 3 + S047-49 lát 3 (MH11) — MH11 (phiếu mua) vào khung chứng từ chung; hộp t…"
+        "since": "2026-12-29",
+        "dot": "PHASE-047 · S047-49 lát 4 — MH11 (phiếu mua) vào khung chứng từ chung; hộp thoại hợp đồng mua dùng …"
       },
       "modules": [],
       "facet": "F1",

@@ -12,6 +12,25 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+- 2026-12-28…29 — <!-- [2026-12-29 09:36 PM Johnny Chu - Chu Hoàng Anh] NO-LANE2 --> Lane 2 (làm thay H-Joyy theo chủ chốt). Phần cần lõi mới chạy theo phát hiện tính năng trên dist lõi đang ghim (0.9.17 chưa có ⇒ giữ hành vi cũ); nợ ghi ở [THEO-DOI › Nợ chờ phát hành lõi](docs/dac-ta-nghiep-vu/chia-viec/THEO-DOI.md#nợ-chờ-phát-hành-lõi-lane-2).
+
+### Thêm
+- BH10 Phiếu bán hàng có **Ngày chứng từ** tách khỏi **Ngày hạch toán** (NT-BH-136 Q1, chủ chốt 29/12): giá, khuyến mại, chính sách không VAT và voucher xét theo ngày chứng từ; bút toán mang ngày hạch toán. Ngày chứng từ sau ngày hạch toán bị chặn; lùi quá 30 ngày thì nhắc (#2961).
+- HT12 Sửa tài khoản: ô **Ký duyệt** cạnh từng vai trò — ghi thêm lần gán ký duyệt (purpose `approve`) cùng vai, cùng nơi (BA-G3-1 phương án (a), #2934).
+- Bộ lọc của tôi: chia sẻ bộ lọc cho **vị trí** (vd Kế toán tổng hợp) qua `GET /api/v1/views/share-roles`, nhãn tiếng Việt và tiếng Anh (BL-28, #2940). UAT80 đạt khi ghim lõi có open-backend #1095.
+- BH31 Chốt ngày mở được bằng quyền chốt ngày (`pos:close-day`) cho Cửa hàng trưởng, không cần quyền quản trị bán lẻ (L2-02 phương án (b), #2957). Phần xem nghĩa vụ đóng ngày chờ lõi có #1176.
+
+### Đổi
+- BH10: **Nộp vào TK** chỉ hiển thị, lấy theo hình thức thanh toán (Q2); MH11: tài khoản trên dòng mua chỉ hiển thị (Q6). Sổ không đổi: phép thử sổ trước / sau giữ nguyên số dư, ngày bút toán và kỳ (#2961).
+- CSS hộp thoại / ô nhập: bản chép `form-kit-bz.css` gộp vào `theme.css`, CSS dựng ra giống hệt từng byte (S047-48, #2950). `NgayInput` / `NumInput` tự dùng ô của lõi khi lõi đang ghim có open-backend #1183 (#2955).
+- Bảng phân công quyền chỉ trả lần gán thao tác (`operate`) kèm mã lần gán ký duyệt; ký duyệt cấp toàn đơn vị không mở xem mọi chi nhánh (#2934).
+
+### Sửa
+- Quyền theo chi nhánh đọc cả giờ phút hiệu lực của lần gán (`valid_from_at` / `valid_until`): ghế uỷ quyền hết giờ trong ngày thì rời đúng giờ, UAT63 không còn đỏ khi chạy 22–24 giờ (YC-L1-L201-1, #2931).
+
+### Nâng cấp cần làm
+- Ghim lõi bản có open-backend #1095, #1160, #1175, #1176, #1183 (đợt phát hành chung) rồi làm các bước ở THEO-DOI › Nợ chờ phát hành lõi. Chưa ghim thì app chạy như trước.
+
 - 2026-12-27 — <!-- [2026-12-27 11:32 PM Johnny Chu - Chu Hoàng Anh] OBM-3 --> Tài liệu: repo lõi đổi tên thành `hoanganh8389/open-backend`; khối README sinh lại để link trỏ tên mới. Ghim lõi giữ URL cũ (vẫn chuyển hướng) tới bản phát hành kế tiếp.
 
 - 2026-12-27 — <!-- [2026-12-27 11:10 PM Johnny Chu - Chu Hoàng Anh] OBM-1 --> Tài liệu: tên hiển thị OpenSilk → **Open Backend** (trước đây là OpenSilk) trong README và AGENTS; khối README sinh lại từ opensilk-growth. Định danh, URL ghim lõi và lịch sử không đổi.
