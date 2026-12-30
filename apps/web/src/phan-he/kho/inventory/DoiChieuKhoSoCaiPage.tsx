@@ -47,7 +47,8 @@ export function DoiChieuKhoSoCaiPage() {
   const [f, setF] = useState({ from: periodFrom(), to: defaultTo(), account: '156', mode: 'ngay' as 'ngay' | 'thang', branchCodes: '' });
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const ps = periods(f.from, f.to, f.mode);
-  const led = useQuery({ queryKey: ['account-ledger', 'doi-chieu-kho', f], enabled: Boolean(f.account), queryFn: () => api.get<Ledger>('/api/v1/reports/account-ledger', { account: f.account, from: f.from, to: f.to, branchCodes: f.branchCodes, kind: 'ledger', groupMode: '1' }) });
+  // [2026-12-30 07:20 PM Nguyễn Văn Thủy] TOC-DO — chỉ cần cộng Nợ / Có theo ngày: đọc sổ gộp theo chứng từ (3,6 s) thay vì từng dòng mã hàng (756 nghìn dòng, 40–90 s); tổng như nhau (đóng góp)
+  const led = useQuery({ queryKey: ['account-ledger', 'doi-chieu-kho', f], enabled: Boolean(f.account), queryFn: () => api.get<Ledger>('/api/v1/reports/account-ledger', { account: f.account, from: f.from, to: f.to, branchCodes: f.branchCodes, kind: 'ledger', groupMode: '3' }) });
   const sts = useQueries({ queries: ps.map((p) => ({ queryKey: ['stock-movement', 'doi-chieu', p.from, p.to, f.branchCodes], queryFn: () => api.get<Stock>('/api/v1/inventory/stock-movement', { from: p.from, to: p.to, branchCodes: f.branchCodes }) })) });
   const loading = led.isLoading || sts.some((q) => q.isLoading);
   const error = led.error ?? sts.find((q) => q.error)?.error;
