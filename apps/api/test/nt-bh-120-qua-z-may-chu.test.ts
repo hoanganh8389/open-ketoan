@@ -105,9 +105,10 @@ describe.skipIf(!HAS)('NT-BH-121 phần 2 + NT-BH-120 — quà Z ở máy chủ 
   });
 
   it('§2 (NT-BH-127) hàng bỏ tích Xuất VAT ở chương trình → dòng hàng không lên hoá đơn (vẫn thu tiền), sổ kho khong_hoa_don; quà có tích lên hoá đơn', async () => {
-    // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — hàng bỏ tích Xuất VAT phải là mã đuôi Z, mà máy bán coi mã Z là hàng Nội bộ bán 0đ → dòng có tiền bị từ chối (POS_PRICE_CHANGED); chương trình bán có tiền không hoá đơn qua máy bán chưa có lối (đóng góp)
-    const { r } = await sell('CT127-HANG', newId(), {}, BINH, SUAZ, true);
-    expect(r.statusCode).toBe(409); expect(r.body).toContain('POS_PRICE_CHANGED');
+    // [2026-12-30 07:47 PM Nguyễn Văn Thủy] MA-Z — hàng bỏ tích Xuất VAT là mã đuôi Z, bán có giá được: dòng không lên hoá đơn, sổ kho khong_hoa_don (đóng góp)
+    const { r, id } = await sell('CT127-HANG', newId(), {}, BINH, SUAZ, true);
+    expect(r.statusCode).toBeLessThan(300);
+    expect(await hoaDon(id)).toContain('khong_hoa_don');
   });
 
   it('§2b (NT-BH-127) máy bán tự gửi xuatVat: false trên dòng chương trình không bỏ tích → máy chủ bỏ, dòng lên hoá đơn', async () => {

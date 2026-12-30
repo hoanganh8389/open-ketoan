@@ -239,10 +239,7 @@ export function computeOrder(input: ComputeInput): ComputedOrder | { problem: Or
     const item = catalog.get(l.sku);
     if (!item) { missing.push(l.sku); continue; }
     if (item.taxCode === null || item.taxRate === null) { untaxed.push(l.sku); continue; }
-    // Hàng Nội bộ luôn bán 0đ (như POS đang chạy): máy gửi giá khác 0 là giỏ cũ / sai giá.
-    if (item.variant === 'internal' && l.clientUnitPrice !== 0) {
-      return fail('conflict', 'POS_PRICE_CHANGED', `Mã ${l.sku} là hàng Nội bộ, bán 0đ — tải lại giỏ`, [{ sku: l.sku, price: 0 }]);
-    }
+    // [2026-12-30 07:46 PM Nguyễn Văn Thủy] MA-Z — mã đuôi Z = hàng không hoá đơn (có thể bán có giá, in ở bill Z), không còn ép bán 0đ như hàng Nội bộ cũ (đóng góp)
     if (l.manualDiscount?.kind === 'amount' && l.manualDiscount.value > l.clientUnitPrice * l.unitQty) {
       return fail('validation', 'POS_DISCOUNT_TOO_LARGE', `Dòng ${l.sku}: tiền giảm lớn hơn thành tiền`, { lineId: l.lineId });
     }

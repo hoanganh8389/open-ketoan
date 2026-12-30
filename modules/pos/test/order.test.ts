@@ -1,6 +1,6 @@
 /** NT-BH-004 — phần tính thuần của đơn bán tại quầy (không CSDL). Phần ghi sổ: apps/api/test/nt-bh-004-pos-don-ban.test.ts. */
 import { describe, expect, it } from 'vitest';
-import { codePeriod, computeOrder, formatCode, lineMoney, parseCode, paymentKind, toOrderSnapshot, toSaleDocument, type CatalogItem, isBillZLine, splitBillZ, unsupported } from '../api/domain/order.js';
+import { codePeriod, computeOrder, formatCode, lineMoney, parseCode, paymentKind, toOrderSnapshot, toSaleDocument, type CatalogItem, isBillZLine, dongLenHoaDon, splitBillZ, unsupported } from '../api/domain/order.js';
 import { orderDraftSchema, type OrderDraft } from '../api/domain/schema.js';
 
 const ITEM_SUA = '01JC0S0A4000000000000000AA';
@@ -256,10 +256,12 @@ describe('ô Gửi lên thuế / Biến thể của mặt hàng', () => {
     expect(toSaleDocument(o, { draft: d, branchCode: 'CN01', code: 'HD2611000004' }).lines[0]).not.toHaveProperty('isGift');
   });
 
-  it('hàng Nội bộ máy gửi giá khác 0 → POS_PRICE_CHANGED (Nội bộ luôn 0đ)', () => {
+  // [2026-12-30 07:46 PM Nguyễn Văn Thủy] MA-Z — mã Z = hàng không hoá đơn, bán có giá được; dòng không lên hoá đơn (đóng góp)
+  it('mã Z bán có giá: nhận, dòng không lên hoá đơn (in bill Z)', () => {
     const d = draft({ lines: lines({ sku: '11005100103Z', unitName: 'Cái', clientUnitPrice: 10_000 }), clientTotal: 10_000 });
     const o = computeOrder({ draft: d, catalog, paymentMethods: methods });
-    expect('problem' in o && o.problem).toMatchObject({ kind: 'conflict', reason: 'POS_PRICE_CHANGED', details: [{ sku: '11005100103Z', price: 0 }] });
+    expect('problem' in o).toBe(false);
+    if (!('problem' in o)) expect(o.lines.map((l) => dongLenHoaDon(l))).toEqual([false]);
   });
 
   it('mã không gửi thuế mà thu tiền: nhận như dòng bán (không tách), đơn ghi sendTax = false', () => {
