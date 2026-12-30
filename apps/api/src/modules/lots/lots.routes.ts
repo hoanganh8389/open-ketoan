@@ -40,7 +40,7 @@ export async function lotRoutes(app: FastifyInstance): Promise<void> {
   });
   // [2026-12-30 08:16 PM Nguyễn Văn Thủy] VFER-V6 — thủ kho lập phiếu chuyển kho / xuất kho cần gợi ý lô nhưng không có documents:read → 403; nhận thêm quyền lập / xem phiếu kho (đóng góp)
   r.get('/api/v1/lots/suggest', {
-    preHandler: async (req) => { const p = req.auth?.permissions; if (!p) throw Errors.unauthorized(); if (!['documents:read', 'kho:transfer-create', 'kho:transfer-update', 'kho:issue-read'].some((k) => p.has(k))) throw Errors.forbidden('Không có quyền documents:read'); },
+    preHandler: async (req) => { const p = req.auth?.permissions; if (!p) throw Errors.unauthorized(); if (!(['documents:read', 'kho:transfer-create', 'kho:transfer-update', 'kho:issue-read'] as const).some((k) => p.has(k))) throw Errors.forbidden('Không có quyền documents:read'); },
     schema: { tags, summary: 'Gợi ý lô khi lập phiếu xuất: hạn sớm trước, cùng hạn nhập trước',
       querystring: z.object({ branchCode: z.string().min(1).max(32), warehouse: z.string().max(64).optional(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), items: z.string().min(1).max(20000), except: z.string().max(2000).optional() }) },
     handler: async (req) => {
