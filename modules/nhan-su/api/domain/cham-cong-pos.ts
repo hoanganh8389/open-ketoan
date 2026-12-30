@@ -24,7 +24,7 @@ export type PosReview = (typeof POS_REVIEW)[number];
 export type PosDay =
   | { kind: 'none' }
   | { kind: 'review'; reason: PosReview }
-  | { kind: 'day'; code: DayCode; otHours: number; supportBranch: string | null; punches: number };
+  | { kind: 'day'; code: DayCode; otHours: number; supportBranch: string | null; punches: number; /** Ngày G: giờ làm (không gồm làm thêm). */ workHours?: number };
 
 const UNFINISHED = new Set(['dang_lam', 'chua_vao', 'lich']);
 const hours = (min: number) => Math.min(24, Math.round((min / 60) * 100) / 100);
@@ -63,5 +63,8 @@ export function posDay(punches: readonly PosPunch[], defaultCode: DayCode, homeB
     if (support) return { kind: 'review', reason: 'support_half' };
     return { kind: 'day', code: 'X/2', otHours: ot, supportBranch: null, punches: live.length };
   }
+  // [2026-12-30 09:19 AM khanhtd] PHASE-044 — chưa đủ nửa công: ghi G kèm giờ làm thật (không gồm làm thêm) (đóng góp)
+  const regular = hours(Math.max(0, worked - work.reduce((s, p) => s + p.overtimeMinutes, 0)));
+  if (!support && regular > 0) return { kind: 'day', code: 'G', otHours: ot, supportBranch: null, punches: live.length, workHours: regular };
   return { kind: 'review', reason: 'too_little' };
 }

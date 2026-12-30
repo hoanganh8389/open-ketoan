@@ -12,6 +12,9 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+- 2026-12-30 — <!-- [2026-12-30 02:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-151 (đóng góp) --> Bán hàng: `GET /api/v1/m/pos/promo/quota` thêm tham số tuỳ chọn cho website shop local — `phone` trả lượt theo khách (hạn mức `@khach`) tra theo SĐT (khách chính như máy bán tra SĐT, mọi mã cùng SĐT), `lots=1` trả lô còn tồn ở kho mặc định của chi nhánh, hạn sớm trước (cùng kho / thứ tự Core dự phân lô). Máy bán tra SĐT trùng nhiều khách lấy mã nhỏ nhất (thứ tự cố định). Sổ kho theo chứng từ thêm nguồn tuỳ chọn `ghep-ma`. Không quyền mới (`catalog:read`), không migration, không ghi sổ; không gửi tham số mới thì kết quả như cũ.
+- 2026-12-30 — <!-- [2026-12-30 08:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-150 (đóng góp) --> Mua hàng: `GET /api/v1/purchase/stock-ledger/docs` — sổ kho theo chứng từ (chi tiết MH24, quyền `mua-hang:stock-ledger-read`, chỉ số lượng): chứng từ kho lập ở kế toán của chi nhánh (phiếu nhập / xuất kho khác, kiểm kê, xuất điều chỉnh, mua / trả NCC), dòng theo kho, số lượng có dấu theo ĐVT nhỏ nhất — website shop local chép về đúng kho. Không quyền mới, không migration, không ghi sổ.
+
 - 2026-12-28…29 — <!-- [2026-12-29 09:36 PM Johnny Chu - Chu Hoàng Anh] NO-LANE2 --> Lane 2 (làm thay H-Joyy theo chủ chốt). Phần cần lõi mới chạy theo phát hiện tính năng trên dist lõi đang ghim (0.9.17 chưa có ⇒ giữ hành vi cũ); nợ ghi ở [THEO-DOI › Nợ chờ phát hành lõi](docs/dac-ta-nghiep-vu/chia-viec/THEO-DOI.md#nợ-chờ-phát-hành-lõi-lane-2).
 
 ### Thêm

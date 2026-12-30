@@ -92,6 +92,7 @@ import donTuHuy from './actions/don-tu-huy.js';
 import donTuLap from './actions/don-tu-lap.js';
 import donTuList from './actions/don-tu-list.js';
 import donTuTuChoi from './actions/don-tu-tu-choi.js';
+import nghiBuQuy from './actions/nghi-bu-quy.js';
 import hopDongDuyet from './actions/hop-dong-duyet.js';
 import hopDongHuy from './actions/hop-dong-huy.js';
 import hopDongList from './actions/hop-dong-list.js';
@@ -257,6 +258,7 @@ export default defineModule({
     donTuLap,
     donTuList,
     donTuTuChoi,
+    nghiBuQuy,
     hopDongDuyet,
     hopDongHuy,
     hopDongList,

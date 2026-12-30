@@ -14,21 +14,23 @@
 // [2026-12-11 10:40 AM khanhtd] PHASE-044 — giờ làm thêm trong giới hạn ngày của BLLĐ (căn cứ miễn thuế, kế toán trưởng 2026-12-11) (đóng góp)
 import type { OtKind } from './luong.js';
 
-export const DAY_CODES = ['X', 'X/2', 'P', 'L', 'R', 'HT', 'RO', 'Ô', 'TS', 'V', 'N'] as const;
+// [2026-12-29 04:27 PM khanhtd] PHASE-044 — NB nghỉ bù (hưởng lương, trừ quỹ nghỉ bù) (đóng góp)
+// [2026-12-30 09:19 AM khanhtd] PHASE-044 — G làm theo giờ: công = giờ làm ÷ giờ làm việc / ngày (vd 3 giờ = 0,375 công), phần còn lại của ngày không tính là vắng (đóng góp)
+export const DAY_CODES = ['X', 'X/2', 'P', 'L', 'R', 'HT', 'RO', 'Ô', 'TS', 'V', 'N', 'NB', 'G'] as const;
 export type DayCode = (typeof DAY_CODES)[number];
-export const HALF_CODES = ['X', 'P', 'R', 'HT', 'RO', 'Ô', 'V'] as const;
+export const HALF_CODES = ['X', 'P', 'R', 'HT', 'RO', 'Ô', 'V', 'NB'] as const;
 export type HalfCode = (typeof HALF_CODES)[number];
 
 /** Phần công hưởng lương của một đơn vị ngày mang mã này. */
-const PAID_UNITS: Partial<Record<DayCode, number>> = { X: 1, 'X/2': 0.5, P: 1, L: 1, R: 1, HT: 1 };
+const PAID_UNITS: Partial<Record<DayCode, number>> = { X: 1, 'X/2': 0.5, P: 1, L: 1, R: 1, HT: 1, NB: 1 };
 const UNPAID = new Set<DayCode>(['RO', 'Ô', 'TS', 'V']);
 /** Mã có đi làm (làm thêm hợp lệ trong ngày thường). */
-const WORKING = new Set<DayCode>(['X', 'X/2', 'HT']);
+const WORKING = new Set<DayCode>(['X', 'X/2', 'HT', 'G']);
 
-export type LeaveKind = 'annual' | 'paid' | 'unpaid' | 'sick' | 'maternity' | 'support' | 'ot' | 'forgot_punch';
+export type LeaveKind = 'annual' | 'paid' | 'unpaid' | 'sick' | 'maternity' | 'support' | 'ot' | 'forgot_punch' | 'comp';
 /** Mã công của đơn nghỉ / hỗ trợ / quên chấm (đơn làm thêm không đổi mã). */
 export const LEAVE_CODE: Record<Exclude<LeaveKind, 'ot'>, HalfCode | 'TS'> = {
-  annual: 'P', paid: 'R', unpaid: 'RO', sick: 'Ô', maternity: 'TS', support: 'HT', forgot_punch: 'X',
+  annual: 'P', paid: 'R', unpaid: 'RO', sick: 'Ô', maternity: 'TS', support: 'HT', forgot_punch: 'X', comp: 'NB',
 };
 
 export type Calendar = { period: string; weeklyOff: number[]; holidays: string[] };
@@ -67,6 +69,8 @@ export function defaultDayCode(date: string, cal: Calendar): DayCode {
 export type DayIn = {
   date: string; code: DayCode; halfCode?: HalfCode | null; shiftCode?: string | null;
   otHours: number; nightHours: number; otNightHours: number; note?: string;
+  /** Giờ làm của ngày G (làm theo giờ); mã khác = 0. */
+  workHours?: number;
 };
 
 /** Kiểm một ngày công. `field` là tiền tố ô trên màn (vd `days[3]`). */
@@ -84,19 +88,26 @@ export function checkDay(d: DayIn, cal: Calendar, field: string): Finding[] {
   if (d.otHours > 0 && kind === 'weekday' && !WORKING.has(d.code) && !(d.halfCode && WORKING.has(d.halfCode))) {
     f.push({ field: `${field}.otHours`, code: 'NS_CC_OT_NO_WORK', title: `Ngày ${d.date} không đi làm (${d.code}) mà có giờ làm thêm`, level: 'block' });
   }
-  if (d.code === 'X' && kind !== 'weekday') {
+  const wh = d.workHours ?? 0;
+  if (d.code === 'G') {
+    if (!(wh > 0 && wh <= 24)) f.push({ field: `${field}.workHours`, code: 'NS_CC_G_HOURS', title: `Ngày ${d.date} làm theo giờ (G): nhập số giờ làm, lớn hơn 0`, level: 'block' });
+    if (d.halfCode) f.push({ field: `${field}.halfCode`, code: 'NS_CC_HALF', title: 'Ngày làm theo giờ (G) không chia đôi', level: 'block' });
+  } else if (wh > 0) f.push({ field: `${field}.workHours`, code: 'NS_CC_G_HOURS', title: `Ngày ${d.date}: chỉ mã G (làm theo giờ) mới có giờ làm`, level: 'block' });
+  if ((d.code === 'X' || d.code === 'G') && kind !== 'weekday') {
     f.push({ field: `${field}.code`, code: 'NS_CC_WORK_ON_OFF', title: `Ngày ${d.date} là ngày ${kind === 'holiday' ? 'lễ' : 'nghỉ tuần'}: đi làm ngày này ghi mã ${kind === 'holiday' ? 'L' : 'N'} kèm giờ làm thêm`, level: 'warn' });
   }
   return f;
 }
 
-export type DayRow = Pick<DayIn, 'date' | 'code' | 'halfCode' | 'otHours' | 'nightHours' | 'otNightHours'>;
+export type DayRow = Pick<DayIn, 'date' | 'code' | 'halfCode' | 'otHours' | 'nightHours' | 'otNightHours' | 'workHours'>;
 
 export type Attendance = {
   paidDays: number; unpaidDays: number; annualDays: number; sickDays: number; maternityDays: number; holidayDays: number;
   otWeekday: number; otWeekend: number; otHoliday: number; nightHours: number; otNightHours: number;
   /** Giờ làm thêm trong giới hạn ngày (NĐ 145/2020 Điều 60): ngày thường ≤ 50% giờ làm bình thường và tổng ≤ 12 giờ; nghỉ tuần, lễ ≤ 12 giờ. */
   otEligWeekday: number; otEligWeekend: number; otEligHoliday: number;
+  /** Giờ làm của các ngày G (làm theo giờ). */
+  hourlyHours: number;
 };
 
 const add = (a: Attendance, code: DayCode, units: number) => {
@@ -114,22 +125,25 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 export function summarize(days: DayRow[], cal: Calendar, hoursPerDay = 8): Attendance {
   const a: Attendance = {
     paidDays: 0, unpaidDays: 0, annualDays: 0, sickDays: 0, maternityDays: 0, holidayDays: 0, otWeekday: 0, otWeekend: 0, otHoliday: 0, nightHours: 0, otNightHours: 0,
-    otEligWeekday: 0, otEligWeekend: 0, otEligHoliday: 0,
+    otEligWeekday: 0, otEligWeekend: 0, otEligHoliday: 0, hourlyHours: 0,
   };
   const dayCap = Math.max(0, Math.min(hoursPerDay / 2, 12 - hoursPerDay));
   for (const d of days) {
-    if (d.halfCode) { add(a, d.code, 0.5); add(a, d.halfCode, 0.5); } else add(a, d.code, 1);
+    if (d.code === 'G') { const h = d.workHours ?? 0; a.paidDays += Math.min(1, h / hoursPerDay); a.hourlyHours += h; }
+    else if (d.halfCode) { add(a, d.code, 0.5); add(a, d.halfCode, 0.5); } else add(a, d.code, 1);
     const k = dayKind(d.date, cal);
     if (k === 'holiday') a.otHoliday += d.otHours; else if (k === 'weekend') a.otWeekend += d.otHours; else a.otWeekday += d.otHours;
     if (k === 'holiday') a.otEligHoliday += Math.min(d.otHours, 12); else if (k === 'weekend') a.otEligWeekend += Math.min(d.otHours, 12); else a.otEligWeekday += Math.min(d.otHours, dayCap);
     a.nightHours += d.nightHours;
     a.otNightHours += d.otNightHours;
   }
-  for (const key of Object.keys(a) as (keyof Attendance)[]) a[key] = round2(a[key]);
+  // G: công lẻ theo giờ (3 / 8 = 0,375) giữ 4 số lẻ để lương không lệch do làm tròn
+  for (const key of Object.keys(a) as (keyof Attendance)[]) a[key] = key === 'paidDays' ? Math.round(a[key] * 10000) / 10000 : round2(a[key]);
   return a;
 }
 
-export type LeaveReq = { kind: LeaveKind; fromDate: string; toDate: string; halfDay: boolean; hours: number; nightHours: number };
+export type LeaveReq = { kind: LeaveKind; fromDate: string; toDate: string; halfDay: boolean; hours: number; nightHours: number; /** Đơn làm thêm đã duyệt: pay tính tiền, comp tính nghỉ bù. */ otMode?: OtMode | null };
+export type OtMode = 'pay' | 'comp';
 
 /** Một thay đổi ngày công do đơn: đặt mã (nghỉ / quên chấm) hoặc cộng giờ làm thêm. */
 export type DayEffect = { date: string; set?: { code: DayCode; halfCode: HalfCode | null }; addOt?: { hours: number; nightHours: number } };
@@ -141,7 +155,8 @@ export type DayEffect = { date: string; set?: { code: DayCode; halfCode: HalfCod
  */
 export function requestEffects(r: LeaveReq, cal: Calendar): DayEffect[] {
   const dates = datesOf(cal.period).filter((d) => d >= r.fromDate && d <= r.toDate);
-  if (r.kind === 'ot') return dates.map((date) => ({ date, addOt: { hours: r.hours, nightHours: r.nightHours } }));
+  // Làm thêm tính nghỉ bù: không cộng vào giờ làm thêm của bảng công (không trả tiền), giờ vào quỹ nghỉ bù
+  if (r.kind === 'ot') return r.otMode === 'comp' ? [] : dates.map((date) => ({ date, addOt: { hours: r.hours, nightHours: r.nightHours } }));
   const code = LEAVE_CODE[r.kind];
   return dates
     .filter((d) => dayKind(d, cal) === 'weekday')
@@ -184,3 +199,18 @@ export const DEFAULT_OT_WARN_HOURS = 35;
 export const otMonthHours = (a: Pick<Attendance, 'otWeekday' | 'otWeekend' | 'otHoliday'>): number => Math.round((a.otWeekday + a.otWeekend + a.otHoliday) * 100) / 100;
 /** Vượt mốc cảnh báo: mốc 0 = không cảnh báo; đúng bằng mốc chưa tính là vượt. Chỉ cảnh báo, không chặn chốt công. */
 export const overOtWarn = (hours: number, warn: number): boolean => warn > 0 && hours > warn;
+
+// [2026-12-29 04:27 PM khanhtd] PHASE-044 — nghỉ bù: tỷ lệ đổi giờ làm thêm, giờ trừ quỹ của đơn Nghỉ bù (chủ đơn vị chốt 29/12/2026) (đóng góp)
+/** Tỷ lệ đổi khi chưa khai: 1 giờ làm thêm = 1 giờ nghỉ bù. */
+export const DEFAULT_COMP_RATIO = 1;
+/** Giờ nghỉ bù được cộng của đơn làm thêm chọn nghỉ bù = giờ làm thêm × tỷ lệ đổi (làm tròn 2 số lẻ). */
+export const compEarned = (otHours: number, ratio: number): number => Math.round(otHours * ratio * 100) / 100;
+/** Giờ đơn Nghỉ bù trừ khỏi quỹ: số ngày đi làm của đơn (bỏ nghỉ tuần / lễ) × giờ làm việc / ngày; nửa ngày = một nửa. Không lịch bảng công thì dùng nghỉ Chủ nhật. */
+export function compUsed(r: Pick<LeaveReq, 'fromDate' | 'toDate' | 'halfDay'>, hoursPerDay: number, holidays: readonly string[] = [], weeklyOff: readonly number[] = [0]): number {
+  let days = 0;
+  for (let t = Date.parse(`${r.fromDate}T00:00:00Z`); t <= Date.parse(`${r.toDate}T00:00:00Z`); t += 86_400_000) {
+    const d = new Date(t).toISOString().slice(0, 10);
+    if (!holidays.includes(d) && !weeklyOff.includes(weekday(d))) days += 1;
+  }
+  return Math.round((r.halfDay ? Math.min(days, 0.5) : days) * hoursPerDay * 100) / 100;
+}

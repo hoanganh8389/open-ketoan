@@ -186,4 +186,30 @@ describe.skipIf(!HAS)('PHASE-044 — chấm công POS: nhận lượt, ghép h�
     l = await list(ctx);
     expect((l.items as any[]).some((p) => p.otOver)).toBe(false);
   });
+
+  // [2026-12-30 09:19 AM khanhtd] PHASE-044 — mã công G làm theo giờ: nhập tay và lấy từ POS (đóng góp)
+  it('ngày làm theo giờ (G): 3 giờ = 0,375 công; thiếu giờ bị chặn; POS dưới nửa công điền G với giờ thật', async () => {
+    const ts = (ok(await req(ctx, 'GET', `${M}/bang-cong?period=2026-12`)).items as any[]).find((t) => t.branchCode === 'CN01');
+    let d = ok(await req(ctx, 'GET', `${M}/bang-cong/${ts.id}`));
+    if (d.status === 'closed') d = ok(await req(ctx, 'POST', `${M}/bang-cong/${ts.id}/mo-lai`, { version: d.version, reason: 'Thử mã G' }));
+    const emp = (t: any, code: string) => t.employees.find((e: any) => e.employeeCode === code);
+    const before = emp(d, 'NVP2').summary.paidDays;
+    // Thiếu giờ → chặn
+    const bad = await req(ctx, 'POST', `${M}/bang-cong/${ts.id}/ngay`, { version: d.version, days: [{ employeeId: ids.NVP2, date: '2026-12-14', code: 'G' }] });
+    expect(bad.statusCode).toBeGreaterThanOrEqual(400);
+    expect(bad.body).toContain('NS_CC_G_HOURS');
+    const t1 = ok(await req(ctx, 'POST', `${M}/bang-cong/${ts.id}/ngay`, { version: d.version, days: [{ employeeId: ids.NVP2, date: '2026-12-14', code: 'G', workHours: 3 }] }));
+    const g = emp(t1, 'NVP2').days.find((x: any) => x.date === '2026-12-14');
+    expect([g.code, g.workHours]).toEqual(['G', 3]);
+    expect(emp(t1, 'NVP2').summary.paidDays).toBeCloseTo(before - 1 + 0.375, 4);
+    // Đổi lại X thì bỏ giờ làm
+    const t2 = ok(await req(ctx, 'POST', `${M}/bang-cong/${ts.id}/ngay`, { version: t1.version, days: [{ employeeId: ids.NVP2, date: '2026-12-14', code: 'X' }] }));
+    expect(emp(t2, 'NVP2').days.find((x: any) => x.date === '2026-12-14').workHours ?? 0).toBe(0);
+    // POS: lượt 3 giờ (0,375 công) của NVP1 ngày 15 → G3
+    ok(await byKey(ctx, { punches: [punch({ recordId: 41, workDate: '2026-12-15', checkInAt: '2026-12-15T01:00:00Z', checkOutAt: '2026-12-15T04:00:00Z', status: 've_som', workedMinutes: 180, workValue: 0.375, updatedAt: '2026-12-15T04:00:05Z' })] }));
+    const r = ok(await req(ctx, 'POST', `${M}/bang-cong/${ts.id}/lay-pos`, { version: t2.version }));
+    const p15 = emp(r.timesheet, 'NVP1').days.find((x: any) => x.date === '2026-12-15');
+    expect([p15.code, p15.workHours, p15.source]).toEqual(['G', 3, 'pos']);
+    expect(r.result.review.some((x: any) => x.date === '2026-12-15')).toBe(false);
+  });
 });

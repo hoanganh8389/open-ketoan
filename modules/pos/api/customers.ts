@@ -67,14 +67,29 @@ export async function searchCustomers(tx: Tx, q: string): Promise<Customer[]> {
 export const VN_FROM = 'àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ';
 export const VN_TO = [...VN_FROM].map(fold).join('');
 
+// [2026-12-30 02:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-151: nhiều khách cùng SĐT → mã nhỏ nhất (thứ tự cố định, trước đây tuỳ CSDL) (đóng góp)
 export async function customerByPhone(tx: Tx, phone: string): Promise<Customer | null> {
   const digits = phone.replace(/\D/g, '');
   if (digits.length < 9) return null;
   const rows = (await sql<Row>`
     SELECT ${COLS} FROM bizcity_read.partners
      WHERE ${ACTIVE_CUSTOMER} AND (code = ${digits} OR regexp_replace(coalesce(mobile, ''), '\\D', '', 'g') = ${digits} OR regexp_replace(coalesce(phone, ''), '\\D', '', 'g') = ${digits})
-     ORDER BY (code = ${digits}) DESC LIMIT 1`.execute(tx)).rows;
+     ORDER BY (code = ${digits}) DESC, code LIMIT 1`.execute(tx)).rows;
   return (await withOrders(tx, rows))[0] ?? null;
+}
+
+// [2026-12-30 02:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-151: mọi khách (đang dùng) mang một SĐT, cùng điều kiện và thứ tự với customerByPhone (đóng góp)
+/**
+ * Mã các khách đang dùng khớp một SĐT — cùng điều kiện với `customerByPhone` (mã khách = SĐT, hoặc ô Di động / Điện thoại trùng đủ chữ số),
+ * cùng thứ tự: mã = SĐT đứng đầu, còn lại theo mã tăng dần. Phần tử đầu là khách máy bán chọn khi tra SĐT (khách chính). SĐT dưới 9 chữ số → [].
+ */
+export async function customerCodesByPhone(tx: Tx, phone: string): Promise<string[]> {
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length < 9) return [];
+  return (await sql<{ code: string }>`
+    SELECT code FROM bizcity_read.partners
+     WHERE ${ACTIVE_CUSTOMER} AND (code = ${digits} OR regexp_replace(coalesce(mobile, ''), '\\D', '', 'g') = ${digits} OR regexp_replace(coalesce(phone, ''), '\\D', '', 'g') = ${digits})
+     ORDER BY (code = ${digits}) DESC, code LIMIT 50`.execute(tx)).rows.map((r) => r.code);
 }
 
 export async function customerByCode(tx: Tx, code: string): Promise<Customer | null> {

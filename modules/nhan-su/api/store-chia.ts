@@ -6,14 +6,14 @@ import type { Tx } from './store.js';
 
 /** Ngày công của bảng công (đã chốt) theo nhân viên, kèm giờ của ca xếp ngày đó (trống = không xếp ca). */
 export async function splitDaysOf(tx: Tx, timesheetId: string): Promise<Map<string, SplitDay[]>> {
-  const rows = (await sql<{ employee_id: string; code: SplitDay['code']; half_code: SplitDay['halfCode']; shift_hours: string | null; ot_hours: string; support_branch: string | null }>`
-    SELECT d.employee_id::text, d.code, d.half_code, s.work_hours::text AS shift_hours, d.ot_hours::text, d.support_branch
+  const rows = (await sql<{ employee_id: string; code: SplitDay['code']; half_code: SplitDay['halfCode']; shift_hours: string | null; ot_hours: string; support_branch: string | null; work_hours: string | null }>`
+    SELECT d.employee_id::text, d.code, d.half_code, s.work_hours::text AS shift_hours, d.ot_hours::text, d.support_branch, d.work_hours::text
       FROM mod_nhan_su.timesheet_days d LEFT JOIN mod_nhan_su.shifts s ON s.code = d.shift_code
      WHERE d.timesheet_id = ${timesheetId}::bigint
      ORDER BY d.employee_id, d.work_date`.execute(tx)).rows;
   const out = new Map<string, SplitDay[]>();
   for (const r of rows) {
-    const day: SplitDay = { code: r.code, halfCode: r.half_code, shiftHours: r.shift_hours === null ? null : Number(r.shift_hours), otHours: Number(r.ot_hours), supportBranch: r.support_branch };
+    const day: SplitDay = { code: r.code, halfCode: r.half_code, shiftHours: r.shift_hours === null ? null : Number(r.shift_hours), otHours: Number(r.ot_hours), supportBranch: r.support_branch, workHours: Number(r.work_hours ?? 0) };
     out.set(r.employee_id, [...(out.get(r.employee_id) ?? []), day]);
   }
   return out;

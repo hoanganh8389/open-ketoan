@@ -36,6 +36,9 @@ describe('nhập Excel — dựng đầu vào', () => {
       expect.stringContaining('Loại hợp đồng'), 'Thiếu ngày bắt đầu', expect.stringContaining('Lương cơ bản'),
     ]);
     expect(docNgayCong({ employeeCode: 'NV1', date: '01/12/2026', code: 'ZZ', otHours: '30' }).errors).toHaveLength(2);
+    // mã G làm theo giờ: cột Giờ làm (G)
+    expect(docNgayCong({ employeeCode: 'NV1', date: '01/12/2026', code: 'g', workHours: '3' })).toMatchObject({ errors: [], value: { code: 'G', workHours: 3 } });
+    expect(docNgayCong({ employeeCode: 'NV1', date: '01/12/2026', code: 'G', workHours: '30' }).errors).toHaveLength(1);
   });
   it('hợp đồng: nhãn và từ quen gọi đều nhận', () => {
     expect([docHopDong({ kind: 'không thời hạn' }).value.kind, docHopDong({ kind: 'XĐTH' }).value.kind, docHopDong({ probationLevel: 'đại học' }).value.probationLevel])
