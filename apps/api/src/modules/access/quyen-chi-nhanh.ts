@@ -304,6 +304,8 @@ function docKeysCuaYeuCau(req: FastifyRequest): string[] {
   const take = (o: unknown) => { const k = o && typeof o === 'object' ? (o as { docKey?: unknown }).docKey : undefined; if (typeof k === 'string' && k) out.add(k); };
   take(req.body);
   take(req.params);
+  // [2026-12-30 08:49 PM Nguyễn Văn Thủy] VFER-V6 — lệnh GET hỏi theo docKey trên truy vấn (vd phân lô của phiếu): chi nhánh của chính chứng từ, không tước quyền đọc (giao quyền: Nguyễn Văn Thủy đóng dấu thay) (đóng góp)
+  if (req.method === 'GET') take(req.query);
   const docs = req.body && typeof req.body === 'object' ? (req.body as { documents?: unknown }).documents : undefined;
   if (Array.isArray(docs)) docs.forEach(take);
   return [...out];
