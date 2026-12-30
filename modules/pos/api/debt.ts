@@ -10,7 +10,10 @@
  *   ghi hai lần. Lần thu ghi vào mod_pos.debt_collections để chốt ca tách "Thu nợ".
  * - NT-BH-119 thu nợ từng đơn: gửi kèm `orderId` → cùng phiếu thu tiền khách, cùng tài khoản, nhưng chỉ một dòng đối trừ phiếu bán của
  *   đơn đó; thu quá phần đơn còn nợ bị từ chối (POS_PAYMENT_MISMATCH). Đơn nằm trong `allocations` của dòng mod_pos.debt_collections.
+ * - NT-BH-137 đơn ship ghi nợ: `snapshot.debt.ship` = phần nợ là tiền ship (nằm trên 1311 của khách qua phiếu kế toán `-SHK`). Tiền thu vào
+ *   một đơn trả phần ship TRƯỚC (dòng đối trừ trỏ `-SHK`), còn lại mới trả phiếu bán (chốt 24/12 câu 2b). Đơn cũ không có `ship` → như trước.
  */
+// [2026-12-24 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-137: thu nợ trả ship trước (dòng đối trừ trỏ phiếu kế toán -SHK), rồi tiền hàng (đóng góp)
 // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-108: công nợ khách ở máy bán — xem nợ, thu nợ tại quầy (đóng góp)
 import { Errors, roundMoney, sql, type ActionContext } from '@bizcity/module-sdk';
 import { LEDGER } from '@ketoan/ledger-port';
@@ -23,7 +26,13 @@ type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 
 const RECEIVABLE = ['131'];
 
-export type DebtOrder = { orderId: string; code: string; businessDate: string; branchCode: string; saleDocKey: string; debt: number; collected: number; remaining: number };
+export type DebtOrder = {
+  orderId: string; code: string; businessDate: string; branchCode: string; saleDocKey: string; debt: number; collected: number; remaining: number;
+  /** NT-BH-137: phần nợ là tiền ship lúc bán / còn lại (thu nợ trả ship trước), docKey phiếu kế toán -SHK. Đơn không nợ ship: 0, không có docKey. */
+  ship?: number; shipRemaining?: number; shipDocKey?: string;
+  /** NT-BH-137: phần còn nợ theo từng chứng từ, theo thứ tự đối trừ (-SHK trước, phiếu bán sau). */
+  parts?: { docKey: string; amount: number }[];
+};
 export type CustomerDebt = { partnerCode: string; balance: number; orders: DebtOrder[] };
 
 /** Số dư Nợ TK 131 của khách trên sổ tới hôm nay (âm = khách trả trước → coi như 0 nợ). */
@@ -34,8 +43,10 @@ export async function ledgerBalance(ctx: Pick<ActionContext, 'port'>, partnerCod
 
 /** Đơn máy bán của khách còn nợ (nợ ở đơn − phần thu tại quầy đã đối trừ), cũ trước. */
 export async function debtOrders(tx: Tx, partnerCode: string): Promise<DebtOrder[]> {
-  const rows = (await sql<{ order_id: string; code: string; business_date: string; branch_code: string; doc_key: string; debt: string }>`
-    SELECT order_id, code, business_date::text, branch_code, doc_key, (snapshot->'debt'->>'amount') AS debt
+  const rows = (await sql<{ order_id: string; code: string; business_date: string; branch_code: string; doc_key: string; debt: string; ship: string | null; ship_doc_key: string | null }>`
+    SELECT order_id, code, business_date::text, branch_code, doc_key, (snapshot->'debt'->>'amount') AS debt, (snapshot->'debt'->>'ship') AS ship,
+           (SELECT d->>'docKey' FROM jsonb_array_elements(COALESCE(snapshot->'shipCollect'->'docs', '[]'::jsonb)) d
+             WHERE d->>'kind' = 'journal' AND d->>'status' <> 'not_created' LIMIT 1) AS ship_doc_key
       FROM mod_pos.orders
      WHERE customer_code = ${partnerCode} AND status = 'completed' AND COALESCE((snapshot->'debt'->>'amount')::numeric, 0) > 0
      ORDER BY business_date, created_at`.execute(tx)).rows;
@@ -47,7 +58,18 @@ export async function debtOrders(tx: Tx, partnerCode: string): Promise<DebtOrder
   return rows.map((r) => {
     const debt = Number(r.debt);
     const collected = paid.get(r.order_id) ?? 0;
-    return { orderId: r.order_id, code: r.code, businessDate: r.business_date, branchCode: r.branch_code, saleDocKey: r.doc_key, debt, collected, remaining: roundMoney(Math.max(0, debt - collected)) };
+    const remaining = roundMoney(Math.max(0, debt - collected));
+    const ship = Math.min(debt, Number(r.ship ?? 0) || 0);
+    const shipRemaining = roundMoney(Math.min(remaining, Math.max(0, ship - collected)));
+    const shipDocKey = r.ship_doc_key ?? undefined;
+    const parts = [
+      ...(shipRemaining > 0 && shipDocKey ? [{ docKey: shipDocKey, amount: shipRemaining }] : []),
+      ...(remaining - (shipDocKey ? shipRemaining : 0) > 0 ? [{ docKey: r.doc_key, amount: roundMoney(remaining - (shipDocKey ? shipRemaining : 0)) }] : []),
+    ];
+    return {
+      orderId: r.order_id, code: r.code, businessDate: r.business_date, branchCode: r.branch_code, saleDocKey: r.doc_key, debt, collected, remaining,
+      ship, shipRemaining, ...(shipDocKey ? { shipDocKey } : {}), parts,
+    };
   });
 }
 
@@ -69,7 +91,9 @@ export async function withDebtState<T extends Record<string, unknown>>(tx: Tx, i
     const amount = Number((o.debt as { amount?: number } | undefined)?.amount ?? 0);
     if (amount <= 0) return o;
     const collected = roundMoney(Math.min(amount, got.get(String(o.id)) ?? 0));
-    return { ...o, debt: { amount, collected, remaining: roundMoney(amount - collected) } };
+    // NT-BH-137: phần ship trả trước — còn nợ ship = ship − đã thu (không âm). Bill in lại lấy `remaining` làm số tiền QR.
+    const ship = Number((o.debt as { ship?: number } | undefined)?.ship ?? 0);
+    return { ...o, debt: { amount, collected, remaining: roundMoney(amount - collected), ...(ship > 0 ? { ship, shipRemaining: roundMoney(Math.max(0, ship - collected)) } : {}) } };
   });
 }
 
@@ -79,15 +103,37 @@ export async function customerDebt(ctx: ActionContext, partnerCode: string): Pro
   return { partnerCode, balance, orders: orders.filter((o) => o.remaining > 0) };
 }
 
+/** Phần chia vào một đơn; `ship` = phần trả tiền ship (đối trừ `-SHK`, NT-BH-137), còn lại trả phiếu bán. */
+export type Allocation = { orderId: string; code: string; saleDocKey: string; amount: number; ship?: number; shipDocKey?: string };
+
+/** Phần `take` thu vào đơn `o`: trả ship trước (tới hết nợ ship còn lại), còn lại trả hàng (NT-BH-137). */
+export function allocationOf(o: DebtOrder, take: number): Allocation {
+  const ship = o.shipDocKey ? roundMoney(Math.min(take, o.shipRemaining ?? 0)) : 0;
+  return { orderId: o.orderId, code: o.code, saleDocKey: o.saleDocKey, amount: roundMoney(take), ...(ship > 0 ? { ship, shipDocKey: o.shipDocKey } : {}) };
+}
+
+/** Dòng phiếu thu tiền khách của các phần chia: phần ship trỏ `-SHK`, phần hàng trỏ phiếu bán; phần dư không gắn chứng từ. */
+export function receiptLines(parts: readonly Allocation[], rest: number): { lineKey: string; amount: number; invoiceDocKey?: string }[] {
+  const out: { lineKey: string; amount: number; invoiceDocKey?: string }[] = [];
+  for (const p of parts) {
+    const ship = p.ship ?? 0;
+    if (ship > 0 && p.shipDocKey) out.push({ lineKey: String(out.length + 1), amount: ship, invoiceDocKey: p.shipDocKey });
+    const goods = roundMoney(p.amount - (p.shipDocKey ? ship : 0));
+    if (goods > 0) out.push({ lineKey: String(out.length + 1), amount: goods, invoiceDocKey: p.saleDocKey });
+  }
+  if (rest > 0) out.push({ lineKey: String(out.length + 1), amount: rest });
+  return out;
+}
+
 /** Chia số thu vào các đơn còn nợ, cũ trước; phần dư (nợ kế toán ghi ngoài máy bán) không chia về đơn. */
-export function allocate(orders: readonly DebtOrder[], amount: number): { orderId: string; code: string; saleDocKey: string; amount: number }[] {
+export function allocate(orders: readonly DebtOrder[], amount: number): Allocation[] {
   let left = roundMoney(amount);
-  const out: { orderId: string; code: string; saleDocKey: string; amount: number }[] = [];
+  const out: Allocation[] = [];
   for (const o of orders) {
     if (left <= 0) break;
     const take = roundMoney(Math.min(left, o.remaining));
     if (take <= 0) continue;
-    out.push({ orderId: o.orderId, code: o.code, saleDocKey: o.saleDocKey, amount: take });
+    out.push(allocationOf(o, take));
     left = roundMoney(left - take);
   }
   return out;
@@ -129,7 +175,7 @@ export async function collectDebt(ctx: ActionContext, i: CollectInput) {
         reason: 'POS_PAYMENT_MISMATCH', expected: target.remaining, remaining: target.remaining, amount: i.amount, orderId: i.orderId,
       });
     }
-    parts = [{ orderId: target.orderId, code: target.code, saleDocKey: target.saleDocKey, amount: roundMoney(i.amount) }];
+    parts = [allocationOf(target, i.amount)];
   } else {
     parts = allocate(prep.orders, i.amount);
   }
@@ -146,10 +192,7 @@ export async function collectDebt(ctx: ActionContext, i: CollectInput) {
     partner: { code: i.partnerCode, name: i.partnerName ?? '' },
     methodCode: i.method,
     direction: 'in' as const,
-    lines: [
-      ...parts.map((p, n) => ({ lineKey: String(n + 1), amount: p.amount, invoiceDocKey: p.saleDocKey })),
-      ...(rest > 0 ? [{ lineKey: String(parts.length + 1), amount: rest }] : []),
-    ],
+    lines: receiptLines(parts, rest), // NT-BH-137: phần ship trỏ -SHK trước, phần hàng trỏ phiếu bán
     totals: { total: i.amount },
   };
   await soPos(ctx).submit(doc, { ngay: true }); // KHUNG-ERP: thu nợ luôn ghi sổ ngay
