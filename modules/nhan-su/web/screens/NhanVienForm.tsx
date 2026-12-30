@@ -15,7 +15,7 @@
 // [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
 // [2026-12-21 09:04 AM khanhtd] PHASE-044 — SC-UI-4: bảng người phụ thuộc dùng BangDong của ui-kit (BIZCITY-EXTENSION §3i) thay bảng HTML tự viết (đóng góp)
-import { BangDong, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
+import { BangDong, ErrorBox, Field, Modal, errorText, useApi, useCan, useKhoaQuyen, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
 import { dm04Body, type Dm04Row } from '../dm04';
 // [2026-12-22 10:12 AM khanhtd] PHASE-044 — NT-NS-017: chức vụ, nơi làm việc, email đăng nhập; lưu thì cấp tài khoản + gán vai qua lệnh của lõi (đóng góp)
 import { checkScope } from '../../api/domain/chuc-vu';
@@ -145,6 +145,7 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved, notice }:
   const api = useApi();
   const { t } = useT();
   const can = useCan();
+  const khoa = useKhoaQuyen(); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const isNew = !employee;
   const editable = isNew ? can(P.nvLap) : can(P.nvSua) && employee.isActive;
@@ -312,8 +313,8 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved, notice }:
   return (
     <Modal wide title={isNew ? 'Thêm hồ sơ nhân viên' : `Hồ sơ ${employee.code} — ${employee.fullName}${employee.isActive ? '' : ' (ngừng dùng)'}`} onClose={onClose} footer={<>
       {editable && <button type="button" className="btn btn-primary" disabled={busy} onClick={save} title="Lưu hồ sơ và danh sách người phụ thuộc">Lưu</button>}
-      {!isNew && can(P.nvSua) && <button type="button" className="btn" disabled={busy} onClick={toggleActive}
-        title="Hồ sơ không xoá được (đã dùng ở hợp đồng, bảng lương) — ngừng dùng thay cho xoá">{employee.isActive ? 'Ngừng dùng' : 'Dùng lại'}</button>}
+      {!isNew && <button type="button" className="btn" disabled={(busy) || !!khoa(P.nvSua)} onClick={toggleActive}
+        title={khoa(P.nvSua) ?? "Hồ sơ không xoá được (đã dùng ở hợp đồng, bảng lương) — ngừng dùng thay cho xoá"}>{employee.isActive ? 'Ngừng dùng' : 'Dùng lại'}</button>}
       <button type="button" className="btn" onClick={onClose}>Thoát</button>
     </>}>
       <div className="full" style={{ display: 'grid', gap: 10, minWidth: 0 }}>

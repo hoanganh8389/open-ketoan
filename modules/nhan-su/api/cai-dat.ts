@@ -4,6 +4,7 @@
  */
 // [2026-12-11 09:30 AM khanhtd] PHASE-044 — B4 (S044-6): cài đặt ghi sổ, chi lương, số cấp duyệt (đóng góp)
 import type { ActionContext } from '@bizcity/module-sdk';
+import { APPROVAL, type ApprovalAsk } from '@ketoan/ledger-port/approval';
 import { DEFAULT_SHARE_MIN_HOURS } from './domain/chia-chi-phi.js';
 import { DEFAULT_REMIND_DAYS } from './domain/nhac-han.js';
 import { DEFAULT_COMP_RATIO, DEFAULT_OT_WARN_HOURS } from './domain/cham-cong.js';
@@ -71,8 +72,19 @@ export async function settingText(ctx: ActionContext, name: SettingName): Promis
   return text(await ctx.settings.get<unknown>(KEY[name]));
 }
 
+/** Số cấp mặc định khi loại chứng từ chưa phát hành chính sách cấp duyệt (đọc ngoài ctx.data.module). */
 export async function approvalLevels(ctx: ActionContext): Promise<1 | 2> {
   return Number(await ctx.settings.get<unknown>(KEY.approvalLevels)) === 2 ? 2 : 1;
+}
+
+// [2026-12-30 01:50 AM Nguyễn Văn Thủy] TRINH-DUYET — số cấp theo khung trình duyệt chung (đóng góp)
+/**
+ * Số cấp phải duyệt của chứng từ loại `type`: chính sách chung `DUYET.<LOẠI>[.<CHI NHÁNH>]` (HT12 · Trình duyệt chứng từ: theo số tiền,
+ * nâng theo số lượng / vị trí người lập) qua cổng APPROVAL; chưa phát hành → `macDinh` (cài đặt). Vòng đời nhân sự có tối đa 2 cấp.
+ */
+export async function soCapDuyet(ctx: ActionContext, type: string, x: ApprovalAsk, macDinh: 1 | 2): Promise<1 | 2> {
+  const c = await ctx.port(APPROVAL).levels(type, x);
+  return c ? (c.count >= 2 ? 2 : 1) : macDinh;
 }
 
 /** Cách miễn thuế tiền làm thêm (Q044-6): 'premium' = chỉ phần trả cao hơn giờ thường (mặc định); 'library' = theo cờ TNCN_MIEN_LAM_THEM_BAN_DEM của thư viện. */

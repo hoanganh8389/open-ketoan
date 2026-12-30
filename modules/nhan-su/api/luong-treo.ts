@@ -6,12 +6,12 @@
 import type { ActionContext } from '@bizcity/module-sdk';
 import { dueOf } from './chi-luong.js';
 import { daysBetween } from './domain/bao-hiem.js';
-import { scopeOf, vnToday } from './service.js';
+import { scopeOf, vnToday, chiNhanhHoi } from './service.js';
 import { getRun } from './store.js';
 import { bouncedOpen, orderLines } from './store-lenh-chi.js';
 
 export async function dsLuongTreo(ctx: ActionContext, i: { branchCodes?: string }) {
-  const asked = i.branchCodes ? i.branchCodes.split(',').map((s) => s.trim()).filter(Boolean) : null;
+  const asked = chiNhanhHoi(i.branchCodes);
   const today = vnToday();
   return ctx.data.module(async (tx) => {
     const items = [];

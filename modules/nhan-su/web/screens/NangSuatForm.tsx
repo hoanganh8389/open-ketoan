@@ -255,10 +255,8 @@ export function NangSuatForm({ id, onClose, onChanged }: { id: string; onClose: 
     </>}>
       <div className="full" style={{ display: 'grid', gap: 10, minWidth: 0 }}>
         <ErrorBox error={q.error ? errorText(q.error) : error} />
-        {f && <div className={`alert ${f.fund > 0 ? 'alert-info' : 'alert-warn'}`} role="note">
-          Đạt <b>{f.attainmentPct}%</b> chỉ tiêu · quỹ <b>{money(f.fund)}</b> · Σ trọng số {f.totalWeight}
-          {f.status === 'approved' ? ' — đã duyệt: bảng lương tháng nhận khoản năng suất khi tính lại.' : f.status === 'draft' ? ' — nháp: bảng lương tháng của cửa hàng chưa gửi duyệt được tới khi duyệt / huỷ quỹ.' : `${f.cancelledReason ? ` — ${f.cancelledReason}` : ''}.`}
-          {f.status === 'draft' && f.cancelledReason ? <div>Bỏ duyệt lần trước: {f.cancelledReason}</div> : null}
+        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
+        {f && (f.findings.length > 0 || f.lockedRuns.length > 0) && <div className="alert alert-warn" role="note">
           {f.findings.map((x) => <div key={x.code}>⚠ {x.title}</div>)}
           {f.lockedRuns.length > 0 && <div>Bảng lương tháng đã khoá: {f.lockedRuns.map((r) => `${r.branchCode} (${RUN_STATUS[r.status]})`).join(', ')} — trả lại bảng đó trước khi đổi quỹ.</div>}
         </div>}

@@ -7,7 +7,7 @@
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 // [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
-import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { ErrorBox, Field, Modal, errorText, useApi, useCan, useKhoaQuyen, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { ENTRY_STATUS, M, P, fieldErrors, focusFirst, type DanhMuc, type Employee, type LeaveDetail, type LeaveEntry } from '../lib';
 
 /** Giải thích dấu ? cạnh nhãn từng ô (mỗi ý một dòng). Chỉ ghi điều máy chủ / tài liệu NSU08 thật sự làm. */
@@ -42,6 +42,7 @@ export function PhieuPhepForm({ entry, year, dm, onClose, onDone }: {
 }) {
   const api = useApi();
   const can = useCan();
+  const khoa = useKhoaQuyen(); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const [branch, setBranch] = useState(dm?.branches[0]?.code ?? '');
   const [v, setV] = useState({ employeeId: '', year: String(year), days: '', reason: '' });
@@ -101,11 +102,11 @@ export function PhieuPhepForm({ entry, year, dm, onClose, onDone }: {
 
   if (entry) {
     const pending = entry.status === 'submitted';
-    const canCancel = pending ? can(P.pnLap) : entry.status === 'approved' && can(P.pnDuyet);
+    const canCancel = pending || entry.status === 'approved'; const khoaHuy = khoa(pending ? P.pnLap : P.pnDuyet); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — trạng thái quyết định nút hiện, quyền chỉ khoá kèm lý do (đóng góp)
     return (
       <Modal title={`Phiếu điều chỉnh phép — ${entry.employeeCode} · ${ENTRY_STATUS[entry.status]}`} onClose={onClose} footer={<>
-        {pending && can(P.pnDuyet) && <button type="button" className="btn btn-primary" disabled={busy} onClick={() => decide('duyet', 'Đã duyệt')} title="Duyệt phiếu (người lập không tự duyệt)">Duyệt</button>}
-        {canCancel && <button type="button" className="btn" disabled={busy} onClick={() => decide('huy', 'Đã huỷ')} title="Huỷ phiếu (nhập lý do); phiếu đã duyệt cần quyền duyệt phép">Huỷ phiếu</button>}
+        {pending && <button type="button" className="btn btn-primary" disabled={(busy) || !!khoa(P.pnDuyet)} onClick={() => decide('duyet', 'Đã duyệt')} title={khoa(P.pnDuyet) ?? "Duyệt phiếu (người lập không tự duyệt)"}>Duyệt</button>}
+        {canCancel && <button type="button" className="btn" disabled={(busy) || !!khoaHuy} onClick={() => decide('huy', 'Đã huỷ')} title={khoaHuy ?? "Huỷ phiếu (nhập lý do); phiếu đã duyệt cần quyền duyệt phép"}>Huỷ phiếu</button>}
         <button type="button" className="btn" onClick={onClose}>Thoát</button>
       </>}>
         <div className="full" style={{ display: 'grid', gap: 8 }}>

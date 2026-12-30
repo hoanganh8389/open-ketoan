@@ -7,7 +7,7 @@ import { useState } from 'react';
 // [2026-12-16 02:19 PM khanhtd] PHASE-044 — khuôn MH11 (BIZCITY-EXTENSION §3g): ThanhDanhSach thay FilterLayout + catalog-toolbar; Kỳ vào Bộ lọc, Lập bảng công vào Thêm, Xem / Chấm vào thanh "Đã chọn N";
 //   Ca làm việc có thanh riêng (+ Ca vào Thêm); bảng gọn (đóng góp)
 // [2026-12-16 10:58 PM khanhtd] PHASE-044 — nhập Excel: nút Nhập Excel mở trình nhập 4 bước của ui-kit (§3h) (đóng góp)
-import { DataGrid, ErrorBox, NhapExcel, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, type GridColumn, type ImportKind } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, NhapExcel, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useKhoaQuyen, useChonDong, useNutBang, useQuery, type GridColumn, type ImportKind } from '@ketoan/ui-kit';
 import { M, P, TS_STATUS, WEEKDAY, type DanhMuc, type Shift, type Timesheet } from '../lib';
 import { nhapNgayCong } from '../nhap-excel';
 import { CaForm } from './CaForm';
@@ -18,6 +18,7 @@ import { ChamCongForm, type CongMode } from './ChamCongForm';
 export function ChamCongPage() {
   const api = useApi();
   const can = useCan();
+  const khoa = useKhoaQuyen(); // [2026-12-29 09:38 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const [branches, setBranches] = useState('');
   const [period, setPeriod] = useState('');
   const [mode, setMode] = useState<CongMode | null>(null);
@@ -65,13 +66,13 @@ export function ChamCongPage() {
       <div className="card">
         <ThanhDanhSach lamMoi={() => void list.refetch()} bang={nb}
           chiNhanh={{ value: branches, onChange: setBranches }}
-          them={can(P.ccLap) ? { chinh: { key: 'lap', label: 'Lập bảng công', onClick: () => { setNotice(null); setMode({ kind: 'new' }); } }, luaChon: [] } : undefined}
+          them={{ quyen: P.ccLap, chinh: { key: 'lap', label: 'Lập bảng công', onClick: () => { setNotice(null); setMode({ kind: 'new' }); } }, luaChon: [] }}
           boLoc={bl.boLoc(
             <label>Kỳ <input className="input" type="month" value={bl.nhap.period} onChange={(e) => bl.dat('period', e.target.value)} title="Lọc theo kỳ công" /></label>,
           )}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
             <button type="button" className="btn btn-sm" disabled={!sel} title={sel ? 'Mở bảng công đang chọn' : 'Chọn một dòng ở bảng'} onClick={() => sel && setMode({ kind: 'open', id: sel.id })}>Xem / Chấm</button>
-            {can(P.ccLap) && <button type="button" className="btn btn-sm" disabled={!sel || sel.status !== 'open'} title={!sel ? 'Chọn một bảng công' : sel.status !== 'open' ? 'Bảng công đã chốt / huỷ — mở lại rồi nhập' : 'Nhập ngày công từ Excel vào bảng đang chọn (tệp mẫu có sẵn ngày công hiện tại)'} onClick={() => sel && setNhap(nhapNgayCong(api, sel, '/app/nhan-su/cham-cong'))}>Nhập Excel</button>}
+            <button type="button" className="btn btn-sm" disabled={(!sel || sel.status !== 'open') || !!khoa(P.ccLap)} title={khoa(P.ccLap) ?? (!sel ? 'Chọn một bảng công' : sel.status !== 'open' ? 'Bảng công đã chốt / huỷ — mở lại rồi nhập' : 'Nhập ngày công từ Excel vào bảng đang chọn (tệp mẫu có sẵn ngày công hiện tại)')} onClick={() => sel && setNhap(nhapNgayCong(api, sel, '/app/nhan-su/cham-cong'))}>Nhập Excel</button>
           </> }} />
         <DataGrid<Timesheet> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={columns} rowKey={(t) => t.id} storageKey="nhan-su-bang-cong" exportName="bang-cong"
           emptyText="Chưa có bảng công — kỳ không có bảng công thì bảng lương nhập công tay." onRowDoubleClick={(t) => setMode({ kind: 'open', id: t.id })} />
@@ -79,7 +80,7 @@ export function ChamCongPage() {
       <div className="card" style={{ marginTop: 12 }}>
         <div className="card-body" style={{ paddingBottom: 0 }}><b>Ca làm việc</b></div>
         <ThanhDanhSach thayDauTrang={false} lamMoi={() => void shifts.refetch()} bang={nbCa}
-          them={can(P.ccLap) ? { chinh: { key: 'ca', label: 'Ca', onClick: () => setShift(null) }, luaChon: [] } : undefined} />
+          them={{ quyen: P.ccLap, chinh: { key: 'ca', label: 'Ca', onClick: () => setShift(null) }, luaChon: [] }} />
         <DataGrid<Shift> gon exportRef={nbCa.xuat} columnsRef={nbCa.cot} rows={shifts.data?.items ?? []} columns={shiftCols} rowKey={(s) => s.id} storageKey="nhan-su-ca" exportName="ca-lam-viec"
           emptyText="Chưa khai ca — chấm công không bắt buộc xếp ca." onRowDoubleClick={(s) => can(P.ccLap) && setShift(s)} />
       </div>
