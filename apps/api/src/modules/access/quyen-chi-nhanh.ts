@@ -273,6 +273,10 @@ dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/kho\/kiem-ke\/:id(\/.*)?$/, tra: theoBa
 // Phiếu nhập tay của lõi (/vouchers/:id — sửa, duyệt, xem): mã = id của sự việc kế toán.
 dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/vouchers\/:id(\/.*)?$/, tra: async (t, p) => { const id = soId(p.id); return id ? motMa((await sql<{ c: string }>`
   SELECT b.code AS c FROM accounting_events e JOIN branches b ON b.id = e.branch_id WHERE e.tenant_id = ${t} AND e.id = ${id}`.execute(db)).rows) : []; } });
+// [2026-12-30 07:11 PM Nguyễn Văn Thủy] DOC-THEO-MA — xem chứng từ / xem hạch toán theo mã (/documents/:id…): chi nhánh của chính chứng từ, như /vouchers/:id.
+//   Trước đây lệnh không đăng ký nên người bị giới hạn chi nhánh bị bỏ documents:read → kế toán chi nhánh 403 khi mở phiếu số dư, phiếu của mình (giao quyền: Nguyễn Văn Thủy đóng dấu thay) (đóng góp)
+dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/documents\/:id(\/(?!confirm-receipt$)[^/]+)?$/, tra: async (t, p) => { const id = soId(p.id); return id ? motMa((await sql<{ c: string }>`
+  SELECT b.code AS c FROM accounting_events e JOIN branches b ON b.id = e.branch_id WHERE e.tenant_id = ${t} AND e.id = ${id}`.execute(db)).rows) : []; } });
 
 // [2026-12-20 11:23 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — K08 (chủ dự án chốt 20/12): xác nhận / bỏ xác nhận đã nhận tiền là việc của bên NHẬN; lô có một phiếu ngoài phạm vi thì 403 cả lô
 /** Chi nhánh nhận của các phiếu chuyển tiền theo mã sự việc. Mã lạ hay không phải phiếu chuyển tiền → không có dòng, lệnh tự báo lỗi. */
