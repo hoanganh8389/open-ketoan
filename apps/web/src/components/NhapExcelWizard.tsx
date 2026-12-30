@@ -113,7 +113,10 @@ export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoaiChan; onClose
     try {
       const XLSX = await import('xlsx');
       const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
-      const b: Book = { name: file.name, sheets: wb.SheetNames, read: (s) => XLSX.utils.sheet_to_json<string[]>(wb.Sheets[s]!, { header: 1, raw: false, defval: '', dateNF: 'yyyy-mm-dd' }) };
+      // [2026-12-30 06:38 PM Nguyễn Văn Thủy] SO-DU — ô số định dạng General hiện dạng 2,10189E+12 / 4E-04: chữ hiển thị làm tròn mất số, nên ô số
+      // không định dạng riêng lấy giá trị thật (số tiền lớn, số lẻ nhỏ nhập đúng từng đồng) (đóng góp)
+      const soThat = (ws: import('xlsx').WorkSheet) => { for (const k of Object.keys(ws)) { const c = ws[k] as import('xlsx').CellObject | undefined; if (k[0] !== '!' && c?.t === 'n' && (!c.z || c.z === 'General') && typeof c.v === 'number') c.w = String(c.v); } return ws; };
+      const b: Book = { name: file.name, sheets: wb.SheetNames, read: (s) => XLSX.utils.sheet_to_json<string[]>(soThat(wb.Sheets[s]!), { header: 1, raw: false, defval: '', dateNF: 'yyyy-mm-dd' }) };
       // [2026-11-18 02:00 PM kiennt] NT-DM-007 — loại có khai sheet (vd tệp Xuất 4 sheet của DM16): chọn sẵn sheet trùng tên (đóng góp)
       const gon = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
       const first = (loai.sheet ? wb.SheetNames.find((s) => gon(s) === gon(loai.sheet!)) : undefined) ?? wb.SheetNames.find((s) => !/hướng dẫn|huong dan/i.test(s)) ?? wb.SheetNames[0] ?? '';
