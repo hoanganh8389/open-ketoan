@@ -2,7 +2,7 @@
   "contract": "bizcity_check_report@1",
   "module": "bizcity.phan-quyen",
   "version": "0.1.0",
-  "sourceHash": "sha256:35c8d2c1fce85be8a86fa3781796c394cb860f9dcc751940275752e2d7fded30",
+  "sourceHash": "sha256:061bc4c0d87871826168df37deaa2340c7d39aecda48ad6e4fe1100cd45ec54f",
   "core": {
     "standard": "1.0.0-draft"
   },
@@ -101,6 +101,11 @@
       "result": "not-run"
     },
     {
+      "id": "SC-LIB-2",
+      "conf": [],
+      "result": "pass"
+    },
+    {
       "id": "SC-MOD-1",
       "conf": [
         "CONF-STATIC-1"
@@ -131,5 +136,5 @@
     }
   ],
   "note": "CONF-RUN, CONF-UPG (chạy trên Core thật) chưa có ở bộ kiểm tĩnh — Phase 4.",
-  "ranAt": "2026-11-07T02:55:50.028Z"
+  "ranAt": "2026-12-30T15:58:51.564Z"
 }

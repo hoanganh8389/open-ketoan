@@ -2,7 +2,7 @@
 // [2026-12-30 03:50 PM Nguyễn Văn Thủy] HT12 — vai trò nền xuất trước; nhập đọc một cột vai trò ra tick (đóng góp)
 // [2026-12-30 02:43 PM Nguyễn Văn Thủy] APPROVAL-FLOW — khuôn phẳng: dòng con là việc riêng, ô ✓ / trống / · (đóng góp)
 import { describe, expect, it } from 'vitest';
-import { cotCua, docCotVai, taoBangKe, type TepQuyen } from '../web/lib/bang-ke-quyen';
+import { cotCua, cotTuChon, cotVaiTro, docCotVai, ngoaiTep, taoBangKe, type TepQuyen } from '../web/lib/bang-ke-quyen';
 import type { MatrixData, MatrixRole } from '../web/lib/matrix';
 
 const tep: TepQuyen[] = [{
@@ -47,7 +47,7 @@ describe('Excel phân quyền', () => {
     expect(kq.loi).toEqual([]);
     expect(kq.tick.filter(([, v]) => v).map(([k]) => k).sort()).toEqual(['mua-hang:order-approve', 'mua-hang:order-create', 'mua-hang:order-read']);
   });
-  it('tích ✓ dòng Duyệt cấp 2, bỏ ✓ ở Thêm ⇒ tick đúng; không có mã vai thì đọc cột đầu', () => {
+  it('tích ✓ dòng Duyệt cấp 2, bỏ ✓ ở Thêm ⇒ tick đúng; tệp nhiều vai trò mà không rõ mã thì không tự lấy cột đầu', () => {
     const sh = taoBangKe(tep, m, '30/12/2026');
     const rows = sh.rows.map((x) => [...x]);
     const i = rows.findIndex((r) => r[1] === 'mua-hang:order-approve-final');
@@ -56,9 +56,27 @@ describe('Excel phân quyền', () => {
     const t = new Map(docCotVai(rows, tep, 'r-mua-hang').tick);
     expect(t.get('mua-hang:order-create')).toBe(false);
     expect(t.get('mua-hang:order-approve-final')).toBe(true);
-    const dau = docCotVai(rows, tep);
-    expect(dau.cot).toBe('vitri_ktt [vitri_ktt]');
-    expect(new Map(dau.tick).get('mua-hang:order-create')).toBe(false);
+    // [2026-12-30 10:51 PM Johnny Chu - Chu Hoàng Anh] HT12-NHAP-COT
+    for (const ma of [undefined, 'r-vai-moi']) {
+      const kq = docCotVai(rows, tep, ma);
+      expect(kq.tick).toEqual([]);
+      expect(kq.loi.join()).toMatch(/chọn cột/);
+    }
+    const cot = cotVaiTro(rows);
+    expect(cot.map((c) => c.ma)).toEqual(['vitri_ktt', 'r-mua-hang']);
+    expect(cotTuChon(cot)).toBeUndefined();
+    expect(cotTuChon(cot, 'r-mua-hang')?.ma).toBe('r-mua-hang');
+    expect(new Map(docCotVai(rows, tep, 'vitri_ktt').tick).get('mua-hang:order-create')).toBe(false);
+  });
+  it('tệp một vai trò: lấy cột đó dù mã khác; quyền không có dòng trong tệp được nêu ra', () => {
+    const sh = taoBangKe(tep, { ...m, roles: [m.roles[0]!] }, '30/12/2026');
+    const kq = docCotVai(sh.rows, tep, 'r-vai-moi');
+    expect(kq.cot).toBe('r-mua-hang [r-mua-hang]');
+    const loi = { key: 'periods:lock', label: 'Khoá kỳ' };
+    expect(ngoaiTep([...m.permissions, loi], kq).map((p) => p.key)).toEqual(['periods:lock']);
+    // dòng bị xoá khỏi tệp cũng là "không nói tới"
+    const thieu = docCotVai(sh.rows.filter((r) => r[1] !== 'mua-hang:order-approve-final'), tep);
+    expect(ngoaiTep(m.permissions, thieu).map((p) => p.key)).toEqual(['mua-hang:order-approve-final']);
   });
   it('ô lạ báo lỗi, tích vào ô · bị bỏ qua', () => {
     const sh = taoBangKe(tep, m, '30/12/2026');

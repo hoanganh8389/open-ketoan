@@ -8,9 +8,24 @@ export const messages = {
   vi: {
     'menu.group': 'Phân quyền',
     'menu.editor': 'Quản lý người dùng',
+    // [2026-12-30 10:51 PM Johnny Chu - Chu Hoàng Anh] HT12-NHAP-COT
+    'nhap.nut_goi_y': 'Chọn tệp Xuất Excel đã tích: điền tick theo cột của vai trò này, tệp nhiều vai trò thì hỏi lấy cột nào. Xem lại rồi Lưu',
+    'nhap.khong_doc_duoc': 'Tệp không có ô nào đọc được',
+    'nhap.chon_cot': 'Lấy quyền của vai trò nào?',
+    'nhap.chon_cot_goi_y': 'Tệp có nhiều vai trò. Chọn một: hệ thống chỉ điền tick lên màn, bấm Lưu mới ghi.',
+    'nhap.ngoai_tep': 'Tệp không có dòng cho {so} quyền, giữ như đang tích trên màn ({bat} đang bật). Xem lại trước khi Lưu.',
+    'nhap.dang_bat': 'đang bật',
+    'nhap.dang_tat': 'đang tắt',
   },
   en: {
     'menu.group': 'Permissions',
     'menu.editor': 'User management',
+    'nhap.nut_goi_y': 'Choose a ticked Excel export: fills the ticks from this role’s column, or asks which column when the file has several roles. Review, then Save',
+    'nhap.khong_doc_duoc': 'No readable cell in the file',
+    'nhap.chon_cot': 'Which role should the permissions come from?',
+    'nhap.chon_cot_goi_y': 'The file has several roles. Choose one: this only fills the ticks on screen, nothing is written until you Save.',
+    'nhap.ngoai_tep': 'The file has no row for {so} permissions; they stay as ticked on screen ({bat} on). Review before saving.',
+    'nhap.dang_bat': 'on',
+    'nhap.dang_tat': 'off',
   },
 } as const;
