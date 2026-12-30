@@ -1,17 +1,20 @@
 // [2026-11-20 Nguyễn Văn Thủy] Cơ cấu tổ chức (DM16) — Chi tiết một đơn vị: thông tin, đơn vị con, phân kho, bộ phận (bảng cây / sơ đồ), lịch sử. (đóng góp)
 import { useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, FileText, History, Info, Layers, Network, Pencil, Plus, Trash2, Users, Warehouse as WarehouseIcon } from 'lucide-react';
+import { ChevronDown, FileText, History, IdCard, Info, Layers, Network, Pencil, Plus, Trash2, Users, Warehouse as WarehouseIcon } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Hoi, Loading } from '@/components/ui';
 import { Bang, cotBoPhan, cotDonVi, cotKho } from './Bang';
 import { SoDoBoPhan } from './SoDo';
 import { type HopThoai, type CC, type DonVi, OIc, TrangThai, iconDonVi, ngung, tenCap } from './du-lieu';
 import { BangNho } from '@/components/khung';
+// [2026-12-27 12:15 PM Johnny Chu - Chu Hoàng Anh] BL-15 lát 2 — tab Hồ sơ theo ngày (bốn quan hệ tại ngày, lịch đổi chờ áp có nút huỷ)
+import { HoSoDonVi } from './HoSoDonVi';
+import { dateTime } from '@/lib/format';
 
 /* ------------------------------------------------------------------ chi tiết */
 
-export type Tab = 'tt' | 'con' | 'kho' | 'bp' | 'ls';
+export type Tab = 'tt' | 'hs' | 'con' | 'kho' | 'bp' | 'ls';
 
 export function ChiTiet({ cc, u, canWrite, onSel, mo }: { cc: CC; u: DonVi; canWrite: boolean; onSel: (c: string) => void; mo: (h: HopThoai) => void }) {
   const [tab, setTab] = useState<Tab>('tt');
@@ -66,7 +69,7 @@ export function ChiTiet({ cc, u, canWrite, onSel, mo }: { cc: CC; u: DonVi; canW
 
       <div className="ccm-the-trang ccm-noi-dung">
         <div className="ccm-tabs">
-          {([['tt', 'Thông tin', <Info key="i" size={16} />], ['con', 'Đơn vị con', <Network key="i" size={16} />], ['kho', 'Phân kho', <WarehouseIcon key="i" size={16} />], ['bp', 'Bộ phận', <Users key="i" size={16} />], ['ls', 'Lịch sử', <History key="i" size={16} />]] as const).map(([t, nhan, ic]) => (
+          {([['tt', 'Thông tin', <Info key="i" size={16} />], ['hs', 'Hồ sơ theo ngày', <IdCard key="i" size={16} />], ['con', 'Đơn vị con', <Network key="i" size={16} />], ['kho', 'Phân kho', <WarehouseIcon key="i" size={16} />], ['bp', 'Bộ phận', <Users key="i" size={16} />], ['ls', 'Lịch sử', <History key="i" size={16} />]] as const).map(([t, nhan, ic]) => (
             <button key={t} type="button" className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{ic} {nhan}</button>
           ))}
         </div>
@@ -142,6 +145,7 @@ export function ChiTiet({ cc, u, canWrite, onSel, mo }: { cc: CC; u: DonVi; canW
                   rong={<>{u.name} chưa có bộ phận.</>} />}
             </>
           )}
+          {tab === 'hs' && <HoSoDonVi code={u.code} canWrite={canWrite} />}
           {tab === 'ls' && <LichSu u={u} />}
         </div>
       </div>
@@ -152,12 +156,12 @@ export function ChiTiet({ cc, u, canWrite, onSel, mo }: { cc: CC; u: DonVi; canW
 
 /* ------------------------------------------------------------------ lịch sử */
 
-export interface DoiCha { id: string; at: string; data: { code: string; tu: string | null; den: string | null; duongDanCu: string; apDung: string | null; nguoi: string } }
+export interface DoiCha { id: string; at: string; data: { code: string; tu: string | null; den: string | null; duongDanCu: string; apDung: string | null; nguoi: string; lich?: boolean; huyLich?: string; apLich?: string } }
 export interface SuaDong { at: string; by: string; action: string; changes: string[] }
 export function LichSu({ u }: { u: DonVi }) {
   const dc = useQuery({ queryKey: ['co-cau-doi-cha', u.code], queryFn: () => api.get<DoiCha[]>('/api/v1/co-cau/doi-cha', { code: u.code }) });
   const sua = useQuery({ queryKey: ['co-cau-history', 'branch', u.code], queryFn: () => api.get<SuaDong[]>('/api/v1/co-cau/history', { type: 'branch', code: u.code }) });
-  const t = (iso: string) => new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour12: false });
+  const t = (iso: string) => dateTime(iso);
   return (
     <div style={{ display: 'grid', gap: 14 }}>
       <div>
@@ -170,7 +174,7 @@ export function LichSu({ u }: { u: DonVi }) {
             { key: 'tu', header: 'Từ', render: (x) => x.data.tu ?? '(gốc)' },
             { key: 'den', header: 'Sang', render: (x) => x.data.den ?? '(gốc)' },
             { key: 'duongDanCu', header: 'Đường dẫn cũ', className: 'mono muted', render: (x) => x.data.duongDanCu },
-            { key: 'apDung', header: 'Áp dụng từ', render: (x) => x.data.apDung ?? 'ngay' },
+            { key: 'apDung', header: 'Áp dụng từ', render: (x) => `${x.data.apDung ?? 'ngay'}${x.data.lich ? ' (lên lịch)' : ''}${x.data.huyLich ? ' (đã huỷ lịch)' : ''}${x.data.apLich ? ' (tự áp khi tới ngày)' : ''}` },
             { key: 'nguoi', header: 'Người làm', render: (x) => x.data.nguoi },
           ]} />
           </div>

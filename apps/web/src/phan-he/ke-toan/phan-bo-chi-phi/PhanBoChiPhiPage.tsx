@@ -45,6 +45,8 @@ interface ChiTiet extends LanChay {
   canhBao: string[]; boQua: { unit: string; account: string; costItem: string | null; amount: number; lyDo: string }[];
   bienDong: { shop: string; truoc: number; nay: number; pct: number; giaiTrinh: string }[]; soNgay: Record<string, number>; laNguoiChay?: boolean; chuSoHuu?: boolean; nguonDoi?: boolean; dong: DongBangKe[]; chungTuNguon: ChungTuNguon[]; hachToan: DongHachToan[];
   shop: { code: string; name: string; nhanPhanBo: boolean }[];
+  /** Lần chạy chia theo tỷ lệ % (mã shop → %); null = theo trọng số hạng. */
+  tyLe?: Record<string, number> | null;
 }
 interface DongViPham { lineId: string; entryId: string; entryNo: string; docNo: string; postingDate: string; unit: string; unitName: string; account: string; costItem: string | null; costItemAccount: string | null; amount: number; description: string; lyDo: string[]; chapNhan: { reason: string; by: string; at: string } | null }
 interface PL { code: string; name: string; chiNhanh?: string; tierName?: string | null; soShop?: number; doanhThu: number; giaVon: number; laiGop: number; chiPhiTrucTiep: number; laiDongGop: number; nhanTuChiNhanh: number; nhanTuHo: number; laiThuan: number }
@@ -149,18 +151,78 @@ function TheLanChay({ ky }: { ky: string }) {
   );
 }
 
+// [2026-12-24 06:40 AM Nguyễn Văn Thủy] BL-10 — Chạy thử chọn cách chia: theo trọng số hạng (như cũ) hoặc theo tỷ lệ % nhập cho từng shop nhận phân bổ;
+//   tổng phải đúng 100% (báo lỗi tại ô Tổng trước khi gửi, máy chủ chặn lại); đổi tỷ lệ so với lần chạy thử đang có thì máy chủ lập bản mới (FR54) (đóng góp)
+interface ShopNhan { code: string; name: string; parentCode: string | null; tierName: string | null; weight: number }
+const tron2 = (x: number) => Math.round(x * 100) / 100;
+/** Tỷ lệ gợi ý = trọng số hạng quy về 100% (dòng cuối nhận phần làm tròn) — form không trắng. */
+const tyLeGoiY = (ds: ShopNhan[]): Record<string, string> => {
+  const tong = ds.reduce((s, x) => s + (x.weight || 0), 0);
+  if (!ds.length || !tong) return Object.fromEntries(ds.map((x) => [x.code, '']));
+  const out: Record<string, string> = {};
+  let da = 0;
+  ds.forEach((x, i) => { const v = i === ds.length - 1 ? tron2(100 - da) : tron2((x.weight / tong) * 100); da = tron2(da + v); out[x.code] = String(v).replace('.', ','); });
+  return out;
+};
+const soPct = (v: string) => (v.trim() === '' ? 0 : Number(v.replace(',', '.')));
+
 function HopChayThu({ ky, onClose, onDone }: { ky: string; onClose: () => void; onDone: (id: string) => void }) {
   const { t } = useT();
   const [k, setK] = useState(ky);
   const [ngay, setNgay] = useState<{ shop: string; days: string }[]>([]);
+  const [cach, setCach] = useState<'hang' | 'ty-le'>('hang');
+  const shops = useQuery({ queryKey: ['pb-shop-nhan'], enabled: cach === 'ty-le', queryFn: () => api.get<ShopNhan[]>(`${P}/shop-nhan`) });
+  const [pct, setPct] = useState<Record<string, string> | null>(null);
+  useEffect(() => { if (shops.data && !pct) setPct(tyLeGoiY(shops.data)); }, [shops.data, pct]);
+  const tongPct = tron2(Object.values(pct ?? {}).reduce((s, v) => s + (Number.isFinite(soPct(v)) ? soPct(v) : 0), 0));
+  const oSai = Object.entries(pct ?? {}).filter(([, v]) => !Number.isFinite(soPct(v)) || soPct(v) < 0).map(([c]) => c);
+  const [loiTong, setLoiTong] = useState<string | null>(null);
   const run = useMutation({
-    mutationFn: () => api.post<ChiTiet>(`${P}/chay-thu`, { ky: k, soNgay: Object.fromEntries(ngay.filter((x) => x.shop.trim() && x.days !== '').map((x) => [x.shop.trim(), Number(x.days)])) }),
+    mutationFn: () => api.post<ChiTiet>(`${P}/chay-thu`, {
+      ky: k, soNgay: Object.fromEntries(ngay.filter((x) => x.shop.trim() && x.days !== '').map((x) => [x.shop.trim(), Number(x.days)])),
+      ...(cach === 'ty-le' && pct ? { tyLe: Object.fromEntries(Object.entries(pct).filter(([, v]) => soPct(v) > 0).map(([c, v]) => [c, soPct(v)])) } : {}),
+    }),
     onSuccess: (r) => onDone(r.id),
   });
+  const chay = () => {
+    if (cach === 'ty-le') {
+      if (!pct || !shops.data?.length) { setLoiTong('Chưa có shop nhận phân bổ'); return; }
+      if (oSai.length) { setLoiTong(`Tỷ lệ không hợp lệ: ${oSai.join(', ')}`); return; }
+      if (Math.abs(tongPct - 100) > 0.001) { setLoiTong(`Tổng phải đúng 100% (đang ${String(tongPct).replace('.', ',')}%)`); return; }
+    }
+    setLoiTong(null);
+    run.mutate();
+  };
   return (
     <Modal small title={t('ketoan:cost_alloc.btn_run')} onClose={onClose} helpKey="phan-bo-chi-phi-chung"
-      footer={<><button className="btn" onClick={onClose}>{t('ketoan:action.back')}</button><button className="btn btn-primary" disabled={run.isPending || !k} title={!k ? t('ketoan:cost_alloc.tip_choose_period') : undefined} onClick={() => run.mutate()}>{t('ketoan:cost_alloc.btn_run')}</button></>}>
+      footer={<><button className="btn" onClick={onClose}>{t('ketoan:action.back')}</button><button className="btn btn-primary" disabled={run.isPending || !k} title={!k ? t('ketoan:cost_alloc.tip_choose_period') : undefined} onClick={chay}>{t('ketoan:cost_alloc.btn_run')}</button></>}>
       <Field label={t('period.label')}><input type="month" className="input" value={k} onChange={(e) => setK(e.target.value)} /></Field>
+      <Field label="Cách chia" tip="Theo trọng số hạng: chia theo hạng shop (DM hạng shop). Theo tỷ lệ %: nhập % cho từng shop nhận phân bổ, cộng đúng 100%. Đổi tỷ lệ so với lần chạy thử đang có thì lập bản mới, bản cũ giữ lại.">
+        <select className="select input" value={cach} onChange={(e) => { setCach(e.target.value as 'hang' | 'ty-le'); setLoiTong(null); }}>
+          <option value="hang">Theo trọng số hạng</option>
+          <option value="ty-le">Theo tỷ lệ %</option>
+        </select>
+      </Field>
+      {cach === 'ty-le' && (
+        <Field label="Tỷ lệ phân bổ (%)" full tip="Tỷ lệ % chi phí chung mỗi shop nhận; gợi ý sẵn theo trọng số hạng. Shop để 0 không nhận phân bổ." error={loiTong}>
+          {shops.isLoading ? <Loading /> : (
+            <div className="col" style={{ gap: 4 }}>
+              {(shops.data ?? []).map((x) => (
+                <div key={x.code} className="row" style={{ gap: 6, alignItems: 'center' }}>
+                  <span className="mono" style={{ width: 90 }}>{x.code}</span>
+                  <span style={{ flex: 1 }} title={x.tierName ?? undefined}>{x.name}</span>
+                  <input className={`input num${oSai.includes(x.code) ? ' input-error' : ''}`} style={{ width: 90 }} inputMode="decimal" aria-label={`% ${x.code}`} value={pct?.[x.code] ?? ''}
+                    onChange={(e) => { const v = e.target.value.replace(/[^0-9.,]/g, ''); setPct((o) => ({ ...(o ?? {}), [x.code]: v })); setLoiTong(null); }} />
+                </div>
+              ))}
+              <div className="row" style={{ gap: 6, fontWeight: 600 }}>
+                <span style={{ flex: 1 }}>Cộng</span>
+                <span className={Math.abs(tongPct - 100) > 0.001 ? 'text-bad' : 'text-ok'} style={{ width: 90, textAlign: 'right' }}>{String(tongPct).replace('.', ',')}%</span>
+              </div>
+            </div>
+          )}
+        </Field>
+      )}
       <Field label={t('ketoan:cost_alloc.days_label')} full tip={t('ketoan:cost_alloc.days_tip')}>
         <div className="col" style={{ gap: 4 }}>
           {ngay.map((x, i) => (
@@ -257,7 +319,7 @@ function ChiTietLanChay({ id, tt, onClose }: { id: string; tt: Record<TrangThai,
   const nut = r && (
     <>
       {/* [2026-12-15 06:00 PM kiennt] NT-KT-001 — chạy thử lại ngay trong hộp, giữ kỳ và số ngày hoạt động của lần trước (đóng góp) */}
-      {r.status === 'draft' && can(Q_CHAY) && <button className={r.nguonDoi ? 'btn btn-primary' : 'btn'} disabled={viec.isPending} title={t('ketoan:cost_alloc.tip_rerun')} onClick={() => viec.mutate({ path: 'chay-thu', body: { ky: r.period, soNgay: r.soNgay } })}>{t('ketoan:cost_alloc.btn_rerun')}</button>}
+      {r.status === 'draft' && can(Q_CHAY) && <button className={r.nguonDoi ? 'btn btn-primary' : 'btn'} disabled={viec.isPending} title={t('ketoan:cost_alloc.tip_rerun')} onClick={() => viec.mutate({ path: 'chay-thu', body: { ky: r.period, soNgay: r.soNgay, ...(r.tyLe ? { tyLe: r.tyLe } : {}) } })}>{t('ketoan:cost_alloc.btn_rerun')}</button>}
       {r.status === 'draft' && can(Q_CHAY) && <button className="btn btn-primary" disabled={viec.isPending || r.nguonDoi} title={r.nguonDoi ? t('ketoan:cost_alloc.tip_source_changed') : undefined} onClick={() => viec.mutate({ path: 'gui-duyet', body: { id }, giaiTrinh: gtChuaLuu() })}>{t('ketoan:cost_alloc.btn_submit')}</button>}
       {r.status === 'pending' && can(Q_DUYET) && <button className="btn btn-primary" disabled={viec.isPending || (r.laNguoiChay && !r.chuSoHuu) || r.nguonDoi} title={r.laNguoiChay && !r.chuSoHuu ? t('ketoan:cost_alloc.tip_self_approve') : r.nguonDoi ? t('ketoan:cost_alloc.tip_source_changed') : undefined} onClick={() => viec.mutate({ path: 'duyet', body: { id } })}>{t('ketoan:action.approve')}</button>}
       {(r.status === 'pending' || r.status === 'approved') && can(Q_DUYET) && <button className="btn" onClick={() => { viec.reset(); setHoi('tra-lai'); }}>{t('ketoan:cost_alloc.btn_return')}</button>}

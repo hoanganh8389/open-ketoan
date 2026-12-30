@@ -11,7 +11,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { listActions, runAction, type AnyActionDef } from '../src/core/actions.js';
+import { listActions, runAction, SIGNED_IN, type AnyActionDef } from '../src/core/actions.js';
 import type { AuthContext, Permission } from '../src/core/auth.js';
 import { setupTenant, type TestCtx } from './helpers.js';
 
@@ -34,6 +34,11 @@ const APP_EXTRA_GATES: Record<string, string> = {
   'pos.transfer.suggest': 'tính năng Đơn online đang tắt (POS_ONLINE_OFF)',
   'pos.report.promo-changes': 'phạm vi cửa hàng của người gọi (branchScope)',
   'pos.report.promo-control': 'phạm vi cửa hàng của người gọi (branchScope)',
+  // [2026-12-25 10:24 PM Johnny Chu - Chu Hoàng Anh] L1-10 — lõi 0.9.13+: action có ghế (seat) do cổng ghế quyết; người gọi thử không phải người dùng thật nên không có ghế (WS-NO-SEAT)
+  'core.workspace.coverage': 'cổng ghế làm việc: cần người dùng đăng nhập thật (WS-NO-SEAT)',
+  'core.workspace.queue': 'cổng ghế làm việc: cần người dùng đăng nhập thật (WS-NO-SEAT)',
+  'ke-toan.desk.open': 'cổng ghế làm việc: cần người dùng đăng nhập thật (WS-NO-SEAT)',
+  'pos.online.browse': 'tính năng Đơn online đang tắt (POS_ONLINE_OFF)',
 };
 
 let ctx: TestCtx;
@@ -41,9 +46,9 @@ let tenantId: string;
 let actions: AnyActionDef[];
 let universe: Permission[];
 let k = 0;
-const auth = (perms: Permission[]): AuthContext => ({ tenantId, actor: 'user:stab-p3', actorName: 'STAB P3', kind: 'user', role: null, permissions: new Set(perms) });
-const outcome = (def: AnyActionDef, perms: Permission[], via?: string) =>
-  runAction(def, {}, { auth: auth(perms), requestId: `stab-p3-${++k}`, idempotencyKey: `stab-p3-khoa-${String(k).padStart(6, '0')}`, ...(via ? { via } : {}) })
+const auth = (perms: Permission[], kind: AuthContext['kind'] = 'user'): AuthContext => ({ tenantId, actor: `${kind}:stab-p3`, actorName: 'STAB P3', kind, role: null, permissions: new Set(perms) });
+const outcome = (def: AnyActionDef, perms: Permission[], via?: string, kind?: AuthContext['kind']) =>
+  runAction(def, {}, { auth: auth(perms, kind), requestId: `stab-p3-${++k}`, idempotencyKey: `stab-p3-khoa-${String(k).padStart(6, '0')}`, ...(via ? { via } : {}) })
     .then(() => 'OK', (e: { code?: string; name?: string }) => e?.code ?? e?.name ?? 'ERROR');
 
 /** Ảnh chụp độc lập: số dòng của từng bảng thường trong schema public (đọc thẳng CSDL, không qua lõi). */
@@ -59,7 +64,8 @@ beforeAll(async () => {
   ctx = await setupTenant();
   tenantId = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id);
   actions = listActions().filter((d) => d.permission !== 'public').sort((a, b) => a.id.localeCompare(b.id));
-  universe = [...new Set(actions.map((d) => d.permission as Permission))].sort();
+  // [2026-12-25 10:24 PM Johnny Chu - Chu Hoàng Anh] L1-10 — `core:signed-in` (SIGNED_IN, WSF-1) không phải quyền để cấp: mọi người dùng đăng nhập đều qua, khoá API và trợ lý bị chặn — không đưa vào tập quyền
+  universe = [...new Set(actions.map((d) => d.permission as Permission))].filter((p) => p !== SIGNED_IN).sort();
 });
 afterAll(async () => { await ctx.app.close(); });
 
@@ -83,7 +89,8 @@ describe(`STAB P3 SI-02 kế thừa trên action của open-ketoan (seed ${SEED}
     const bad: string[] = [];
     for (const d of actions) {
       const perms = universe.filter((p) => p !== d.permission && r() < 0.5);
-      const got = await outcome(d, perms);
+      // [2026-12-25 10:24 PM Johnny Chu - Chu Hoàng Anh] L1-10 — action SIGNED_IN: phía bị từ chối là khoá API (đủ mọi quyền vẫn bị chặn), không phải người dùng thiếu quyền
+      const got = d.permission === SIGNED_IN ? await outcome(d, universe, undefined, 'apikey') : await outcome(d, perms);
       if (got !== 'FORBIDDEN') bad.push(`deny ${d.id} [${perms.join(',')}] → ${got}`);
     }
     const hidden = actions.filter((d) => d.expose?.mcp !== true);

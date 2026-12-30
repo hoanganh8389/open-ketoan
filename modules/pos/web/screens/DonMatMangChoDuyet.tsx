@@ -23,6 +23,7 @@ const STATUS: Record<Status, { label: string; tone: string }> = {
 const REASON: Record<string, string> = {
   PROMO_VERSION_STALE: 'Khuyến mại bản cũ', PROMO_MISMATCH: 'Khuyến mại khác khi tính lại', PROMO_REF_MISSING: 'Khuyến mại thiếu căn cứ',
   PROMO_QUOTA: 'Vượt lượt khuyến mại', PROMO_CHANNEL: 'Khuyến mại sai kênh', PRICE_MISMATCH: 'Giá khác bảng giá', TOTAL_MISMATCH: 'Tiền thu khác tổng tính', STOCK_SHORT: 'Bán quá tồn',
+  QTY_DECIMAL: 'Số lượng lẻ không hợp lệ', // [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-DM-033 R6 (đóng góp)
 };
 
 const cols: GridColumn<Row>[] = [

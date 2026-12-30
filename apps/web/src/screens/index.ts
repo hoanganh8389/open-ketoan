@@ -47,6 +47,16 @@ export const screenByPath = (path: string): Screen | undefined => byPath.get(pat
 // ─── Quyền ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 /** Quyền để THẤY màn: nút read; danh mục chưa khai read → catalog:read; public / không khai → ai đăng nhập cũng thấy. */
 export const viewPermission = (s: Screen): string | undefined => s.actions.read?.permission ?? (s.kind === 'catalog' ? 'catalog:read' : undefined);
+// [2026-12-26 06:15 PM Nguyễn Văn Thủy] PHAN-QUYEN — màn tra cứu chung (quyền nền ai cũng có) không tính là phần việc của vị trí (đóng góp)
+/** Quyền xem nền: mọi thành viên đều có để tra danh mục trong form. Màn chỉ gác bằng quyền này là màn tra cứu chung. */
+export const XEM_NEN = 'catalog:read';
+/** Màn thuộc phần việc của người dùng: có khoá xem riêng, hoặc làm được một thao tác ghi trên màn. Màn ẩn không tính. */
+export const laManCuaToi = (s: Screen, co: (p: string) => boolean): boolean => {
+  if (s.hidden) return false;
+  const xem = viewPermission(s);
+  if (xem && xem !== XEM_NEN) return co(xem);
+  return Object.values(s.actions).some((a) => a.kind !== 'read' && !!a.permission && a.permission !== XEM_NEN && co(a.permission));
+};
 
 // ─── Menu ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 /** Mọi chỗ hiện của màn (chỗ chính trước), kèm đường dẫn và tên mục menu. */

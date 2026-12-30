@@ -79,7 +79,10 @@ function ChonKhoO({ branchCode, value, onChange, disabled, title, avoid, op, con
   // Chưa chọn / kho không thuộc chi nhánh mới → kho mặc định (hoặc kho đầu tiên khác `avoid` khi chuyển trong cùng chi nhánh).
   useEffect(() => {
     if (disabled || !branchCode || !all.length) return;
-    if (value && (list.some((w) => w.code === value) || coCon)) return;
+    // [2026-12-23 04:05 PM Nguyễn Văn Thủy] LOI-HDSD-#52 — hai ô kho cùng tự điền một lúc (kho kiểm / kho cách ly) dễ trùng kho mặc định:
+    //   kho đang chọn trùng `avoid` mà còn kho khác thì đổi sang kho khác (đóng góp)
+    const trungAvoid = Boolean(avoid) && value === avoid && list.some((w) => w.code !== avoid);
+    if (value && !trungAvoid && (list.some((w) => w.code === value) || coCon)) return;
     const pick = avoid && def?.code === avoid ? list.find((w) => w.code !== avoid) : def;
     if ((pick?.code ?? '') !== value) onChange(pick?.code ?? '');
   }, [branchCode, all.length, avoid, allowed?.join()]); // eslint-disable-line react-hooks/exhaustive-deps

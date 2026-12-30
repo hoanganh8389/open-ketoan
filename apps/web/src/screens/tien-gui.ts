@@ -22,6 +22,8 @@ export const tienGui: AreaFile = {
       id: 'quy.cn-phieu-chuyen-tien', code: 'Q2', name: 'Chuyển tiền nội bộ', menuKey: 'q-chuyen-tien', kind: 'document', area: 'tien-gui', section: '', order: 101, module: 'quy', path: '/quy/phieu-chuyen-tien', status: 'active',
       actions: {
         read: { permission: 'quy:internal-transfer-read', label: 'Xem', kind: 'read' },
+        // [2026-12-24 06:55 AM Nguyễn Văn Thủy] S048-20 — nút + Thêm lập phiếu chuyển tiền nội bộ (cấp vốn / trả nợ nội bộ) (đóng góp)
+        create: { permission: 'quy:internal-transfer-create', label: 'Thêm', kind: 'write' },
       },
     },
     {

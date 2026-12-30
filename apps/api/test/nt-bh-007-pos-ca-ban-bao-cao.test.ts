@@ -46,6 +46,8 @@ describe.skipIf(!HAS)('NT-BH-007 — ca bán và báo cáo của máy bán POS',
   beforeAll(async () => {
     ctx = await setupTenant();
     tenantId = (await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id;
+    // [2026-12-25 08:33 AM Võ Hoàng] NT-BH-007 — từ NT-BH-042 (a07673b5b) đơn vị mới có sẵn hai lý do chênh lệch két; ca §5 dòng 8–9 kiểm đơn vị chưa khai lý do → xoá như NT-BH-014 (đóng góp)
+    await sql`DELETE FROM posting_reasons WHERE tenant_id = ${tenantId} AND code IN ('POS-THIEU-KET', 'POS-THUA-KET')`.execute(db);
     await runModuleMigrations('pos', path.join(DIR, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nt-bh-007', trx as never); });
     app = await buildApp();

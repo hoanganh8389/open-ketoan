@@ -14,8 +14,10 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { authOf, requirePermission } from '../../core/auth.js';
+import { maskFields } from '@bizcity/platform/core/field-mask';
+import { authOf, requirePermission, type Permission } from '../../core/auth.js';
 import { ok } from '../../core/http.js';
+import { perm } from '../access/permissions.js';
 import { inventoryReportService, STOCK_GROUPS } from './inventory-report.service.js';
 
 // [2026-12-09 kiennt] NT-KHO-011 — ô chọn hàng (chỉ mã, tên, ĐVT, mã thuế, SỐ LƯỢNG tồn — không có giá trị) mở cho người có quyền xem nghiệp vụ kho
@@ -23,6 +25,19 @@ import { inventoryReportService, STOCK_GROUPS } from './inventory-report.service
 const XEM_KHO = ['kho:adjustment-read', 'kho:transfer-read', 'kho:stock-count-read'];
 const baoCao = requirePermission('reports:read');
 const coQuyenXemKho = (req: FastifyRequest): boolean => Boolean(req.auth && XEM_KHO.some((p) => req.auth!.permissions.has(p as never)));
+// [2026-12-23 09:40 PM Nguyễn Văn Thủy] BL-13 — thủ kho (quyền xem nghiệp vụ kho) xem số lượng ở ACC83 / ACC82 / KHO06; giá, thành tiền, giá vốn
+//   và dòng tổng tiền che ở máy chủ bằng maskFields của lõi khi thiếu kho:stock-value-read (Q-07, L3-C02) (đóng góp)
+const GIA = (): Permission => perm('kho:stock-value-read');
+const COT_GIA = ['openingValue', 'inValue', 'outValue', 'closingValue', 'purchaseValue', 'cogsValue', 'transferInValue', 'transferOutValue', 'internalInValue', 'internalOutValue'];
+const luat = (paths: string[]): Record<string, Permission> => Object.fromEntries(paths.map((k) => [k, GIA()]));
+const luatBaoCao = () => luat([...COT_GIA.map((k) => `rows.*.${k}`), ...COT_GIA.map((k) => `totals.${k}`)]);
+const luatSoChiTiet = () => luat(['rows.*.inValue', 'rows.*.outValue', 'rows.*.balanceValue', 'opening.value', 'closing.value']);
+/** Che cột giá theo quyền người gọi; `masked` = cột bị che (màn bỏ cột, tệp xuất không có giá). */
+const cheGia = <T extends object>(req: FastifyRequest, value: T, rules: Record<string, Permission>): T & { masked: string[] } => {
+  const a = authOf(req);
+  const r = maskFields(value, rules, { can: (p) => a.permissions.has(p) });
+  return { ...r.value, masked: r.masked };
+};
 
 const tags = ['Kho và giá vốn'];
 const period = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Kỳ dạng YYYY-MM');
@@ -36,24 +51,24 @@ export async function inventoryReportRoutes(app: FastifyInstance): Promise<void>
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   r.get('/api/v1/inventory/stock-movement', {
-    preHandler: requirePermission('reports:read'),
+    preHandler: async (req, reply) => (coQuyenXemKho(req) ? undefined : baoCao(req, reply)), // BL-13: thủ kho xem số lượng
     schema: { tags, summary: 'Báo cáo nhập xuất tồn', querystring: z.object({ from: date, to: date, branchCodes, warehouseCodes: branchCodes, search: z.string().optional(), groups: branchCodes }) },
-    handler: async (req) => ok(await inventoryReportService.stockMovement(authOf(req), req.query)),
+    handler: async (req) => ok(cheGia(req, await inventoryReportService.stockMovement(authOf(req), req.query), luatBaoCao())),
   });
 
   r.get('/api/v1/inventory/stock-summary', {
-    preHandler: requirePermission('reports:read'),
+    preHandler: async (req, reply) => (coQuyenXemKho(req) ? undefined : baoCao(req, reply)), // BL-13: thủ kho xem số lượng
     schema: {
       tags, summary: 'Nhập xuất tồn, mua hàng, giá vốn gom theo phân loại hàng, chi nhánh, nhà cung cấp',
       querystring: z.object({ from: date, to: date, branchCodes, warehouseCodes: branchCodes, search: z.string().optional(), groupBy: z.enum(STOCK_GROUPS).default('itemGroup'), groups: branchCodes }),
     },
-    handler: async (req) => ok(await inventoryReportService.stockSummary(authOf(req), req.query)),
+    handler: async (req) => ok(cheGia(req, await inventoryReportService.stockSummary(authOf(req), req.query), luatBaoCao())),
   });
 
   r.get('/api/v1/inventory/item-ledger', {
-    preHandler: requirePermission('reports:read'),
+    preHandler: async (req, reply) => (coQuyenXemKho(req) ? undefined : baoCao(req, reply)), // BL-13: thủ kho xem số lượng
     schema: { tags, summary: 'Sổ chi tiết hàng hoá', querystring: z.object({ sku: z.string().min(1), from: date, to: date, branchCodes, warehouseCodes: branchCodes }) },
-    handler: async (req) => ok(await inventoryReportService.itemLedger(authOf(req), req.query)),
+    handler: async (req) => ok(cheGia(req, await inventoryReportService.itemLedger(authOf(req), req.query), luatSoChiTiet())),
   });
 
   // [2026-11-11 Nguyễn Văn Thủy] thẻ chỉ số danh mục mặt hàng: hết hàng / âm kho (đóng góp)

@@ -145,7 +145,7 @@ export async function timesheetStaff(tx: Tx, branchCode: string, from: string, t
 
 export type DayDbRow = {
   id: string; employee_id: string; work_date: string; code: DayCode; half_code: HalfCode | null; shift_code: string | null;
-  ot_hours: string; night_hours: string; ot_night_hours: string; source: 'auto' | 'manual' | 'request'; request_id: string | null; note: string;
+  ot_hours: string; night_hours: string; ot_night_hours: string; source: 'auto' | 'manual' | 'request' | 'pos'; request_id: string | null; note: string;
   support_branch: string | null;
 };
 const DAY_COLS = sql`id::text, employee_id::text, work_date::text, code, half_code, shift_code, ot_hours::text, night_hours::text, ot_night_hours::text,
@@ -160,7 +160,7 @@ export async function timesheetDays(tx: Tx, timesheetId: string, employeeId?: st
 
 export type DayValues = {
   employeeId: string; date: string; code: DayCode; halfCode: HalfCode | null; shiftCode: string | null;
-  otHours: number; nightHours: number; otNightHours: number; source: 'auto' | 'manual' | 'request'; requestId: string | null; note: string;
+  otHours: number; nightHours: number; otNightHours: number; source: 'auto' | 'manual' | 'request' | 'pos'; requestId: string | null; note: string;
   /** Cửa hàng được hỗ trợ của ngày HT (G19); không truyền = bỏ trống. */
   supportBranch?: string | null;
 };

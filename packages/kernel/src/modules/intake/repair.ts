@@ -1,5 +1,6 @@
 // @bizcity-layer K kernel/intake
 // [2026-11-03 10:45 AM Johnny Chu - Chu Hoàng Anh] PHASE-021 — W3 (2.19, ADR-0014 D4, D5; R-INTAKE-7/8/9): sửa tại bể — bản vá chồng lên nguyên văn (không sửa nguyên văn), nộp lại qua đúng cửa nạp, chấp nhận cảnh báo theo vai trò cấu hình, bỏ mục
+// [2026-12-26 02:33 PM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt bỏ vai trò hệ thống đời đầu, quyền theo vai trò nền (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 /**
  * SỬA TẠI BỂ (docs/phases/PHASE-021-TRAM-TIEN-KIEM-DAU-VAO/20-KIEN-TRUC.md §5, §6).
  *
@@ -25,8 +26,10 @@ import { preflight } from './preflight.js';
 export interface PatchOp { op: 'add' | 'replace' | 'remove'; path: string; value?: unknown }
 export interface PatchEntry { at: string; by: string; reason: string; ops: PatchOp[]; score: number; codes: string[]; fixed: string[]; added: string[] }
 
-/** Vai trò mặc định được chấp nhận cảnh báo (bizcity.intake.accept_roles). */
-export const DEFAULT_ACCEPT_ROLES = ['owner', 'chief_accountant'] as const;
+// [2026-12-26 02:20 PM Nguyễn Văn Thủy] HT12-CHUAN — mặc định theo QUYỀN (khoá / mở kỳ — kế toán trưởng có ở vai trò nền), không theo tên vai trò đã bỏ (đóng góp)
+/** Vai trò hệ thống luôn được chấp nhận cảnh báo; ngoài ra người có quyền ACCEPT_PERMISSION. Cài đặt bizcity.intake.accept_roles (nếu khai) thay bộ mặc định. */
+export const DEFAULT_ACCEPT_ROLES = ['owner'] as const;
+export const ACCEPT_PERMISSION = 'periods:lock';
 
 const unescape = (s: string) => s.replace(/~1/g, '/').replace(/~0/g, '~');
 
@@ -133,8 +136,10 @@ export async function resubmitItem(trx: Db, auth: AuthContext, id: string, reaso
 
 export async function acceptItem(trx: Db, auth: AuthContext, id: string, codes: string[], reason: string) {
   const t = await trx.selectFrom('tenants').select(sql<unknown>`settings #> '{intake,acceptRoles}'`.as('roles')).where('id', '=', auth.tenantId).executeTakeFirst();
-  const roles = Array.isArray(t?.roles) ? (t.roles as string[]) : [...DEFAULT_ACCEPT_ROLES];
-  if (!auth.role || !roles.includes(auth.role)) throw Errors.forbidden(`Vai trò của bạn không được chấp nhận cảnh báo (bizcity.intake.accept_roles: ${roles.join(', ')})`);
+  const khai = Array.isArray(t?.roles);
+  const roles = khai ? (t!.roles as string[]) : [...DEFAULT_ACCEPT_ROLES];
+  const duoc = (!!auth.role && roles.includes(auth.role)) || (!khai && auth.permissions.has(ACCEPT_PERMISSION as never));
+  if (!duoc) throw Errors.forbidden(`Vai trò của bạn không được chấp nhận cảnh báo (bizcity.intake.accept_roles: ${roles.join(', ')})`);
   const row = await lockOpen(trx, auth, id);
   const findings = row.findings as IntakeFinding[];
   const present = new Set<string>(findings.map((f) => f.code));

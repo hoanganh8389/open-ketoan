@@ -1,5 +1,6 @@
 // @bizcity-layer D modules/ke-toan
 // [2026-12-22 08:50 AM kiennt] BL-12 — bộ báo cáo tài chính tổng hợp có loại trừ ngoài sổ: cột từng đơn vị / cộng / loại trừ / tổng hợp, bảng kiểm, lần lập và duyệt (đóng góp)
+// [2026-12-24 05:55 PM Nguyễn Văn Thủy] LOAI-TRU — xuất mocSo cho Bảng loại trừ nội bộ (đóng góp)
 /**
  * Bộ báo cáo tài chính tổng hợp nhiều đơn vị hạch toán (B01, B02, B03) — van-hanh-chuoi §10, UAT57–UAT62.
  *
@@ -166,7 +167,7 @@ export function kyThang(year: number, month?: number) {
 }
 
 /** Mốc sổ tới ngày cuối kỳ: đổi khi có bút toán mới / sửa / huỷ ảnh hưởng số tới ngày đó. */
-async function mocSo(tenantId: string, to: string) {
+export async function mocSo(tenantId: string, to: string) {
   const r = await sql<{ n: string; m: string | null; s: string | null }>`
     SELECT count(*) AS n, max(l.entry_id) AS m, sum(l.debit) AS s
       FROM bizcity_read.ledger_lines l

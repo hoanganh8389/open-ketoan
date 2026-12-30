@@ -10,6 +10,7 @@
 // [2026-12-13 04:20 PM khanhtd] PHASE-044 — B9 (S044-11): cách khấu trừ, bảng kê, quyết toán năm thuế TNCN (đóng góp)
 import { roundMoney } from '@bizcity/module-sdk';
 import { pitAnnual, type PayParams, type TaxMethod } from './luong.js';
+import type { ContractKind } from './rules.js';
 
 type Finding = { field?: string; code: string; title: string; level: 'block' | 'warn' };
 
@@ -20,11 +21,15 @@ export const TAX_METHOD: Record<TaxMethod, string> = {
 };
 
 /**
- * Cách khấu trừ của một người trong kỳ: hồ sơ không cư trú → non_resident; hợp đồng có thời hạn dưới 3 tháng → casual; còn lại lũy tiến.
+ * Cách khấu trừ của một người trong kỳ: hồ sơ không cư trú → non_resident; hợp đồng thử việc riêng (kind = probation) → casual
+ * dù thời hạn bao lâu (F1, R35); hợp đồng có thời hạn dưới 3 tháng → casual; còn lại lũy tiến. Thử việc ghi trong HĐLĐ là HĐ
+ * xác định / không xác định thời hạn nên lũy tiến.
  * `contractStart` / `contractEnd` là hợp đồng dùng cho dòng bảng (YYYY-MM-DD); hợp đồng không thời hạn: end = null.
  */
-export function taxMethodOf(taxResident: boolean, contractStart: string, contractEnd: string | null): TaxMethod {
+// [2026-12-24 04:10 PM khanhtd] PHASE-044 — F1 (Q044-11, kế toán chốt 24/12): hợp đồng thử việc riêng không đóng BH, khấu trừ 10%; thử việc trong HĐLĐ đóng BH, lũy tiến (R35) (đóng góp)
+export function taxMethodOf(taxResident: boolean, contractStart: string, contractEnd: string | null, kind?: ContractKind): TaxMethod {
   if (!taxResident) return 'non_resident';
+  if (kind === 'probation') return 'casual';
   if (!contractEnd) return 'progressive';
   const [y, m, d] = contractStart.split('-').map(Number) as [number, number, number];
   const three = new Date(Date.UTC(y, m - 1 + 3, d)).toISOString().slice(0, 10);

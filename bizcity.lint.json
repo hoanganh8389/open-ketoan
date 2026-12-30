@@ -5,5 +5,12 @@
   "paths": ["apps/*/src", "apps/*/test", "modules", "packages", "scripts"],
   "exclude": ["**/node_modules/**", "**/dist/**", "**/*.d.ts", "**/fixtures/**"],
   "debt": "tools/lint/no.json",
-  "tenancy": {"column": "tenant_id", "migrations": ["db/migrations", "db/control-migrations", "modules/*/migrations"]}
+  "tenancy": {"column": "tenant_id", "migrations": ["db/migrations", "db/control-migrations", "modules/*/migrations"]},
+  "copies": [
+    { "path": "apps/web/src/components/DataGrid.tsx", "core": "@bizcity/web-shell/data-grid", "digest": "sha256:b94dd69bf491c2098938275dc5052b450162601c34957e888c3082374c3a1b49" },
+    { "path": "apps/web/src/components/ui.tsx", "core": "@bizcity/web-shell/form-kit", "digest": "sha256:a308844ec81462a9dab2ef4294962ebb03b35526ed3fc611a9599fb6aeb80a79" },
+    { "path": "apps/web/src/components/NgayInput.tsx", "core": "@bizcity/web-shell/filter-kit", "digest": "sha256:b32a7aa56fa1a7790a943b737a82703fa592befdabd4856d81791fe078908b13" },
+    { "path": "apps/web/src/components/filters.tsx", "core": "@bizcity/web-shell/scope-selector", "digest": "sha256:d437bd5d7422128d56d0588490b88f3f92c87358857722e0676526c1e5c7fe50" },
+    { "path": "apps/web/src/lib/format.ts", "core": "@bizcity/web-shell/format", "digest": "sha256:82f86f62f3fd8e164ccca015401c4f9e494612d5eecd1e761c660403de4f07d2" }
+  ]
 }

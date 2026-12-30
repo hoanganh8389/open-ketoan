@@ -7,6 +7,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { AlertTriangle, Copy, RotateCcw } from 'lucide-react';
 import { baoLoi } from '@/lib/baoLoiTrinhDuyet';
+import { dateTime } from '@/lib/format';
 
 interface Props { man: string; children: ReactNode }
 interface State { loi: boolean; cid: string; man: string; daChep: boolean; banMoi?: boolean }
@@ -40,7 +41,7 @@ export class LoiManHinh extends Component<Props, State> {
   }
 
   private chep = () => {
-    void navigator.clipboard?.writeText(`Mã tra cứu lỗi màn: ${this.state.cid} · màn ${this.props.man} · ${new Date().toLocaleString('vi-VN')}`)
+    void navigator.clipboard?.writeText(`Mã tra cứu lỗi màn: ${this.state.cid} · màn ${this.props.man} · ${dateTime(new Date())}`)
       .then(() => this.setState({ daChep: true }))
       .catch(() => {
         // nuot-loi: trình duyệt không cho chép (http, quyền) — mã vẫn hiện trên màn để đọc chép tay

@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './styles/theme.css';
+// [2026-12-29 11:40 AM Johnny Chu - Chu Hoàng Anh] S047-48 — form-kit-bz.css đã gộp vào cuối theme.css (cùng thứ tự áp), bỏ dòng nạp riêng
 import './styles/giao-dien-xanh.css';
 import './styles/chuan.css'; // [2026-12-13 Nguyễn Văn Thủy] UXMH — giao diện chuẩn (vùng .uxc) (đóng góp)
 // [2026-11-29 Nguyễn Văn Thủy] UI — chuẩn chữ một font Inter (nạp sau cùng) (đóng góp)

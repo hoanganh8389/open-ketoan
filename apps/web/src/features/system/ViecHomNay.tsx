@@ -70,7 +70,8 @@ function CloseLine({ c }: { c: DiagResult }) {
     </div>
   );
 }
-const ownerOf = (c: DiagResult) => c.remedy?.owner ?? 'accountant';
+// [2026-12-26 02:52 PM Nguyễn Văn Thủy] HT12-CHUAN — mặc định người xử lý: Kế toán tổng hợp (vị trí nền) (đóng góp)
+const ownerOf = (c: DiagResult) => c.remedy?.owner ?? 'vitri_ke_toan_tong_hop';
 const ownerLabel = (o: string) => {
   const s = REMEDY_ROLE_LABELS[o as keyof typeof REMEDY_ROLE_LABELS] ?? o;
   return s.charAt(0).toUpperCase() + s.slice(1);

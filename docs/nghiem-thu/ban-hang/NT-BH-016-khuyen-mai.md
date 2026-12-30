@@ -1,5 +1,6 @@
 # NT-BH-016 · Khuyến mại bán hàng: khai báo, thử tính, ngừng — một màn cho 6 loại khuyến mại
 <!-- [2026-11-14 12:40 AM Võ Hoàng] NGHIEM-THU — tạo phiếu đợt 4a Bán hàng: màn Khuyến mại (chữ chốt docs/nghiep-vu/22) (đóng góp) -->
+<!-- [2026-12-26 11:04 AM Võ Hoàng] NGHIEM-THU — NT-BH-016: ô "Trần khuyến mại (%)" trống = không giới hạn, bỏ ô "miễn trần" và mặc định 50 % (chốt 25/12, cùng NT-BH-144) (đóng góp) -->
 
 | | |
 |---|---|
@@ -36,7 +37,7 @@ Mặt hàng `A` 100.000, `B` 200.000, `C` 50.000, `D` 30.000; cửa hàng `CN01`
 | 4 | Combo | 1 `B` + 2 `C` giá bộ 260.000 | `B` + 2 `C` | giảm 40.000 (`B` 26.667, `C` 13.333) |
 | 5 | Mua bất kỳ tặng món rẻ nhất | nhóm `C`, `D`: mua 3 tặng 1, lặp | 2 `C` + 1 `D` | `D` 0đ (giảm 30.000) |
 | 6 | Mua X tặng Y | mua 2 `A` tặng 1 `C` | 4 `A` | tặng 2 `C` |
-| 7 | Điều kiện chung | thứ trong tuần, khung giờ, tháng sinh nhật, hạng thành viên, áp riêng (không cộng dồn), thứ tự ưu tiên, trần NĐ81 (mặc định 50 %) | — | form có các ô; thử tính chọn được ngày giờ / khách |
+| 7 | Điều kiện chung | thứ trong tuần, khung giờ, tháng sinh nhật, hạng thành viên, áp riêng (không cộng dồn), thứ tự ưu tiên, **Trần khuyến mại (%) — trống = không giới hạn (chốt 25/12)**; bỏ ô "miễn trần", không còn mặc định 50 % (trống ghi `legalCapPct: null`, có số ghi số đó; mở lại chương trình cũ đã lưu 50 vẫn hiện 50) | — | form có các ô; thử tính chọn được ngày giờ / khách |
 | 8 | Phát hành | — | — | máy bán áp ngay từ ngày hiệu lực; danh sách hiện "đang chạy" / "sắp chạy" |
 | 9 | Sửa | đổi bậc từ ngày mai | — | bản mới từ mai, bản cũ đến hôm nay; chứng từ cũ giữ bản cũ |
 | 10 | Ngừng | — | — | bản mới kết thúc hôm nay; từ mai máy bán không áp; danh sách "đã ngừng" |
@@ -78,3 +79,4 @@ Mặt hàng `A` 100.000, `B` 200.000, `C` 50.000, `D` 30.000; cửa hàng `CN01`
 |---|---|
 | 14/11/2026 | Tạo phiếu |
 | 14/11/2026 | Ghi kết quả chạy (test tích hợp 3/3, thuần 6/6, chạy thật Docker) |
+| 26/12/2026 | §5 dòng 7: Trần khuyến mại (%) — trống = không giới hạn (chốt 25/12); bỏ ô "miễn trần" và mặc định 50 % (cùng NT-BH-144) |

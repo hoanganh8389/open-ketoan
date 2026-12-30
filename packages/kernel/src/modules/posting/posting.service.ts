@@ -104,7 +104,7 @@ export interface PostContext {
   /** Bút toán được giữ nhưng cập nhật thông tin đầu tại chỗ (đếm là có thay đổi). */
   updated?: string[];
   /** Ra: phiên bản chính sách kế toán đã dùng (ADR-0009) — ghi vào posting_log. */
-  policyVersion?: number | null;
+  policyVersion?: number | null; recordedCollections?: ReadonlySet<string>; // [2026-12-21 11:45 AM Johnny Chu - Chu Hoàng Anh] BL-03 — mã lần thu đã ghi ở chứng từ khác: luật định khoản bỏ dòng tiền
 }
 
 /** Đối tượng theo dòng của phiếu kế toán module lập: mã → id. Chỉ tra đối tượng có sẵn (không tự thêm); mã lạ → lỗi khuôn. */
@@ -141,7 +141,7 @@ export const postingService = {
     const partners = doc.docType === 'manual_journal' ? await linePartners(trx, ctx.tenantId, doc.lines) : doc.docType === 'payroll' ? await linePartners(trx, ctx.tenantId, payrollPartnerRefs(doc)) : undefined; // [2026-12-09 06:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3 (Q044-9): bảng lương tra mã đối tượng remitTo / advancePartnerCode
     // [2026-11-15 Nguyễn Văn Thủy] tài khoản do bộ định khoản tra theo Quy tắc hạch toán; không còn bảng quy tắc đè (đóng góp)
     // ledgerService.post bên dưới vẫn kiểm Nợ = Có, tài khoản chi tiết, đối tượng, kỳ khoá.
-    const parts = rule(doc, { resolver, partnerId: ctx.partnerId, stock: ctx.stock, partners, holders: await loadMoneyHolders(trx, ctx.tenantId, doc, ctx.branchId, cfg) }).filter((p) => p.lines.length).map((p) => ({ ...p, lines: stripPairTags(p.lines) }));
+    const parts = rule(doc, { resolver, partnerId: ctx.partnerId, stock: ctx.stock, partners, recordedCollections: ctx.recordedCollections, holders: await loadMoneyHolders(trx, ctx.tenantId, doc, ctx.branchId, cfg) }).filter((p) => p.lines.length).map((p) => ({ ...p, lines: stripPairTags(p.lines) }));
     if (!parts.length) return []; // chứng từ 0 đồng: không có gì để ghi
     // Ghi mã lý do đã dùng (kể cả lý do mặc định) để sổ, bảng tổng hợp chứng từ tách được theo lý do.
     // Phiếu kế toán module lập không có lý do mặc định: chứng từ không ghi lý do thì lấy lý do của dòng đầu.
@@ -200,12 +200,15 @@ export const postingService = {
         };
         const full = entryContentHash(draft);
         const same = takeReuse(full, ctx.reuse, [ctx.reuseBody]);
-        if (same) {
+        // [2026-12-26 09:24 AM Nguyễn Văn Thủy] T07-NAP — bút toán giữ nguyên khi gửi lại phiên bản mới vẫn mang phiên bản cũ → tự kiểm báo EVENT_ENTRIES_STALE; cập nhật phiên bản tại chỗ (đi đường cập nhật thông tin đầu, có ghi vết) (đóng góp)
+        const sameStale = same !== undefined && draft.sourceVersion != null
+          && Number((await trx.selectFrom('ledger_entries').select('event_version').where('id', '=', same).executeTakeFirstOrThrow()).event_version) !== draft.sourceVersion;
+        if (same && !sameStale) {
           ctx.kept?.push(same);
           continue;
         }
         // Chỉ thông tin đầu đổi (ví dụ vừa phát hành hoá đơn): cập nhật tại chỗ, không đảo / ghi lại bút toán.
-        const header = takeReuse(entryBodyHash(draft), ctx.reuseBody, [ctx.reuse]);
+        const header = same ?? takeReuse(entryBodyHash(draft), ctx.reuseBody, [ctx.reuse]);
         if (header) {
           // [2026-11-08 05:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-004 — S004-13 (D004-10, review R1 RV-R1-14): E2 ghi dấu vết trước / sau của các cột thật sự đổi
           const before = await trx.selectFrom('ledger_entries').select([...E2_COLUMNS]).where('id', '=', header).executeTakeFirstOrThrow();

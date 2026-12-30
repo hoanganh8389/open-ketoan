@@ -38,12 +38,12 @@ export async function dongBoChucVu(ctx: ActionContext, i: { roles: RoleIn[] }) {
   });
 }
 
-export async function luuChucVu(ctx: ActionContext, i: { id: string; rowVersion: number; scopeLevel: string; scopeMode: ScopeMode; isActive: boolean; note?: string }) {
+export async function luuChucVu(ctx: ActionContext, i: { id: string; rowVersion: number; scopeLevel: string; scopeMode: ScopeMode; isActive: boolean; note?: string; posRole?: string }) {
   if (ctx.branchScope) throw Errors.forbidden('Chức vụ dùng cho cả đơn vị — cần quyền với mọi chi nhánh');
   return ctx.data.module(async (tx) => {
     const old = await positionById(tx, i.id, true);
     if (!old) throw Errors.notFound(`chức vụ ${i.id}`);
-    const v = { scopeLevel: i.scopeLevel.trim(), scopeMode: i.scopeMode, isActive: i.isActive, note: (i.note ?? '').trim() };
+    const v = { scopeLevel: i.scopeLevel.trim(), scopeMode: i.scopeMode, isActive: i.isActive, note: (i.note ?? '').trim(), posRole: i.posRole };
     if (!(await updatePosition(tx, old.id, i.rowVersion, v, ctx.actor.id))) throw Errors.conflict(`Chức vụ ${old.name} vừa được người khác sửa — tải lại`, { cause: 'version' });
     return toPosition((await positionById(tx, old.id))!);
   });
@@ -68,7 +68,8 @@ export async function luuQuyenNhanVien(ctx: ActionContext, i: AccessInput) {
       ...checkPosition(p, cur.position_id), ...checkScope(p, codes, await unitCodes(tx), cur.scope_codes),
     ]);
     const email = i.loginEmail?.trim().toLowerCase() || null;
-    if (cur.user_id && email !== (cur.login_email ?? null)) throw oneBlock('loginEmail', 'NS_TK_EMAIL_FIXED', 'Hồ sơ đã có tài khoản — email đăng nhập đổi ở Người dùng (HT01), không đổi ở hồ sơ');
+    // [2026-12-23 09:00 PM Nguyễn Văn Thủy] LOI-HDSD-#36 — câu báo trỏ đúng màn Quản lý người dùng (HT12) (đóng góp)
+    if (cur.user_id && email !== (cur.login_email ?? null)) throw oneBlock('loginEmail', 'NS_TK_EMAIL_FIXED', 'Hồ sơ đã có tài khoản — email đăng nhập đổi ở Quản lý người dùng (HT12), không đổi ở hồ sơ');
     if (email && !/^[^@\s]{1,64}@[^@\s]+\.[^@\s]+$/.test(email)) throw oneBlock('loginEmail', 'NS_TK_EMAIL_BAD', 'Email đăng nhập không đúng dạng');
     if (email) {
       const dup = await emailTaken(tx, email, cur.id);

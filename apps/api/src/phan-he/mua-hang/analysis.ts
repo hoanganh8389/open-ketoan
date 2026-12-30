@@ -51,24 +51,27 @@ export interface PurchaseSettings { holidays: string[]; brandOpening: Record<str
   /** Đơn vị dùng bảng kê thay hoá đơn (tắt: ẩn "Kèm bảng kê") */
   invoiceList?: boolean;
   /** Xuất kho chuyển kho kiêm phiếu xuất kho kiêm vận chuyển nội bộ điện tử gửi thuế (khai trước, xử lý sau) */
-  transferEInvoice?: boolean }
+  transferEInvoice?: boolean;
+  /** [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — duyệt nhiều cấp theo QT.KS.02 (duyet-nhieu-cap.ts): bật từng bước, ngưỡng GĐCN, vai trò nền từng bước — lưu riêng, MH12 lưu giữ nguyên (đóng góp) */
+  approval?: unknown }
 
 export async function loadSettings(trx: Db, tenantId: string): Promise<PurchaseSettings> {
   const t = await trx.selectFrom('tenants').select('settings').where('id', '=', tenantId).executeTakeFirst();
   const p = ((t?.settings ?? {}) as Record<string, any>).purchase ?? {};
   return { holidays: p.holidays ?? [], brandOpening: p.brandOpening ?? {}, warnDays: Number(p.warnDays ?? 3), priceWarnPct: Number(p.priceWarnPct ?? 2), requireOrder: Boolean(p.requireOrder), blockOverOrder: Boolean(p.blockOverOrder), requireContract: Boolean(p.requireContract), contractOwnerApproveFrom: Number(p.contractOwnerApproveFrom ?? 0) || 0, controls: controlsOf(p), ...(Array.isArray(p.variantSeparate) ? { variantSeparate: p.variantSeparate } : {}),
     ...(Array.isArray(p.invoiceBuyerTaxCodes) ? { invoiceBuyerTaxCodes: p.invoiceBuyerTaxCodes.map(String) } : {}), ...(p.simpleReceipt ? { simpleReceipt: true } : {}),
-    invoiceLater: p.invoiceLater !== false, invoiceList: p.invoiceList !== false, transferEInvoice: Boolean(p.transferEInvoice) };
+    invoiceLater: p.invoiceLater !== false, invoiceList: p.invoiceList !== false, transferEInvoice: Boolean(p.transferEInvoice), ...(p.approval ? { approval: p.approval } : {}) };
 }
 
 // [2026-11-03 12:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W5 (SC-MOD-2): ghi qua writeTenantSection của Platform
 export async function saveSettings(trx: Db, tenantId: string, s: PurchaseSettings): Promise<void> {
   // [2026-11-23 12:00 AM Nguyễn Văn Thủy] MH12 không gửi danh sách MST nhận hoá đơn (MH22 lưu riêng): giữ nguyên, không xoá mất (đóng góp)
-  const keep = s.invoiceBuyerTaxCodes === undefined ? (await loadSettings(trx, tenantId)).invoiceBuyerTaxCodes : undefined;
+  const cu = s.invoiceBuyerTaxCodes === undefined || s.approval === undefined ? await loadSettings(trx, tenantId) : undefined;
+  const keep = s.invoiceBuyerTaxCodes === undefined ? cu?.invoiceBuyerTaxCodes : undefined;
   // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.3: không gửi bảng kiểm soát thì giữ bảng đang lưu (đóng góp)
   const t = s.controls === undefined ? await trx.selectFrom('tenants').select('settings').where('id', '=', tenantId).executeTakeFirst() : undefined;
   const ctl = s.controls ?? (((t?.settings ?? {}) as Record<string, any>).purchase?.controls as PurchaseSettings['controls']);
-  const out: PurchaseSettings = { ...s, ...(keep ? { invoiceBuyerTaxCodes: keep } : {}) };
+  const out: PurchaseSettings = { ...s, ...(keep ? { invoiceBuyerTaxCodes: keep } : {}), ...(s.approval === undefined && cu?.approval ? { approval: cu.approval } : {}) };
   if (ctl) out.controls = ctl; else delete out.controls;
   await writeTenantSection(trx, tenantId, 'purchase', out);
 }
@@ -687,7 +690,16 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
     if (thieu.length) checks.push({ level: 'error', code: 'warehouse_missing', blocking: true, lineKey: thieu[0]!.lineKey,
       text: `Chưa chọn phân kho cho ${thieu.length === doc.lines.length ? 'phiếu' : `dòng ${thieu.map((l) => l.sku).join(', ')}`} — chọn phân kho ở đầu phiếu; chi nhánh chưa có phân kho thì bấm + bên ô Phân kho để khai (kho của chi nhánh lập hoặc chi nhánh con)` });
   }
-  const entries = postingFor(doc, calc, { accounts, ...(mdd ? { lineAccount: mdd.tkDong } : {}) });
+  // [2026-12-23 03:00 PM Nguyễn Văn Thủy] LOI-HDSD-#8 — chứng từ chi phí phân bổ vào phiếu nhập: xem hạch toán khớp lúc ghi sổ — Nợ TK kho (phiếu nhập kho)
+  //   hoặc TK Nợ của dòng phiếu nhập không qua kho, không phải TK chi phí của mục đích (posting.ts) (đóng góp)
+  let tkPb: string | undefined;
+  if (mdd?.khongQuaKho && !mdd.loaiThe && (doc.phanBoVao ?? []).length) {
+    const md = await import('./muc-dich-dong.js');
+    const rc = docs.filter((x) => x.kind === 'receipt' && x.status === 'approved' && (doc.phanBoVao ?? []).includes(x.id));
+    const tks = await Promise.all(rc.map(async (r) => { const m = await md.mucDichPhieu(trx, tenantId, r); return m.khongQuaKho ? m.tkDong(r.lines.find((l) => l.lineType === 'buy') ?? {}) : accounts.stock; }));
+    tkPb = tks.find(Boolean);
+  }
+  const entries = postingFor(doc, calc, { accounts, ...(tkPb ? { lineAccount: () => tkPb } : mdd ? { lineAccount: mdd.tkDong } : {}) });
   let invoiceQty: Analysis['invoiceQty'];
   if (doc.kind === 'receipt' && invoicesOf(doc).length) {
     const q = await invoiceQtyForReceipt(trx, tenantId, doc, docs);

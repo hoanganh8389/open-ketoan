@@ -9,7 +9,7 @@ Cho biết cửa hàng nào đang thiếu bao nhiêu so với tồn max, và l�
 2. Bấm một cửa hàng ở biểu đồ hoặc bảng để xem các mặt hàng đang thiếu.
 3. Tích mặt hàng cần chuyển, hoặc bấm **Chọn tất cả** / **Chọn hết hàng**. Sửa được **SL chuyển**.
 4. Bấm **Tạo phiếu**, xem lại kho xuất, cửa hàng nhận và số lượng, rồi bấm **Tạo phiếu nháp**.
-5. Phiếu mở ở *Phiếu chuyển kho* (KHO01). Kiểm lại rồi **Ghi và duyệt xuất**. Phiếu nháp chưa trừ tồn.
+5. Phiếu mở ở *Phiếu chuyển kho* (KHO01). Kiểm lại rồi nhờ người khác **Duyệt xuất**: người tạo phiếu nháp không tự duyệt được. Phiếu nháp chưa trừ tồn. <!-- [2026-12-24 04:56 PM kiennt] BL-04 — người lập, người sửa cuối không tự duyệt xuất phiếu nháp (đóng góp) -->
 
 ## Cách tính
 

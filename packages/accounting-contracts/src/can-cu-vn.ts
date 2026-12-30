@@ -80,6 +80,10 @@ export const FINDING_BASIS: Record<string, readonly BasisKey[]> = {
   'IN-POL-004': ['NOI-BO'],
   'IN-BIZ-006': ['ND123', 'LGTGT'],
   'IN-BIZ-007': ['ND123'],
+  // [2026-12-21 09:30 AM Johnny Chu - Chu Hoàng Anh] BL-03 — ba mã lần thu là quy ước phần mềm, không có văn bản pháp luật riêng
+  'IN-BIZ-008': ['NOI-BO'],
+  'IN-BIZ-009': ['NOI-BO'],
+  'IN-BIZ-010': ['NOI-BO'],
   // [2026-11-03 08:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — căn cứ cho 10 mã PHASE-021 W5 (gộp từ main), MỨC VĂN BẢN theo R-GATE-11, lấy từ docs/can-cu; chưa đối chiếu điều khoản ở văn bản gốc.
   // IN-VAT-001 khớp nguồn của rulepack vat-vn (NQ204). IN-CFG-001: hồ sơ còn cho chọn TT200 / TT133 / TT152 nhưng danh mục căn cứ chưa có các văn bản này — bổ sung vào docs/can-cu/01 rồi thêm khoá.
   'IN-BIZ-001': ['LKT'],

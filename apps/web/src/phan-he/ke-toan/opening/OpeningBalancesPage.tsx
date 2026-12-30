@@ -178,7 +178,8 @@ export function OpeningBalancesPage() {
           nhapExcel={coQuyen ? () => setNhapExcel(true) : undefined}
           chon={xem === 'phieu' ? { so: ch.so, boChon: ch.boChon, thaoTac: <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Xem bút toán ghi sổ của phiếu' : t('ketoan:hint.select_row')} onClick={() => mot && setDetailId(mot.id)}>Bút toán</button> } : undefined} />
         <ErrorBox error={q.error ? errorText(q.error) : chiTiet.error ? errorText(chiTiet.error) : loadError} />
-        {q.isLoading ? <Loading /> : rows.length === 0 ? <Empty text="Chưa nhập số dư đầu kỳ. Làm theo 3 bước ở trên: bấm “Nhập số dư đầu kỳ” (nhập tay) hoặc “Nhập từ Excel”." /> : xem === 'tai-khoan' ? (
+        {/* [2026-12-23 09:00 PM Nguyễn Văn Thủy] LOI-HDSD-#37 — lời nhắc trỏ đúng nút đang có (+ Thêm, Nhập từ Excel); quy trình 3 bước ở nút Hướng dẫn (đóng góp) */}
+        {q.isLoading ? <Loading /> : rows.length === 0 ? <Empty text="Chưa nhập số dư đầu kỳ. Bấm “+ Thêm” để nhập tay, hoặc “Nhập từ Excel” trên thanh công cụ. Các bước làm xem ở nút Hướng dẫn." /> : xem === 'tai-khoan' ? (
           chiTiet.isLoading ? <Loading /> : (
             <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="acc15-so-du-v1" exportName="so-du-dau-ky" exportTitle="SỐ DƯ TÀI KHOẢN ĐẦU KỲ" rows={hienThi} rowKey={(r) => r.key} columns={cot}
               onRowDoubleClick={(r) => void open(r.docId)} footerLabel="Cộng"

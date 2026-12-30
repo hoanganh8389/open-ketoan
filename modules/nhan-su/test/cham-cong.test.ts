@@ -1,7 +1,7 @@
 // [2026-12-12 11:20 AM khanhtd] PHASE-044 — B6 (S044-8): test thuần lịch kỳ, mã công, tổng hợp công, đơn từ (đóng góp)
 import { describe, expect, it } from 'vitest';
 import {
-  checkCalendar, checkDay, checkRequest, datesOf, dayKind, defaultDayCode, requestEffects, standardDaysOf, summarize, weekday,
+  checkCalendar, checkDay, checkRequest, datesOf, dayKind, defaultDayCode, otMonthHours, overOtWarn, requestEffects, standardDaysOf, summarize, weekday,
   type Calendar, type DayRow,
 } from '../api/domain/cham-cong.js';
 import { shiftHours } from '../api/cham-cong.js';
@@ -101,5 +101,16 @@ describe('ca làm việc', () => {
     expect(shiftHours('08:00', '17:00', 60)).toBe(8);
     expect(shiftHours('22:00', '06:00', 30)).toBe(7.5);
     expect(shiftHours('08:00', '08:30', 60)).toBeLessThan(0);
+  });
+});
+
+// [2026-12-29 02:10 PM khanhtd] PHASE-044 — cảnh báo đỏ giờ làm thêm trong tháng (mốc NSU09, mặc định 35) (đóng góp)
+describe('cảnh báo giờ làm thêm trong tháng', () => {
+  it('cộng làm thêm ngày thường, nghỉ tuần, lễ; vượt mốc mới đỏ, đúng bằng mốc chưa đỏ, mốc 0 không cảnh báo', () => {
+    const a = summarize([day('2026-12-01', 'X', { otHours: 20 }), day('2026-12-06', 'N', { otHours: 10.5 }), day('2026-12-24', 'L', { otHours: 5 })], CAL);
+    expect(otMonthHours(a)).toBe(35.5);
+    expect(overOtWarn(35.5, 35)).toBe(true);
+    expect(overOtWarn(35, 35)).toBe(false);
+    expect(overOtWarn(80, 0)).toBe(false);
   });
 });

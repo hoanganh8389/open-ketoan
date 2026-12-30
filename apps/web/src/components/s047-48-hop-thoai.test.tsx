@@ -25,9 +25,10 @@ const HOP = { ten: 'hộp' } as unknown as Element;
 const ve = (n: React.ReactNode) => renderToStaticMarkup(<I18nProvider initial={BO_CHU_APP}><MemoryRouter>{n}</MemoryRouter></I18nProvider>);
 
 describe('S047-48 — Modal của app trong ngăn xếp hộp chung với lõi', () => {
-  it('S047-48 lớp nền hộp app mang data-bz-dialog (lõi đếm được hộp app khi xếp chồng)', () => {
+  // [2026-12-23 11:00 AM Võ Hoàng] S047-48 — đợt 3: Modal là hộp của lõi ⇒ lớp nền `.bz-modal-mask` (lõi tự đếm trong ngăn xếp), giữ lớp `modal-mask` cho mã app đang dò (đóng góp)
+  it('S047-48 lớp nền hộp app là lớp nền của lõi (lõi đếm được hộp app khi xếp chồng), giữ lớp modal-mask', () => {
     const h = ve(<Modal title="Thử" onClose={() => undefined} footer={<button type="button" className="btn btn-primary">Ghi</button>}><input /></Modal>);
-    expect(h).toMatch(/<div class="modal-mask" data-bz-dialog="app">/);
+    expect(h).toMatch(/<div class="bz-modal-mask modal-mask">/);
   });
   it('S047-48 hộp trên cùng hỏi isTopDialog của lõi; hộp lõi / hộp app thu nhỏ / khung phiếu đều tính trong ngăn xếp', () => {
     const app = { id: 'app' }, loi = { id: 'loi' }, phieu = { id: 'phieu' };

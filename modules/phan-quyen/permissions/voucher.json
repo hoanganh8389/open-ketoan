@@ -16,35 +16,19 @@
           "key": "voucher:read",
           "action": "read",
           "label": "Xem voucher: đợt phát, mã, tra cứu mã đã dùng ở đơn nào, báo cáo",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer"
-          ]
+          "risk": "low"
         },
         {
           "key": "voucher:write",
           "action": "write",
           "label": "Lập / sửa / ngừng đợt phát voucher, sinh / nạp mã gắn khách, thu hồi mã",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         },
         {
           "key": "voucher:use",
           "action": "use",
           "label": "Dùng voucher của khách khi bán (máy bán, BH10): xem voucher còn hạn của khách, kiểm mã — vé thu ngân cần quyền này",
-          "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ]
+          "risk": "low"
         }
       ]
     }

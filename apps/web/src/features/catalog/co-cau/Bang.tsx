@@ -3,10 +3,11 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { type BoPhan, type CC, type DonVi, type PhanKho, TrangThai, duongCua, duongTen, iconDonVi, laCuaHang, ngung, tenCap, tenDonVi } from './du-lieu';
+import { num, dateTime } from '@/lib/format';
 
 /* ------------------------------------------------------------------ bảng dùng chung (DataGrid: lọc từng cột, ẩn / hiện cột, Xuất Excel, không phân trang) */
 
-export const luc = (d?: string | null) => (d ? new Date(d).toLocaleString('vi-VN', { hour12: false, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
+export const luc = (d?: string | null) => (d ? dateTime(d) : '');
 export type Dau = { createdBy?: string; createdAt?: string | null; updatedBy?: string; updatedAt?: string | null };
 export type Hang = { code: string; name: string; isActive: boolean } & Dau;
 /** Một cột: k = khoá, v = giá trị để lọc / sắp xếp / xuất Excel, gt = cách hiện (bỏ trống thì hiện v). */
@@ -52,7 +53,7 @@ export function cotDonVi(cc: CC, o: { duong?: boolean; cap?: boolean }): Cot<Don
     { k: 'phone', ten: 'Điện thoại', w: 110, v: (x) => x.phone, an: true },
     // [2026-12-11 08:00 AM kiennt] NT-DM-023 — hạng shop, trọng số của cửa hàng (đóng góp)
     { k: 'shopTier', ten: 'Hạng shop', w: 130, v: (x) => (laCuaHang(x.levelLabel) ? (x.shopTierCode ? `${x.shopTierName} (${x.shopTierCode})` : 'Không hạng') : '') },
-    { k: 'shopWeight', ten: 'Trọng số', w: 80, v: (x) => (laCuaHang(x.levelLabel) && !x.noCostAllocation ? x.shopWeight : ''), gt: (x) => (laCuaHang(x.levelLabel) ? (x.noCostAllocation ? <span className="muted" title="Không nhận phân bổ chi phí chung">—</span> : x.shopWeight.toLocaleString('vi-VN', { maximumFractionDigits: 3 })) : '') },
+    { k: 'shopWeight', ten: 'Trọng số', w: 80, v: (x) => (laCuaHang(x.levelLabel) && !x.noCostAllocation ? x.shopWeight : ''), gt: (x) => (laCuaHang(x.levelLabel) ? (x.noCostAllocation ? <span className="muted" title="Không nhận phân bổ chi phí chung">—</span> : num(x.shopWeight, 3)) : '') },
     { k: 'kho', ten: 'Số phân kho', w: 90, v: (x) => (cc.khoCua.get(x.code) ?? []).filter((w) => !ngung(w)).length },
     { k: 'note', ten: 'Ghi chú', w: 200, v: (x) => x.note, an: true },
   ];

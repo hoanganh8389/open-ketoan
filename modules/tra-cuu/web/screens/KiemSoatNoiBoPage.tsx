@@ -10,10 +10,10 @@
 import { useMemo, useState } from 'react';
 import { MAC_DINH, docThamSo, locCap, locHang, viThamSo, type ThamSo } from '../lib/trung-tam-kiem-soat';
 import { TrungTamKiemSoat } from './TrungTamKiemSoat';
-import { BranchCheckList, ChungTuKeToan, DataGrid, Empty, ErrorBox, FilterLayout, KpiCards, Loading, Modal, PageHeader, PeriodField, TheDanhSach, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
+import { BranchCheckList, BranchPicker, ChungTuKeToan, DataGrid, Empty, ErrorBox, Field, FilterLayout, KpiCards, Loading, Modal, PageHeader, PeriodField, TheDanhSach, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { CAN_CU, soNgayCho, tenDong, trangThaiCap, xepCap, xepCho, type CapDonVi, type ChiTietCap, type DoiSoatCap, type DongCho, type DongChungTu, type HangCho } from '../lib/kiem-soat-noi-bo';
 
-type The = 'hang' | 'cap';
+type The = 'hang' | 'cap' | 'von';
 const ngay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 /** Kỳ mặc định: tháng hiện tại (chỉ số chi phí theo kỳ). */
 const macDinh = (): ThamSo => { const n = new Date(); return { ...MAC_DINH, from: ngay(new Date(n.getFullYear(), n.getMonth(), 1)), to: ngay(n) }; };
@@ -34,6 +34,11 @@ export function KiemSoatNoiBoPage() {
   const qa = useQuery({ queryKey: ['tra-cuu', 'ksnb', 'hang', loc], queryFn: () => api.get<HangCho>('/api/v1/reports/stock-transfers', { ...loc, status: 'pending' }) });
   // Đối soát cặp cộng cả sổ nội bộ tới ngày xem, nặng ở đơn vị nhiều cửa hàng: giữ 5 phút; số "cặp lệch" ở phần trên cũng đọc từ đây.
   const qb = useQuery({ queryKey: ['tra-cuu', 'ksnb', 'cap', f.to], staleTime: 300_000, queryFn: () => api.get<DoiSoatCap>('/api/v1/reports/internal-pairs', { to: f.to }) });
+  // [2026-12-24 05:40 AM Nguyễn Văn Thủy] BL-10 — thẻ C: vốn cấp, giá vốn hàng chuyển, chi phí kỳ, nghĩa vụ nội bộ trong kỳ; chỉ tải khi mở thẻ (đóng góp)
+  const can = useCan();
+  const xemVon = can('ke-toan:internal-capital-read');
+  const qv = useQuery({ queryKey: ['tra-cuu', 'ksnb', 'von', f.from, f.to], enabled: the === 'von' && xemVon && !!f.from,
+    queryFn: () => api.get<BonCot>('/api/v1/ke-toan/von-noi-bo', { from: f.from, to: f.to }) });
   const a = qa.data, b = qb.data;
   const dongA = useMemo(() => locHang(xepCho(a?.rows ?? []), f), [a, f]);
   const dongB = useMemo(() => locCap(xepCap(b?.rows ?? []), f), [b, f]);
@@ -91,8 +96,9 @@ export function KiemSoatNoiBoPage() {
           ...(b?.totals.unresolved ? [{ key: 'b-chua', label: 'B · Chưa khai đơn vị công nợ', value: b.totals.unresolved, tone: 'warn' as const, onClick: () => setThe('cap') }] : []),
         ]} />
         <div className="card">
-          <TheDanhSach<The> chon={the} onChon={setThe} ds={[['hang', `A · Hàng còn chờ nhận${a ? ` (${a.rows.length})` : ''}`], ['cap', `B · Công nợ nội bộ${b ? ` (${b.rows.length})` : ''}`]]} />
+          <TheDanhSach<The> chon={the} onChon={setThe} ds={[['hang', `A · Hàng còn chờ nhận${a ? ` (${a.rows.length})` : ''}`], ['cap', `B · Công nợ nội bộ${b ? ` (${b.rows.length})` : ''}`], ...(xemVon ? [['von', 'C · Vốn, chi phí nội bộ'] as [The, string]] : [])]} />
           {/* [2026-12-21 10:30 PM kiennt] BL-14 — lọc đích của "số phải hành động": dòng chưa có giá vốn (A), cặp lệch thật (B) (đóng góp) */}
+          {the === 'von' ? <TheVon q={qv} /> : <>
           <label className="muted" style={{ display: 'inline-flex', gap: 6, alignItems: 'center', margin: '6px 0' }}>
             {the === 'hang'
               ? <><input type="checkbox" checked={!!f.chuaGia} onChange={(e) => set({ chuaGia: e.target.checked ? '1' : '' })} /> Chỉ dòng chưa có giá vốn</>
@@ -117,11 +123,76 @@ export function KiemSoatNoiBoPage() {
               )}
             </>
           )}
+          </>}
         </div>
       </FilterLayout>
       {mo && <ChungTuKeToan docKey={mo} onClose={() => setMo(null)} />}
       {cap && <ChiTiet cap={cap} to={f.to} cot={cotCt} onClose={() => setCap(null)} />}
     </>
+  );
+}
+
+// [2026-12-24 05:40 AM Nguyễn Văn Thủy] BL-10 — bốn bản chất, bốn cột: cấp vốn, chuyển hàng không vào chi phí; trả nợ chỉ ở nghĩa vụ; phân bổ nội bộ bị loại (đóng góp)
+interface BonCot {
+  from: string; to: string; capital: number; goods: number;
+  expense: { recorded: number; eliminated: number; external: number };
+  obligation: { settled: number; offset: number; open: number };
+  docs: { column: 'capital' | 'goods' | 'expense' | 'obligation'; docNo: string; docType: string; branchCode: string; amount: number }[];
+}
+const COT_VON: Record<BonCot['docs'][number]['column'], string> = { capital: 'Vốn cấp', goods: 'Giá vốn hàng chuyển', expense: 'Chi phí kỳ', obligation: 'Nghĩa vụ' };
+function TheVon({ q }: { q: { data?: BonCot; error: unknown; isLoading: boolean } }) {
+  const d = q.data;
+  const tien = (n: number) => n.toLocaleString('vi-VN');
+  if (q.error) return <ErrorBox error={errorText(q.error)} />;
+  if (q.isLoading || !d) return <Loading />;
+  return (
+    <>
+      <KpiCards items={[
+        { key: 'von', label: 'Vốn cấp', value: d.capital, tone: 'info' },
+        { key: 'hang', label: 'Giá vốn hàng chuyển', value: d.goods, tone: 'info' },
+        { key: 'cp', label: 'Chi phí kỳ (bên ngoài)', value: d.expense.external },
+        { key: 'nv', label: 'Nghĩa vụ còn mở', value: d.obligation.open, tone: d.obligation.open ? 'warn' : 'ok' },
+      ]} />
+      <p className="muted" style={{ margin: '6px 0' }}>
+        Chi phí: các đơn vị ghi {tien(d.expense.recorded)}, loại phân bổ nội bộ {tien(d.expense.eliminated)}, còn {tien(d.expense.external)}.
+        {' '}Nghĩa vụ: đã trả {tien(d.obligation.settled)}, bù trừ có biên bản {tien(d.obligation.offset)}. Vốn cấp và hàng chuyển không phải chi phí.
+      </p>
+      {d.docs.length ? <DataGrid storageKey="tra-cuu.ksnb-von" rows={d.docs} rowKey={(r) => `${r.column}-${r.docNo}-${r.branchCode}`} footerLabel="Cộng"
+        exportName={`von-noi-bo-${d.from}-${d.to}`} exportTitle="VỐN, GIÁ VỐN, NGHĨA VỤ NỘI BỘ"
+        columns={[
+          { key: 'column', header: 'Bản chất', width: 150, value: (r) => COT_VON[r.column] },
+          { key: 'docNo', header: 'Chứng từ', type: 'code', width: 160, bold: true },
+          { key: 'branchCode', header: 'Chi nhánh ghi', type: 'code', width: 110 },
+          { key: 'amount', header: 'Số tiền', type: 'money', sum: true, width: 130 },
+        ]} /> : <Empty text="Kỳ này không có cấp vốn, chuyển hàng hay trả nợ giữa hai đơn vị" />}
+    </>
+  );
+}
+
+// [2026-12-24 05:40 AM Nguyễn Văn Thủy] L3-01 — bù trừ hai chiều chỉ khi có số biên bản; mỗi bên một phiếu kế toán (đóng góp)
+function BuTru({ onDone }: { onDone: () => void }) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const homNay = ngay(new Date());
+  const [v, setV] = useState({ branchCode: '', counterBranchCode: '', amount: '', docDate: homNay, minutesNo: '' });
+  const m = useMutation({
+    mutationFn: () => api.post<{ vouchers: { docNo: string }[] }>('/api/v1/ke-toan/cong-no-noi-bo/bu-tru', { ...v, amount: Number(v.amount) }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['tra-cuu', 'ksnb'] }); onDone(); },
+  });
+  return (
+    <div className="card" style={{ padding: 8, marginTop: 8 }}>
+      <h4 style={{ margin: '0 0 6px' }}>Bù trừ hai chiều theo biên bản</h4>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 8 }}>
+        <Field label="Chi nhánh"><BranchPicker value={v.branchCode} onChange={(x) => setV({ ...v, branchCode: x })} /></Field>
+        <Field label="Chi nhánh bên kia"><BranchPicker value={v.counterBranchCode} onChange={(x) => setV({ ...v, counterBranchCode: x })} /></Field>
+        <Field label="Số tiền"><input className="input num" inputMode="numeric" value={v.amount} onChange={(e) => setV({ ...v, amount: e.target.value.replace(/[^\d]/g, '') })} /></Field>
+        <Field label="Ngày"><input className="input" type="date" value={v.docDate} onChange={(e) => setV({ ...v, docDate: e.target.value })} /></Field>
+        <Field label="Số biên bản (bắt buộc)"><input className="input" value={v.minutesNo} onChange={(e) => setV({ ...v, minutesNo: e.target.value })} /></Field>
+      </div>
+      <ErrorBox error={m.error ? errorText(m.error) : null} />
+      <button className="btn btn-primary btn-sm" style={{ marginTop: 6 }} disabled={m.isPending || !v.minutesNo.trim() || !v.amount}
+        onClick={() => window.confirm(`Bù trừ ${Number(v.amount).toLocaleString('vi-VN')} giữa ${v.branchCode} và ${v.counterBranchCode} theo biên bản ${v.minutesNo}? Mỗi bên ghi một phiếu kế toán.`) && m.mutate()}>Ghi bù trừ</button>
+    </div>
   );
 }
 
@@ -132,6 +203,7 @@ function ChiTiet({ cap, to, cot, onClose }: { cap: CapDonVi; to: string; cot: Gr
     queryFn: () => api.get<ChiTietCap>('/api/v1/reports/internal-pairs/detail', { to, unit: cap.unitCode, counter: cap.counterUnitCode }) });
   const ten = (c: string) => (c === cap.unitCode ? cap.unitName || c : cap.counterUnitName || c);
   const tien = (n: number) => n.toLocaleString('vi-VN');
+  const buTru = useCan()('ke-toan:internal-offset-create');
   return (
     <Modal wide title={`${cap.unitCode} ⇄ ${cap.counterUnitCode} · ${trangThaiCap(cap.status).text}`} onClose={onClose}>
       <ErrorBox error={q.error ? errorText(q.error) : null} />
@@ -147,6 +219,7 @@ function ChiTiet({ cap, to, cot, onClose }: { cap: CapDonVi; to: string; cot: Gr
         </div>
       ))}
       {q.data?.exceptions.length ? <p><b>{q.data.exceptions.length} chứng từ lệch:</b> {q.data.exceptions.map((x) => `${tenDong(x.linkKey)} (${tien(x.diff)})`).join(', ')}</p> : null}
+      {buTru && <BuTru onDone={onClose} />}
     </Modal>
   );
 }

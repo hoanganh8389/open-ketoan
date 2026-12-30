@@ -12,7 +12,7 @@
 .mh-sheet-foot .grow { flex: 1; font-size: 12px; }
 
 .mh-head { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.8fr) repeat(4, minmax(0, 1.1fr)); gap: 6px 10px; margin-bottom: 8px; } /* [2026-11-21 Nguyễn Văn Thủy] 6 cột cho đầu phiếu gọn (đóng góp) */
-.mh-head .field label { font-size: 11px; }
+.mh-head .field label, .mh-head .bz-field.bz-field label { font-size: 11px; }
 .mh-head .span2 { grid-column: span 2; }
 .mh-head .span4 { grid-column: 1 / -1; }
 
@@ -281,7 +281,7 @@ tr.mh-me td { font-weight: 600; }
 .hd-so.xong { background: #16a34a; border-color: #16a34a; color: #fff; }
 .hd-body { padding: 14px 16px; min-height: 320px; }
 .hd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px; }
-.hd-grid .full { grid-column: 1 / -1; }
+.hd-grid .full, .hd-grid .bz-field-full.bz-field-full { grid-column: 1 / -1; }
 .hd-gia-cs { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 .hd-box { min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 .hd-box > .mh-h4 { margin-top: 0; }
@@ -395,7 +395,7 @@ tr.mh-me td { font-weight: 600; }
 @media (max-width: 1200px) { .ad-luoi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* [2026-11-30 05:00 AM Nguyễn Văn Thủy] hộp thoại Hàng hoá theo hợp đồng dùng hết bề rộng (đóng góp) */
 .hd-hang-modal > .fgroup { display: block; width: 100%; max-width: none; margin: 0; }
-.hd-hang-modal .field { max-width: none; }
+.hd-hang-modal .field, .hd-hang-modal .bz-field.bz-field { max-width: none; }
 .hd-hang-modal .scroll-box { width: 100%; }
 .hd-hang-modal .mh-mini { width: 100%; table-layout: auto; }
 .hd-hang-modal .mh-mini td, .hd-hang-modal .mh-mini th { white-space: nowrap; }
@@ -528,7 +528,7 @@ tr.mh-me td { font-weight: 600; }
 .mh-sheet.toan-trang .mh-sheet-box { width: 100%; height: 100%; max-height: none; border-radius: 0; box-shadow: none; }
 .mh-sheet.toan-trang .mh-sheet-head { padding: 8px 16px; background: var(--surface); }
 .mh-sheet.toan-trang .mh-sheet-head h2 { font-size: 18px; }
-.mh-sheet.toan-trang .ct-total b { font-size: 26px; }
+.mh-sheet.toan-trang .ct-total b, .mh-sheet.toan-trang .bz-modal-total.bz-modal-total b { font-size: 26px; }
 .ct-chon { display: flex; flex-wrap: wrap; gap: 6px 28px; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--surface-2, #f7f9fb); flex: none; }
 .ct-chon-o { display: inline-flex; align-items: center; gap: 8px; }
 .ct-chon-o > b { font-size: 12px; font-weight: 600; color: var(--muted, #5b6b7b); }
@@ -558,9 +558,9 @@ tr.mh-me td { font-weight: 600; }
 @media screen and (min-width: 901px) {
   .mh-sheet.toan-trang { right: var(--rail-w, 0px); }
   body:has(.mh-sheet.toan-trang:not(.is-min)):not(:has(.modal-mask:not(.is-min))) .rail-icons,
-  body:has(.mh-sheet.toan-trang:not(.is-min)):not(:has(.modal-mask:not(.is-min))) .rail-panel { z-index: 95; }
+  body:has(.mh-sheet.toan-trang:not(.is-min)):not(:has(.modal-mask:not(.is-min))) .rail-panel, body:has(.mh-sheet.toan-trang:not(.is-min)):not(:has(.bz-modal-mask.bz-modal-mask:not(.is-min))) .rail-icons, body:has(.mh-sheet.toan-trang:not(.is-min)):not(:has(.bz-modal-mask.bz-modal-mask:not(.is-min))) .rail-panel { z-index: 95; }
   body:has(.mh-sheet.toan-trang:not(.is-min)) .rail-icons { top: var(--env-h, 0px); }
-  body:has(.mh-sheet.toan-trang:not(.is-min)) .modal-mask { z-index: 100; }
+  body:has(.mh-sheet.toan-trang:not(.is-min)) .modal-mask, body:has(.mh-sheet.toan-trang:not(.is-min)) .bz-modal-mask.bz-modal-mask { z-index: 100; }
 }
 /* Trợ lý mua hàng nằm trong bảng của thanh mép phải: phiếu một cột */
 .rail-gan-them { padding: 0; }
@@ -568,8 +568,8 @@ tr.mh-me td { font-weight: 600; }
 
 /* [2026-12-09 kiennt] NT-MH-054 — dòng Cộng kẻ ô như thân bảng (mỗi cột một ô, tổng nằm đúng cột); nhãn có nút (i) không cao hơn nhãn bên cạnh (đóng góp) */
 .mh-lines > tfoot > tr > td { border: 1px solid var(--tbl-line-soft, #e3e8ef); white-space: nowrap; }
-.field > label.nhan-co-nut { height: 1lh; overflow: visible; }
-.field > label.nhan-co-nut .mh-ncc-chip, .field > label.nhan-co-nut .mh-ncc-i { display: inline-flex; align-items: center; height: 1lh; padding: 0; line-height: 1; }
+.field > label.nhan-co-nut, .bz-field.bz-field > label.nhan-co-nut { height: 1lh; overflow: visible; }
+.field > label.nhan-co-nut .mh-ncc-chip, .field > label.nhan-co-nut .mh-ncc-i, .bz-field.bz-field > label.nhan-co-nut .mh-ncc-chip, .bz-field.bz-field > label.nhan-co-nut .mh-ncc-i { display: inline-flex; align-items: center; height: 1lh; padding: 0; line-height: 1; }
 
 /* [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — lưới kế hoạch giá trị theo kỳ (đóng góp) */
 .hd-kh { margin: -2px 0 6px; }

@@ -55,7 +55,7 @@ beforeAll(async () => {
   process.env.DATA_DIR = dataDir;
   ctx = await setupTenant();
   tenantId = (await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id;
-  expect((await call(ctx, 'POST', '/api/v1/users', { email: 'xem-seal@ketoan.local', fullName: 'xem', role: 'viewer', password: 'Pass@12345' })).status).toBe(201);
+  expect((await call(ctx, 'POST', '/api/v1/users', { email: 'xem-seal@ketoan.local', fullName: 'xem', role: 'staff', password: 'Pass@12345' })).status).toBe(201);
   const login = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'xem-seal@ketoan.local', password: 'Pass@12345' } });
   viewer = { ...ctx, token: login.json().data.token };
   // sau mọi thao tác ghi bằng chứng "hôm nay": dòng tương lai phải mang số thứ tự lớn nhất

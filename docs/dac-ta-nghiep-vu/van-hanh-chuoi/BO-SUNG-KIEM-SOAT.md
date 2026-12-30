@@ -404,7 +404,7 @@ M01 chỉ số "Hàng đi đường" bất thường
 | Q-17 | Bản phiếu chưa đồng bộ lúc kết phiên trên máy dùng chung xử lý ra sao? | Không cho kết phiên khi còn bản chưa đồng bộ; nếu vẫn kết thì giữ trên máy, mã hoá theo người, tối đa 30 ngày | Chủ dự án | Phần ngoại tuyến của BL-24 |
 | Q-18 | Điều chỉnh giao dịch liên đơn vị khi một bên đã khoá kỳ: ghi ở kỳ mở hay buộc mở lại? | Ghi ở kỳ mở của bên đã khoá, có tham chiếu; mở lại chỉ khi trọng yếu | Kế toán trưởng | Phần liên đơn vị của BL-11 |
 | Q-19 | Sửa câu chữ INV07 cho khớp Q-13 (KT-01) | Như đề xuất ở KT-01 | Chủ dự án | Không |
-| Q-20 | Hồ sơ ngoại lệ có nhiều phát hiện: lõi làm task con, hay module tự giữ dòng phát hiện? | Lane 1 chọn ở L1-09 | Chủ dự án (lane 1) | Phần nhiều phát hiện của BL-05 |
+| Q-20 | Hồ sơ ngoại lệ có nhiều phát hiện: lõi làm task con, hay module tự giữ dòng phát hiện? | **Đã chốt 25/12: module giữ dòng phát hiện, mỗi phát hiện một việc của lõi** <!-- [2026-12-25 12:55 PM Johnny Chu - Chu Hoàng Anh] BL-05-L1 — lane 1 trả lời, chủ đồng ý 25/12 --> | Chủ dự án (lane 1) | Không còn chặn |
 
 ## Ma trận phụ thuộc OpenSilk
 

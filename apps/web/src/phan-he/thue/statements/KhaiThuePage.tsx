@@ -1,8 +1,8 @@
 // [2026-11-11 Nguyễn Văn Thủy] KHAI THUẾ (ACC66) làm lại theo mẫu chuẩn: danh sách tờ khai → Lập tờ khai (chọn kỳ, phụ lục) → hộp tờ khai (đóng góp)
 /**
  * Bố cục đúng như phần mềm mẫu, không thêm phần giải thích:
- *   Trang: thanh trên (Thiết lập thông tin cơ quan thuế · Tải lại · Khai bổ sung ▾ · Lập tờ khai ▾), bảng "Tờ khai tháng / quý"
- *          (Kỳ kê khai, Loại tờ khai, Thông tư áp dụng, Trạng thái, Chức năng: Xem ▾ Đánh dấu TCT chấp nhận / Xoá),
+ *   Trang: thanh trên (Lập tờ khai ▾ · Làm mới · Xuất · In · Cột · Hướng dẫn), bảng "Tờ khai tháng / quý"
+ *          (Kỳ kê khai, Loại tờ khai, Thông tư áp dụng theo kỳ, Trạng thái); tích dòng: Xem · Đánh dấu TCT chấp nhận · Xoá (chưa nộp) · Khai bổ sung (đã chấp nhận),
  *          khung phải "Tờ khai cần lập tháng này / năm nay"; chưa có tờ khai thì "Hiện tại chưa có tờ khai nào…".
  *   Chọn kỳ tính thuế: Tháng (Quý), Năm, Danh mục ngành nghề, Chọn phụ lục kê khai, Lấy lên HHDV mua vào thuộc nhóm 4.
  *   Hộp tờ khai: thẻ Tờ khai + phụ lục đã chọn (+ Phụ lục), Chọn CT không tính thuế, Lấy lại dữ liệu; cuối tờ khai Nhân viên đại lý
@@ -41,7 +41,8 @@ const APPX: { code: Appx; ma: string; ten: string }[] = [
 ];
 const TAB_NAME: Record<Appx, string> = { BKBR: 'BKBR_01-1/GTGT', BKMV: 'BKMV_01-2/GTGT', PL204: 'PL 204/2025/QH15' };
 const NGANH = ['Hoạt động sản xuất kinh doanh thông thường'];
-const THONG_TU = 'TT80/2021/TT-BTC';
+// [2026-12-23 11:05 PM Nguyễn Văn Thủy] LOI-HDSD-#63 — thông tư theo kỳ: kỳ bắt đầu từ 01/7/2026 dùng mẫu 01/GTGT của Thông tư 89/2026/TT-BTC (có [32b], [34a]), trước đó Thông tư 80/2021/TT-BTC (đóng góp)
+const thongTu = (k: Kind, y: number, p: number) => ((k === 'month' ? y * 12 + p : y * 12 + (p - 1) * 3 + 1) >= 2026 * 12 + 7 ? 'TT89/2026/TT-BTC' : 'TT80/2021/TT-BTC');
 
 interface Info { activity?: string; appendices?: Appx[]; group4?: boolean; excluded?: string[]; signer?: string; signDate?: string; agentStaff?: string; agentCert?: string }
 interface Saved { periodKind: Kind; year: number; period: number; label: string; scope: string; status: 'draft' | 'final'; revision: number; info: Info; updatedAt: string }
@@ -106,7 +107,7 @@ export function KhaiThuePage() {
     { key: 'label', header: 'Kỳ kê khai', width: 220, value: (s) => `${kyText(s.periodKind, s.year, s.period)}${s.scope ? ` (${s.scope})` : ''}` },
     { key: 'form', header: 'Mẫu', width: 280, value: () => '01/GTGT - Tờ khai thuế GTGT khấu trừ' },
     { key: 'revision', header: 'Loại tờ khai', width: 150, value: (s) => (s.revision ? `Bổ sung lần ${s.revision}` : 'Lần đầu') },
-    { key: 'tt', header: 'Thông tư áp dụng', width: 170, value: () => THONG_TU },
+    { key: 'tt', header: 'Thông tư áp dụng', width: 170, value: (s) => thongTu(s.periodKind, s.year, s.period) },
     { key: 'status', header: 'Trạng thái', width: 170, value: (s) => (s.status === 'final' ? 'TCT đã chấp nhận' : 'Chưa nộp tờ khai'), render: (s) => (s.status === 'final' ? <span className="badge badge-ok">TCT đã chấp nhận</span> : 'Chưa nộp tờ khai') },
   ];
 
@@ -128,6 +129,8 @@ export function KhaiThuePage() {
             chon={{ so: ch.so, boChon: ch.boChon, thaoTac: mot && <>
               <button type="button" className="btn btn-sm" onClick={() => { xem(mot); ch.boChon(); }}>{t('ketoan:action.view')}</button>
               {can('documents:write') && tt.accept && mot.status !== 'final' && <button type="button" className="btn btn-sm" onClick={() => { if (confirm(`Đánh dấu cơ quan thuế đã chấp nhận tờ khai ${kyText(mot.periodKind, mot.year, mot.period)}? Sau đó muốn sửa số phải lập tờ khai bổ sung.`)) { act.mutate({ s: mot, kind: 'accept' }); ch.boChon(); } }}>Đánh dấu TCT chấp nhận</button>}
+              {/* [2026-12-23 10:50 PM Nguyễn Văn Thủy] LOI-HDSD-#62 — xoá tờ khai chưa nộp (máy chủ chặn tờ khai đã được TCT chấp nhận) (đóng góp) */}
+              {can('documents:write') && tt.delete && mot.status !== 'final' && <button type="button" className="btn btn-sm btn-danger" disabled={act.isPending} onClick={() => { if (confirm(`Xoá tờ khai ${kyText(mot.periodKind, mot.year, mot.period)} (${mot.revision ? `bổ sung lần ${mot.revision}` : 'lần đầu'}, chưa nộp)?`)) { act.mutate({ s: mot, kind: 'delete' }); ch.boChon(); } }}>Xoá</button>}
               {tt.supplement && write && mot.status === 'final' && <button type="button" className="btn btn-sm" title="Lập tờ khai bổ sung cho kỳ đã được cơ quan thuế chấp nhận" onClick={() => { setBs(mot); ch.boChon(); }}>Khai bổ sung</button>}
             </> }} />
           {list.isLoading ? <Loading /> : (
@@ -244,7 +247,15 @@ function ToKhai({ o, existing, onClose, onSaved }: { o: Open; existing?: Saved; 
     return <span className={v < 0 ? 'text-bad' : undefined}>{v < 0 ? `(${money(-v, { blankZero: false })})` : money(v, { blankZero: false })}</span>;
   };
   const docs = () => (d ? [{ label: d.label, from: d.from, to: d.to, branchCodes: '', status: existing?.status ?? null, revision: d.saved?.revision ?? 0, form: d.form, values, reduced: d.reduced, signer: info.signer, signDate: info.signDate, salesList: d.salesList, purchaseList: purchases, appendices: appx, group4 }] : []);
-  const ghi = (andPrint: boolean) => save.mutate(undefined, { onSuccess: () => { if (andPrint) (document.querySelector('.kt-in button') as HTMLButtonElement | null)?.click(); } });
+  // [2026-12-23 11:00 PM Nguyễn Văn Thủy] LOI-HDSD-#64 — Người ký (*), Ngày ký (*) bắt buộc: thiếu thì không ghi, về thẻ Tờ khai và báo tại chỗ (đóng góp)
+  const [thieuKy, setThieuKy] = useState('');
+  const ghi = (andPrint: boolean) => {
+    const thieu = [!info.signer?.trim() && 'Người ký', !info.signDate && 'Ngày ký'].filter(Boolean).join(', ');
+    setThieuKy(thieu ? `Chưa nhập ${thieu} (bắt buộc) ở cuối tờ khai.` : '');
+    if (thieu) { setTab('TK'); return; }
+    ghiLuu(andPrint);
+  };
+  const ghiLuu = (andPrint: boolean) => save.mutate(undefined, { onSuccess: () => { if (andPrint) (document.querySelector('.kt-in button') as HTMLButtonElement | null)?.click(); } });
   const exportExcel = () => d && void xuatExcel(d, values, purchases, group4);
 
   const body = !d ? (q.error ? <ErrorBox error={errorText(q.error)} /> : <Loading />) : (
@@ -259,6 +270,7 @@ function ToKhai({ o, existing, onClose, onSaved }: { o: Open; existing?: Saved; 
         )}
       </div>
       {save.error && <ErrorBox error={errorText(save.error)} />}
+      {thieuKy && <ErrorBox error={thieuKy} />}
       {save.isSuccess && <div className="alert alert-ok">Đã ghi tờ khai {d.label}.</div>}
       {final && <div className="alert alert-info">Tờ khai đã được cơ quan thuế chấp nhận: muốn sửa số, lập tờ khai bổ sung (nút Khai bổ sung ở danh sách).</div>}
       {tab === 'TK' && (
@@ -294,9 +306,9 @@ function ToKhai({ o, existing, onClose, onSaved }: { o: Open; existing?: Saved; 
           <div className="kt-sign">
             <div><b>NHÂN VIÊN ĐẠI LÝ THUẾ</b></div><div />
             <Field label="Họ và tên"><input className="input" disabled={final} title={final ? t("bang:khoa.tax_final") : undefined} value={info.agentStaff ?? ''} onChange={(e) => setInfo({ ...info, agentStaff: e.target.value })} /></Field>
-            <Field label="Người ký (*)"><input className="input" disabled={final} title={final ? t("bang:khoa.tax_final") : undefined} value={info.signer ?? ''} onChange={(e) => setInfo({ ...info, signer: e.target.value })} /></Field>
+            <Field label="Người ký (*)"><input className={`input${thieuKy && !info.signer?.trim() ? ' o-loi' : ''}`} disabled={final} title={final ? t("bang:khoa.tax_final") : undefined} value={info.signer ?? ''} onChange={(e) => setInfo({ ...info, signer: e.target.value })} /></Field>
             <Field label="Chứng chỉ hành nghề số"><input className="input" disabled={final} title={final ? t("bang:khoa.tax_final") : undefined} value={info.agentCert ?? ''} onChange={(e) => setInfo({ ...info, agentCert: e.target.value })} /></Field>
-            <Field label="Ngày ký (*)"><NgayInput className="input" disabled={final} title={final ? t("bang:khoa.tax_final") : undefined} value={info.signDate ?? ''} onChange={(e) => setInfo({ ...info, signDate: e.target.value })} /></Field>
+            <Field label="Ngày ký (*)"><NgayInput className={`input${thieuKy && !info.signDate ? ' o-loi' : ''}`} disabled={final} title={final ? t("bang:khoa.tax_final") : undefined} value={info.signDate ?? ''} onChange={(e) => setInfo({ ...info, signDate: e.target.value })} /></Field>
           </div>
         </div>
       )}

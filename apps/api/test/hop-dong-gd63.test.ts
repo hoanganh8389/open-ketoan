@@ -1,6 +1,7 @@
 // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.3 tài liệu 30: phụ lục theo ngày hiệu lực, mua lẻ theo khung, tỷ lệ đổi trả, mức kiểm soát giá / hạn mức (đóng góp)
+// [2026-12-26 04:33 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx, khaiKho } from './helpers.js';
+import { call, ganViTri, setupTenant, type TestCtx, khaiKho, VI_TRI } from './helpers.js';
 
 let t: TestCtx;
 let kt = '';
@@ -19,7 +20,9 @@ beforeAll(async () => {
   await khaiKho(t); // hàng hoá bắt buộc phân kho (09/12)
   await call(t, 'PUT', `/api/v1/partners/${NCC}`, { name: 'NCC GĐ6.3', kind: 'supplier' });
   await call(t, 'PUT', `/api/v1/catalog/products/${SKU}?new=true`, { name: 'Hàng A', unit: 'Hộp', taxInCode: 'V08', units: [{ unit: 'Hộp', ratio: 1, isDefault: true }] });
-  await call(t, 'POST', '/api/v1/users', { email: 'nv-g63@ketoan.local', fullName: 'Nhân viên', role: 'accountant', password: 'KeToan@123' });
+  // Nhân viên Bộ phận Mua hàng: lập / gửi hợp đồng, phụ lục (mua-hang:contract-update)
+  const nv = await call(t, 'POST', '/api/v1/users', { email: 'nv-g63@ketoan.local', fullName: 'Nhân viên', role: 'staff', password: 'KeToan@123' });
+  expect((await ganViTri(t, String(nv.body.data.id), VI_TRI.muaHang)).status).toBeLessThan(300);
   kt = (await t.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: t.tenantCode, email: 'nv-g63@ketoan.local', password: 'KeToan@123' } })).json().data.token;
 }, 90_000);
 afterAll(async () => { await caiDat({}); await t.app.close(); });

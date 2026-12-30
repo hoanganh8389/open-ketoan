@@ -47,8 +47,21 @@ Việc: [BACKLOG BL-24](../van-hanh-chuoi/BACKLOG.md). Đặc tả: [không gian
 | YC-L1-BL24-2 | Gắn `DRAFT_ACTIONS` vào nhóm action cá nhân của app, hạ gác về `catalog:read` như tiền lệ L1-12 | Đã viết sẵn trong `apps/api/src/modules/system/tuy-chon-ca-nhan.ts` (import động, lõi cũ thì rỗng); lane 1 xác nhận khi nâng lõi |
 | YC-L1-BL24-3 | Đề xuất lõi lệnh `core.draft.candidates(id)`: danh sách người làm được bước của phiếu ở nơi của phiếu | Danh sách người nhận hiện chưa lọc theo quyền; người thiếu quyền chỉ bị từ chối khi bấm Giao |
 
+<!-- [2026-12-26 10:23 AM Võ Hoàng] BL-24 — YC-L1-BL24-3 đã có: lõi 0.9.15 phát hành `core.draft.candidates`; app nối vào hộp bàn giao (đóng góp) -->
+YC-L1-BL24-3 đã xong ở lõi 0.9.15 (`GET /api/v1/me/drafts/:id/candidates?permission=…`). App dùng từ ngày 26/12: xem §8.
+
 ## 7. Trạng thái
 
 Mã: PR #2421 vào `dev` (nhánh `feat/bl-24-phieu-do-may-chu`), **chưa lên `main`**. UAT71 phía kho 4/4 đạt; web 10/10 đạt; kiểm trình duyệt với máy chủ giả đạt cả UAT70, UAT82, UAT71. Sáu ca API trên `core.draft.*` viết sẵn, bỏ qua tới khi app lên bản lõi (YC-L1-BL24-1). BL-24 lên ✅ khi các ca đó chạy đạt.
 
 Sợi workspace.draft-lifecycle chưa tạo vì chỉ mục `docs/silk/index.json` đang do dòng khác giữ; tạo khi chỉ mục trả chỗ.
+
+## 8. Người nhận theo quyền (26/12)
+
+<!-- [2026-12-26 10:23 AM Võ Hoàng] BL-24 — người nhận bàn giao lấy từ core.draft.candidates (UAT82) (đóng góp) -->
+
+- Phiếu đã lên máy chủ: hộp bàn giao hỏi `core.draft.candidates` với quyền của bước (`kho:transfer-receive` cho nhận hàng chuyển kho, `documents:write` cho phiếu khác). Danh sách chỉ có người đang hoạt động, khác mình, làm được bước đó ở nơi của phiếu: cùng phép kiểm với bàn giao.
+- Không ai nhận được: dòng phiếu nói rõ quyền cần, không có nút Giao. Lõi báo danh sách bị cắt (tối đa 50 người một lần): dòng phiếu nói còn người chưa liệt kê.
+- Lõi cũ chưa có lệnh (404): lùi về danh sách người dùng như trước, máy chủ vẫn từ chối người thiếu quyền khi bấm Giao. Lỗi khác hiện trên dòng phiếu.
+- `core.draft.candidates` hạ gác về `catalog:read` như các lệnh `core.draft.*` khác (YC-L1-BL24-2): thủ kho giao được phiếu thì xem được ai nhận được. Lõi chỉ trả danh sách cho chủ phiếu; người khác nhận NOT_FOUND, không lộ tên ai.
+- Test: `apps/api/test/bl-24-uat82-nguoi-nhan.test.ts` (API, CSDL), `apps/web/src/layout/bl-24-nguoi-nhan.test.tsx`.

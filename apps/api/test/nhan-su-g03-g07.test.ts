@@ -1,3 +1,4 @@
+// [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * PHASE-044 G03 / G07 — module nhan-su: đổi số tài khoản phải được người khác duyệt, chặn chi chuyển khoản khi thiếu / vừa đổi số tài khoản;
  * tạm ứng nhiều người, chặn vượt công đã làm × lương ngày, chặn người có hồ sơ nghỉ việc đã duyệt — trên CSDL test.
@@ -15,7 +16,7 @@ import { sql } from 'kysely';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 const DIR = fileURLToPath(new URL('../../../modules/nhan-su/', import.meta.url));
 const HAS = existsSync(path.join(DIR, 'bizcity.module.json'));
@@ -35,6 +36,8 @@ describe.skipIf(!HAS)('PHASE-044 G03 / G07 — số tài khoản, tạm ứng', 
   let ctx: TestCtx; // chủ đơn vị
   let kt: TestCtx; // kế toán (không có quyền duyệt đổi số tài khoản)
   let ktt: TestCtx; // kế toán trưởng A
+  // Kế toán trưởng kiêm kế toán lương: vừa lập / sửa (nhan-su:*-create) vừa duyệt — để thử luật người sửa cuối không tự duyệt
+  const KTT_KIEM_LUONG = [VI_TRI.keToanTruong, VI_TRI.keToanLuong];
   let ktt2: TestCtx; // kế toán trưởng B
   let app: FastifyInstance;
   let tenantId: string;
@@ -56,9 +59,11 @@ describe.skipIf(!HAS)('PHASE-044 G03 / G07 — số tài khoản, tạm ứng', 
       .reduce((a, r) => a + Math.round(Number(r.debit) * 100) - Math.round(Number(r.credit) * 100), 0) / 100;
   }
 
-  async function user(email: string, role: string): Promise<TestCtx> {
-    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role, password: 'Pass@12345' });
+  /** role: 'staff' (chưa giao vị trí) hoặc một / nhiều vị trí (vai trò nền) giao toàn đơn vị. */
+  async function user(email: string, role: string | string[]): Promise<TestCtx> {
+    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role: 'staff', password: 'Pass@12345' });
     expect(u.status, JSON.stringify(u.body)).toBe(201);
+    for (const v of [role].flat().filter((x) => x !== 'staff')) { const g = await ganViTri(ctx, String(u.body.data.id), v); expect(g.status, JSON.stringify(g.body)).toBeLessThan(300); }
     const login = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email, password: 'Pass@12345', tenantCode: ctx.tenantCode } });
     expect(login.statusCode, login.body.slice(0, 300)).toBe(200);
     return { ...ctx, token: login.json().data.accessToken ?? login.json().data.token };
@@ -91,9 +96,9 @@ describe.skipIf(!HAS)('PHASE-044 G03 / G07 — số tài khoản, tạm ứng', 
     await runModuleMigrations('nhan-su', path.join(DIR, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nhan-su-g0307', trx as never); });
     app = await buildApp();
-    kt = await user('kt-g0307@ketoan.local', 'accountant');
-    ktt = await user('ktt-a-g0307@ketoan.local', 'chief_accountant');
-    ktt2 = await user('ktt-b-g0307@ketoan.local', 'chief_accountant');
+    kt = await user('kt-g0307@ketoan.local', VI_TRI.keToanLuong);
+    ktt = await user('ktt-a-g0307@ketoan.local', KTT_KIEM_LUONG);
+    ktt2 = await user('ktt-b-g0307@ketoan.local', KTT_KIEM_LUONG);
     expect((await call(ctx, 'PUT', '/api/v1/posting/reasons/NS-CHI-LUONG', { name: 'Chi lương, tạm ứng lương', kind: 'journal', debitAccount: PAYABLE, creditAccount: '1111' })).status).toBe(200);
     await setting('reason_salary_payment', 'NS-CHI-LUONG');
     await employee('NV301', {}, 26_000_000);

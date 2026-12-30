@@ -15,6 +15,8 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ROLE_LABELS, type Role } from '@ketoan/contracts';
 import { api } from './api';
+import { datCachTinhGheNgoi, maMay } from './may';
+import { workBranch } from './workBranch';
 import { chuMay, useAuth } from './auth';
 import { dateTime } from './format';
 import type { Screen } from '../screens/types';
@@ -29,6 +31,8 @@ export interface GheDto {
   tuNgay: string | null; denNgay: string | null; trangThai: TrangThaiGhe; lyDo: string | null;
   /** L2-01: giờ bắt đầu / giờ hết đúng thời điểm (ISO) do máy chủ tính; máy chủ cũ không trả thì tính theo ngày. */
   tuLuc?: string | null; denLuc?: string | null;
+  /** [2026-12-27 06:24 PM Johnny Chu - Chu Hoàng Anh] BL-29 — id ghế của lõi (máy chủ trả từ YC-L1-BL23-1 D2); null = lõi không có ghế này. Gửi làm ghế đang ngồi cho nhật ký. */
+  ghe?: string | null;
 }
 /** Khuôn trả về của GET /api/v1/quyen-chi-nhanh/ghe-cua-toi. `bayGio` = giờ máy chủ lúc trả (L2-01; máy chủ cũ không có). */
 export interface GheCuaToiDto { homNay: string; bayGio?: string; ghe: GheDto[] }
@@ -38,8 +42,19 @@ export interface Chu { key: string; args?: Record<string, string | number> }
 const khoaGhe = (user: ReturnType<typeof useAuth>['user']) => ['ghe-cua-toi', user?.tenant.id, user?.id] as const;
 export function useGheCuaToi() {
   const { user } = useAuth();
-  return useQuery({ queryKey: khoaGhe(user), queryFn: () => api.get<GheCuaToiDto>('/api/v1/quyen-chi-nhanh/ghe-cua-toi'), enabled: Boolean(user), staleTime: 60_000 });
+  return useQuery({ queryKey: khoaGhe(user), queryFn: async () => nhoDsGhe(await api.get<GheCuaToiDto>('/api/v1/quyen-chi-nhanh/ghe-cua-toi')), enabled: Boolean(user), staleTime: 60_000 });
 }
+
+// [2026-12-27 06:24 PM Johnny Chu - Chu Hoàng Anh] BL-29 — nhớ danh sách ghế vừa đọc để mỗi lần ghi gửi đúng ghế đang ngồi (cùng hàm gheDangNgoi của dải ghế), và đổi ghế ghi một dòng nhật ký lõi
+let dsGheDaDoc: { chu: string | null; ghe: readonly GheDto[] } | null = null;
+export function nhoDsGhe(kq: GheCuaToiDto): GheCuaToiDto { dsGheDaDoc = { chu: chuMay(), ghe: kq.ghe }; return kq; }
+/** Ghế lõi của ghế đang ngồi, chỉ khi danh sách đã đọc là của người đang dùng máy. */
+export function gheLoiDangNgoi(chiNhanh: string): string | null {
+  if (!dsGheDaDoc || dsGheDaDoc.chu !== chuMay()) return null;
+  return gheDangNgoi(dsGheDaDoc.ghe, chiNhanh, idGheDaChon())?.ghe ?? null;
+}
+datCachTinhGheNgoi(() => gheLoiDangNgoi(workBranch.get()));
+
 
 /** Ghế chọn để ngồi được không; không được thì vì sao (UAT66). Vai trò Hạn chế chỉ trừ quyền, không phải ghế để ngồi. */
 export function gheChonDuoc(g: GheDto): { duoc: boolean; lyDo?: Chu } {
@@ -68,7 +83,14 @@ export function nhoGheDaChon(id: string): void {
   const chu = chuMay();
   if (!chu) return;
   try { localStorage.setItem(`${KHOA_GHE}:${chu}`, id); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ — chỉ mất phần nhớ ghế đã chọn */ }
+  ghiDoiGhe(id); // [2026-12-27 06:24 PM Johnny Chu - Chu Hoàng Anh] BL-29 — đổi ghế để lại một dòng nhật ký lõi (người, ghế, máy, giờ)
   ngheGhe.forEach((f) => f()); // BL-26: đổi ghế mà giữ chi nhánh cũng vẽ lại dải ghế và thẻ
+}
+/** [2026-12-27 06:24 PM Johnny Chu - Chu Hoàng Anh] BL-29 — báo lõi đổi ghế (`core.workspace.switch`, ghi ghế cũ, ghế mới, máy, giờ). Ghế không có id lõi thì không gọi. Lỗi không chặn đổi ghế trên máy. */
+export function ghiDoiGhe(id: string): void {
+  const g = dsGheDaDoc?.chu === chuMay() ? dsGheDaDoc.ghe.find((x) => x.id === id)?.ghe : null;
+  if (!g) return;
+  void api.post('/api/v1/workspace/switch', { seat: g, machine: maMay() }).catch(() => undefined); // nuot-loi: nhật ký đổi ghế là phần thêm; mạng lỗi vẫn đổi ghế trên máy, lần ghi sau vẫn mang ghế đang ngồi
 }
 /** Ghế đã chọn, tự cập nhật khi đổi ghế (BL-26). */
 export function useGheDaChon(): string {

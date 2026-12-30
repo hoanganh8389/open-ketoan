@@ -57,7 +57,7 @@ describe('Duyệt rulepack tại bản cài', () => {
     expect((await approve({ accountingReviewer: 'A', note: 'ngắn' })).status).toBe(400);
     const key = await ctx.app.inject({ method: 'POST', url: '/api/v1/conformance/rulepacks/approve', headers: { 'x-api-key': ctx.apiKey, 'idempotency-key': `k-${Date.now()}` }, payload: { rulepackId: PACK, accountingReviewer: 'Nguyễn Văn A', note: 'Đã rà 4 ca lớp Doanh nghiệp' } as never });
     expect(key.statusCode).toBe(403);
-    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'ktv@ketoan.local', fullName: 'Kế toán viên', role: 'accountant', password: 'Ktv@12345' })).status).toBe(201);
+    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'ktv@ketoan.local', fullName: 'Kế toán viên', role: 'staff', password: 'Ktv@12345' })).status).toBe(201);
     const login = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'ktv@ketoan.local', password: 'Ktv@12345' } })).json();
     expect((await approve({ accountingReviewer: 'Nguyễn Văn A', note: 'Đã rà 4 ca lớp Doanh nghiệp' }, { authorization: `Bearer ${login.data.token}` })).status).toBe(403);
   });

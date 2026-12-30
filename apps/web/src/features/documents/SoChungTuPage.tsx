@@ -30,7 +30,8 @@ type Status = 'draft' | 'pending' | 'approved' | 'in_progress' | 'done' | 'cance
 type Tab = Status | 'all';
 interface Doc {
   docRef: string; module: string; docType: string; docNo: string; docDate: string | null; branchCode: string; workBranchCode?: string | null; partnerRef: string; partnerName: string;
-  title: string; total: number; statusRaw: string; status: Status; version: number; meta: Record<string, unknown>; createdBy: string; createdAt: string; updatedAt: string;
+  // [2026-12-23 10:05 PM Nguyễn Văn Thủy] BL-13 — total null = máy chủ che giá (người không có quyền xem giá, vd thủ kho) (đóng góp)
+  title: string; total: number | null; statusRaw: string; status: Status; version: number; meta: Record<string, unknown>; createdBy: string; createdAt: string; updatedAt: string;
   approvedBy: string; approvedAt: string | null;
 }
 interface Detail {
@@ -40,6 +41,7 @@ interface Detail {
   files: { id: string; fileName: string; kind: string; sizeBytes: number; createdBy: string; createdAt: string }[];
   events: SuViec[];
   pinned: { to: string; role: string; version: number; current: number | null }[];
+  masked?: string[];
 }
 interface SuViec { id: string; docKey: string; docNo: string | null; docType: string; docDate: string; status: string; version: number; leg: string | null }
 const DAU: Record<string, string> = { out: 'đầu xuất', in: 'đầu nhận' };
@@ -137,10 +139,10 @@ export function ChiTiet({ docRef, onClose, onOpen }: { docRef: string; onClose: 
             <div>Loại: <b>{tenLoai(d)}</b> <span className="muted mono">{d.docType}</span></div>
             <div>Ngày: <b>{d.docDate ?? '—'}</b> · Chi nhánh lập chứng từ: <b>{d.branchCode || '—'}</b>{d.workBranchCode && d.workBranchCode !== d.branchCode ? <> · Chi nhánh đang làm việc: <b>{d.workBranchCode}</b></> : null}</div>
             <div>Đối tượng: <b>{d.partnerRef || '—'}</b>{d.partnerName ? ` ${d.partnerName}` : ''}</div>
-            <div>Tổng tiền: <b>{d.total.toLocaleString('vi-VN')}</b></div>
+            {d.total !== null && <div>Tổng tiền: <b>{d.total.toLocaleString('vi-VN')}</b></div>}
             <div title="Người lập, thời gian lập; cập nhật gần nhất">Lập: <b>{d.createdBy || '—'}</b> lúc {dateTime(d.createdAt)} · Cập nhật {dateTime(d.updatedAt)}</div>
             <div title="Người duyệt cấp cuối, thời điểm duyệt">Duyệt: <b>{d.approvedBy || '—'}</b>{d.approvedAt ? ` lúc ${dateTime(d.approvedAt)}` : ''}</div>
-            {Object.entries(d.meta).map(([k, v]) => <div key={k} title="Thông tin thêm của chứng từ">{META_TEXT[k] ?? k}: <b>{metaText(v)}</b></div>)}
+            {Object.entries(d.meta).filter(([, v]) => v !== null).map(([k, v]) => <div key={k} title="Thông tin thêm của chứng từ">{META_TEXT[k] ?? k}: <b>{metaText(v)}</b></div>)}
           </div>
 
           <NguoiThamGia docRef={d.docRef} />
@@ -218,7 +220,7 @@ export function SoChungTuPage() {
   const itemParams = { ...(fq.item.trim() ? { item: fq.item.trim() } : {}), ...(fq.lot.trim() ? { lot: fq.lot.trim() } : {}), ...(fq.nguoi.trim() ? { nguoi: fq.nguoi.trim() } : {}), ...(fq.toBranchCode ? { toBranchCode: fq.toBranchCode } : {}), ...(fq.coCau ? { coCau: fq.coCau } : {}) };
   const q = useQuery({
     queryKey: ['business-documents', fq, tab],
-    queryFn: () => api.get<{ items: Doc[]; counts: Partial<Record<Status, number>>; itemSkus?: string[] }>('/api/v1/business-documents', {
+    queryFn: () => api.get<{ items: Doc[]; counts: Partial<Record<Status, number>>; itemSkus?: string[]; masked?: string[] }>('/api/v1/business-documents', {
       from: fq.from, to: fq.to, ...(fq.branchCode ? { branchCode: fq.branchCode } : {}), ...(fq.docType ? { docType: fq.docType } : {}),
       ...(fq.q.trim() ? { q: fq.q.trim() } : {}), ...(tab !== 'all' ? { status: tab } : {}), ...itemParams, limit: 1000,
     }),
@@ -246,7 +248,8 @@ export function SoChungTuPage() {
     { key: 'partnerRef', header: 'Mã đối tượng', type: 'code', title: 'Mã nhà cung cấp / khách hàng / đối tượng' },
     { key: 'partnerName', header: 'Tên đối tượng', title: 'Tên nhà cung cấp / khách hàng / đối tượng' },
     ...(skus.size ? [{ key: 'slKhop', header: 'SL mặt hàng', type: 'qty' as const, title: 'Số lượng thực nhập / thực xuất của mặt hàng đang tra trên phiếu kho (theo sổ kho)', value: (r: Doc) => slKhop(r) ?? '' }] : []),
-    { key: 'total', header: 'Tổng tiền', type: 'money', sum: true, title: 'Tổng tiền của chứng từ' },
+    // BL-13: người không có quyền xem giá — bỏ cột Tổng tiền (cả dòng tổng và tệp xuất), không hiện 0
+    ...(q.data?.masked?.length ? [] : [{ key: 'total', header: 'Tổng tiền', type: 'money' as const, sum: true, title: 'Tổng tiền của chứng từ' }]),
     { key: 'status', header: 'Trạng thái', title: 'Trạng thái chuẩn (trong ngoặc: trạng thái riêng của phân hệ)', value: (r) => STATUS_TEXT[r.status],
       render: (r) => <span className={STATUS_CLASS[r.status]} title={r.statusRaw}>{STATUS_TEXT[r.status]}</span> },
     { key: 'createdBy', header: 'Người lập', title: 'Người lập chứng từ' },

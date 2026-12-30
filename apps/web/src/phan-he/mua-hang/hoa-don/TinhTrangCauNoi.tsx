@@ -8,6 +8,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { MonitorSmartphone } from 'lucide-react';
 import { api } from '@/lib/api';
+import { dateTime } from '@/lib/format';
 import { Modal } from '@/components/ui';
 import { vnd } from '../du-lieu';
 import { dmy } from '../chung';
@@ -19,7 +20,8 @@ interface BridgeState {
   lastRunAt: string; nextRunAt: string | null; intervalMinutes: number | null; keyName: string; ageHours: number; stale: boolean;
   counts: { saved?: number; duplicate?: number; errors?: number; pending?: number; notDownloaded?: number; onErp?: number };
 }
-const gio = (s: string | null) => (s ? new Date(s).toLocaleString('vi-VN', { hour12: false, hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '');
+// [2026-12-27 07:13 PM Võ Hoàng] PHASE-047 — VFER-017 lát 6: giờ chạy cầu nối một kiểu dd/mm/yyyy HH:mm giờ Việt Nam (`dateTime`, Q-I18N-2) (đóng góp)
+const gio = (s: string | null) => (s ? dateTime(s) : '');
 const PAUSED: Record<string, string> = { all: 'tạm dừng cả cầu nối', company: 'tạm ngừng công ty', connection: 'tạm ngừng kết nối' };
 const khongDung = (r: InvoiceRow) => [4, 6].includes(Number(((r.data?.gdt ?? {}) as { tthai?: number }).tthai)) || r.status === 'cancelled';
 

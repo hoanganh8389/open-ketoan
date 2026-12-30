@@ -16,7 +16,7 @@ import { useT } from '@bizcity/web-shell/i18n';
 import { boGiu, datGiu, layGiu, useMoLaiHopThoai, type GiuHopThoai } from '@/layout/WindowDock';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
-import { today } from '@/lib/format';
+import { today, num } from '@/lib/format';
 import { workBranch } from '@/lib/workBranch';
 import { dongChungTu } from '@/lib/trangThai';
 import { useThemTuDiaChi } from '@/lib/themNhanh';
@@ -30,7 +30,7 @@ import { useChonDong } from '@/components/khung/ChonDong';
 import { useNutBang } from '@/components/khung/HopThoaiChung';
 import { ChucNangDong } from '@/components/khung/NutMenu';
 import { hoiNhap, hoiXacNhan } from '@/components/khung/HopXacNhan';
-import { ErrorBox, Loading, openNextInEdit } from '@/components/ui';
+import { ErrorBox, Loading } from '@/components/ui';
 import { PrintButton } from '@/components/print';
 import { TRADE_TEMPLATES } from '@/components/phieu-hang/printTemplates';
 import { ckApi, statusClass, statusText, toPrintDoc, viDate, type CkBuoc, type CkDoc, type CkInput, type CkViec, type NhanHangDo } from './api';
@@ -109,7 +109,7 @@ function HanhTrinhModal({ doc, onClose, onViec }: { doc: CkDoc; onClose: () => v
         <div style={HT.viec}>
           {(v.data ?? []).map((x) => (
             <span key={x.ma}>
-              <button type="button" className="btn btn-sm" disabled={!x.duoc} title={x.duoc ? undefined : x.lyDo} onClick={() => onViec(x)}>{x.ten}{x.ma === 'nhan' && x.conCho ? ` (còn chờ ${x.conCho.toLocaleString('vi-VN')})` : ''}</button>
+              <button type="button" className="btn btn-sm" disabled={!x.duoc} title={x.duoc ? undefined : x.lyDo} onClick={() => onViec(x)}>{x.ten}{x.ma === 'nhan' && x.conCho ? ` (còn chờ ${num(x.conCho)})` : ''}</button>
               {!x.duoc && <button type="button" className="btn-link" onClick={() => setViSao(viSao === x.ma ? null : x.ma)}>Vì sao?</button>}
               {viSao === x.ma && <span className="text-bad" style={{ marginLeft: 6 }}>{x.lyDo}</span>}
             </span>
@@ -192,11 +192,16 @@ export function ChuyenKhoPage() {
   const save = useMutation({
     // [2026-12-12 03:30 PM Nguyễn Văn Thủy] TACHZ — đồng ý tách: lưu nháp → tách dòng Z sang phiếu chuyển kho Z → "Ghi và duyệt xuất" thì duyệt xuất cả hai (đóng góp)
     mutationFn: async ({ d }: { d: CkInput; close: boolean }) => {
+      // [2026-12-24 04:56 PM kiennt] BL-04 — lập và xuất luôn: máy chủ tách và xuất cả hai trong một lệnh (đi qua phiếu nháp thì người lập bị chặn tự duyệt) (đóng góp)
+      if (d.tachHangKhongXuatVat && d.mode === 'ship' && !editing?.id) {
+        const p = await ckApi.create(d);
+        setBao(p.reasonCode === 'KHONG-HD' ? `Phiếu đã thành phiếu chuyển kho Z ${p.docNo} — đã duyệt xuất.` : `Đã tách hàng không xuất VAT sang phiếu ${p.docNo}Z — đã duyệt xuất cả hai phiếu.`);
+        return p;
+      }
       if (!d.tachHangKhongXuatVat) return editing?.id ? ckApi.update(editing.id, d) : ckApi.create(d);
       const nhap = await (editing?.id ? ckApi.update(editing.id, { ...d, mode: 'draft' }) : ckApi.create({ ...d, mode: 'draft' }));
       const r = await ckApi.splitZ(nhap.id);
-      if (d.mode === 'ship') { for (const x of [r.main, r.z]) if (x) await ckApi.ship(x.id, d.receiveNow); }
-      setBao(r.main ? `Đã tách hàng không xuất VAT sang phiếu ${r.z.docNo}${d.mode === 'ship' ? ' — đã duyệt xuất cả hai phiếu' : ''}.` : `Phiếu đã thành phiếu chuyển kho Z ${r.z.docNo}.`);
+      setBao(r.main ? `Đã tách hàng không xuất VAT sang phiếu ${r.z.docNo}.` : `Phiếu đã thành phiếu chuyển kho Z ${r.z.docNo}.`);
       return ckApi.get((r.main ?? r.z).id);
     },
     onSuccess: (saved, { close }) => { after(saved); danhDauDeNghi(saved); if (close) setEditing(null); else { setEditing(saved); setFormKey((k) => k + 1); } },
@@ -244,7 +249,8 @@ export function ChuyenKhoPage() {
     void qc.invalidateQueries({ queryKey: ['kho-transfers'] });
     setBao(`Đã nhận đủ ${ok} phiếu.${loi.length ? ` ${loi.length} phiếu chưa nhận được — ${loi.slice(0, 5).join('; ')}` : ''}`);
   };
-  const open = async (row: CkDoc, edit = false) => { if (edit) openNextInEdit(); setEditing(await ckApi.get(row.id)); setFormKey((k) => k + 1); };
+  // [2026-12-27 10:38 PM Johnny Chu - Chu Hoàng Anh] BL-27 — lát 2: phiếu ở khung chứng từ chung tự giữ chế độ xem ⇒ nút Sửa báo bằng cờ batDauSua (thay openNextInEdit của hộp thoại cũ)
+  const open = async (row: CkDoc, edit = false) => { const d = await ckApi.get(row.id); setMoSua(edit && d.status === 'draft'); setEditing(d); setFormKey((k) => k + 1); };
   /** Mở hộp nhận; có phiếu dở của phiếu này (trên máy / kéo từ máy chủ) thì mở từ phiếu dở — luôn đọc phiếu mới nhất để so gốc (UAT71). */
   const openReceive = async (row: Pick<CkDoc, 'id'>, pd?: NhanHangDo) => {
     receive.reset();

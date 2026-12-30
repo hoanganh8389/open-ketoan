@@ -12,7 +12,7 @@
 // [2026-12-22 05:00 PM Nguyễn Văn Thủy] HT12-CHUAN — Thêm / Sửa / Xem cùng một khuôn (Mã, Tên ở đầu, sửa tên tại chỗ), tick sẵn khi Nhân bản / Dùng mẫu, ghi theo lô; XemQuyen cho quyền thực tế của một người (đóng góp)
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ErrorBox, Loading, Modal, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
-import { cellOf, FS, needsPassword, fromCoreRole, roleLabel, rolePath, TENANT_KEY_RE, toTenantKey, type CoreRoleDetail, type MatrixData, type MatrixPermission } from '../lib/matrix';
+import { cellOf, FS, laVaiTroNen, needsPassword, fromCoreRole, roleLabel, rolePath, TENANT_KEY_RE, toTenantKey, type CoreRoleDetail, type MatrixData, type MatrixPermission } from '../lib/matrix';
 import { planGrid } from '../lib/grid';
 import { deniedByRole, planRestriction, sourceOf, type ManHinhDef } from '../lib/man-hinh-grid';
 import { dungBangQuyen, khoaCot, khoaDong, khoaKhoi, trangThai, type Dong, type Khoi } from '../lib/bang-quyen';
@@ -180,7 +180,8 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
   if (!screens.data) return <LoiSo loi={screens.error} thuLai={() => void screens.refetch()} />;
   if (matrix.error) return <ErrorBox error={errorText(matrix.error)} />;
   if (!m || !role) return <ErrorBox error="Không tìm thấy vai trò" />;
-  const readOnly = role.system || !role.isActive;
+  const nen = !moi && laVaiTroNen(role.code); // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — vai trò nền chỉ xem (đóng góp)
+  const readOnly = role.system || !role.isActive || nen;
   // [2026-12-23 05:00 PM Nguyễn Văn Thủy] HT12-CHUAN — Thêm vai trò điền sẵn Tên (Vai trò mới N, không trùng) và Mã theo Tên; sửa Mã tay thì thôi tự theo (đóng góp)
   const tenMacDinh = (() => {
     const co = new Set((matrix.data?.roles ?? []).flatMap((r) => [r.label, r.code]));
@@ -279,6 +280,7 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
       <div className="row" style={{ gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
         <button type="button" className="btn btn-sm" onClick={onClose} title="Về danh sách vai trò">←</button>
         <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>{moi ? 'Thêm phân quyền' : readOnly ? 'Xem phân quyền' : 'Sửa phân quyền'}</h2>
+        {nen ? <span className="badge" style={{ background: '#e0f2fe', color: '#075985' }} title="Hệ thống khai sẵn theo vị trí công việc. Muốn khác đi: quay lại danh sách, Nhân bản thành vai trò biến thể rồi sửa bản đó">Vai trò nền · hệ thống khai sẵn</span> : null}
         <input className="input" style={{ maxWidth: 260, marginLeft: 'auto' }} placeholder="Tìm chức năng…" value={q} onChange={(e) => setQ(e.target.value)} />
         {mk.nut}
         {!moi ? <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: FS.body, cursor: 'pointer' }}>

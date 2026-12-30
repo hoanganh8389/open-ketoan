@@ -1,8 +1,9 @@
 // [2026-12-22 11:39 AM Võ Hoàng] BL-24 — test máy chủ thật cho phiếu dở theo người (`core.draft.*` của lõi, ADR-0023): người khác không thấy (UAT70),
 //   nơi của phiếu không đổi theo ghế (UAT68), gốc đổi thì báo (UAT71), bàn giao cho người đủ quyền và chỉ chuyển khi người nhận bấm nhận (UAT82).
 //   Chạy khi lõi đang ghim có `core/draft-actions` (open-silk ≥ 0.9.9, migration lõi 0032); lõi cũ thì bỏ qua — YC-L1-BL24-1 (đóng góp)
+// [2026-12-26 04:33 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, type TestCtx, VI_TRI } from './helpers.js';
 
 /** Lõi đang ghim đã có phiếu làm dở trên máy chủ chưa (đường xuất `@bizcity/platform/core/draft-actions`). Đường để trong biến: lõi cũ không có thì không vỡ typecheck. */
 const DUONG_DRAFT = '@bizcity/platform/core/draft-actions';
@@ -14,9 +15,14 @@ const MAT_KHAU = 'Pass@12345';
 type Head = { id: string; docType: string; branchId: string | null; version: number; status: 'draft' | 'handover'; handoverTo: string | null };
 type Draft = Head & { payload: Record<string, unknown> };
 
-async function nguoi(email: string, role: string): Promise<TestCtx & { userId: string }> {
-  const tao = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role, password: MAT_KHAU });
+/** Người dùng staff; `viTri` khác 'staff' thì giao vị trí (vai trò nền) toàn đơn vị. */
+async function nguoi(email: string, viTri: string): Promise<TestCtx & { userId: string }> {
+  const tao = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role: 'staff', password: MAT_KHAU });
   expect(tao.status, JSON.stringify(tao.body)).toBe(201);
+  if (viTri !== 'staff') {
+    const g = await ganViTri(ctx, String((tao.body as { data: { id: string | number } }).data.id), viTri);
+    expect(g.status, JSON.stringify(g.body)).toBeLessThan(300);
+  }
   const r = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: MAT_KHAU } });
   expect(r.statusCode, r.body).toBe(200);
   return { ...ctx, token: r.json().data.token, userId: String((tao.body as { data: { id: string | number } }).data.id) };
@@ -33,12 +39,12 @@ beforeAll(async () => {
   if (!LOI_CO_DRAFT) return;
   const b = await call(ctx, 'POST', '/api/v1/branches', { code: 'K106', name: 'Kho 106' });
   branchId = String((b.body as { data: { id: string | number } }).data.id);
-  an = await nguoi('an-bl24@ketoan.local', 'accountant');
-  cuong = await nguoi('cuong-bl24@ketoan.local', 'accountant');
-  binh = await nguoi('binh-bl24@ketoan.local', 'accountant');
-  const d = await nguoi('dung-bl24@ketoan.local', 'accountant');
+  an = await nguoi('an-bl24@ketoan.local', VI_TRI.keToanTongHop);
+  cuong = await nguoi('cuong-bl24@ketoan.local', VI_TRI.keToanTongHop);
+  binh = await nguoi('binh-bl24@ketoan.local', VI_TRI.keToanTongHop);
+  const d = await nguoi('dung-bl24@ketoan.local', VI_TRI.keToanTongHop);
   dung = d; idDung = d.userId;
-  xem = await nguoi('xem-bl24@ketoan.local', 'viewer');
+  xem = await nguoi('xem-bl24@ketoan.local', 'staff');
 }, 60_000);
 afterAll(async () => { await ctx.app.close(); });
 

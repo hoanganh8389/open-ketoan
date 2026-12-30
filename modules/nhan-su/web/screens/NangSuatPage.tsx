@@ -45,7 +45,7 @@ export function NangSuatPage() {
   return (
     <div>
       <PageHeader title="Lương năng suất cửa hàng" code="NSU13"
-        subtitle="Quỹ năng suất = tỷ lệ % × doanh thu thuần được tính (tối đa trần % chỉ tiêu) × hệ số hao hụt × hệ số khách hàng bí mật; chỉ có quỹ khi đạt từ ngưỡng % chỉ tiêu. Chia theo hệ số chức danh × công thực tế; nhân viên cửa hàng khác hỗ trợ nhận phần theo giờ. Quỹ đã duyệt vào bảng lương tháng (NSU04) khi tính lại." />
+        subtitle="Quỹ năng suất = tỷ lệ % × phần doanh thu vượt chỉ tiêu (doanh thu tính tối đa trần % chỉ tiêu) × hệ số hao hụt × hệ số khách hàng bí mật; chỉ có quỹ khi đạt từ ngưỡng % chỉ tiêu. Chia theo hệ số chức danh × công thực tế; nhân viên cửa hàng khác hỗ trợ nhận phần theo giờ. Quỹ đã duyệt vào bảng lương tháng (NSU04) khi tính lại." />
       <ErrorBox error={list.error ? errorText(list.error) : null} />
       {notice && <div className="alert alert-ok" role="status">{notice}</div>}
       <div className="card">

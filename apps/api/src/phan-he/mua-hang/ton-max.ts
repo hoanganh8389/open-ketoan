@@ -154,10 +154,15 @@ export async function inTransitRows(trx: Db, tenantId: string, branchIds: string
   if (!branchIds.length) return [];
   const from = addDays(asOf, -90);
   const res = await sql<{ to_id: string | null; sku: string; pending: string }>`
-    WITH t AS (
-      SELECT m.kind, m.branch_id, m.counter_branch_id, m.sku, m.qty,
-             COALESCE(NULLIF(e.payload->'extra'->>'transferGroup', ''), 'ev:' || e.id::text) AS grp
-        FROM inventory_movements_cur m JOIN accounting_events e ON e.id = m.event_id
+    -- [2026-12-26 02:36 AM Nguyễn Văn Thủy] T07-NAP — mã nhóm chuyển đọc payload mỗi phiếu một lần, không bung cho từng dòng thẻ kho (đóng góp)
+    WITH ev AS (
+      SELECT e.id, COALESCE(NULLIF(e.payload->'extra'->>'transferGroup', ''), 'ev:' || e.id::text) AS grp
+        FROM accounting_events e
+       WHERE e.tenant_id = ${tenantId} AND e.id IN (SELECT m0.event_id FROM inventory_movements m0 WHERE m0.tenant_id = ${tenantId} AND m0.kind IN ('transfer_out', 'transfer_in') AND m0.doc_date >= ${from}::date)
+      OFFSET 0
+    ), t AS (
+      SELECT m.kind, m.branch_id, m.counter_branch_id, m.sku, m.qty, e.grp
+        FROM inventory_movements_cur m JOIN ev e ON e.id = m.event_id
        WHERE m.tenant_id = ${tenantId} AND m.kind IN ('transfer_out', 'transfer_in') AND m.doc_date >= ${from}::date
     ), g AS (
       SELECT grp, sku,
@@ -318,7 +323,11 @@ export async function snapshot(trx: Db, tenantId: string, parentCode: string, as
   for (const r of sales) { const k = `${idToCode.get(r.branchId)}|${r.sku}`; const a = sl.get(k) ?? Array(window).fill(0); if (r.day >= 0 && r.day < window) a[r.day] += r.qty; sl.set(k, a); }
   const tm = new Map<string, number>();
   for (const r of transit) { const k = `${idToCode.get(r.branchId)}|${r.sku}`; tm.set(k, (tm.get(k) ?? 0) + r.qty); }
-  const lm = new Map(levels.map((l) => [`${l.branchCode}|${l.warehouseCode}|${l.sku}`, { max: l.max, min: l.min }]));
+  // [2026-12-23 04:30 PM Nguyễn Văn Thủy] LOI-HDSD-#10 — max duyệt khi shop chưa có kho (ghi kho trống) / kho không còn thuộc chi nhánh: tính vào kho mặc định
+  //   hiện tại của chi nhánh (như dòng tồn ở whOf); dòng ghi đúng kho được ưu tiên, không bị dòng kho trống ghi đè (đóng góp)
+  const whLv = (branchCode: string, wh: string) => { const b = tree.all.find((x) => x.code === branchCode); return !b || (wh && b.warehouses.some((w) => w.code === wh)) ? wh : defaultWh(b); };
+  const lm = new Map<string, { max: number; min: number }>();
+  for (const l of levels) { const w = whLv(l.branchCode, l.warehouseCode), k = `${l.branchCode}|${w}|${l.sku}`; if (w === l.warehouseCode || !lm.has(k)) lm.set(k, { max: l.max, min: l.min }); }
   return { tree, cfg, asOf, stockWhs, maxWhs, minWhs, shopWh, stock: sm, sales: sl, transit: tm, levels: lm, settings, window };
 }
 
@@ -361,7 +370,7 @@ export interface AnalysisRow {
   baseUnit: string; pack?: number; packUnit?: string; price: number | null; priceIncludesVat: boolean; promo: string;
   /** Đơn giá chưa VAT theo ĐVT thùng (packUnit): NCC niêm yết riêng giá thùng thì đúng giá đó, không thì = price × pack. */
   packPrice?: number | null;
-  need: number; parts: { key: string; label: string; signed: number }[]; options: number[]; suggest: number;
+  need: number; parts: { key: string; label: string; sign: number; signed: number }[]; options: number[]; suggest: number;
   maxKho: number; minKho: number; tonKho: number; diDuongKho: number; diDuongShop: number; maxShop: number; tonShop: number; banShop: number; banThangTruoc: number; dangDat: number;
   /** NCC chọn theo: lan_nhap = lần nhập gần nhất · bang_gia = NCC có bảng giá đang hiệu lực mới nhất · '' = chưa rõ; nccCount = số NCC khai bán mã. */
   partnerSource: 'lan_nhap' | 'bang_gia' | ''; nccCount: number;
@@ -466,7 +475,8 @@ export async function orderAnalysis(trx: Db, tenantId: string, parentCode: strin
       sku, name: p?.name ?? sku, barcode: p?.barcode ?? '', brandCode: p?.brand_code ?? '', brandName: brands.get(p?.brand_code ?? '') ?? (p?.brand_code ?? ''),
       partnerCode, partnerName: pname.get(partnerCode) ?? '', partnerSource, nccCount, taxCode: p?.tax_in_code ?? 'V08', baseUnit: pk.baseUnit, pack: pk.pack, packUnit: pk.packUnit,
       price: unitPrice === null ? null : Math.round(unitPrice * 100) / 100, priceIncludesVat: false, promo, packPrice,
-      need: res.need, parts: res.parts.map((x) => ({ key: x.key, label: x.label, signed: x.signed })), options, suggest,
+      // [2026-12-23 03:45 PM Nguyễn Văn Thủy] LOI-HDSD-#39 — trả cả chiều (sign) để hộp "Vì sao" ghi "−" ở thành phần bị trừ kể cả khi bằng 0 (đóng góp)
+      need: res.need, parts: res.parts.map((x) => ({ key: x.key, label: x.label, sign: x.sign, signed: x.signed })), options, suggest,
       maxKho: input.maxKho, minKho: input.minKho, tonKho: r3(input.tonKho), diDuongKho: r3(input.diDuongKho), diDuongShop: r3(input.diDuongShop),
       maxShop: shopsIn.reduce((t, x) => t + x.max, 0), tonShop: r3(shopsIn.reduce((t, x) => t + x.ton, 0)), banShop: r3(input.banShopNgay.slice(0, banDays).reduce((t, x) => t + x, 0)),
       banThangTruoc: r3(input.banThangTruoc), dangDat: r3(input.dangDat), shopsBelowMax: shopsIn.filter((x) => x.max > 0 && x.ton < x.max).length, shopsWithMax: shopsIn.filter((x) => x.max > 0).length,
@@ -817,13 +827,13 @@ export async function cancelMaxRequest(trx: Db, tenantId: string, id: string) {
 }
 
 /** Gợi ý dòng cho phiếu đăng ký của một shop: mọi mã shop đang có max / có bán / có tồn, kèm bán / ngày và max gợi ý. */
-export async function maxRequestSuggest(trx: Db, tenantId: string, branchCode: string) {
+export async function maxRequestSuggest(trx: Db, tenantId: string, branchCode: string, asOf?: string) {
   const { branches } = await hierarchy(trx, tenantId);
   const b = branches.find((x) => x.code === branchCode);
   if (!b) throw Errors.validation(`Không có chi nhánh ${branchCode}`);
   const parent = b.level === 'shop' ? b.parentCode : b.level === 'branch' ? b.code : null;
   if (!parent) throw Errors.validation(`${branchCode} chưa xếp vào chi nhánh cha (MH15)`);
-  const board = await maxBoard(trx, tenantId, parent, { branchCode });
+  const board = await maxBoard(trx, tenantId, parent, { branchCode, asOf });
   // [2026-11-26 kiennt] NT-MH-016 — max đề nghị mặc định = max hiện tại (không điền sẵn gợi ý): phiếu chỉ đổi mã người lập sửa / bấm gợi ý (đóng góp)
   return board.rows.map((r) => ({ key: r.sku, sku: r.sku, name: r.name, unit: r.baseUnit, pack: r.pack, currentMax: r.max, suggestedMax: r.suggested, avgPerDay: r.avgPerDay, windowDays: r.windowDays, proposedMax: r.max, ton: r.ton, shopMaxSum: r.shopMaxSum }));
 }

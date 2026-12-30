@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, nguoiDuyet, setupTenant, type TestCtx } from './helpers.js';
+import { call, nguoiViTri, setupTenant, type TestCtx } from './helpers.js';
 
 let t: TestCtx;
 let kt: TestCtx; // NT-KHO-010: người duyệt (khác người lập)
@@ -14,7 +14,7 @@ beforeAll(async () => {
   expect(s.status, JSON.stringify(s.body)).toBe(200);
   await call(t, 'PUT', '/api/v1/catalog/products/PK1?new=1', { name: 'Sữa thử phiếu kho', unit: 'Hộp', taxInCode: 'V08', units: [{ unit: 'Hộp', ratio: 1, isDefault: true }] });
   await call(t, 'PUT', `/api/v1/partners/${NCC}`, { name: 'NCC phiếu kho', kind: 'supplier', taxCode: '0109000011' });
-  kt = await nguoiDuyet(t);
+  kt = await nguoiViTri(t);
   tid = (await sql<{ id: string }>`SELECT id FROM tenants WHERE code = ${t.tenantCode}`.execute(db)).rows[0]!.id;
   await sql`INSERT INTO stock_purposes (tenant_id, code, name, direction, account_code, is_active) VALUES (${tid}, 'NK-THUA', 'Nhập hàng thừa ghi thu nhập khác', 'increase', '7118', true)
     ON CONFLICT DO NOTHING`.execute(db);
@@ -108,7 +108,7 @@ describe('Phiếu nhập kho khác lập ở Kho (lý do theo danh mục Mục �
     expect(ctCho.body.data.lines.map((l: { qty: number }) => l.qty)).toEqual([3]);
     expect((await bd(ref))!.status).toBe('pending');
     // Không được cấp quyền duyệt → chặn.
-    const xem = await nguoiDuyet(t, 'viewer');
+    const xem = await nguoiViTri(t, 'vitri_kiem_soat_noi_bo');
     const khongQuyen = await call(xem, 'POST', '/api/v1/kho/phieu-nhap/duyet', { docKey: r.body.data.docKey });
     expect(khongQuyen.status, JSON.stringify(khongQuyen.body)).toBe(403);
     expect(await ton('PK1') - truoc).toBe(0);

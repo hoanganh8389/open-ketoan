@@ -27,7 +27,8 @@ import { FLOWS, LANES, PEOPLE, STAGES, STEPS, type ErpStep } from './luong-erp';
 import { FLOW_INFO, LANE_OF, STEP_BY_ID, demTheoBuoc, duongDi, luongVaoRa, type Flow, type Line } from './ve-so-do';
 import './so-do-erp.css';
 
-interface Perm { key: string; label: string; roles?: string[] }
+// [2026-12-27 07:22 AM Nguyễn Văn Thủy] HT12-CHUAN — ai làm = vị trí nền đang giữ quyền (máy chủ trả viTri), thay vai trò mặc định đã bỏ (đóng góp)
+interface Perm { key: string; label: string; viTri?: string[] }
 interface PermFile { module: string; groups: { permissions: Perm[] }[] }
 type Status = 'draft' | 'pending' | 'approved' | 'in_progress' | 'done' | 'cancelled';
 const STATUSES: Status[] = ['draft', 'pending', 'approved', 'in_progress', 'done', 'cancelled'];
@@ -245,7 +246,7 @@ function AiLam({ perm: p, mine }: { perm: Perm | undefined; mine: boolean }) {
       {p ? (
         <div>
           <div className="muted" title={p.key}>{p.label}</div>
-          <div className="erp-chips">{(p.roles ?? []).map((r) => <span key={r} className="erp-chip">{t(`ketoan:erp.role.${r}`)}</span>)}</div>
+          <div className="erp-chips">{(p.viTri ?? []).map((v) => <span key={v} className="erp-chip">{v}</span>)}</div>
           <div className={mine ? 'erp-yes' : 'muted'}>{mine ? t('ketoan:erp.you_can') : t('ketoan:erp.you_cannot')}</div>
         </div>
       ) : <div className="muted">{t('ketoan:erp.who_none')}</div>}

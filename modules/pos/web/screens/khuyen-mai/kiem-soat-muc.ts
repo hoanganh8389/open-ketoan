@@ -93,9 +93,10 @@ export function mucDangChon(list: readonly MucKiemSoat[], key: string | null | u
 
 /** 4 số theo kỳ luôn hiện ở cột trái. */
 export function soTheoKy(s: KiemSoatSummary): { key: string; label: string; value: number; tone?: Tone; hint: string }[] {
+  // [2026-12-23 03:00 PM Nguyễn Văn Thủy] LOI-HDSD-#13 — chú thích nói rõ số ở Tổng quan chỉ tính đơn máy bán (POS); phiếu bán BH10 xem ở thẻ Báo cáo (đóng góp)
   return [
-    { key: 'orders', label: 'Đơn có áp', value: n(s.orders), hint: 'Số đơn trong kỳ có áp ít nhất một chương trình khuyến mại (theo chi nhánh đã chọn)' },
-    { key: 'revenue', label: 'Doanh thu đơn có áp', value: n(s.revenue), tone: 'info', hint: 'Tổng tiền đơn (sau giảm) của các đơn có áp chương trình trong kỳ' },
+    { key: 'orders', label: 'Đơn có áp', value: n(s.orders), hint: 'Số đơn máy bán (POS) trong kỳ có áp ít nhất một chương trình khuyến mại (theo chi nhánh đã chọn); phiếu bán BH10 tính ở thẻ Báo cáo' },
+    { key: 'revenue', label: 'Doanh thu đơn có áp', value: n(s.revenue), tone: 'info', hint: 'Tổng tiền đơn máy bán (POS, sau giảm) có áp chương trình trong kỳ; phiếu bán BH10 tính ở thẻ Báo cáo' },
     { key: 'discount', label: 'Tiền giảm theo CT', value: n(s.discount), hint: 'Tổng tiền giảm của các dòng có áp chương trình trong kỳ (không gồm chiết khấu tay)' },
     { key: 'gifts', label: 'Số quà theo CT', value: n(s.gifts), hint: 'Tổng số quà của các dòng quà theo chương trình trong kỳ (không gồm quà tay)' },
   ];

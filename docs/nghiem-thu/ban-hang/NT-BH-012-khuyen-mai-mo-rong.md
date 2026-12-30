@@ -1,5 +1,6 @@
 # NT-BH-012 · Khuyến mại mở rộng: bậc, theo tổng đơn, mã giảm giá, combo, món rẻ nhất; áp riêng; trần NĐ81; trả hạn mức khi khách trả hàng
 <!-- [2026-11-13 09:40 AM Võ Hoàng] NGHIEM-THU — tạo phiếu: đợt 2 khuyến mại do Core tính (S031-15 phần khuyến mại; đóng góp) -->
+<!-- [2026-12-26 11:04 AM Võ Hoàng] NGHIEM-THU — NT-BH-012: trần khuyến mại (%) để trống = không giới hạn, bỏ ô "miễn trần" (chốt 25/12, cùng NT-BH-144) (đóng góp) -->
 
 | | |
 |---|---|
@@ -47,7 +48,7 @@ Mỗi chương trình là một bản chính sách phát hành ở sổ đăng k
 | 5 | Quà tổng đơn | tổng đơn ≥ 1.000.000 → tặng 1 QUA01 (dòng quà); dưới mức → bỏ qua kèm lý do |
 | 6 | Thứ / giờ / tối thiểu / sinh nhật / hạng | ngoài điều kiện → bỏ qua, lý do nói rõ điều kiện nào |
 | 7 | Ưu tiên + áp riêng | chương trình áp riêng ưu tiên cao áp trên dòng A → chương trình khác không giảm thêm dòng A |
-| 8 | Trần NĐ81 | tổng giảm một dòng vượt 50 % → kẹp còn 50 %, ghi rõ chương trình bị kẹp; chương trình miễn trần thì không kẹp |
+| 8 | Trần NĐ81 | **Trần khuyến mại (%) — trống = không giới hạn (chốt 25/12)**: chương trình có nhập trần (vd 50) → tổng giảm một dòng vượt trần thì kẹp còn đúng trần, ghi rõ chương trình bị kẹp; ô trần để trống (`legalCapPct: null`) thì không kẹp. Bỏ ô "miễn trần" — chương trình cũ đã lưu 50 mở lại vẫn 50 |
 | 9 | Kiểm phát hành | bậc không tăng dần, giảm % > 100, combo không món, bậc trùng mức → từ chối phát hành, nêu ô sai |
 | 10 | Trả hàng | phiếu trả ghi sổ → lượt dùng hạn mức của dòng trả (theo đơn gốc) giảm đúng số trả; huỷ phiếu trả → dùng lại như trước |
 | 11 | Cửa nạp | phiếu bán mang đúng kết quả → không lệch quà (IN-POL-004 tính lại theo cùng luật; điều kiện cửa nạp không biết — giờ, mã, khách — coi như đạt, không báo oan) |
@@ -83,3 +84,4 @@ Mỗi chương trình là một bản chính sách phát hành ở sổ đăng k
 |---|---|
 | 13/11/2026 | Tạo phiếu |
 | 13/11/2026 | Ghi kết quả chạy (test + chạy thật Docker) |
+| 26/12/2026 | §5 dòng 8: Trần khuyến mại (%) — trống = không giới hạn (chốt 25/12); bỏ ô "miễn trần" (cùng NT-BH-144) |

@@ -62,13 +62,14 @@ describe('DM Tài khoản', () => {
     const inactive = await call(ctx, 'POST', '/api/v1/accounts', { code: '1388821', parentCode: '138882', name: 'Con của tài khoản ngừng dùng' });
     expect(inactive.status).toBe(400);
     expect(inactive.body.error.message).toMatch(/ngừng sử dụng/);
-    await call(ctx, 'POST', '/api/v1/users', { email: 'xem-tk@ketoan.local', fullName: 'Người xem', role: 'viewer', password: 'Xem@12345' });
+    await call(ctx, 'POST', '/api/v1/users', { email: 'xem-tk@ketoan.local', fullName: 'Người xem', role: 'staff', password: 'Xem@12345' });
     const login = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'xem-tk@ketoan.local', password: 'Xem@12345' } })).json();
     const headers = { authorization: `Bearer ${login.data.token}` };
     expect((await ctx.app.inject({ method: 'GET', url: '/api/v1/accounts', headers })).statusCode).toBe(200);
     const denied = await ctx.app.inject({ method: 'POST', url: '/api/v1/accounts', payload: { code: '13889', parentCode: '1388', name: 'x' }, headers });
     expect(denied.statusCode).toBe(403);
-    expect(denied.json().error.message).toMatch(/không có quyền truy cập chức năng này/);
+    // [2026-12-25 07:48 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.14 — lõi 0.9.14 (L1-C23): câu 403 nêu đúng quyền còn thiếu thay câu chung
+    expect(denied.json().error.message).toMatch(/thiếu quyền catalog:write/);
   });
 
   it('tài khoản "Có ghi nhận công nợ" bắt buộc chọn đối tượng khi lập phiếu', async () => {

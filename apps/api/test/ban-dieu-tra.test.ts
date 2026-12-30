@@ -1,8 +1,10 @@
 // [2026-11-01 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-019 — W2: ca T019-2, T019-3, T019-6, T019-7, T019-8 — API trung gian của Bàn điều tra với Tempo / Loki giả
+// [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Bàn điều tra — API trung gian (PHASE-019 W2). Tempo / Loki giả bằng một máy chủ HTTP cục bộ trả đúng khuôn thật (OTLP JSON của
  * Tempo 2.6 — id base64; query_range của Loki 3.3 — dòng pino), nên điều test thấy là điều bản thật nhận. Kiểm:
- *   T019-8  không devtools:read (viewer, khoá API) → 403; chủ đơn vị, developer → được; developer không ghi chứng từ;
+ *   T019-8  không devtools:read (thành viên chưa giao vị trí, khoá API) → 403; chủ đơn vị, người điều tra (vị trí Kiểm soát nội bộ chỉ xem
+ *           + vai trò tự tạo Cho devtools:read) → được; người điều tra không ghi chứng từ;
  *   T019-2  trace của đơn vị khác / không gắn đơn vị / lẫn hai đơn vị → 404 giống hệt mã không tồn tại;
  *   T019-7  không trường ngoài danh sách cho phép (span: TRACE_ATTRIBUTES; log: §3.3; bằng chứng: cột mô tả);
  *   T019-3  nguồn chưa bật / không trả lời → NOT_READY có details.backend, không 500; phần CSDL vẫn chạy;
@@ -17,7 +19,7 @@ import { env } from '../src/config/env.js';
 import { TRACE_ATTRIBUTES } from '../src/core/tracing.js';
 import { quote, resetQuota, PROMQL, probeLevel, queryProm, listAlerts, grafanaTraceLink } from '../src/modules/system/devtools.sources.js';
 import { noiDungChoAI } from '@ketoan/contracts';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 let owner: TestCtx, dev: TestCtx, viewer: TestCtx, ownerB: TestCtx;
 let tenantA = '', tenantB = '';
@@ -75,14 +77,26 @@ beforeAll(async () => {
   ownerB = await setupTenant();
   tenantA = (await db.selectFrom('tenants').select('id').where('code', '=', owner.tenantCode).executeTakeFirstOrThrow()).id;
   tenantB = (await db.selectFrom('tenants').select('id').where('code', '=', ownerB.tenantCode).executeTakeFirstOrThrow()).id;
-  const login = async (email: string, role: string): Promise<TestCtx> => {
-    const made = await call(owner, 'POST', '/api/v1/users', { email, fullName: email, role, password: 'Pass@12345' });
+  /** Thành viên (staff); viTri: vị trí giao toàn đơn vị, tenantRoleId: vai trò tự tạo gán thêm. */
+  const login = async (email: string, viTri?: string, tenantRoleId?: string): Promise<TestCtx> => {
+    const made = await call(owner, 'POST', '/api/v1/users', { email, fullName: email, role: 'staff', password: 'Pass@12345' });
     expect(made.status, JSON.stringify(made.body)).toBe(201);
+    const id = String(made.body.data.id);
+    if (viTri) { const g = await ganViTri(owner, id, viTri); expect(g.status, JSON.stringify(g.body)).toBeLessThan(300); }
+    if (tenantRoleId) {
+      const g = await call(owner, 'POST', `/api/v1/users/${id}/roles`, { tenantRoleId, reason: 'Gán Bàn điều tra (test)', confirmPassword: 'Test@123' });
+      expect(g.status, JSON.stringify(g.body)).toBeLessThan(300);
+    }
     const res = await owner.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: owner.tenantCode, email, password: 'Pass@12345' } });
     return { ...owner, token: res.json().data.token };
   };
-  dev = await login('dev@ketoan.local', 'developer');
-  viewer = await login('xem@ketoan.local', 'viewer');
+  // Vai trò hệ thống "developer" đã bỏ: người điều tra = vị trí chỉ xem (Kiểm soát nội bộ) + vai trò tự tạo Cho devtools:read.
+  const vt = await call(owner, 'POST', '/api/v1/roles', { code: 'ban_dieu_tra', label: 'Bàn điều tra', kind: 'job', baseRole: 'staff', reason: 'Vai trò thử Bàn điều tra' });
+  expect(vt.status, JSON.stringify(vt.body)).toBeLessThan(300);
+  const luat = await call(owner, 'POST', `/api/v1/roles/${vt.body.data.id}/rules`, { permission: 'devtools:read', effect: 'allow', reason: 'Luật thử Bàn điều tra', confirmPassword: 'Test@123' });
+  expect(luat.status, JSON.stringify(luat.body)).toBeLessThan(300);
+  dev = await login('dev@ketoan.local', VI_TRI.kiemSoat, String(vt.body.data.id));
+  viewer = await login('xem@ketoan.local');
 
   traces.set(T_A, rejectedTrace(T_A, tenantA));
   traces.set(T_B, rejectedTrace(T_B, tenantB));
@@ -147,7 +161,7 @@ afterAll(async () => {
 });
 
 describe('Bàn điều tra — API trung gian (PHASE-019 W2)', () => {
-  it('T019-8: không devtools:read → 403 (viewer, khoá API); chủ đơn vị + developer được; developer không ghi chứng từ', async () => {
+  it('T019-8: không devtools:read → 403 (thành viên chưa giao vị trí, khoá API); chủ đơn vị + người điều tra được; người điều tra không ghi chứng từ', async () => {
     expect((await call(viewer, 'GET', '/api/v1/system/devtools/status')).status).toBe(403);
     expect((await call(viewer, 'GET', `/api/v1/system/devtools/traces/${T_A}`)).status).toBe(403);
     const byKey = await owner.app.inject({ method: 'GET', url: '/api/v1/system/devtools/status', headers: { 'x-api-key': owner.apiKey } });
@@ -156,7 +170,7 @@ describe('Bàn điều tra — API trung gian (PHASE-019 W2)', () => {
     const st = await call(dev, 'GET', '/api/v1/system/devtools/status');
     expect(st.status).toBe(200);
     expect(st.body.data).toMatchObject({ mode: 'unit', sources: { tempo: 'up', loki: 'up', prometheus: null, alertmanager: null }, grafanaUrl: null });
-    // developer = chỉ xem + Bàn điều tra: đọc được, ghi bị chặn.
+    // người điều tra = chỉ xem + Bàn điều tra: đọc được, ghi bị chặn.
     expect((await call(dev, 'GET', '/api/v1/payment-requests')).status).toBe(200);
     expect((await call(dev, 'POST', '/api/v1/payment-requests', { requestDate: '2026-10-12', branchCode: 'CN01', partnerCode: 'X', amount: 1, debitAccount: '64211', description: 'x' })).status).toBe(403);
   });
@@ -458,11 +472,11 @@ describe('Bàn điều tra — Lỗi theo module, màn đọc API sẵn có (PHA
     expect(off.body.error.details).toMatchObject({ backend: 'tempo', reason: 'off' });
   });
 
-  it('Ghi sổ, Sự kiện, Toàn vẹn: vai trò developer đọc được API sẵn có mà các màn dùng; không ghi được', async () => {
+  it('Ghi sổ, Sự kiện, Toàn vẹn: người điều tra (chỉ xem + Bàn điều tra) đọc được API sẵn có mà các màn dùng; không ghi được', async () => {
     for (const path of ['/api/v1/posting-log?from=2026-10-27&to=2026-11-02&action=error','/api/v1/documents?status=error&pageSize=100', '/api/v1/system/events', '/api/v1/system/diagnostics/runs?limit=20']) {
       expect((await call(dev, 'GET', path)).status, path).toBe(200);
     }
-    // Phát lại sự kiện cần settings:write — không có ở developer (màn Sự kiện không có nút ghi, U8).
+    // Phát lại sự kiện cần settings:write — không có ở người điều tra (màn Sự kiện không có nút ghi, U8).
     expect((await call(dev, 'POST', '/api/v1/system/events/replay', { consumer: 'x.y', from: new Date().toISOString() }, { 'idempotency-key': 'w4-replay' })).status).toBe(403);
   });
 });

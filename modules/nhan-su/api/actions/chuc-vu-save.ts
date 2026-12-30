@@ -11,6 +11,7 @@ export default defineAction({
   input: z.object({
     id: z.string().regex(/^\d{1,18}$/), rowVersion: z.coerce.number().int().positive(),
     scopeLevel: z.string().trim().max(100), scopeMode: z.enum(['one', 'many', 'subtree']), isActive: z.boolean(), note: z.string().trim().max(500).optional(),
+    posRole: z.string().trim().regex(/^[a-z][a-z0-9_]{1,59}$/).optional(), // [2026-12-24 01:20 PM khanhtd] PHASE-044 — B12: vai trò POS (đóng góp)
   }),
   output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/chuc-vu' }, mcp: false, ai: 'deny' },

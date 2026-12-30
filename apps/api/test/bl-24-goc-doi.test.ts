@@ -82,7 +82,7 @@ describe('BL-24 — chứng từ gốc đã đổi thì dừng lại (UAT71, FR7
     const truoc = await dem();
     const qua = await call(ctx, 'POST', `/api/v1/kho/transfers/${id2}/receive`, { receivedDate: '2026-10-06', lines: [{ lineKey: 'a', receivedQty: 5 }] });
     expect([qua.status, (qua.body as { error: { code: string } }).error.code]).toEqual([400, 'VALIDATION_ERROR']);
-    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'xem-bl24k@ketoan.local', fullName: 'Chỉ xem', role: 'viewer', password: 'Pass@12345' })).status).toBe(201);
+    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'xem-bl24k@ketoan.local', fullName: 'Chỉ xem', role: 'staff', password: 'Pass@12345' })).status).toBe(201);
     const dn = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'xem-bl24k@ketoan.local', password: 'Pass@12345' } });
     const xem = { ...ctx, token: dn.json().data.token as string };
     const cam = await call(xem, 'POST', `/api/v1/kho/transfers/${id2}/receive`, { receivedDate: '2026-10-06', lines: [{ lineKey: 'a', receivedQty: 1 }] });

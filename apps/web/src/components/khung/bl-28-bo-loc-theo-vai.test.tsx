@@ -3,11 +3,10 @@
 // [2026-12-23 09:25 AM Võ Hoàng] BL-28 — ô chọn vai khi chia sẻ: danh sách vai đưa cho `SharedRolesProvider` của lõi lấy từ ROLES có sẵn, nhãn theo ngôn ngữ (UAT80) (đóng góp)
 import { describe, expect, it, vi } from 'vitest';
 import { sharedViewsOff } from '@bizcity/web-shell/saved-views-model';
-import { makeT } from '@bizcity/web-shell/i18n';
-import { ROLES } from '@ketoan/contracts';
-import { boChu } from '@/i18n/chu';
 import { boLocMayChu, type BoLocChung, type TuyChonMayChu } from '@/lib/tuy-chon-may-chu';
 import { vaiChiaSe } from './BoLocCuaToi';
+import { TEN_VI_TRI } from './vai-chia-se-messages';
+import VAI_TRO_NEN from '../../../../../modules/phan-quyen/vai-tro-nen.json';
 
 const MAN = 'mua-hang.chung-tu';
 const mayChuGia = (chung?: BoLocChung): TuyChonMayChu => ({ doc: vi.fn(async () => ({})), ghi: vi.fn(async () => undefined), ...(chung ? { chung } : {}) });
@@ -43,16 +42,35 @@ describe('BL-28 — bộ lọc dùng chung qua máy chủ (UAT80)', () => {
   });
 });
 
+// [2026-12-28 10:42 PM Johnny Chu - Chu Hoàng Anh] BL-28-VITRI — sau HT12-CHUAN: ô chọn vai = vai trò loại công việc máy chủ trả (vị trí nền + biến thể), không còn ROLES
 describe('BL-28 — ô chọn vai khi chia sẻ bộ lọc (UAT80)', () => {
-  it('UAT80 ô chọn vai đưa đúng các vai của đơn vị (ROLES), không tự thêm vai', () => {
-    expect(vaiChiaSe(makeT('vi', boChu('vi').catalogs)).map((v) => v.key).sort()).toEqual(Object.values(ROLES).sort());
+  const DS = [
+    { code: 'vitri_ke_toan_tong_hop', label: 'Kế toán tổng hợp' },
+    { code: 'vitri_quan_ly_kho_thu_kho', label: 'Quản lý kho / Thủ kho' },
+    { code: 'cua-hang-truong', label: 'Cửa hàng trưởng Q1' },
+  ];
+
+  it('UAT80 ô chọn vai đưa đúng các vai trò máy chủ trả, cùng thứ tự, không tự thêm vai hệ thống', () => {
+    expect(vaiChiaSe(DS, 'vi').map((v) => v.key)).toEqual(['vitri_ke_toan_tong_hop', 'vitri_quan_ly_kho_thu_kho', 'cua-hang-truong']);
+    expect(vaiChiaSe([], 'vi')).toEqual([]);
   });
 
-  it('UAT80 nhãn vai theo ngôn ngữ đang dùng, không lộ mã khoá', () => {
-    const vi = vaiChiaSe(makeT('vi', boChu('vi').catalogs));
-    const en = vaiChiaSe(makeT('en', boChu('en').catalogs));
-    expect(vi.find((v) => v.key === 'accountant')?.label).toBe('Kế toán');
-    expect(en.find((v) => v.key === 'accountant')?.label).toBe('Accountant');
-    for (const v of [...vi, ...en]) expect(v.label).not.toMatch(/erp\.role|ketoan:/);
+  it('UAT80 vị trí nền nhãn theo ngôn ngữ đang dùng; biến thể giữ tên đơn vị đặt; không lộ mã khoá', () => {
+    const vi = vaiChiaSe(DS, 'vi');
+    const en = vaiChiaSe(DS, 'en');
+    expect(vi[0]?.label).toBe('Kế toán tổng hợp');
+    expect(en[0]?.label).toBe('General accountant');
+    expect(en[1]?.label).toBe('Warehouse manager / Storekeeper');
+    expect(vi[2]?.label).toBe('Cửa hàng trưởng Q1');
+    expect(en[2]?.label).toBe('Cửa hàng trưởng Q1');
+    for (const v of [...vi, ...en]) expect(v.label).not.toMatch(/vitri_|erp\.role|ketoan:/);
+  });
+
+  it('BL-28 mọi vị trí nền đều có tên tiếng Việt và tiếng Anh, tiếng Việt khớp vai-tro-nen.json', () => {
+    for (const x of VAI_TRO_NEN.items) {
+      expect(TEN_VI_TRI.vi[x.code]).toBe(x.label);
+      expect(TEN_VI_TRI.en[x.code]?.length).toBeGreaterThan(0);
+    }
+    expect(Object.keys(TEN_VI_TRI.en).sort()).toEqual(VAI_TRO_NEN.items.map((x) => x.code).sort());
   });
 });

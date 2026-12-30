@@ -30,6 +30,8 @@ import { MobileNav } from './MobileNav';
 import { RightRail } from './rail/RightRail';
 import { useAddIns, useAppMenu } from './useAppMenu';
 import { NutChiNhanh } from '@/components/ChiNhanhLamViec';
+import { NutKhongGian } from './NutKhongGian'; // [2026-12-26 11:54 AM Nguyễn Văn Thủy] HT12-CHUAN — không gian làm việc (đóng góp)
+import { khongGian } from '@/lib/khongGian';
 import { DaiGhe } from './DaiGhe'; // [2026-12-21 02:59 PM Võ Hoàng] BL-23 — dải ghế + hộp Đổi nơi làm việc (đóng góp)
 import { DangOnline } from './DangOnline';
 import { workBranch } from '@/lib/workBranch';
@@ -50,6 +52,7 @@ export function AppLayout() {
   const logo = useTenant().data?.logo ?? null; // [2026-11-11 Nguyễn Văn Thủy] logo cài ở HT03 hiện ở đầu trang (đóng góp)
   // Chi nhánh đang làm việc lưu theo đơn vị × người dùng.
   workBranch.setScope(user ? `${user.tenant.id}:${user.id}` : '');
+  khongGian.setScope(user ? `${user.tenant.id}:${user.id}` : ''); // [2026-12-26 11:54 AM Nguyễn Văn Thủy] HT12-CHUAN (đóng góp)
   const [changingPassword, setChangingPassword] = useState(false);
   // Điện thoại / máy tính bảng dọc: menu trượt mở bằng nút ☰.
   const [mobileNav, setMobileNav] = useState(false);
@@ -156,6 +159,7 @@ export function AppLayout() {
         <div className="topbar-right">
           <SavedFlash />
           <DangOnline menu={menu} />
+          <NutKhongGian />
           <NutChiNhanh />
           <MenuSearch items={menu} />
           {/* [2026-11-11 Nguyễn Văn Thủy] nút bánh răng mở Thiết lập (đơn vị, người dùng, mẫu in, cấu hình) — không nằm ở menu trái (đóng góp) */}
@@ -205,9 +209,10 @@ function NutThietLap() {
   const { pathname } = useLocation();
   const home = groupHome(THIET_LAP);
   const dangMo = pathname === home;
+  // [2026-12-23 09:00 PM Nguyễn Văn Thủy] LOI-HDSD-#30 — nhóm nay tên Hệ thống: gợi ý nút bánh răng theo tên mới (đóng góp)
   return (
     <Link to={home} className={`nut-thiet-lap${dangMo ? ' on' : ''}`} aria-pressed={dangMo}
-      title={dangMo ? 'Đóng Thiết lập' : 'Thiết lập: thông tin đơn vị, người dùng, mẫu in, cấu hình'} aria-label="Thiết lập"
+      title={dangMo ? 'Đóng Hệ thống' : 'Hệ thống: thông tin đơn vị, người dùng, mẫu in, cấu hình'} aria-label="Hệ thống"
       onClick={(e) => { if (dangMo) { e.preventDefault(); window.dispatchEvent(new CustomEvent('ws-close-tab', { detail: home })); } }}>
       <Settings size={18} />
     </Link>

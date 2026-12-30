@@ -156,6 +156,10 @@ export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoaiChan; onClose
   };
 
   const hop = check ? check.created + check.updated : 0;
+  // [2026-12-23 11:00 PM Võ Hoàng] NT-DM-032 — loai.canhBaoGhi: cảnh báo không chặn — nhắc ở bước kiểm tra, bấm ghi thì hỏi lại trước (đóng góp)
+  const [hoiGhi, setHoiGhi] = useState(false);
+  const canhBao = step === 2 && check ? loai.canhBaoGhi?.() ?? null : null;
+  const bamGhi = () => { if (canhBao) setHoiGhi(true); else void ghi(); };
   const shown = (step === 3 ? done : check)?.rows.filter((r) => !only || r.action === only) ?? [];
   // Bảng kết quả: chỉ cột có dữ liệu ở ít nhất một dòng (đỡ rối), luôn có cột mã.
   const kq = step === 3 ? done : check;
@@ -168,7 +172,7 @@ export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoaiChan; onClose
       {step === 0 && <button className="btn btn-primary" disabled={!book || !rows.length} onClick={() => setStep(1)} title={!book ? 'Chọn tệp trước' : !rows.length ? 'Sheet không có dòng dữ liệu' : ''}>Tiếp tục</button>}
       {step === 1 && <button className="btn btn-primary" disabled={busy || thieuBatBuoc.length > 0} title={thieuBatBuoc.length ? `Chưa ghép cột bắt buộc: ${thieuBatBuoc.map((f) => f.header).join(', ')}` : ''} onClick={() => void kiemTra()}>{busy ? 'Đang kiểm tra…' : 'Kiểm tra dữ liệu'}</button>}
       {/* [2026-12-14 07:30 PM Võ Hoàng] NGHIEM-THU — NT-DM-025: loại chanKhiLoi — còn dòng lỗi thì khoá nút ghi cả tệp (đóng góp) */}
-      {step === 2 && <button className="btn btn-primary" disabled={busy || !hop || Boolean(loai.chanKhiLoi && check?.failed)} title={loai.chanKhiLoi && check?.failed ? `Còn ${check.failed} dòng lỗi — sửa tệp rồi chọn lại tệp, kiểm tra lại cả tệp` : !busy && !hop ? 'Không có dòng hợp lệ để nhập — quay lại sửa các dòng lỗi' : undefined} onClick={() => void ghi()}>{busy ? 'Đang nhập…' : loai.nutGhi ?? `Nhập ${hop.toLocaleString('vi-VN')} dòng hợp lệ`}</button>}
+      {step === 2 && <button className="btn btn-primary" disabled={busy || !hop || Boolean(loai.chanKhiLoi && check?.failed)} title={loai.chanKhiLoi && check?.failed ? `Còn ${check.failed} dòng lỗi — sửa tệp rồi chọn lại tệp, kiểm tra lại cả tệp` : !busy && !hop ? 'Không có dòng hợp lệ để nhập — quay lại sửa các dòng lỗi' : undefined} onClick={bamGhi}>{busy ? 'Đang nhập…' : loai.nutGhi ?? `Nhập ${hop.toLocaleString('vi-VN')} dòng hợp lệ`}</button>}
       {step === 3 && <Link className="btn btn-primary" to={loai.listPath} onClick={onClose}>Mở danh sách {loai.title.toLowerCase()}</Link>}
       <button className="btn" onClick={onClose}>{step === 3 ? 'Đóng' : 'Huỷ bỏ'}</button>
     </>
@@ -264,6 +268,8 @@ export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoaiChan; onClose
                 : <span className="muted">Chưa ghi gì. Bấm "{loai.nutGhi ?? `Nhập ${hop} dòng hợp lệ`}" để ghi.</span>}
             </div>
           )}
+          {canhBao?.nhac}
+          {hoiGhi && canhBao?.hop((vanGhi) => { setHoiGhi(false); if (vanGhi) void ghi(); })}
           {step === 2 && check && loai.tongHopLoi?.(check.rows).filter((n) => n.ma.length).map((n) => (
             <div key={n.nhan} className="alert alert-warning nx-tong-hop" style={{ margin: '6px 0', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
               <span style={{ flex: 1 }}><b>{n.nhan} ({n.ma.length.toLocaleString('vi-VN')}):</b> {n.ma.join(', ')}</span>

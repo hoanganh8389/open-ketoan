@@ -20,6 +20,8 @@ export default defineAction({
   input: z.object({ id: z.string().trim().min(8).max(64), return: returnDraftSchema, order: orderDraftSchema }),
   output: z.object({ return: z.record(z.string(), z.unknown()), order: createOrderResult }),
   expose: { http: { method: 'POST', path: '/exchanges', status: 201 }, mcp: false, ai: 'deny' },
+  // [2026-12-23 10:00 AM Võ Hoàng] SEC-08 — bản ghi của chi nhánh ngoài phạm vi phiên → 403 BRANCH_OUT_OF_SCOPE (lõi kiểm trước handler) (đóng góp)
+  branchOf: async (_ctx, i) => [...new Set([i.return.branchCode ?? i.order.branchCode, i.order.branchCode ?? i.return.branchCode].filter((c): c is string => !!c))],
   evidence: { objectType: 'pos.exchange', objectId: (input) => input.id },
   handler: async (ctx, input) => {
     // Đối trừ chỉ ghép được khi phiếu trả và đơn mới cùng khách (công nợ cùng đối tượng): khách đơn mới = khách đơn gốc.

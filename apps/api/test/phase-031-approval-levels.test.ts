@@ -1,4 +1,5 @@
 // [2026-11-21 05:40 PM Võ Hoàng] PHASE-031 — S031-7 (31-S031-7 §3): approval.levels@1 — vectors, cùng số cấp với yêu cầu thanh toán, đồng bộ khoá ngưỡng vào sổ chính sách, quyền
+// [2026-12-26 04:02 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  *   T031-AP-1  approval.levels@1: vectors chạy đúng; describe().params khớp khoá zod; publishChecks bắt dải hở / chồng / không từ 0 / dải giữa mở
  *   T031-AP-2  cùng số cấp với luồng yêu cầu thanh toán: thresholdToBands(giá trị khoá) → evaluate = levelsFor (dưới / bằng / trên ngưỡng, ngưỡng 0),
@@ -17,7 +18,7 @@ import { getRuleContract, RULE_CONTRACTS } from '../src/modules/system/rule-cont
 import {
   approvalLevels, approvalLevelsParams, approvalLevelsVectors, evaluateApprovalLevels, thresholdToBands, type ApprovalLevelsParams,
 } from '../src/modules/system/rule-contracts/approval-levels.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, setupTenant, type TestCtx, ganViTri, VI_TRI } from './helpers.js';
 
 const KEY = 'bizcity.payment.approval_thresholds';
 const POLICY_ID = `quy:settings:${KEY}`;
@@ -33,7 +34,9 @@ const paymentLevelsFor = (value: unknown, amount: number): 1 | 2 => {
 };
 
 async function userCtx(email: string, role: string): Promise<TestCtx> {
-  expect((await call(ctx, 'POST', '/api/v1/users', { email, fullName: email.split('@')[0], role, password: 'Pass@12345' })).status).toBe(201);
+  const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email.split('@')[0], role: 'staff', password: 'Pass@12345' });
+  expect(u.status).toBe(201);
+  if (role !== 'staff') { const g = await ganViTri(ctx, String(u.body.data.id), role); expect(g.status, JSON.stringify(g.body)).toBeLessThan(300); }
   const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Pass@12345' } });
   return { ...ctx, token: res.json().data.token };
 }
@@ -46,7 +49,7 @@ const setThreshold = async (secondLevelFrom: number | null) => expect((await cal
 
 beforeAll(async () => {
   ctx = await setupTenant();
-  kt = await userCtx('kt-ap@ketoan.local', 'accountant');
+  kt = await userCtx('kt-ap@ketoan.local', VI_TRI.keToanTongHop);
   await call(ctx, 'PUT', '/api/v1/partners/NCC-AP', { name: 'Nhà cung cấp AP', kind: 'supplier' });
   tenantId = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id);
   today = settingsToday();

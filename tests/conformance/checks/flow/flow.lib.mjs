@@ -171,5 +171,24 @@ export function sharedTouched(changed) {
   return out;
 }
 
+// [2026-12-26 03:10 PM Johnny Chu - Chu Hoàng Anh] Q-GN-2 — giữ chỗ hết hiệu lực: PR của nhánh đã merge mà dòng vẫn "đang làm" / "chờ merge" (GO-NGHEN-ERP10K §A.2: 8 dòng, 10–29 ngày)
+/**
+ * Dòng giữ chỗ có PR của nhánh đã merge TỪ ngày giữ chỗ trở đi, và nhánh không còn PR mở ⇒ hết hiệu lực (người giữ nên trả chỗ, R-FLOW-6).
+ * Chỉ để cảnh báo: thu hồi chỗ vẫn là việc của người giữ / chủ. `prs`: [{ number, headRefName, state: 'MERGED'|'OPEN'|'CLOSED', mergedAt }].
+ * Trả [{ dot, nhanh, pr, mergedAt }] (PR merge muộn nhất của nhánh).
+ */
+export function giuChoDaMerge(rows, prs) {
+  const out = [];
+  for (const r of rows) {
+    if (!r.nhanh) continue;
+    const cua = prs.filter((p) => p.headRefName === r.nhanh);
+    if (cua.some((p) => p.state === 'OPEN')) continue;
+    const da = cua.filter((p) => p.state === 'MERGED' && p.mergedAt && p.mergedAt.slice(0, 10) >= r.tu)
+      .sort((a, b) => b.mergedAt.localeCompare(a.mergedAt))[0];
+    if (da) out.push({ dot: r.dot, nhanh: r.nhanh, pr: da.number, mergedAt: da.mergedAt.slice(0, 10) });
+  }
+  return out;
+}
+
 /** Chỉ tài liệu (docs/**, *.md, CHANGELOG): không cần giữ chỗ (ngoại lệ R-FLOW). */
 export const isDocsOnly = (changed) => changed.length > 0 && changed.every((f) => f.startsWith('docs/') || /\.md$/.test(f));

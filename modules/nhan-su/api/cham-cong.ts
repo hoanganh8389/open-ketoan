@@ -14,12 +14,15 @@
 // [2026-12-12 05:50 PM khanhtd] PHASE-044 — B7: chốt công ghi sổ phép, mở lại công huỷ; đơn phép năm chặn vượt số dư (đóng góp)
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import {
-  checkCalendar, checkDay, checkRequest, datesOf, defaultDayCode, requestEffects, standardDaysOf, summarize,
+  checkCalendar, checkDay, checkRequest, datesOf, defaultDayCode, otMonthHours, overOtWarn, requestEffects, standardDaysOf, summarize,
   type Attendance, type Calendar, type DayCode, type DayIn, type Finding, type HalfCode, type LeaveKind,
 } from './domain/cham-cong.js';
 import { periodEnd, periodStart } from './domain/luong.js';
 import { checkSupportBranch } from './domain/chia-chi-phi.js';
 import { assertLeaveBalance, planPeriod, reopenPeriod, writePeriod } from './phep-nam.js';
+import { posDay, type PosPunch, type PosReview } from './domain/cham-cong-pos.js';
+import { punchesForEmployees, unmatchedCount } from './store-ccpos.js';
+import { otWarnHours } from './cai-dat.js';
 import { assertBranch, oneBlock, scopeOf, throwIfBlocked } from './service.js';
 import { REQUEST_FLOW, TIMESHEET_FLOW, planStep } from './quy-trinh.js';
 import {
@@ -112,11 +115,14 @@ async function detail(tx: Tx, id: string) {
   };
 }
 
+// [2026-12-29 02:10 PM khanhtd] PHASE-044 — mốc cảnh báo giờ làm thêm / tháng (NSU09) đọc ngoài giao dịch; mỗi nhân viên có tổng giờ làm thêm và cờ vượt mốc (đóng góp)
 export async function chiTietBangCong(ctx: ActionContext, id: string) {
+  const warn = await otWarnHours(ctx);
   return ctx.data.module(async (tx) => {
     const d = await detail(tx, id);
     assertBranch(ctx, d.branchCode);
-    return d;
+    const employees = d.employees.map((e) => { const ot = otMonthHours(e.summary); return { ...e, otHours: ot, otOver: overOtWarn(ot, warn) }; });
+    return { ...d, employees, otWarnHours: warn, otOverCount: employees.filter((e) => e.otOver).length };
   });
 }
 
@@ -290,6 +296,63 @@ export async function ngayCongTx(ctx: ActionContext, tx: Tx, i: VersionIn & { da
     if (!(await touchTimesheet(tx, t.id, i.version, ctx.actor.id))) throw staleTs(t);
     return detail(tx, t.id);
   }
+}
+
+export type LayPosResult = {
+  filled: number; unchanged: number; reset: number; skippedEdited: number; unmatched: number;
+  review: { employeeId: string; date: string; reason: PosReview }[]; outside: { employeeId: string; date: string }[];
+};
+
+/**
+ * "Lấy công từ POS" (B12, NT-NS-018): điền ngày công của bảng đang mở từ lượt chấm POS đã ghép hồ sơ. open-ketoan là gốc bảng công —
+ * chỉ ghi ngày nguồn `auto` / `pos`; ngày người chấm đã sửa (`manual`) hay từ đơn đã duyệt (`request`) giữ nguyên. Ngày `pos` mà lượt chấm
+ * đã bị xoá ở POS thì về mã mặc định của lịch. Cách đổi theo phương án đề xuất Q-CC-1…4 (`domain/cham-cong-pos.ts`), chờ kế toán chốt.
+ */
+// [2026-12-24 11:35 AM khanhtd] PHASE-044 — B12 (S044-38): Lấy công từ POS vào bảng công đang mở (đóng góp)
+export async function layCongPos(ctx: ActionContext, i: VersionIn) {
+  return ctx.data.module(async (tx) => {
+    const t = await lockTs(ctx, tx, i, 'sua');
+    const cal = calOf(t);
+    const from = periodStart(t.period); const to = periodEnd(t.period);
+    const days = await timesheetDays(tx, t.id);
+    const have = new Map(days.map((d) => [`${d.employee_id}|${d.work_date}`, d]));
+    const byDay = new Map<string, PosPunch[]>();
+    for (const p of await punchesForEmployees(tx, [...new Set(days.map((d) => d.employee_id))], from, to)) {
+      const k = `${p.employee_id}|${p.work_date}`;
+      const a = byDay.get(k) ?? [];
+      a.push({
+        branchCode: p.branch_code, checkIn: p.check_in_at ? String(p.check_in_at) : null, checkOut: p.check_out_at ? String(p.check_out_at) : null,
+        leaveType: p.leave_type, status: p.status, workValue: Number(p.work_value), overtimeMinutes: p.overtime_minutes, workedMinutes: p.worked_minutes, isDeleted: p.is_deleted,
+      });
+      byDay.set(k, a);
+    }
+    const r: LayPosResult = { filled: 0, unchanged: 0, reset: 0, skippedEdited: 0, unmatched: await unmatchedCount(tx, t.branch_code, from, to), review: [], outside: [] };
+    for (const [k, punches] of byDay) {
+      if (!have.has(k) && punches.some((p) => !p.isDeleted)) { const [employeeId, date] = k.split('|'); r.outside.push({ employeeId: employeeId!, date: date! }); }
+    }
+    for (const d of days) {
+      const punches = byDay.get(`${d.employee_id}|${d.work_date}`) ?? [];
+      if (d.source === 'manual' || d.source === 'request') { if (punches.some((p) => !p.isDeleted)) r.skippedEdited++; continue; }
+      const def = defaultDayCode(d.work_date, cal);
+      const plan = posDay(punches, def, t.branch_code);
+      const base = { employeeId: d.employee_id, date: d.work_date, halfCode: null, shiftCode: d.shift_code, requestId: null, note: d.note };
+      if (plan.kind === 'review') { r.review.push({ employeeId: d.employee_id, date: d.work_date, reason: plan.reason }); continue; }
+      if (plan.kind === 'none') {
+        if (d.source !== 'pos') continue;
+        await upsertDay(tx, ctx.tenant.id, t.id, { ...base, code: def, otHours: 0, nightHours: 0, otNightHours: 0, source: 'auto', supportBranch: null }, ctx.actor.id);
+        r.reset++;
+        continue;
+      }
+      if (d.source === 'pos' && d.code === plan.code && d.half_code === null && n(d.ot_hours) === plan.otHours && (d.support_branch ?? null) === plan.supportBranch) { r.unchanged++; continue; }
+      await upsertDay(tx, ctx.tenant.id, t.id, {
+        ...base, code: plan.code, otHours: plan.otHours, nightHours: n(d.night_hours), otNightHours: Math.min(n(d.ot_night_hours), plan.otHours),
+        source: 'pos', supportBranch: plan.supportBranch,
+      }, ctx.actor.id);
+      r.filled++;
+    }
+    if (r.filled + r.reset > 0 && !(await touchTimesheet(tx, t.id, i.version, ctx.actor.id))) throw staleTs(t);
+    return { timesheet: await detail(tx, t.id), result: r };
+  });
 }
 
 // ── Bảng công: chốt, mở lại, huỷ ──────────────────────────────────────────────────────────────────────────────────────────────────

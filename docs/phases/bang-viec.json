@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 33
+      "count": 36
     },
     {
       "key": "merging",
@@ -15,12 +15,12 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 37
+      "count": 35
     },
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 218
+      "count": 217
     },
     {
       "key": "partial",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 470
+      "count": 471
     }
   ],
   "items": [
@@ -10930,7 +10930,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -10952,7 +10952,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -10974,7 +10974,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -10996,7 +10996,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11018,7 +11018,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11040,7 +11040,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11062,7 +11062,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11084,7 +11084,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11106,7 +11106,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11128,7 +11128,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11150,7 +11150,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11172,7 +11172,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11194,7 +11194,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11216,7 +11216,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11238,7 +11238,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11260,7 +11260,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11282,7 +11282,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11304,7 +11304,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11326,7 +11326,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11348,7 +11348,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11370,7 +11370,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11392,7 +11392,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11414,7 +11414,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11436,7 +11436,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11458,7 +11458,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11480,7 +11480,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11502,7 +11502,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11524,7 +11524,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11546,7 +11546,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11568,7 +11568,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11590,7 +11590,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11612,7 +11612,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11634,7 +11634,7 @@
         "branch": "feat/phase-044-b4-b11",
         "state": "đang làm",
         "since": "2026-12-15",
-        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
       },
       "modules": [
         "tong-hop",
@@ -11643,6 +11643,28 @@
       "facet": "F1",
       "file": "docs/phases/PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md",
       "line": 47
+    },
+    {
+      "id": "S044-38",
+      "phase": "PHASE-044",
+      "title": "B12 — nối chấm công POS (tgstimeattendance → bridge → nhân sự): màn Chấm công POS, Lấy công từ POS ở NSU06; tài khoản WordPress là gốc (00 §9)",
+      "priority": "P2",
+      "status": "todo",
+      "column": "doing",
+      "claim": {
+        "who": "khanhtd (phiên Claude, nhan-su-luong-b4)",
+        "branch": "feat/phase-044-b4-b11",
+        "state": "đang làm",
+        "since": "2026-12-15",
+        "dot": "PHASE-044 · B3 –B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệ…"
+      },
+      "modules": [
+        "tong-hop",
+        "cong-no"
+      ],
+      "facet": "F2",
+      "file": "docs/phases/PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md",
+      "line": 48
     },
     {
       "id": "S045-1",
@@ -12633,8 +12655,14 @@
       "title": "i18n: thành phần chung (components, layout, ui-kit) hết chữ thẳng: 1 453 chỗ ở app",
       "priority": "P1",
       "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "H-Joyy (s047-view)",
+        "branch": "feat/s047-25-lat-2",
+        "state": "đang làm",
+        "since": "2026-12-23",
+        "dot": "PHASE-047 · S047-25 lát 2 — chữ thẳng của thành phần dùng chung qua t() (vùng mới thanhphan): hộp M…"
+      },
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
@@ -12945,8 +12973,14 @@
       "title": "SUC-05 — DOCUMENT: một phiếu thử (mua / bán / quỹ) sang document-kit + LineGrid; chuyển trạng thái chứng từ do nguồn lệnh quyết, giao diện không tự suy (C); lõ…",
       "priority": "P2",
       "status": "partial",
-      "column": "partial",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, s047; nhận từ Võ Hoàng)",
+        "branch": "lane1/s047-49",
+        "state": "đang làm",
+        "since": "2026-12-26",
+        "dot": "PHASE-047 · S047-48 đợt 3 + S047-49 lát 3 (MH11) — MH11 (phiếu mua) vào khung chứng từ chung; hộp t…"
+      },
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
@@ -12957,8 +12991,8 @@
       "phase": "PHASE-047",
       "title": "SUC-06 · = S046-9b · 9f · 9g — SHELL: PageHeader, khung menu / thẻ / cửa sổ sang nav-kit / dock-kit; @ketoan/ui-kit + uiKitHost chỉ còn adapter; lõi xét G9 (gi…",
       "priority": "P2",
-      "status": "blocked",
-      "column": "blocked",
+      "status": "partial",
+      "column": "partial",
       "claim": null,
       "modules": [],
       "facet": "F1",
@@ -13366,8 +13400,8 @@
       "phase": "PHASE-048",
       "title": "Trả nợ nội bộ ở phiếu chuyển tiền: bên trả Nợ 33681 / Có tiền, bên nhận Nợ tiền / Có 13681; sửa chú thích cũ ở cash.rule.ts, câu lỗi thiếu ánh xạ ở internal-un…",
       "priority": "P1",
-      "status": "blocked",
-      "column": "blocked",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [
         "chung-tu",

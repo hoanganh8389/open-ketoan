@@ -1,3 +1,5 @@
+// [2026-12-24 10:15 PM Nguyễn Văn Thủy] HOP-NHAT — ô tích Loại trừ nội bộ thành lựa chọn hiện rõ đầu báo cáo Tính cả nội bộ | Loại trừ nội bộ, kèm nhãn nguồn số (đóng góp)
+// [2026-12-24 06:15 PM Nguyễn Văn Thủy] LOAI-TRU — ô Loại trừ nội bộ (mặc định bật khi xem từ 2 chi nhánh): số = Tổng hợp, thêm cột Loại trừ, tóm tắt Đang chuyển / Chưa khớp (đóng góp)
 // [2026-11-11 Nguyễn Văn Thủy] Tổng hợp công nợ theo mẫu quản trị: cột TK công nợ, ba dải số dư; phải thu khách hàng / phải trả nhà cung cấp (đóng góp)
 /**
  * TỔNG HỢP CÔNG NỢ theo đối tượng — một màn cho nhiều cửa vào (preset):
@@ -12,12 +14,13 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
-import { defaultTo, kyText, periodFrom } from '@/lib/format';
+import { defaultTo, kyText, money as tien, periodFrom } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { FilterLayout } from '@/components/ReportPanel';
 import { BranchSelect, DateRange, useBranches } from '@/components/filters';
 import { Empty, ErrorBox, Loading } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
+import { CheDoNoiBo, type NguonLoaiTru } from '../loai-tru/CheDoNoiBo';
 import { useNutBang } from '@/components/khung';
 import { AccountPicker, ListPicker, PartnerPicker } from '@/components/pickers';
 import { PrintButton } from '@/components/print';
@@ -29,8 +32,9 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 /** Số dư bù trừ một bên (Nợ hoặc Có) — dùng khi cộng cả nhóm mẹ – chi nhánh. */
 const net = (d: number, c: number) => (d - c >= 0 ? [r2(d - c), 0] : [0, r2(c - d)]) as [number, number];
 
-interface Row extends PartnerBalanceRow { taxCode: string; groupCode?: string; groupName?: string }
-interface Data { rows: Row[] }
+type So = Pick<PartnerBalanceRow, 'openingDebit' | 'openingCredit' | 'debit' | 'credit' | 'closingDebit' | 'closingCredit'>;
+interface Row extends PartnerBalanceRow { taxCode: string; groupCode?: string; groupName?: string; loaiTru?: So; tongHop?: So }
+interface Data { rows: Row[]; loaiTruNoiBo?: { applied: boolean; matched: number; unmatched: number; inTransit: number; pairs: number }; nguonLoaiTru?: NguonLoaiTru }
 
 export interface PartnerBalancesPreset { account: string; title: string; code: string; subtitle: string; /** Gọi đối tượng: khách hàng, nhà cung cấp… */ who?: string; /** Màn chi tiết khi bấm dòng. */ detailPath?: string }
 const GENERIC: PartnerBalancesPreset = { account: '131', title: 'Tổng hợp công nợ theo đối tượng', code: 'ACC38', subtitle: 'Số dư đầu kỳ, phát sinh, số dư cuối kỳ của từng đối tượng theo tài khoản công nợ' };
@@ -42,14 +46,19 @@ export function PartnerBalancesPage({ preset }: { preset?: PartnerBalancesPreset
   const who = p.who ?? 'đối tượng';
   const navigate = useNavigate();
   const multi = (useBranches().data?.length ?? 0) > 1;
-  const [f, setF] = useState({ account: p.account, from: periodFrom(), to: defaultTo(), branchCodes: '', byBranch: false, groupCode: '', partnerCode: '', withMovement: true });
+  const [f, setF] = useState({ account: p.account, from: periodFrom(), to: defaultTo(), branchCodes: '', byBranch: false, groupCode: '', partnerCode: '', withMovement: true, loaiTru: true });
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
   const groups = useQuery({ queryKey: ['partner-groups'], queryFn: () => api.get<{ code: string; name: string }[]>('/api/v1/partner-groups'), staleTime: 60_000 }).data ?? [];
-  const query = { account: f.account, from: f.from, to: f.to, branchCodes: f.branchCodes, byBranch: f.byBranch, hideZero: false };
+  // Loại trừ nội bộ chỉ có nghĩa khi phạm vi từ 2 chi nhánh (trống = mọi chi nhánh).
+  const coLoaiTru = multi && f.branchCodes.split(',').filter(Boolean).length !== 1;
+  const lt = coLoaiTru && f.loaiTru;
+  const query = { account: f.account, from: f.from, to: f.to, branchCodes: f.branchCodes, byBranch: f.byBranch, hideZero: false, ...(lt ? { loaiTruNoiBo: true } : {}) };
   const q = useQuery({ queryKey: ['partner-balances', query], queryFn: () => api.get<Data>('/api/v1/reports/partner-balances', query), enabled: Boolean(f.account) });
   const all = f.account === '*';
   // Lọc nhóm, đối tượng; bỏ đối tượng chỉ có phát sinh (đầu kỳ, cuối kỳ đều 0) nếu không tích.
-  const rows = (q.data?.rows ?? []).filter((r) => (!f.groupCode || r.groupCode === f.groupCode) && (!f.partnerCode || r.partnerCode === f.partnerCode)
+  const tt = lt ? q.data?.loaiTruNoiBo : undefined;
+  /** Bật loại trừ: số trên bảng là Tổng hợp (đã loại trừ). */
+  const rows = (q.data?.rows ?? []).map((r) => (lt && r.tongHop ? { ...r, ...r.tongHop } : r)).filter((r) => (!f.groupCode || r.groupCode === f.groupCode) && (!f.partnerCode || r.partnerCode === f.partnerCode)
     && (f.withMovement || r.openingDebit || r.openingCredit || r.closingDebit || r.closingCredit));
   // [2026-11-13 Nguyễn Văn Thủy] gộp theo đơn vị mẹ: mỗi nhóm mẹ – chi nhánh một dòng (số dư bù trừ cả nhóm), bấm +n đơn vị để bung (đóng góp)
   const fam = usePartnerFamilies();
@@ -94,7 +103,15 @@ export function PartnerBalancesPage({ preset }: { preset?: PartnerBalancesPreset
       >
         <div className="card">
           <div className="rp-tieu-de"><h2>{p.title.toUpperCase()}</h2><i>Tài khoản: {all ? 'Tất cả' : f.account}; {kyText(f.from, f.to)}</i></div>
+          {coLoaiTru && <CheDoNoiBo value={f.loaiTru ? 'loai_tru' : 'tinh_ca'} onChange={(v) => set({ loaiTru: v === 'loai_tru' })} nguon={q.data?.nguonLoaiTru} />}
           <ErrorBox error={q.error ? errorText(q.error) : null} />
+          {tt?.applied && (
+            <div className="muted" style={{ margin: '4px 0 8px' }}>
+              Số đã loại trừ nội bộ (Tổng hợp = Cộng − Loại trừ). Đã loại {tien(tt.matched)}
+              {tt.inTransit ? <> · <span className="text-warn">Đang chuyển {tien(tt.inTransit)}</span></> : null}
+              {tt.unmatched ? <> · <span className="text-bad">Chưa khớp {tien(tt.unmatched)}</span> — xem Bảng loại trừ nội bộ</> : null}
+            </div>
+          )}
           {q.isLoading ? <Loading /> : !rows.length ? <Empty text="Không có công nợ trong kỳ này" /> : (
             <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot}
               storageKey={`${p.code.toLowerCase()}-v3`}
@@ -112,6 +129,7 @@ export function PartnerBalancesPage({ preset }: { preset?: PartnerBalancesPreset
                 money('openingDebit', 'Số dư đầu kỳ', 'Nợ'), money('openingCredit', 'Số dư đầu kỳ', 'Có'),
                 money('debit', 'Phát sinh', 'Nợ'), money('credit', 'Phát sinh', 'Có'),
                 money('closingDebit', 'Số dư cuối kỳ', 'Nợ'), money('closingCredit', 'Số dư cuối kỳ', 'Có'),
+                { key: 'ltClosing', header: 'Loại trừ cuối kỳ', type: 'money', sum: true, width: 130, hidden: !tt?.applied, value: (r) => (r.loaiTru ? r2(r.loaiTru.closingDebit - r.loaiTru.closingCredit) : 0), title: 'Số dư nội bộ đã loại (Nợ − Có)' },
                 { key: 'branchCode', header: 'Chi nhánh', type: 'code', width: 90, hidden: !f.byBranch },
                 { key: 'taxCode', header: 'Mã số thuế', type: 'code', hidden: true },
                 { key: 'groupName', header: `Nhóm ${who}`, hidden: true, value: (r) => (r.groupCode ? `${r.groupCode} — ${r.groupName ?? ''}` : '') },

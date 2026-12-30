@@ -32,7 +32,7 @@ beforeAll(async () => {
   ctx = await setupTenant();
   tenantId = (await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id;
   const email = 'xem-doi-khoa@ketoan.local';
-  expect((await call(ctx, 'POST', '/api/v1/users', { email, fullName: 'xem', role: 'viewer', password: 'Pass@12345' })).status).toBe(201);
+  expect((await call(ctx, 'POST', '/api/v1/users', { email, fullName: 'xem', role: 'staff', password: 'Pass@12345' })).status).toBe(201);
   const login = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Pass@12345' } });
   viewer = { ...ctx, token: login.json().data.token };
   await lockPeriod(2025, 3); // khoá chung: mọi chi nhánh, mọi loại

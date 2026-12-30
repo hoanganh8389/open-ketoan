@@ -1,4 +1,5 @@
 // [2026-12-22 07:10 PM Nguyễn Văn Thủy] KHUNG-ERP — màn của nhóm menu "Phần riêng": đường dẫn, mã màn, chỗ trên menu, nút × mã quyền (code giao diện, không ở tệp quyền) (đóng góp)
+// [2026-12-26 03:53 PM Nguyễn Văn Thủy] PHAN-QUYEN — nút xem của màn POS đặt tên read (trước là report / einvoiceIssue) để menu gác đúng quyền: trước đây ai đăng nhập cũng thấy màn POS (đóng góp)
 /**
  * ============================================================================================================================
  * NHÓM MENU: PHẦN RIÊNG
@@ -44,7 +45,7 @@ export const phanRieng: AreaFile = {
     {
       id: 'pos.cai-dat', code: 'BH17', name: 'Cài đặt bán hàng', i18nKey: 'pos:menu.cai_dat', kind: 'setting', area: 'phan-rieng', section: 'Cấu hình', order: 500, module: 'pos', path: '/app/pos/cai-dat', status: 'active',
       actions: {
-        report: { permission: 'pos:report', label: 'Xem', kind: 'read' },
+        read: { permission: 'pos:report', label: 'Xem', kind: 'read' },
       },
     },
     {

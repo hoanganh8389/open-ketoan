@@ -24,7 +24,7 @@ import { xuatExcel } from '../thanh-phan/NhapExcelChung';
 import './bang-gia-mua.css';
 // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: bố cục chung như MH11 (ThanhDanhSach): thẻ Tổng hợp · Chi tiết, kỳ áp dụng giá, Mặt hàng · Chi nhánh thực hiện bên trái; Nhà cung cấp · Hợp đồng · Cột hiển thị vào ngăn Bộ lọc (đóng góp)
 import { TheDanhSach, ThanhDanhSach, useBoLoc, useNutBang, BangDong } from '@/components/khung';
-import { num, parseNum } from '@/lib/format';
+import { dateTime, num, parseNum } from '@/lib/format';
 
 type Che = 'tong' | 'ct';
 type Cot = 'ck' | 'min' | 'minNcc' | 'diff';
@@ -35,7 +35,9 @@ interface DongDon { sku: string; name: string; unit: string; qty: number; partne
 const f0 = (n: number) => num(Math.round(n));
 /** Đơn giá: giữ tối đa 2 số lẻ như lưới phiếu (vd 16.666,67). */
 const fGia = (n: number) => num(n, 2);
-const pct = (n: number) => `${String(Math.round(n * 100) / 100).replace('.', ',')}%`;
+// [2026-12-27 07:13 PM Võ Hoàng] PHASE-047 — VFER-017 lát 6: % chiết khấu số lẻ theo ngôn ngữ đang chọn; giờ báo lỗi dd/mm/yyyy HH:mm giờ Việt Nam (đóng góp)
+/** % tới 2 chữ số lẻ, dấu thập phân theo ngôn ngữ đang chọn (vi "12,5%", en "12.5%"). */
+export const pct = (n: number) => `${num(n, 2)}%`;
 const dmy = (d: string) => (d ? d.split('-').reverse().join('/') : '');
 // [2026-12-19 11:59 PM Võ Hoàng] PHASE-047 — I18N đợt 2: ô nhập đọc số theo ngôn ngữ đang chọn (parseNum của lib/format), khớp số đang hiện (đóng góp)
 const soSL = (s: string | undefined) => { const n = parseNum(String(s ?? '')) ?? 0; return n > 0 ? n : 0; };
@@ -300,7 +302,7 @@ export function BangGiaMuaPage() {
       {q.isError && (
         <HopTT kieu="do" tieuDe="Không tải được dữ liệu bảng giá"
           nut={<><button className="btn btn-primary" onClick={() => void q.refetch()} disabled={q.isFetching} title={q.isFetching ? 'Đang tải lại' : ''}><RotateCcw size={14} /> {q.isFetching ? 'Đang tải lại…' : 'Thử lại'}</button>
-            <button className="btn" onClick={() => chep(`Bảng giá mua (MH38) — lỗi tải dữ liệu lúc ${new Date().toLocaleString('vi-VN')}: ${errorText(q.error)}`, 'Đã chép nội dung lỗi — dán gửi bộ phận hỗ trợ')}>Báo lỗi</button></>}>
+            <button className="btn" onClick={() => chep(`Bảng giá mua (MH38) — lỗi tải dữ liệu lúc ${dateTime(new Date())}: ${errorText(q.error)}`, 'Đã chép nội dung lỗi — dán gửi bộ phận hỗ trợ')}>Báo lỗi</button></>}>
           Kết nối tới dữ liệu hợp đồng mua hàng bị gián đoạn ({errorText(q.error)}).{d ? ' Kết quả đang hiển thị có thể chưa cập nhật; không dùng để đặt hàng cho đến khi tải lại thành công.' : ''}
         </HopTT>
       )}

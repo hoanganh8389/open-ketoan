@@ -31,11 +31,6 @@
           "action": "update",
           "label": "Sửa hoá đơn bán hàng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -50,10 +45,6 @@
           "action": "approve",
           "label": "Duyệt / bỏ duyệt hoá đơn bán hàng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -93,11 +84,6 @@
           "action": "update",
           "label": "Sửa phiếu hàng bán trả lại",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -112,10 +98,6 @@
           "action": "approve",
           "label": "Duyệt / bỏ duyệt phiếu hàng bán trả lại",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -141,14 +123,6 @@
           "action": "read",
           "label": "Thu tiền theo hình thức thanh toán — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -156,14 +130,6 @@
           "action": "print",
           "label": "Thu tiền theo hình thức thanh toán — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -171,14 +137,6 @@
           "action": "export",
           "label": "Thu tiền theo hình thức thanh toán — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -197,14 +155,6 @@
           "action": "read",
           "label": "Biểu đồ bán hàng — sử dụng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -223,14 +173,6 @@
           "action": "read",
           "label": "Sổ chi tiết bán hàng — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -238,14 +180,6 @@
           "action": "print",
           "label": "Sổ chi tiết bán hàng — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -253,14 +187,6 @@
           "action": "export",
           "label": "Sổ chi tiết bán hàng — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -279,14 +205,6 @@
           "action": "read",
           "label": "Tổng hợp bán hàng — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -294,14 +212,6 @@
           "action": "print",
           "label": "Tổng hợp bán hàng — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -309,14 +219,6 @@
           "action": "export",
           "label": "Tổng hợp bán hàng — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -335,14 +237,6 @@
           "action": "read",
           "label": "Lãi gộp theo mặt hàng — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -350,14 +244,6 @@
           "action": "print",
           "label": "Lãi gộp theo mặt hàng — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -365,14 +251,6 @@
           "action": "export",
           "label": "Lãi gộp theo mặt hàng — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -391,14 +269,6 @@
           "action": "read",
           "label": "Đối chiếu chứng từ bán hàng và thu tiền — xem",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -406,14 +276,6 @@
           "action": "print",
           "label": "Đối chiếu chứng từ bán hàng và thu tiền — in",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         },
         {
@@ -421,14 +283,6 @@
           "action": "export",
           "label": "Đối chiếu chứng từ bán hàng và thu tiền — xuất excel",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor",
-            "developer"
-          ],
           "impliedBy": "reports:read"
         }
       ]
@@ -447,13 +301,6 @@
           "action": "read",
           "label": "Xem chương trình bán",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant",
-            "viewer",
-            "auditor"
-          ],
           "impliedBy": "documents:read"
         },
         {
@@ -461,11 +308,6 @@
           "action": "create",
           "label": "Thêm chương trình bán",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -473,11 +315,6 @@
           "action": "update",
           "label": "Sửa / ngừng chương trình bán",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         },
         {
@@ -485,11 +322,6 @@
           "action": "limit-update",
           "label": "Đổi hạn mức chương trình bán theo cửa hàng",
           "risk": "low",
-          "roles": [
-            "owner",
-            "chief_accountant",
-            "accountant"
-          ],
           "impliedBy": "documents:write"
         }
       ]

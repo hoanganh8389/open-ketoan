@@ -457,7 +457,7 @@ const TAI_KHOAN: NhapLoai = {
 
 // [2026-11-18 09:40 AM kiennt] NT-DM-004 — nhập Excel danh mục đơn vị tính (DM15): khoá theo tên, không đổi tên qua Excel (đóng góp)
 /* ------------------------------------------------------------------ Đơn vị tính (DM15) */
-interface DvtRow { id: string; name: string; note: string; isActive: boolean }
+interface DvtRow { id: string; name: string; note: string; isActive: boolean; allowDecimal?: boolean }
 const TEN_DVT_RE = /^[\p{L}\p{N} _.\-/()+×]+$/u;
 const gonTen = (s: string | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
 const DON_VI_TINH: NhapLoai = {
@@ -469,6 +469,8 @@ const DON_VI_TINH: NhapLoai = {
     { key: 'name', header: 'Đơn vị tính', required: true, aliases: ['dvt', 'don vi', 'ten dvt', 'ten don vi tinh'], example: 'Lốc_4', note: 'Đã có (không phân biệt hoa thường) → cập nhật Đang dùng, Ghi chú; chưa có → thêm mới. Không đổi tên qua Excel. Tối đa 32 ký tự: chữ, số, khoảng trắng và _ - . / ( ) + ×' },
     { key: 'isActive', header: 'Đang dùng', aliases: ['trang thai', 'dang su dung', 'hoat dong'], example: 'Có', note: 'Có / Không (hoặc x, 1, 0, Đang dùng, Ngừng dùng). Như tệp Xuất: cột có ô nào được điền thì ô trống = Không. Cả cột trống: mới = Có; đã có = giữ nguyên.' },
     { key: 'note', header: 'Ghi chú', aliases: ['ghi chu', 'mo ta', 'dien giai'], example: 'lốc 4 hộp 110ml', note: 'Trống: mới = trống; đã có = giữ nguyên.' },
+    // [2026-12-24 02:50 PM Võ Hoàng] NGHIEM-THU — NT-DM-033: cột Cho bán số lẻ (Có / Không, trống = Không) (đóng góp)
+    { key: 'allowDecimal', header: 'Cho bán số lẻ', aliases: ['ban so le', 'so le', 'cho ban le'], example: 'Không', note: 'Có / Không (hoặc x, 1, 0). Trống = Không. Cả cột trống: mới = Không; đã có = giữ nguyên. Có tác dụng khi BH17 ⑦ bật Bán số lượng lẻ.' },
   ],
   run: async (rows, { dryRun, mode }) => {
     const [ds, rac] = await Promise.all([
@@ -481,6 +483,7 @@ const DON_VI_TINH: NhapLoai = {
     const out: NhapDong[] = [];
     // Tệp Xuất ghi "x" = đang dùng, ô trống = ngừng dùng: cột Đang dùng có ô nào được điền thì ô trống là Không.
     const coCotDung = rows.some((r) => (r.isActive ?? '').trim());
+    const coCotLe = rows.some((r) => (r.allowDecimal ?? '').trim());
     for (const r of rows) {
       const row = Number(r._row);
       const name = gonTen(r.name);
@@ -497,17 +500,20 @@ const DON_VI_TINH: NhapLoai = {
       const tt = khongDauNho(r.isActive ?? '');
       const isActive = !tt ? (coCotDung ? false : undefined) : /^(co|x|1|true|yes|dang dung|dang su dung)$/.test(tt) ? true : /^(khong|0|false|no|ngung dung|ngung su dung)$/.test(tt) ? false : null;
       if (isActive === null) errors.push(`Đang dùng "${r.isActive}" ghi Có / Không`);
+      const le = khongDauNho(r.allowDecimal ?? '');
+      const allowDecimal = !le ? (coCotLe || !before ? false : undefined) : /^(co|x|1|true|yes)$/.test(le) ? true : /^(khong|0|false|no)$/.test(le) ? false : null;
+      if (allowDecimal === null) errors.push(`Cho bán số lẻ "${r.allowDecimal}" ghi Có / Không`);
       const note = (r.note ?? '').trim();
       if (note.length > 300) errors.push('Ghi chú tối đa 300 ký tự');
-      const beforeView = before ? { name: before.name, isActive: before.isActive ? 'Có' : 'Không', note: before.note } : undefined;
+      const beforeView = before ? { name: before.name, isActive: before.isActive ? 'Có' : 'Không', note: before.note, allowDecimal: before.allowDecimal ? 'Có' : 'Không' } : undefined;
       const values = { ...r, name: before?.name ?? name } as Record<string, string | undefined>;
       if (errors.length || dryRun) { out.push({ row, key: name, action: errors.length ? 'error' : before ? 'update' : 'create', errors, values, before: beforeView }); continue; }
       try {
         if (before) {
-          const body = { ...(isActive !== undefined ? { isActive } : {}), ...(note ? { note } : {}) };
+          const body = { ...(isActive !== undefined ? { isActive } : {}), ...(note ? { note } : {}), ...(allowDecimal !== undefined && allowDecimal !== null ? { allowDecimal } : {}) };
           if (Object.keys(body).length) await api.patch(`/api/v1/unit-names/${before.id}`, body);
         } else {
-          const moi = await api.post<DvtRow>('/api/v1/unit-names', { name, note, isActive: isActive ?? true });
+          const moi = await api.post<DvtRow>('/api/v1/unit-names', { name, note, isActive: isActive ?? true, allowDecimal: allowDecimal === true });
           have.set(k, moi);
         }
         out.push({ row, key: name, action: before ? 'update' : 'create', errors: [], values, before: beforeView });

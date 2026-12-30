@@ -28,6 +28,7 @@ import { sql } from 'kysely';
 import { z } from 'zod';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { authOf, requireAuthenticated, requirePermission, requireUser } from '../../core/auth.js';
+import { khoaKemGhe } from '../auth/core-auth.js';
 import { writeAudit } from '../../core/audit.js';
 import { dataLockSchema, readDataLock, todayVN } from '../../core/date-rules.js';
 import { Errors } from '../../core/errors.js';
@@ -309,7 +310,8 @@ export async function systemRoutes(app: FastifyInstance): Promise<void> {
       const auth = authOf(req);
       // [2026-11-14 07:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-5 (00 §12): nhận blocks (chọn khối), luật chạy tiếp theo khối ở startRun
       const q = req.query as { sample?: boolean; blocks?: string };
-      const { run, fresh } = await startRun(auth, (req.params as { id: string }).id, idem.trim().slice(0, 200), { sample: q.sample !== false, blocks: parseBlocks(q.blocks) });
+      // [2026-12-24 07:05 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1-D7 — khoá kèm ghế: cùng khoá mà khác ghế không trả lại lần chạy của ghế kia
+      const { run, fresh } = await startRun(auth, (req.params as { id: string }).id, khoaKemGhe(idem.trim(), req), { sample: q.sample !== false, blocks: parseBlocks(q.blocks) });
       if (fresh) setImmediate(() => { void executeRun(auth, run); });
       void reply.code(202);
       return ok({ runId: run.id, status: run.status, fresh });

@@ -1,4 +1,5 @@
 // [2026-12-17 11:14 AM khanhtd] PHASE-044 — G17 (NT-NS-003): truy lĩnh / truy thu ở bảng kỳ sau, kỳ gốc đã khoá, truy đóng BH lên D02-LT, ghi sổ thật (đóng góp)
+// [2026-12-26 04:01 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 // Dữ liệu giả. Chạy trên CSDL test (ketoan_test*), không chạy vào CSDL của bản cài.
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -10,7 +11,7 @@ import { sql } from 'kysely';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 const DIR = fileURLToPath(new URL('../../../modules/nhan-su/', import.meta.url));
 const HAS = existsSync(path.join(DIR, 'bizcity.module.json'));
@@ -38,9 +39,10 @@ describe.skipIf(!HAS)('PHASE-044 G17 — truy lĩnh / truy thu kỳ sau', () => 
   const ok = (r: Res) => { expect(r.statusCode, r.body.slice(0, 800)).toBeLessThan(300); return r.json().data as Record<string, any>; };
   const found = (r: Res) => (r.json().error?.details?.findings ?? []).map((f) => `${f.code}@${f.field}`);
 
-  async function user(email: string, role: string): Promise<TestCtx> {
-    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role, password: 'Pass@12345' });
+  async function user(email: string, viTri: string): Promise<TestCtx> {
+    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role: 'staff', password: 'Pass@12345' });
     expect(u.status, JSON.stringify(u.body)).toBe(201);
+    if (viTri !== 'staff') { const g = await ganViTri(ctx, String(u.body.data.id), viTri); expect(g.status, JSON.stringify(g.body)).toBeLessThan(300); }
     const login = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email, password: 'Pass@12345', tenantCode: ctx.tenantCode } });
     expect(login.statusCode, login.body.slice(0, 300)).toBe(200);
     return { ...ctx, token: login.json().data.accessToken ?? login.json().data.token };
@@ -61,8 +63,8 @@ describe.skipIf(!HAS)('PHASE-044 G17 — truy lĩnh / truy thu kỳ sau', () => 
     await runModuleMigrations('nhan-su', path.join(DIR, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nhan-su-g17', trx as never); });
     app = await buildApp();
-    kt = await user('kt-g17@ketoan.local', 'accountant');
-    ktt = await user('ktt-g17@ketoan.local', 'chief_accountant');
+    kt = await user('kt-g17@ketoan.local', VI_TRI.keToanLuong);
+    ktt = await user('ktt-g17@ketoan.local', VI_TRI.keToanTruong);
     for (const code of ['BHXH-G17', 'CDCS-G17', 'CQT-G17']) {
       await db.insertInto('partners').values({ tenant_id: tenantId, code, name: `Cơ quan thử ${code}`, kind: 'other' } as never).execute();
     }

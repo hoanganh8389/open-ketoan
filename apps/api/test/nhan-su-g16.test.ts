@@ -1,3 +1,4 @@
+// [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * PHASE-044 G16 (NT-NS-008) — module nhan-su: chứng từ khấu trừ thuế TNCN — lập từ bảng lương đã ghi sổ (người × năm × khoảng tháng), cấp số
  * liên tục theo ký hiệu, chặn trùng tháng, huỷ có lý do, lập thay thế, đánh dấu lệch khi bảng bị bỏ ghi sổ — trên CSDL test. Dữ liệu giả: CN01
@@ -14,7 +15,7 @@ import { sql } from 'kysely';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 const DIR = fileURLToPath(new URL('../../../modules/nhan-su/', import.meta.url));
 const HAS = existsSync(path.join(DIR, 'bizcity.module.json'));
@@ -54,8 +55,9 @@ describe.skipIf(!HAS)('PHASE-044 G16 — chứng từ khấu trừ thuế TNCN',
   const pitOf = (key: string) => Number(runs[key]!.totals.pit);
 
   async function user(email: string, role: string): Promise<TestCtx> {
-    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role, password: 'Pass@12345' });
+    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role: 'staff', password: 'Pass@12345' });
     expect(u.status, JSON.stringify(u.body)).toBe(201);
+    if (role !== 'staff') { const g = await ganViTri(ctx, String(u.body.data.id), role); expect(g.status, JSON.stringify(g.body)).toBeLessThan(300); }
     const login = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email, password: 'Pass@12345', tenantCode: ctx.tenantCode } });
     expect(login.statusCode, login.body.slice(0, 300)).toBe(200);
     return { ...ctx, token: login.json().data.accessToken ?? login.json().data.token };
@@ -86,9 +88,9 @@ describe.skipIf(!HAS)('PHASE-044 G16 — chứng từ khấu trừ thuế TNCN',
     await runModuleMigrations('nhan-su', path.join(DIR, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nhan-su-g16', trx as never); });
     app = await buildApp();
-    kt = await user('kt-g16@ketoan.local', 'accountant');
-    ktt = await user('ktt-g16@ketoan.local', 'chief_accountant');
-    xem = await user('xem-g16@ketoan.local', 'viewer');
+    kt = await user('kt-g16@ketoan.local', VI_TRI.keToanLuong);
+    ktt = await user('ktt-g16@ketoan.local', VI_TRI.keToanTruong);
+    xem = await user('xem-g16@ketoan.local', 'staff');
     expect((await call(ctx, 'POST', '/api/v1/branches', { code: 'CN02', name: 'Cửa hàng thử CN02' })).status).toBeLessThan(300);
     for (const code of ['BHXH-G16', 'CDCS-G16', 'CQT-G16']) {
       await db.insertInto('partners').values({ tenant_id: tenantId, code, name: `Cơ quan thử ${code}`, kind: 'other' } as never).execute();

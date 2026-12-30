@@ -2,9 +2,10 @@
  * Trạng thái đăng nhập dùng chung cho toàn giao diện.
  *   const { user, login, logout, can } = useAuth();
  */
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { api, theoPhienLoi, tokenStore, veTu, dungPhienLoi } from './api';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { api, theoPhienLoi, tokenStore, veTu } from './api';
 import { useWorkBranch } from './workBranch';
+import { screenByPath } from '../screens';
 
 export interface SessionUser {
   id: string;
@@ -15,8 +16,6 @@ export interface SessionUser {
   permissions: string[];
   /** [2026-11-13 06:30 PM kiennt] PHAN-QUYEN — bản thử: chi nhánh được làm việc (null = mọi chi nhánh) và quyền thêm ở từng chi nhánh (vai trò gán tại chi nhánh). */
   branches?: string[] | null;
-  /** [2026-12-22 Nguyễn Văn Thủy] HT12-CHUAN — giới hạn mức Chặt, tài khoản chưa được giao nơi làm việc (không thấy số liệu) (đóng góp) */
-  chuaGiaoNoi?: boolean;
   theoChiNhanh?: Record<string, string[]>;
   /** [2026-11-14 07:30 PM kiennt] PHAN-QUYEN — luật Cấm của vai trò gán tại từng chi nhánh (vd Hạn chế tại CN02) — trừ khi làm việc ở đó (đóng góp) */
   camTheoChiNhanh?: Record<string, string[]>;
@@ -159,7 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const q = me.mustChangePassword ? null : await api.get<{ branches: string[] | null; theoChiNhanh: Record<string, string[]>; camTheoChiNhanh?: Record<string, string[]>; rong?: boolean }>('/api/v1/quyen-chi-nhanh').catch(() => null);
       datChuMay(chuCua(me)); // trước setUser: màn dựng sau đó đọc đúng thẻ, phiếu dở của người này
       donPhieuDoNguoiKhac(chuCua(me)); // BL-24 — UAT70: không để phiếu dở của người trước trên máy
-      setUser({ ...me, branches: q?.branches ?? null, theoChiNhanh: q?.theoChiNhanh ?? {}, camTheoChiNhanh: q?.camTheoChiNhanh ?? {}, chuaGiaoNoi: !!q?.rong });
+      setUser({ ...me, branches: q?.branches ?? null, theoChiNhanh: q?.theoChiNhanh ?? {}, camTheoChiNhanh: q?.camTheoChiNhanh ?? {} });
     } catch (e) {
       // [2026-12-14 11:00 PM Nguyễn Văn Thủy] UXMH — chỉ đăng xuất khi phiên hết thật (401 sau khi đã thử làm mới); máy chủ đang dựng lại / mất mạng
       //   thì giữ phiên, thử lại sau vài giây (trước đây lỗi gì cũng xoá phiên ⇒ build dở tải lại là bị đăng xuất) (đóng góp)
@@ -192,7 +191,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await chayTruocKetPhien(); // BL-24: đẩy phiếu dở lên máy chủ khi vé còn dùng được, rồi mới dọn khỏi máy
       // [2026-12-10 01:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): thu hồi phiên lõi ở máy chủ (xoá cookie làm mới); lỗi mạng không giữ người dùng lại
       // nuot-loi: thu hồi phiên ở máy chủ là phần thêm; mạng lỗi vẫn đăng xuất ở máy (vé truy cập tự hết hạn sau 30 phút)
-      if (dungPhienLoi() && tokenStore.get()) void api.post('/api/v1/auth/logout').catch(() => undefined);
+      // [2026-12-27 06:24 PM Johnny Chu - Chu Hoàng Anh] BL-29 — luôn gọi đăng xuất lõi (cả khuôn vé cũ) để kết phiên có một dòng nhật ký: người, máy, giờ (UAT83; chủ chốt 27/12). Không chờ trả lời: mạng chậm không giữ người dùng lại
+      if (tokenStore.get()) void api.post('/api/v1/auth/logout').catch(() => undefined); // vé đọc ngay lúc gọi, nên xoá vé ở dưới không làm mất người đăng xuất
       tokenStore.clear();
       ketPhienMay(); // BL-20: người sau dùng chung máy không thấy thẻ, phiếu dở của người này
       setUser(null);
@@ -208,6 +208,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user, wb]);
 
   return <AuthContext.Provider value={{ user, loading, login, logout, can, reload: loadMe }}>{children}</AuthContext.Provider>;
+}
+
+// [2026-12-26 03:26 PM Nguyễn Văn Thủy] PHAN-QUYEN — khai là phải dùng: nút In / Xuất Excel của mọi màn theo mã print / export của màn đang mở (đóng góp)
+/**
+ * In / Xuất Excel của màn đang mở (theo đường dẫn, src/screens): màn khai nút print / export thì người dùng phải giữ đúng mã đó;
+ * màn không khai → được. Ngoài AuthProvider (thử giao diện) → được.
+ */
+export function useInXuatMan(): { inDuoc: boolean; xuatDuoc: boolean } {
+  const ctx = useContext(AuthContext);
+  const path = typeof window === 'undefined' ? '' : window.location.pathname;
+  return useMemo(() => {
+    const a = screenByPath(path)?.actions ?? {};
+    const ok = (p?: string) => !ctx || !p || ctx.can(p);
+    return { inDuoc: ok(a.print?.permission), xuatDuoc: ok(a.export?.permission) };
+  }, [ctx, path]);
 }
 
 export function useAuth(): AuthState {

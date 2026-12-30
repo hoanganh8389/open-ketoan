@@ -2,7 +2,7 @@
 // nên văn bản mới có trường lạ vẫn xem được, không phải sửa giao diện (đóng góp)
 import { useState, type ReactNode } from 'react';
 import { a, o, s, LOAI_VAN_BAN } from '@/lib/ai';
-import { num } from '@/lib/format';
+import { num, dateTime } from '@/lib/format';
 
 const NHAN: Record<string, string> = {
   van_ban: 'Văn bản', cac_ben: 'Các bên', hieu_luc: 'Hiệu lực', gia_tri: 'Giá trị', thanh_toan: 'Thanh toán', gia_theo_giai_doan: 'Giá theo giai đoạn', bang_gia: 'Bảng giá',
@@ -68,7 +68,7 @@ export function ChiTietNhanDien({ ai }: { ai: { id: string; luc: string; ketQua:
   return (
     <div className="nd-chi-tiet">
       <div className="muted" style={{ fontSize: 12.5, marginBottom: 6 }}>
-        {LOAI_VAN_BAN[s(vb.loai)] ?? 'Văn bản'} · nhận diện lúc {new Date(ai.luc).toLocaleString('vi-VN', { hour12: false })}{a(kq.canh_bao).length ? ` · ${a(kq.canh_bao).length} cảnh báo` : ''}
+        {LOAI_VAN_BAN[s(vb.loai)] ?? 'Văn bản'} · nhận diện lúc {dateTime(ai.luc)}{a(kq.canh_bao).length ? ` · ${a(kq.canh_bao).length} cảnh báo` : ''}
         <button type="button" className="btn btn-xs" style={{ marginLeft: 8 }} onClick={() => setJson(!json)}>{json ? 'Ẩn JSON' : 'Xem JSON'}</button>
       </div>
       {json ? <XemJson v={kq} /> : co.map((k) => (

@@ -1,4 +1,5 @@
 // @bizcity-layer D modules/ke-toan
+// [2026-12-24 05:55 PM Nguyễn Văn Thủy] LOAI-TRU — tham số loaiTruNoiBo cho cân đối phát sinh và công nợ đối tượng (đóng góp)
 /**
  * Báo cáo.
  *   GET /api/v1/reports/trial-balance     Bảng cân đối số phát sinh
@@ -33,7 +34,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { authOf, requirePermission } from '../../../core/auth.js';
+import { authOf, requireAuthenticated, requirePermission } from '../../../core/auth.js';
 import { ok, pageMeta, pageQuerySchema, queryBool } from '../../../core/http.js';
 import { reportService, resolveScope } from './report.service.js';
 import { Errors } from '../../../core/errors.js';
@@ -45,6 +46,7 @@ import { BCTC_REPORTS, bctcSaveSchema, lapBctcService } from './lap-bctc.js';
 import { bctcTongHopService } from './bctc-tong-hop.js'; // [2026-12-22 08:50 AM kiennt] BL-12 — bộ báo cáo tổng hợp có loại trừ (đóng góp)
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — Lập BCTC gác theo thao tác màn ACC99 (lưu / xoá) (đóng góp)
 import { perm } from '../../../modules/access/permissions.js';
+import { coMotTrong } from '../../../modules/access/quyen-chi-nhanh.js';
 import { defineAction, mountActions, registerActions, type AnyActionDef } from '../../../core/actions.js';
 import { reportActions } from './report.actions.js';
 import { EXPENSE_GROUPS, type ExpenseGroup } from './control-reports.js';
@@ -162,21 +164,22 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
   registerActions(reportActions);
   const r = app.withTypeProvider<ZodTypeProvider>();
   const pre = requirePermission('reports:read');
+  // [2026-12-27 07:45 AM Nguyễn Văn Thủy] HT12-CHUAN — màn ACC99 gác ở máy chủ: quyền báo cáo hoặc quyền xem lập BCTC (đóng góp)
 
   // [2026-11-11 Nguyễn Văn Thủy] Lập báo cáo tài chính (ACC99): lập số theo kỳ, lưu bộ đã lập (đóng góp)
   const idParam = z.object({ id: z.coerce.number().int().positive() });
   r.get('/api/v1/financial-statements', {
-    preHandler: pre,
+    preHandler: [requireAuthenticated(), coMotTrong('reports:read', perm('ke-toan:financial-statement-read'))],
     schema: { tags, summary: 'Báo cáo tài chính đã lập (danh sách)' },
     handler: async (req) => ok(await lapBctcService.list(authOf(req))),
   });
   r.get('/api/v1/financial-statements/build', {
-    preHandler: pre,
+    preHandler: [requireAuthenticated(), coMotTrong('reports:read', perm('ke-toan:financial-statement-read'))],
     schema: { tags, summary: 'Lập số báo cáo tài chính cho một kỳ (B01, B02, B03 từ sổ)', querystring: z.object({ from: date, to: date, reports: z.string().default(BCTC_REPORTS.join(',')).transform((s) => s.split(',').filter((x): x is (typeof BCTC_REPORTS)[number] => (BCTC_REPORTS as readonly string[]).includes(x))) }) },
     handler: async (req) => ok(await lapBctcService.build(authOf(req), req.query)),
   });
   r.get('/api/v1/financial-statements/:id', {
-    preHandler: pre,
+    preHandler: [requireAuthenticated(), coMotTrong('reports:read', perm('ke-toan:financial-statement-read'))],
     schema: { tags, summary: 'Một bộ báo cáo tài chính đã lập', params: idParam },
     handler: async (req) => ok(await lapBctcService.get(authOf(req), req.params.id)),
   });
@@ -199,7 +202,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     schema: {
       tags,
       summary: 'Bảng cân đối số phát sinh',
-      querystring: z.object({ from: date, to: date, branchCodes, account: z.string().optional(), postingOnly: queryBool }),
+      querystring: z.object({ from: date, to: date, branchCodes, account: z.string().optional(), postingOnly: queryBool, loaiTruNoiBo: queryBool.describe('Loại trừ nội bộ khi phạm vi từ 2 chi nhánh: thêm loaiTru / tongHop mỗi dòng') }),
     },
     handler: async (req) => ok(await reportService.trialBalance(authOf(req), req.query)),
   });
@@ -496,6 +499,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
         from: date, to: date, branchCodes,
         hideZero: queryBool.describe('Ẩn đối tượng đã hết số dư cuối kỳ'),
         byBranch: queryBool.describe('Tách theo chi nhánh'),
+        loaiTruNoiBo: queryBool.describe('Loại trừ nội bộ khi phạm vi từ 2 chi nhánh: thêm loaiTru / tongHop mỗi dòng'),
       }),
     },
     handler: async (req) => ok(await reportService.partnerBalances(authOf(req), req.query)),

@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-29 09:27 AM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt sửa tệp khung: vai trò hệ thống chỉ owner + staff, gác máy chủ cho quyền chỉ ở màn (P11, screenOnly), chuyển chi nhánh = gán nơi mới + thu hồi lần gán toàn đơn vị (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-23 12:40 AM Johnny Chu - Chu Hoàng Anh] KHUNG-ERP — duyệt tệp khung phân quyền (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-22 06:50 PM Nguyễn Văn Thủy] KHUNG-ERP — API danh mục quyền + vòng đời + phiếu dở của tôi, thay so-chuc-nang.ts (đóng góp)
 // [2026-12-23 12:30 AM Nguyễn Văn Thủy] BL-25 — bỏ GET /api/v1/workspace tự viết: đường này của lõi (createServer({ workspace: true })); việc cần làm khai ở desks.ts (đóng góp)
@@ -25,10 +26,14 @@ import { db } from '../../db/client.js';
 import { gheCuaToi, quyenTaiTungChiNhanh, quyenTheoChiNhanh } from './quyen-chi-nhanh.js';
 import { roleAssignmentService } from './role-assignment.service.js';
 import { permissionFiles } from './permissions.js';
+import { vaiTroNen } from './tenant-role.service.js';
 import { allWorkflows } from './workflows.js';
 import './desks.js';
 import { documentPeople, type AccessFn } from './document-people.js';
 import { documentFlow } from './document-flow.js';
+// [2026-12-23 09:30 PM Nguyễn Văn Thủy] BL-25 — bàn làm việc theo vai: việc gom theo ghế, số của phạm vi, mẫu bàn, khối ẩn (đóng góp)
+import { mountActions } from '@bizcity/platform/core/actions';
+import { banLamViecActions, banLamViecRoutes } from './ban-lam-viec.js';
 
 /** Loại chứng từ → nơi mở phiếu dở. */
 const OPEN_DOC: Record<string, string> = {
@@ -82,8 +87,9 @@ async function accessOf(auth: AuthContext, permissions: readonly string[], prima
   };
 }
 const ADMIN = new Set(['owner']);
+// [2026-12-27 09:00 PM Johnny Chu - Chu Hoàng Anh] BL-27 — export để vùng việc của khung chứng từ dùng lại "ai làm được" (không chép luật quyền)
 /** Quyền hiệu lực của một người dùng khác (như GET /permissions/access/:userId); người đã khoá trả null. */
-const accessFor: AccessFn = async (auth, userId) => {
+export const accessFor: AccessFn = async (auth, userId) => {
   const e = await roleAssignmentService.effective(auth, userId);
   if (!e.isActive) return null;
   const target = { ...auth, kind: 'user', actor: `user:${e.userId}`, role: e.primaryRole, roles: e.roles, permissions: new Set(e.permissions) } as AuthContext;
@@ -91,6 +97,8 @@ const accessFor: AccessFn = async (auth, userId) => {
 };
 
 export async function permissionRoutes(app: FastifyInstance): Promise<void> {
+  mountActions(app, banLamViecActions);
+  banLamViecRoutes(app);
   app.get('/api/v1/permissions/access', {
     preHandler: requirePermission('catalog:read'),
     schema: { tags: ['Phân quyền'], summary: 'Quyền của tôi: mã quyền hiệu lực, chi nhánh (shop) được làm, quyền thêm / bị cấm ở từng chi nhánh' },
@@ -114,10 +122,17 @@ export async function permissionRoutes(app: FastifyInstance): Promise<void> {
     },
   });
 
+  /** Tên các vị trí nền giữ trực tiếp một quyền. */
+  const giu = new Map<string, string[]>();
+  for (const v of vaiTroNen()) for (const p of v.permissions) giu.set(p, [...(giu.get(p) ?? []), v.label]);
+  /** Vị trí giữ quyền: trực tiếp, hoặc qua quyền lõi impliedBy (cùng luật P10 của cổng quyền). */
+  const viTriGiu = (key: string, impliedBy?: string): string[] => [...new Set([...(giu.get(key) ?? []), ...(impliedBy ? giu.get(impliedBy) ?? [] : [])])];
+
   app.get('/api/v1/permissions', {
     preHandler: requirePermission('catalog:read'),
-    schema: { tags: ['Phân quyền'], summary: 'Danh mục quyền: module → nhóm → quyền (mã, nhãn, rủi ro, vai trò mặc định, quyền lõi kéo theo) + vòng đời của nhóm' },
-    handler: async () => ok(permissionFiles()),
+    // [2026-12-27 07:22 AM Nguyễn Văn Thủy] HT12-CHUAN — tệp quyền không còn vai trò mặc định: mỗi quyền kèm vị trí nền đang giữ (vai-tro-nen.json) cho Sơ đồ ERP (đóng góp)
+    schema: { tags: ['Phân quyền'], summary: 'Danh mục quyền: module → nhóm → quyền (mã, nhãn, rủi ro, quyền lõi kéo theo, vị trí nền đang giữ) + vòng đời của nhóm' },
+    handler: async () => ok(permissionFiles().map((f) => ({ ...f, groups: f.groups.map((g) => ({ ...g, permissions: g.permissions.map((p) => ({ ...p, viTri: viTriGiu(p.key, p.impliedBy) })) })) }))),
   });
 
   app.get('/api/v1/permissions/workflows', {
@@ -161,7 +176,7 @@ export async function permissionRoutes(app: FastifyInstance): Promise<void> {
       const branch = typeof q0.branch === 'string' && /^[\w.-]{1,60}$/.test(q0.branch) ? q0.branch : '';
       const q = await quyenTheoChiNhanh(auth);
       // null = cả đơn vị; đang làm ở một chi nhánh thì chỉ phiếu của chi nhánh đó.
-      const scope = q.rong ? [] : branch ? [branch] : q.branches;
+      const scope = branch ? [branch] : q.branches;
       if (scope !== null && !scope.length) return ok([]);
       const uid = auth.actor.startsWith('user:') ? auth.actor.slice(5) : '';
       // Người lập ghi mã user:<id> hoặc tên hiển thị — dữ liệu cũ lẫn hai kiểu.

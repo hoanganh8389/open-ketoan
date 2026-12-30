@@ -46,7 +46,7 @@ export function build(readSource, prev) {
       additionalProperties: false,
       properties: {
         sheet: { type: 'string' },
-        baseRole: { enum: ['viewer'] },
+        baseRole: { enum: ['staff'] }, // [2026-12-26 05:38 PM Nguyễn Văn Thủy] PHAN-QUYEN — vai trò hệ thống chỉ còn owner / staff; nhóm TGS nền staff (đóng góp)
         functions: { type: 'integer', minimum: 0 },
         grants: { type: 'object', additionalProperties: { type: 'array', items: { enum: OPS } } },
         derived: { type: 'array', items: { type: 'string', pattern: '^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$' } },

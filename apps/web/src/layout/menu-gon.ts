@@ -8,7 +8,7 @@
  */
 import type { MenuItem } from '@ketoan/contracts';
 import { isSection } from './menu-helpers';
-import { AREAS, SCREENS, placementsOf } from '../screens';
+import { AREAS, SCREENS, XEM_NEN, placementsOf } from '../screens';
 
 export interface GonResolvedSection { label?: string; items: MenuItem[]; soon?: string[] }
 export interface GonGroup {
@@ -88,7 +88,8 @@ export function buildGon(menu: MenuItem[], phanRieng = true): GonGroup[] {
     if (mucKhac) mucKhac.items.push(...khac);
     else heThong.sections.push({ label: 'Khác', items: khac });
   }
-  const coMan = (g: GonGroup) => [...g.sections, ...g.reports].some((s) => s.items.length);
+  // [2026-12-26 06:15 PM Nguyễn Văn Thủy] PHAN-QUYEN — nhóm chỉ có màn tra cứu chung (quyền nền) thì ẩn, trừ nhóm Danh mục; màn công khai (không gác) vẫn giữ nhóm (đóng góp)
+  const coMan = (g: GonGroup) => [...g.sections, ...g.reports].some((s) => s.items.some((i) => g.key === 'danh-muc' || i.permission !== XEM_NEN));
   return groups.filter((g) => coMan(g) && (phanRieng || !g.rieng));
 }
 

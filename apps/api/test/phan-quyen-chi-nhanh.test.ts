@@ -1,9 +1,10 @@
 // [2026-11-13 06:30 PM kiennt] PHAN-QUYEN — bản thử: quyền theo chi nhánh × màn × thao tác (đóng góp)
+// [2026-12-26 04:38 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Vai trò gán tại chi nhánh chỉ có hiệu lực ở chi nhánh đó; người có lần gán theo chi nhánh chỉ làm việc ở các chi nhánh đó.
- * Số liệu: CN01, CN02, CN03. "nv" vai trò chính Người xem;
- *   - tại CN01: vai trò đơn vị "Lập kiểm kê" (Cho kho:stock-count-create, kho:stock-count-update)
- *   - tại CN02: Kế toán (đủ quyền).
+ * Số liệu: CN01, CN02, CN03. "nv" nhân viên (staff) chưa giao vị trí toàn đơn vị;
+ *   - tại CN01: vai trò đơn vị "Lập kiểm kê" (Cho kho:stock-count-read, kho:stock-count-create, kho:stock-count-update)
+ *   - tại CN02: vị trí Kế toán tổng hợp + Kế toán hàng hoá.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { call, setupTenant, type TestCtx } from './helpers.js';
@@ -21,7 +22,7 @@ beforeAll(async () => {
   for (const [code, name] of [['CN02', 'Chi nhánh 02'], ['CN03', 'Chi nhánh 03']]) ok(await call(ctx, 'POST', '/api/v1/branches', { code, name }));
   for (const b of ok(await call<{ data: { id: string; code: string }[] }>(ctx, 'GET', '/api/v1/branches'))) bid[b.code] = String(b.id);
   for (const [code, cn] of [['KA-1', 'CN01'], ['KB-1', 'CN02'], ['KC-1', 'CN03']]) ok(await call(ctx, 'POST', '/api/v1/warehouses', { code, branchCode: cn, name: `Kho ${cn}`, isDefault: true }));
-  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email: 'nv@pqcn.local', fullName: 'Nhân viên', role: 'viewer', password: 'Pqcn@12345' }));
+  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email: 'nv@pqcn.local', fullName: 'Nhân viên', role: 'staff', password: 'Pqcn@12345' }));
   nv = String(u.id);
   tok = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'nv@pqcn.local', password: 'Pqcn@12345' } })).json().data.token;
 });
@@ -35,19 +36,18 @@ describe('Chưa gán theo chi nhánh', () => {
 
 describe('Gán vai trò tại chi nhánh', () => {
   beforeAll(async () => {
-    const r = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code: 'lap_kk', label: 'Lập kiểm kê', kind: 'job', baseRole: 'viewer', reason: 'Vai trò thử' }));
-    for (const p of ['kho:stock-count-create', 'kho:stock-count-update']) ok(await call(ctx, 'POST', `/api/v1/roles/${r.id}/rules`, { permission: p, effect: 'allow', reason: 'Luật thử' }));
+    const r = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code: 'lap_kk', label: 'Lập kiểm kê', kind: 'job', baseRole: 'staff', reason: 'Vai trò thử' }));
+    // Có thêm quyền xem kiểm kê: nhân viên (staff) không còn quyền xem mặc định như Người xem cũ; header ngoài phạm vi khi đọc → đọc theo CN01.
+    for (const p of ['kho:stock-count-read', 'kho:stock-count-create', 'kho:stock-count-update']) ok(await call(ctx, 'POST', `/api/v1/roles/${r.id}/rules`, { permission: p, effect: 'allow', reason: 'Luật thử' }));
     ok(await call(ctx, 'POST', `/api/v1/users/${nv}/roles`, { tenantRoleId: r.id, scopeType: 'branch', scopeId: bid.CN01, reason: 'Gán tại CN01' }));
-    ok(await call(ctx, 'POST', `/api/v1/users/${nv}/roles`, { role: 'accountant', scopeType: 'branch', scopeId: bid.CN02, reason: 'Gán tại CN02' }));
+    // Kế toán tại CN02: kế toán tổng hợp (documents:write) + kế toán hàng hoá (kiểm kê, ghi nhận, chuyển kho).
+    for (const role of ['vitri_ke_toan_tong_hop', 'vitri_ke_toan_hang_hoa_nhap_xuat']) ok(await call(ctx, 'POST', `/api/v1/users/${nv}/roles`, { role, scope: { type: 'branch', id: bid.CN02 }, reason: 'Gán tại CN02', confirmPassword: 'Test@123' }));
   });
 
-  // [2026-11-14 09:30 PM kiennt] NT-HT-003 — công tắc đơn vị mặc định tắt: đã gán tại chi nhánh vẫn như cũ cho tới khi bật (đóng góp)
-  it('công tắc tắt (mặc định): như cũ — mọi chi nhánh; bảng rà cho thấy phạm vi sẽ thành CN01, CN02', async () => {
-    expect(ok(await as('GET', '/api/v1/quyen-chi-nhanh'))).toEqual({ branches: null, theoChiNhanh: {}, camTheoChiNhanh: {} });
-    const ra = ok(await call(ctx, 'GET', '/api/v1/quyen-chi-nhanh/ra-soat')) as { batGioiHan: boolean; nguoi: { userId: string; branches: string[] | null }[] };
-    expect(ra.batGioiHan).toBe(false);
+  // [2026-12-26 05:24 PM Nguyễn Văn Thủy] HT12-CHUAN — bỏ công tắc: gán tại chi nhánh là có hiệu lực ngay; bảng rà cho cùng phạm vi (đóng góp)
+  it('bảng rà: phạm vi của người gán tại CN01, CN02 là CN01, CN02', async () => {
+    const ra = ok(await call(ctx, 'GET', '/api/v1/quyen-chi-nhanh/ra-soat')) as { nguoi: { userId: string; branches: string[] | null }[] };
     expect(ra.nguoi.find((x) => x.userId === nv)!.branches).toEqual(['CN01', 'CN02']);
-    ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn theo chi nhánh (test)' }));
   });
 
   it('phạm vi = CN01, CN02; quyền thêm khác nhau theo chi nhánh', async () => {
@@ -96,11 +96,11 @@ describe('Chủ đơn vị gán thêm ở HT12', () => {
   let chu = '';
   let tokChu = '';
   beforeAll(async () => {
-    const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email: 'chu-them@pqcn.local', fullName: 'Chủ gán thêm', role: 'viewer', password: 'Pqcn@12345' }));
+    const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email: 'chu-them@pqcn.local', fullName: 'Chủ gán thêm', role: 'staff', password: 'Pqcn@12345' }));
     chu = String(u.id);
     // Gán Chủ đơn vị là quyền rủi ro cao: người gán (tester@ketoan.local) nhập lại mật khẩu
     ok(await call(ctx, 'POST', `/api/v1/users/${chu}/roles`, { role: 'owner', reason: 'Gán thêm Chủ đơn vị', confirmPassword: 'Test@123' }));
-    ok(await call(ctx, 'POST', `/api/v1/users/${chu}/roles`, { role: 'accountant', scopeType: 'branch', scopeId: bid.CN01, reason: 'Gán tại CN01' }));
+    ok(await call(ctx, 'POST', `/api/v1/users/${chu}/roles`, { role: 'vitri_ke_toan_tong_hop', scope: { type: 'branch', id: bid.CN01 }, reason: 'Gán tại CN01', confirmPassword: 'Test@123' }));
     tokChu = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'chu-them@pqcn.local', password: 'Pqcn@12345' } })).json().data.token;
   });
 

@@ -6,6 +6,7 @@
  * CN04 chỉ một kho đang dùng, không cờ mặc định → kho đó là kho bán (như module pos).
  */
 // [2026-12-04 05:17 PM Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-093 (đóng góp)
+// [2026-12-26 04:07 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -94,7 +95,10 @@ describe.skipIf(!HAS)('NT-BH-093 — tồn kho chưa phân kho (xuất điều c
     await wh('CN02-K1', 'CN02', { isDefault: true });
     await wh('CN02-KKM', 'CN02', { isPromo: true, typeCode: 'KKM' });
     await wh('CN03-K1', 'CN03');
-    await wh('CN03-AKM', 'CN03', { isPromo: true, typeCode: 'KKM' }); // mã đứng trước CN03-K1: "kho đầu tiên" là kho quà
+    // mã đứng trước CN03-K1: "kho đầu tiên" là kho quà
+    // [2026-12-26 10:15 AM Võ Hoàng] NGHIEM-THU — NT-BH-149: DM12 không còn cho lưu chi nhánh 2 kho đang dùng mà không có kho mặc định → dữ liệu cũ dựng thẳng (tệp nhường tạm từ HT12-CHUAN + KHUNG-ERP) (đóng góp)
+    await sql`INSERT INTO warehouses (tenant_id, code, branch_id, name, type_code, is_promo)
+               SELECT ${tenantId}, 'CN03-AKM', id, 'CN03-AKM', 'KKM', true FROM branches WHERE tenant_id = ${tenantId} AND code = 'CN03'`.execute(db);
     await wh('CN04-K1', 'CN04');
     await nhapTon(ctx, 'CN02', [[SKU, 164, 'Hộp']], '2026-10-02', 'NHAP-093-CN02-K1', 'CN02-K1');
     await nhapTon(ctx, 'CN02', [[SKU, 47, 'Hộp']], '2026-10-02', 'NHAP-093-CN02-KKM', 'CN02-KKM');
@@ -102,9 +106,8 @@ describe.skipIf(!HAS)('NT-BH-093 — tồn kho chưa phân kho (xuất điều c
     await nhapTon(ctx, 'CN04', [[SKU, 4, 'Hộp']], '2026-10-02', 'NHAP-093-CN04-K1', 'CN04-K1');
     await sql`INSERT INTO stock_purposes (tenant_id, code, name, direction, account_code) VALUES (${tenantId}, 'DUNG-BH', 'Dùng cho bộ phận bán hàng', 'decrease', '64128')
       ON CONFLICT DO NOTHING`.execute(db);
-    await user('tn_cn02', 'viewer', ['de-nghi-dieu-chuyen:request-read', 'de-nghi-dieu-chuyen:request-create'], 'CN02');
-    await user('tn_cn01', 'viewer', ['de-nghi-dieu-chuyen:request-read'], 'CN01');
-    ok(await req(null, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'NT-BH-093' }));
+    await user('tn_cn02', 'staff', ['de-nghi-dieu-chuyen:request-read', 'de-nghi-dieu-chuyen:request-create'], 'CN02');
+    await user('tn_cn01', 'staff', ['de-nghi-dieu-chuyen:request-read'], 'CN01');
   });
   afterAll(async () => {
     await app?.close();

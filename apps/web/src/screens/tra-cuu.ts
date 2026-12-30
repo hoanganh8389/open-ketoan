@@ -22,6 +22,9 @@ export const traCuu: AreaFile = {
       id: 'tra-cuu.kiem-soat-noi-bo', code: 'TC02', name: 'Trung tâm kiểm soát nội bộ', kind: 'document', area: 'tra-cuu', section: '', order: 101, module: 'tra-cuu', path: '/app/tra-cuu/kiem-soat-noi-bo', status: 'active',
       actions: {
         read: { permission: 'reports:read', label: 'Xem', kind: 'read' },
+        // [2026-12-24 05:40 AM Nguyễn Văn Thủy] BL-10 L3-01 — thẻ C vốn, chi phí nội bộ; bù trừ hai chiều theo biên bản (đóng góp)
+        capital: { permission: 'ke-toan:internal-capital-read', label: 'Xem vốn, chi phí nội bộ', kind: 'read' },
+        offset: { permission: 'ke-toan:internal-offset-create', label: 'Bù trừ theo biên bản', kind: 'write' },
       },
     },
   ],

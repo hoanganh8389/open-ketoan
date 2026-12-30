@@ -1,4 +1,5 @@
 // [2026-12-19 11:25 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-14 test màn W5: HT18 sự việc + nơi nhận + phiên bản ghim, HH01 giá trị đang chờ, API cặp đơn vị
+// [2026-12-26 05:15 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * PHASE-048 S048-14 (W5) — phần máy chủ của các màn. Dữ liệu giả lập.
  *   1  HH01: nhận 98 / 100 → giá trị đang chờ null khi chưa tính giá vốn (không ghi 0), sau khi tính = 2 × đơn giá; nhận đủ → 0
@@ -98,13 +99,11 @@ describe('S048-14 — TC02 cặp đơn vị hạch toán', () => {
 describe('S048-14 — phạm vi chi nhánh', () => {
   it('người chỉ làm ở SW5: cặp đơn vị → 403, HH01 chỉ thấy phiếu của mình', async () => {
     const email = 'w5-cn@ketoan.local', password = 'W5cn@12345';
-    const u = ok<{ id: string }>(await call(ctx, 'POST', '/api/v1/users', { email, fullName: 'Kế toán SW5', role: 'viewer', password }));
+    const u = ok<{ id: string }>(await call(ctx, 'POST', '/api/v1/users', { email, fullName: 'Kế toán SW5', role: 'staff', password }));
     const sw5 = ok<{ id: string; code: string }[]>(await call(ctx, 'GET', '/api/v1/branches')).find((b) => b.code === 'SW5')!;
-    ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'accountant', scopeType: 'branch', scopeId: String(sw5.id), reason: 'Thử phạm vi' }));
+    ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'vitri_ke_toan_tong_hop', scope: { type: 'branch', id: String(sw5.id) }, reason: 'Thử phạm vi', confirmPassword: 'Test@123' }));
     const token = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password } })).json().data.token as string;
     const nguoi = { ...ctx, token };
-    expect((await call(nguoi, 'GET', '/api/v1/reports/internal-pairs?to=2026-11-30')).status).toBe(200); // chưa bật giới hạn
-    ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn' }));
     expect((await call(nguoi, 'GET', '/api/v1/reports/internal-pairs?to=2026-11-30')).status).toBe(403);
     expect(ok<{ rows: unknown[] }>(await call(nguoi, 'GET', '/api/v1/reports/stock-transfers?from=2026-10-01&to=2026-10-31')).rows).toHaveLength(1);
     expect((await call(nguoi, 'GET', '/api/v1/reports/stock-transfers?from=2026-10-01&to=2026-10-31&branchCodes=HN-A')).status).toBe(403);

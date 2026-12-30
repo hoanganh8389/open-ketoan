@@ -7,26 +7,27 @@ import { lineAccountOf, taiKhoanCuaChinhSach } from '../api/domain/order.js';
 const D0 = '2026-12-18';
 const U = { unitName: '', unitRatio: '' };
 const base = (t: OldForm['type'], p: Partial<OldForm> = {}): OldForm => ({ ...emptyOld(t, D0), key: 'TGS_1218_01', name: 'Thử', ...p });
-const pool = (p: Partial<OldForm> = {}) => base('pool', { poolRows: [{ sku: 'A', ...U }, { sku: 'B', ...U }, { sku: 'C', ...U }], poolTiers: [{ minQty: '2', pct: '10' }], poolMinDistinct: '2', poolPct: '20', ...p });
+const pool = (p: Partial<OldForm> = {}) => base('pool', { poolRows: [{ sku: 'A', ...U }, { sku: 'B', ...U }, { sku: 'C', ...U }], poolTiers: [{ minQty: '2', pct: '10' }], poolComboTiers: [{ minDistinct: '2', pct: '20' }], ...p });
+// [2026-12-24 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-143: pool lưu khuôn @3 (comboTiers thay combo) — ca NT-BH-133 giữ nguyên ý (đóng góp)
 
 describe('NT-BH-133 — Combo bộ sản phẩm: ô "Chỉ áp một cách tính"', () => {
   it('không tích: như cũ — gửi cả bậc và combo, không có `only`', () => {
     const r = oldToParams(pool());
     expect(r.problems).toEqual([]);
-    expect(r.params).toMatchObject({ qtyTiers: [{ min: 2, pct: 10 }], combo: { minDistinct: 2, pct: 20 } });
+    expect(r.params).toMatchObject({ qtyTiers: [{ min: 2, pct: 10 }], comboTiers: [{ minDistinct: 2, pct: 20 }] });
     expect(r.params.only).toBeUndefined();
   });
   it('chỉ theo số lượng: gửi `only: qty`, bỏ combo; mở lại giữ lựa chọn', () => {
     const r = oldToParams(pool({ poolOnly: 'qty' }));
     expect(r.problems).toEqual([]);
     expect(r.params.only).toBe('qty');
-    expect(r.params.combo).toBeUndefined();
+    expect(r.params.comboTiers).toEqual([]);
     expect(oldFromParams(r.contract, r.params, { key: 'K', today: D0 })!.poolOnly).toBe('qty');
   });
   it('chỉ theo combo: gửi `only: combo`, bậc rỗng; thiếu % combo → báo lỗi', () => {
     const r = oldToParams(pool({ poolOnly: 'combo' }));
-    expect(r.params).toMatchObject({ only: 'combo', qtyTiers: [], combo: { minDistinct: 2, pct: 20 } });
-    expect(oldToParams(pool({ poolOnly: 'combo', poolPct: '' })).problems.join(' ')).toContain('Chỉ theo combo');
+    expect(r.params).toMatchObject({ only: 'combo', qtyTiers: [], comboTiers: [{ minDistinct: 2, pct: 20 }] });
+    expect(oldToParams(pool({ poolOnly: 'combo', poolComboTiers: [{ minDistinct: '', pct: '' }] })).problems.join(' ')).toContain('Chỉ theo combo');
     expect(oldToParams(pool({ poolOnly: 'qty', poolTiers: [{ minQty: '', pct: '' }] })).problems.join(' ')).toContain('Chỉ theo số lượng');
   });
 });

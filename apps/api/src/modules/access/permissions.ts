@@ -1,14 +1,16 @@
 // @bizcity-layer P permissions
+// [2026-12-29 09:27 AM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt sửa tệp khung: vai trò hệ thống chỉ owner + staff, gác máy chủ cho quyền chỉ ở màn (P11, screenOnly), chuyển chi nhánh = gán nơi mới + thu hồi lần gán toàn đơn vị (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-23 12:40 AM Johnny Chu - Chu Hoàng Anh] KHUNG-ERP — duyệt tệp khung phân quyền (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-22 06:30 PM Nguyễn Văn Thủy] KHUNG-ERP — khai báo quyền một nơi (modules/phan-quyen/permissions/<module>.json), mã + trường tiếng Anh, nhãn tiếng Việt (đóng góp)
 /**
  * ============================================================================================================================
  * KHAI BÁO QUYỀN (PERMISSION REGISTRY)
  * ----------------------------------------------------------------------------------------------------------------------------
- * Nguồn duy nhất: modules/phan-quyen/permissions/<module>.json — chỉ khai QUYỀN (mã, nhãn, rủi ro, vai trò mặc định) và VÒNG ĐỜI
+ * Nguồn duy nhất: modules/phan-quyen/permissions/<module>.json — chỉ khai QUYỀN (mã, nhãn, rủi ro) và VÒNG ĐỜI
  * chứng từ. Không khai màn, đường dẫn, menu (những thứ đó là code của module: route API, route / menu giao diện).
  *
- *   module → groups[] → permissions[] { key, action, label, risk, roles?, impliedBy?, requires? } (+ workflow? của nhóm)
+ *   module → groups[] → permissions[] { key, action, label, risk, impliedBy?, requires? } (+ workflow? của nhóm)
+ * Vị trí nào có quyền nào: modules/phan-quyen/vai-tro-nen.json (vai trò nền). Chủ đơn vị tự có mọi quyền.
  *
  * Route dùng quyền bằng mã viết thẳng:  requirePermission(perm('kho:transfer-approve'))  — cổng quyền quét các mã này.
  * Quyền hiệu lực của người dùng lấy từ CSDL (vai trò → luật Cho / Cấm), trả ở GET /api/v1/auth/me.
@@ -30,14 +32,21 @@ export interface PermissionDef {
   /** Nhãn tiếng Việt hiện ở HT12 khi chọn quyền. */
   label: string;
   risk: Risk;
-  /** Vai trò hệ thống có sẵn quyền này; không khai = chỉ chủ đơn vị. */
+  /** ĐÃ BỎ (cổng quyền P1 báo đỏ): vị trí nào có quyền thì khai ở modules/phan-quyen/vai-tro-nen.json; Chủ đơn vị tự có mọi quyền. */
   roles?: string[];
   impliedBy?: ImpliedBy;
   /** Quyền lõi rủi ro cao mà lệnh vẫn đòi kèm (HT12 nhắc "cần kèm"). */
   requires?: string;
   note?: string;
+  /** Chỉ cấp cho khoá API / cầu nối (không vị trí nào giao cho người) — cổng P10 bỏ qua. [2026-12-26 03:08 PM Nguyễn Văn Thủy] HT12-CHUAN (đóng góp) */
+  apiOnly?: true;
   /** Khai trước cho việc đang làm (mã việc, vd BA-G3-1): cổng chỉ cảnh báo khi chưa route / màn nào dùng. */
   reservedFor?: string;
+  /**
+   * Quyền xem CHỈ gác màn (lý do bắt buộc): dữ liệu màn đọc là dữ liệu tham chiếu / kho dữ liệu dùng chung mà route của nó đã gác bằng quyền riêng,
+   * hoặc màn tĩnh. Cổng P11 không cảnh báo; chỉ nhận cho action read. [2026-12-27 07:45 AM Nguyễn Văn Thủy] HT12-CHUAN (đóng góp)
+   */
+  screenOnly?: string;
 }
 /** Vòng đời chứng từ — khuôn workflow của lõi (bizcity_document@1 §5). */
 export interface WorkflowDef { type: string; label?: string; note?: string[]; states: Record<string, { group: string; label?: string }>; transitions: Record<string, Record<string, unknown>> }

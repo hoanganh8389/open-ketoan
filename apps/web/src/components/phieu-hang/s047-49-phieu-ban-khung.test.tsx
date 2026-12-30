@@ -83,7 +83,7 @@ describe('S047-49 — BH11 trả lại hàng bán cùng khung', () => {
   it('ô phiếu gốc ở đầu phiếu, tổng "Phải trả khách"; không có Kiêm phiếu xuất', () => {
     const h = ve(form(phieu({ docType: 'sale_return', originalDocNo: 'BH-0001', lines: [dong('R1', 'SP01', 1, 50_000, { originalLineKey: 'L1' })] })));
     expect(h).toMatch(/class="mh-sheet kp-sheet toan-trang kcc-sheet"/);
-    expect(h).toMatch(/<label>Phiếu gốc<span class="nhan-buoc"/);
+    expect(h).toMatch(/<label>Phiếu gốc<span class="bz-req"/);  // [2026-12-23 11:00 AM Võ Hoàng] S047-48 — đợt 3: Field của lõi vẽ dấu sao bằng bz-req (đóng góp)
     expect(h).toMatch(/<small>Phải trả khách<\/small><b>54.000<\/b>/);
     expect(h).not.toContain(V.kiem_xuat);
   });

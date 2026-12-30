@@ -1,4 +1,5 @@
 // [2026-12-22 07:10 PM Nguyễn Văn Thủy] KHUNG-ERP — màn của nhóm menu "Bán hàng": đường dẫn, mã màn, chỗ trên menu, nút × mã quyền (code giao diện, không ở tệp quyền) (đóng góp)
+// [2026-12-26 03:53 PM Nguyễn Văn Thủy] PHAN-QUYEN — nút xem của màn POS đặt tên read (trước là report / einvoiceIssue) để menu gác đúng quyền: trước đây ai đăng nhập cũng thấy màn POS (đóng góp)
 /**
  * ============================================================================================================================
  * NHÓM MENU: BÁN HÀNG
@@ -34,6 +35,18 @@ export const banHang: AreaFile = {
         export: { permission: 'ban-hang:invoice-export', label: 'Xuất Excel', kind: 'export' },
       },
     },
+    // [2026-12-24 10:05 PM Nguyễn Văn Thủy] BAN-BUON — BH32 Bán buôn: chứng từ bán buôn kiêm xuất kho (phiếu bán Loại bán = Bán buôn, có Lý do) (đóng góp)
+    {
+      id: 'ban-hang.ban-buon', code: 'BH32', name: 'Bán buôn', kind: 'document', area: 'ban-hang', section: '', order: 101.5, module: 'phieu-ban', path: '/ban-hang/ban-buon', status: 'active',
+      actions: {
+        read: { permission: 'phieu-ban:read', label: 'Xem', kind: 'read' },
+        create: { permission: 'phieu-ban:wholesale', label: 'Thêm', kind: 'write' },
+        update: { permission: 'phieu-ban:wholesale', label: 'Sửa', kind: 'write' },
+        approve: { permission: 'phieu-ban:wholesale-approve', label: 'Ghi sổ', kind: 'write' },
+        adjust: { permission: 'phieu-ban:wholesale-adjust', label: 'Lập điều chỉnh / huỷ', kind: 'cancel' },
+        export: { permission: 'ban-hang:invoice-export', label: 'Xuất Excel', kind: 'export' },
+      },
+    },
     {
       id: 'ban-hang.tra-lai', code: 'BH11', name: 'Trả lại hàng bán', menuKey: 'bh-tra-lai', kind: 'document', area: 'ban-hang', section: '', order: 102, module: 'ban-hang', path: '/ban-hang/tra-lai', status: 'active',
       actions: {
@@ -56,23 +69,27 @@ export const banHang: AreaFile = {
     {
       id: 'pos.don-ban', code: 'BH13', name: 'Đơn bán máy POS', i18nKey: 'pos:menu.don_ban', kind: 'document', area: 'ban-hang', section: 'Bán lẻ máy POS', order: 200, module: 'pos', path: '/app/pos/don-ban', alsoIn: [{ area: 'phan-rieng', section: 'Bán lẻ máy POS', order: 201 }], status: 'active',
       actions: {
-        report: { permission: 'pos:report', label: 'Xem', kind: 'read' },
+        read: { permission: 'pos:report', label: 'Xem', kind: 'read' },
         sell: { permission: 'pos:sell', label: 'Bán hàng', kind: 'write' },
         cancel: { permission: 'pos:cancel', label: 'Huỷ đơn chờ', kind: 'cancel' },
         offlineApprove: { permission: 'pos:offline-approve', label: 'Duyệt đơn mất mạng', kind: 'write' },
       },
     },
     {
+      // [2026-12-25 10:04 AM Võ Hoàng] NGHIEM-THU — NT-BH-147: BH30 ẩn khi BH17 tắt "Đơn online (bot / lập tay) chờ ở máy bán" (đóng góp)
       id: 'pos.don-online', code: 'BH30', name: 'Đơn online', i18nKey: 'pos:menu.don_online', kind: 'document', area: 'ban-hang', section: 'Bán lẻ máy POS', order: 201, module: 'pos', path: '/app/pos/don-online', status: 'active',
+      feature: 'bizcity.pos.feature_online_orders',
       actions: {
-        report: { permission: 'pos:report', label: 'Xem', kind: 'read' },
+        read: { permission: 'pos:report', label: 'Xem', kind: 'read' },
         online: { permission: 'pos:online', label: 'Bot bán online', kind: 'write' },
+        // [2026-12-25 11:41 AM Võ Hoàng] NGHIEM-THU — NT-BH-147: nút Chia / Chuyển cửa hàng, thẻ Chờ chia (đóng góp)
+        assign: { permission: 'pos:online-order-assign', label: 'Chia đơn cho cửa hàng', kind: 'write' },
       },
     },
     {
       id: 'pos.tra-hang', code: 'BH14', name: 'Phiếu trả hàng máy POS', i18nKey: 'pos:menu.tra_hang', kind: 'document', area: 'ban-hang', section: 'Bán lẻ máy POS', order: 202, module: 'pos', path: '/app/pos/tra-hang', alsoIn: [{ area: 'phan-rieng', section: 'Bán lẻ máy POS', order: 202 }], status: 'active',
       actions: {
-        report: { permission: 'pos:report', label: 'Xem', kind: 'read' },
+        read: { permission: 'pos:report', label: 'Xem', kind: 'read' },
         return: { permission: 'pos:return', label: 'Trả / đổi hàng', kind: 'write' },
         approve: { permission: 'pos:return-approve', label: 'Duyệt trả quá hạn', kind: 'write' },
       },
@@ -80,13 +97,13 @@ export const banHang: AreaFile = {
     {
       id: 'pos.ca-ban', code: 'BH15', name: 'Sổ ca bán', i18nKey: 'pos:menu.ca_ban', kind: 'report', area: 'ban-hang', section: 'Bán lẻ máy POS', order: 203, module: 'pos', path: '/app/pos/ca-ban', alsoIn: [{ area: 'phan-rieng', section: 'Bán lẻ máy POS', order: 203 }], status: 'active',
       actions: {
-        report: { permission: 'pos:report', label: 'Xem', kind: 'read' },
+        read: { permission: 'pos:report', label: 'Xem', kind: 'read' },
       },
     },
     {
       id: 'pos.chot-ngay', code: 'BH31', name: 'Chốt ngày', i18nKey: 'man:pos.chot_ngay', kind: 'document', area: 'ban-hang', section: 'Bán lẻ máy POS', order: 204, module: 'pos', path: '/app/pos/chot-ngay', status: 'active',
       actions: {
-        report: { permission: 'pos:report', label: 'Xem', kind: 'read' },
+        read: { permission: 'pos:report', label: 'Xem', kind: 'read' },
         closeDay: { permission: 'pos:close-day', label: 'chot', kind: 'write' },
       },
     },
@@ -112,11 +129,12 @@ export const banHang: AreaFile = {
     {
       id: 'pos.chi-phi-km', code: 'BH24', name: 'Chi phí khuyến mại', i18nKey: 'pos:menu.chi_phi_km', kind: 'report', area: 'ban-hang', section: 'Chính sách bán', order: 301, module: 'pos', path: '/app/pos/chi-phi-km', status: 'active',
       actions: {
-        report: { permission: 'pos:report', label: 'Xem', kind: 'read' },
+        read: { permission: 'pos:report', label: 'Xem', kind: 'read' },
       },
     },
     {
-      id: 'he-thong.bang-gia', code: 'DM14', name: 'Bảng giá bán', menuKey: 'bang-gia', kind: 'catalog', area: 'ban-hang', section: 'Chính sách bán', order: 302, module: 'he-thong', path: '/danh-muc/bang-gia', alsoIn: [{ area: 'danh-muc', section: 'Mặt hàng', order: 204 }], status: 'active',
+      // [2026-12-25 10:30 AM Nguyễn Văn Thủy] DANH-MUC — vị trí trong menu Danh mục theo quy trình khai báo 1 → 8 (Tổ chức · Kế toán và thuế · Tiền và ngân hàng · Hàng hoá và kho · Tài sản và CCDC · Mua hàng · Bán hàng · Theo dõi chi tiết) (đóng góp)
+      id: 'he-thong.bang-gia', code: 'DM14', name: 'Bảng giá bán', menuKey: 'bang-gia', kind: 'catalog', area: 'ban-hang', section: 'Chính sách bán', order: 302, module: 'he-thong', path: '/danh-muc/bang-gia', alsoIn: [{ area: 'danh-muc', section: 'Bán hàng', order: 712 }], status: 'active',
       actions: {
         read: { permission: 'catalog:read', label: 'Xem', kind: 'read' },
         update: { permission: 'he-thong:price-list-update', label: 'Thêm / sửa', kind: 'write' },
@@ -157,7 +175,7 @@ export const banHang: AreaFile = {
       },
     },
     {
-      id: 'he-thong.doi-tuong', code: 'DM12', name: 'Khách hàng', menuKey: 'khach-hang', kind: 'catalog', area: 'ban-hang', section: 'Danh mục', order: 500, module: 'he-thong', path: '/danh-muc/khach-hang', alsoIn: [{ area: 'danh-muc', section: 'Đối tượng', order: 100 }], status: 'active',
+      id: 'he-thong.doi-tuong', code: 'DM12', name: 'Khách hàng', menuKey: 'khach-hang', kind: 'catalog', area: 'ban-hang', section: 'Danh mục', order: 500, module: 'he-thong', path: '/danh-muc/khach-hang', alsoIn: [{ area: 'danh-muc', section: 'Bán hàng', order: 711 }], status: 'active',
       actions: {
         read: { permission: 'catalog:read', label: 'Xem', kind: 'read' },
         create: { permission: 'he-thong:partner-create', label: 'Thêm', kind: 'write' },
@@ -167,7 +185,7 @@ export const banHang: AreaFile = {
       },
     },
     {
-      id: 'he-thong.mat-hang', code: 'DM10', name: 'Danh sách hàng hoá, dịch vụ', menuKey: 'mat-hang', kind: 'catalog', area: 'ban-hang', section: 'Danh mục', order: 501, module: 'he-thong', path: '/danh-muc/mat-hang', alsoIn: [{ area: 'kho', section: 'Danh mục', order: 200 }, { area: 'danh-muc', section: 'Mặt hàng', order: 200 }], status: 'active',
+      id: 'he-thong.mat-hang', code: 'DM10', name: 'Danh sách hàng hoá, dịch vụ', menuKey: 'mat-hang', kind: 'catalog', area: 'ban-hang', section: 'Danh mục', order: 501, module: 'he-thong', path: '/danh-muc/mat-hang', alsoIn: [{ area: 'kho', section: 'Danh mục', order: 200 }, { area: 'danh-muc', section: 'Hàng hoá và kho', order: 413 }], status: 'active',
       actions: {
         read: { permission: 'catalog:read', label: 'Xem', kind: 'read' },
         update: { permission: 'he-thong:item-update', label: 'Thêm / sửa', kind: 'write' },
@@ -176,7 +194,7 @@ export const banHang: AreaFile = {
       },
     },
     {
-      id: 'he-thong.cn-cau-hinh-hinh-thuc-thanh-toan', code: 'DM05', name: 'Hình thức thanh toán', menuKey: 'hinh-thuc-tt', kind: 'catalog', area: 'ban-hang', section: 'Danh mục', order: 502, module: 'he-thong', path: '/cau-hinh/hinh-thuc-thanh-toan', alsoIn: [{ area: 'danh-muc', section: 'Tài khoản, ngân hàng', order: 404 }, { area: 'phan-rieng', section: 'Bán lẻ, giá vốn', order: 301 }], status: 'active',
+      id: 'he-thong.cn-cau-hinh-hinh-thuc-thanh-toan', code: 'DM05', name: 'Hình thức thanh toán', menuKey: 'hinh-thuc-tt', kind: 'catalog', area: 'ban-hang', section: 'Danh mục', order: 502, module: 'he-thong', path: '/cau-hinh/hinh-thuc-thanh-toan', alsoIn: [{ area: 'danh-muc', section: 'Tiền và ngân hàng', order: 311 }, { area: 'phan-rieng', section: 'Bán lẻ, giá vốn', order: 301 }], status: 'active',
       actions: {
         read: { permission: 'he-thong:setting-payment-method-read', label: 'Xem', kind: 'read' },
       },
@@ -230,31 +248,31 @@ export const banHang: AreaFile = {
     {
       id: 'pos.bao-cao-khach', code: 'BH23', name: 'Báo cáo khách hàng', i18nKey: 'pos:menu.bao_cao_khach', kind: 'report', area: 'ban-hang', section: 'Bán hàng', order: 5106, zone: 'reports', module: 'pos', path: '/app/pos/bao-cao-khach', status: 'active',
       actions: {
-        report: { permission: 'pos:report', label: 'Xem', kind: 'read' },
+        read: { permission: 'pos:report', label: 'Xem', kind: 'read' },
       },
     },
     {
       id: 'pos.quyet-toan-qua', code: 'BH25', name: 'Quyết toán quà', i18nKey: 'pos:menu.quyet_toan_qua', kind: 'report', area: 'ban-hang', section: 'Bán hàng', order: 5107, zone: 'reports', module: 'pos', path: '/app/pos/quyet-toan-qua', status: 'active',
       actions: {
-        report: { permission: 'pos:report', label: 'Xem', kind: 'read' },
+        read: { permission: 'pos:report', label: 'Xem', kind: 'read' },
       },
     },
     {
       id: 'pos.canh-bao', code: 'BH26', name: 'Cảnh báo cửa hàng', i18nKey: 'pos:menu.canh_bao', kind: 'report', area: 'ban-hang', section: 'Bán hàng', order: 5108, zone: 'reports', module: 'pos', path: '/app/pos/canh-bao', status: 'active',
       actions: {
-        report: { permission: 'pos:report', label: 'Xem', kind: 'read' },
+        read: { permission: 'pos:report', label: 'Xem', kind: 'read' },
       },
     },
     {
       id: 'pos.hoa-don-cho', code: 'BH27', name: 'Hoá đơn chờ phát hành', i18nKey: 'pos:menu.hoa_don_cho', kind: 'document', area: 'ban-hang', section: 'Bán hàng', order: 5109, zone: 'reports', module: 'pos', path: '/app/pos/hoa-don-cho', status: 'active',
       actions: {
-        einvoiceIssue: { permission: 'pos:einvoice-issue', label: 'Xem', kind: 'read' },
+        read: { permission: 'pos:einvoice-issue', label: 'Xem', kind: 'read' },
       },
     },
     {
       id: 'pos.dieu-chuyen-don-tam', code: 'BH28', name: 'Điều chuyển cho đơn tạm', i18nKey: 'pos:menu.dieu_chuyen_don_tam', kind: 'document', area: 'ban-hang', section: 'Bán hàng', order: 5110, zone: 'reports', module: 'pos', path: '/app/pos/dieu-chuyen-don-tam', status: 'active',
       actions: {
-        report: { permission: 'pos:report', label: 'Xem', kind: 'read' },
+        read: { permission: 'pos:report', label: 'Xem', kind: 'read' },
       },
     },
     {

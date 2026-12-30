@@ -40,8 +40,8 @@ const H = {
     'Là mốc để tính % đạt, ngưỡng kích hoạt và trần.',
   ),
   ratePct: j(
-    'Phần trăm doanh thu được tính đưa vào quỹ, theo quy chế lương năng suất. Lớn hơn 0, tối đa 100.',
-    'Quỹ = tỷ lệ × doanh thu được tính × hệ số hao hụt × hệ số khách hàng bí mật.',
+    'Phần trăm của phần doanh thu vượt chỉ tiêu đưa vào quỹ, theo quy chế lương năng suất. Lớn hơn 0, tối đa 100.',
+    'Quỹ = tỷ lệ × (doanh thu được tính − chỉ tiêu) × hệ số hao hụt × hệ số khách hàng bí mật. Không vượt chỉ tiêu thì quỹ bằng 0.',
   ),
   thresholdPct: j(
     'Phải đạt từ % chỉ tiêu này mới có quỹ (mặc định 90). Từ 0 đến 200.',

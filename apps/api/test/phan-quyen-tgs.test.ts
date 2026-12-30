@@ -1,4 +1,5 @@
 // [2026-11-07 11:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W5 đợt 2 (ADR-0027 Phụ lục A, W5 đợt 2 mục 7): test thư viện phân quyền mẫu TGS — số liệu khớp nguồn, luật ánh xạ đóng an toàn, nạp vai trò bản nháp qua API
+// [2026-12-26 05:06 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * - Thư viện: 349 mã, 28 nhóm, 1.618 dòng; sinh lại ra đúng JSON trong repo; báo cáo không ra quyền ghi; cờ chỉ Tìm / In không cấp gì.
  * - Nạp qua API (scripts/phan-quyen/nap-vai-tro-tgs.mjs): 28 vai trò vô hiệu, luật chỉ là quyền có thật; người được gán vai trò bản nháp
@@ -94,19 +95,19 @@ describe('Nạp vai trò bản nháp qua API', () => {
     const list = (await call(ctx, 'GET', '/api/v1/roles')).body.data as any[];
     const tgs = list.filter((r) => r.code.startsWith('tgs-'));
     expect(tgs).toHaveLength(28);
-    expect(tgs.every((r) => r.isActive === false && r.baseRole === 'viewer')).toBe(true);
+    expect(tgs.every((r) => r.isActive === false && r.baseRole === 'staff')).toBe(true); // vai hệ thống chỉ còn owner / staff ⇒ nền staff
     const admin = tgs.find((r) => r.code === 'tgs-admin-tckt');
     const detail = (await call(ctx, 'GET', `/api/v1/roles/${admin.id}`)).body.data;
     const allow = detail.rules.filter((x: any) => x.active).map((x: any) => x.permission).sort();
-    // nền viewer đã có ledger:read / reports:read → không thêm luật trùng
-    expect(allow).toEqual(['documents:bypass-date-lock', 'documents:edit-all', 'settings:write', 'users:write']);
+    // [2026-12-26 05:27 PM Nguyễn Văn Thủy] PHAN-QUYEN — nền staff không có ledger:read / reports:read ⇒ luật ghi đủ (đóng góp)
+    expect(allow).toEqual(['documents:bypass-date-lock', 'documents:edit-all', 'ledger:read', 'reports:read', 'settings:write', 'users:write']);
     const again = await seed.seedTgsRoles(request, groups.items, { confirmPassword: 'Test@123' });
     expect(again.created).toEqual([]);
     expect(again.skipped).toHaveLength(28);
   });
 
   it('người được gán vai trò bản nháp không có thêm quyền; bật vai trò thì có', async () => {
-    const u = String((await call(ctx, 'POST', '/api/v1/users', { email: 'tgs@ketoan.local', fullName: 'Người thử TGS', role: 'viewer', password: 'Xem@12345' })).body.data.id);
+    const u = String((await call(ctx, 'POST', '/api/v1/users', { email: 'tgs@ketoan.local', fullName: 'Người thử TGS', role: 'staff', password: 'Xem@12345' })).body.data.id);
     const role = ((await call(ctx, 'GET', '/api/v1/roles')).body.data as any[]).find((r) => r.code === 'tgs-kt-chi-nhanh');
     // Vai trò vô hiệu không gán mới được — bản nháp phải được duyệt (bật) trước.
     expect((await call(ctx, 'POST', `/api/v1/users/${u}/roles`, { tenantRoleId: role.id, reason: 'Gán thử', confirmPassword: 'Test@123' })).status).toBe(409);

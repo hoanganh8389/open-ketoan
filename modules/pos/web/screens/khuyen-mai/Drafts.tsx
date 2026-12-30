@@ -7,14 +7,21 @@
 import { useState, type ReactNode } from 'react';
 import { useT, DataGrid, ErrorBox, Field, Loading, Modal, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useMutation, useNutBang, useQuery, useQueryClient, type BoLocDanhSach, type ChonDongThanh, type GridColumn, type NutBang } from '@ketoan/ui-kit';
 // [2026-12-07 11:18 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G5: thẻ Nháp lọc theo chi nhánh + kỳ hiệu lực (bảng lọc của màn), Báo cáo khuyến mại khung hai cột; NT-BH-098 H7: cột ngày / ngày giờ khai kiểu, kỳ tiêu đề Excel dd/mm/yyyy (đóng góp)
-import { Badge, GoiY, M, RangeLayout, SideInput, SideStats, ky, useRange } from '../../lib';
+import { Badge, GoiY, M, RangeLayout, SideInput, SideStats, ky, ngay, useRange } from '../../lib';
+import { ChiTietCtkm, type BanPhatHanh } from './ChiTietCtkm';
+import { oldFromParams, type OldForm } from './old-types';
+import { paramsAt } from './model';
 import { apChiNhanh, chamKy, chiNhanhDaChon, type KyLoc } from './loc-chuong-trinh';
 import { DRAFT_STATUS_LABEL, KIND_BY_CONTRACT, KIND_INFO, LOG_LABEL, type DraftStatus, type Quota } from './model';
 // [2026-12-07 10:09 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (M3, M4): bỏ draftToForm (form KmForm đã bỏ); nháp không chuyển được sang 8 loại cũ ẩn khỏi thẻ (đóng góp)
 import { hienTrenBh18 } from './old-types';
 import type { BranchGroup } from './han-muc';
 
-export type Overlap = { key: string; source: 'published' | 'draft'; status: string; name: string; branches: string[]; from: string; to: string | null; skus: string[] | null };
+// [2026-12-23 11:02 PM Võ Hoàng] NGHIEM-THU — chốt 23/12 mục 11: kèm áp riêng / ưu tiên của chương trình kia + thời gian giao (API overlapsFor); bản cũ của API thiếu thì lùi về from / to (đóng góp)
+export type Overlap = {
+  key: string; source: 'published' | 'draft'; status: string; name: string; branches: string[]; from: string; to: string | null; skus: string[] | null;
+  exclusive?: boolean; priority?: number; overlapFrom?: string; overlapTo?: string | null;
+};
 export type Draft = {
   id: string; key: string; ruleContract: string; params: Record<string, unknown>; branchCodes: string[]; effectiveFrom: string; reason: string;
   quota: Quota | null; status: DraftStatus; source: string; sourceRef: string | null; createdBy: string; createdByName: string; createdAt: string;
@@ -22,18 +29,76 @@ export type Draft = {
 };
 type LogRow = { action: string; actorName: string; actor: string; note: string; at: string };
 
-/** Danh sách chương trình trùng (chỉ cảnh báo). */
-export function OverlapList({ overlaps }: { overlaps: Overlap[] }) {
-  if (!overlaps.length) return <span className="muted">Không có chương trình trùng mã hàng / cửa hàng / thời gian.</span>;
+// [2026-12-23 11:02 PM Võ Hoàng] NGHIEM-THU — chốt 23/12 mục 11: hộp cảnh báo trùng thành bảng gọn — bấm mã chương trình mở hộp thứ hai xem chi tiết (ChiTietCtkm), đóng thì về hộp cảnh báo (đóng góp)
+const homNay = () => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
+type RegPolicy = { policyKey: string; ruleContract: string; versions: (BanPhatHanh & { scope?: { branchCodes?: string[] } })[] };
+type PolicyView = { policyKey: string; ruleContract: string; params: Record<string, unknown> | null; scope?: { branchCodes?: string[] } };
+const dsNhap = (x: Draft[] | { items?: Draft[] }) => (Array.isArray(x) ? x : x.items ?? []);
+
+/**
+ * Nội dung chương trình trùng đọc thành form xem — cùng endpoint màn BH18 (KhuyenMaiPage.formOf): đã phát hành → sổ chính sách
+ * (`/api/v1/policy-registry` + `/api/v1/policies?key=&at=paramsAt`) + tên / hạn mức của nháp đã phát hành; chờ duyệt → nội dung nháp.
+ */
+function XemCtkmTrung({ o, onClose }: { o: Overlap; onClose: () => void }) {
+  const { t } = useT();
+  const api = useApi();
+  const d0 = homNay();
+  const reg = useQuery({ queryKey: ['km', 'registry'], enabled: o.source === 'published', queryFn: () => api.get<{ items: RegPolicy[] }>('/api/v1/policy-registry') });
+  const rp = reg.data?.items.find((p) => p.policyKey === o.key) ?? null;
+  const form = useQuery({
+    queryKey: ['km', 'xem-trung', o.source, o.key, rp?.versions.length ?? 0], retry: false, enabled: o.source === 'draft' || Boolean(rp),
+    queryFn: async (): Promise<OldForm | null> => {
+      if (o.source === 'draft') {
+        const d = dsNhap(await api.get<Draft[] | { items?: Draft[] }>(`${M}/promo/drafts`, { q: o.key })).find((x) => x.key === o.key && x.status !== 'published');
+        if (!d) throw new Error(t('pos:ov.not_found', { key: o.key }));
+        return oldFromParams(d.ruleContract, d.params, { key: d.key, reason: d.reason, branchCodes: d.branchCodes, quota: d.quota, today: d0, effectiveFrom: d.effectiveFrom });
+      }
+      const last = rp!.versions[rp!.versions.length - 1]!;
+      const p = (await api.get<{ items: PolicyView[] }>('/api/v1/policies', { domain: 'sale', key: o.key, at: paramsAt(last, d0) })).items.find((x) => x.policyKey === o.key);
+      if (!p?.params) throw new Error(t('pos:ov.not_found', { key: o.key }));
+      // nuot-loi: chưa có nháp đã phát hành (chuyển từ website) thì tên lấy theo dòng trùng, không hạn mức
+      const pub = dsNhap(await api.get<Draft[] | { items?: Draft[] }>(`${M}/promo/drafts`, { status: 'published', q: o.key }).catch(() => [] as Draft[])).find((x) => x.key === o.key);
+      return oldFromParams(rp!.ruleContract, p.params, { key: o.key, reason: pub?.reason ?? o.name, branchCodes: p.scope?.branchCodes, quota: pub?.quota ?? null, today: d0, effectiveFrom: d0 });
+    },
+  });
+  const versions = rp?.versions ?? [];
   return (
-    <div className="card" style={{ padding: 8, borderColor: 'var(--warn, #d97706)' }}>
-      <b>⚠ Trùng với {overlaps.length} chương trình (cùng mã hàng, cùng cửa hàng, giao thời gian) — vẫn lưu / duyệt được; lúc bán luật "áp riêng / ưu tiên" quyết định:</b>
-      {overlaps.map((o) => (
-        <div key={`${o.source}-${o.key}`}>
-          • {o.name || o.key} ({o.key}; {o.branches.length ? o.branches.join(', ') : 'mọi cửa hàng'}; {o.from || '…'} – {o.to ?? 'không hạn'})
-          {' '}<span className="muted">{o.source === 'published' ? 'đang áp' : 'chờ duyệt'}{o.skus ? ` · mã ${o.skus.slice(0, 5).join(', ')}${o.skus.length > 5 ? '…' : ''}` : ' · cả đơn'}</span>
-        </div>
-      ))}
+    <Modal wide title={t('pos:ov.view_title', { key: o.key })} onClose={onClose} footer={<button type="button" className="btn" onClick={onClose}>{t('ui.close')}</button>}>
+      <div style={{ gridColumn: '1 / -1' }}>
+        <ChiTietCtkm policyKey={o.key} form={form.data ?? null} loading={reg.isLoading || form.isLoading} error={reg.error ?? form.error ?? (o.source === 'published' && reg.data && !rp ? new Error(t('pos:ov.not_found', { key: o.key })) : null)}
+          versions={versions} from={versions[0]?.effectiveFrom ?? o.from} today={d0} actions={null} onBack={onClose} />
+      </div>
+    </Modal>
+  );
+}
+
+/** Ảnh hưởng khi cùng áp một đơn: một trong hai "áp riêng" → chỉ một chương trình được áp (theo ưu tiên); cả hai đồng thời → cộng dồn. */
+export const anhHuongTrung = (o: Pick<Overlap, 'exclusive'>, me?: { exclusive?: boolean }) => (o.exclusive || me?.exclusive ? 'solo' : 'stack') as 'solo' | 'stack';
+
+/** Danh sách chương trình trùng (chỉ cảnh báo) — bảng: mã (bấm xem), tên, trạng thái, mã hàng trùng, cửa hàng trùng, thời gian trùng, ảnh hưởng. */
+export function OverlapList({ overlaps, me }: { overlaps: Overlap[]; /** Chương trình đang lưu / duyệt: áp riêng? */ me?: { exclusive?: boolean } }) {
+  const { t } = useT();
+  const [xem, setXem] = useState<Overlap | null>(null);
+  if (!overlaps.length) return <span className="muted">{t('pos:ov.none')}</span>;
+  const cols: GridColumn<Overlap>[] = [
+    { key: 'key', header: t('pos:ov.c_key'), type: 'code', width: 130, value: (o) => o.key,
+      render: (o) => <button type="button" className="btn btn-link btn-sm" title={t('pos:ov.c_key_tip')} onClick={() => setXem(o)}>{o.key}</button> },
+    { key: 'name', header: t('pos:ov.c_name'), width: 200 },
+    { key: 'status', header: t('pos:ov.c_status'), width: 95, value: (o) => (o.source === 'published' ? t('pos:ov.st_live') : t('pos:ov.st_pending')) },
+    { key: 'skus', header: t('pos:ov.c_skus'), width: 180, value: (o) => (o.skus ? o.skus.join(', ') : t('pos:ov.whole_order')) },
+    { key: 'branches', header: t('pos:ov.c_branches'), width: 130, value: (o) => (o.branches.length ? o.branches.join(', ') : t('pos:ov.all_shops')) },
+    { key: 'time', header: t('pos:ov.c_time'), width: 170, value: (o) => {
+      const from = o.overlapFrom ?? o.from, to = o.overlapTo !== undefined ? o.overlapTo : o.to;
+      return `${from ? ngay(from) : '…'} – ${to ? ngay(to) : t('pos:ov.no_end')}`;
+    } },
+    { key: 'impact', header: t('pos:ov.c_impact'), width: 250, value: (o) => (anhHuongTrung(o, me) === 'solo'
+      ? `${t('pos:ov.solo')}${o.priority ? ` (${t('pos:ov.priority', { n: o.priority })})` : ''}` : t('pos:ov.stack')) },
+  ];
+  return (
+    <div style={{ display: 'grid', gap: 6 }}>
+      <b>⚠ {t('pos:ov.head', { n: overlaps.length })}</b>
+      <DataGrid gon rows={overlaps} columns={cols} rowKey={(o) => `${o.source}-${o.key}`} storageKey="pos.khuyen-mai.trung" maxHeight="50vh" exportName="khuyen-mai-trung" />
+      {xem && <XemCtkmTrung o={xem} onClose={() => setXem(null)} />}
     </div>
   );
 }
@@ -187,7 +252,7 @@ function ApproveDialog({ draft, today, onClose, onDone }: { draft: Draft; today:
         <div>{draft.reason || draft.key} · {KIND_BY_CONTRACT[draft.ruleContract] ? KIND_INFO[KIND_BY_CONTRACT[draft.ruleContract]!].label : draft.ruleContract} ·
           {' '}{draft.branchCodes.join(', ') || 'mọi cửa hàng'} · áp từ {draft.effectiveFrom}{draft.effectiveFrom < today ? ' (lùi ngày)' : ''}
           {draft.quota ? ` · hạn mức ${quotaText(draft.quota)}` : ''} · người lập {draft.createdByName || draft.createdBy}</div>
-        {ov.isLoading ? <Loading /> : ov.error ? <ErrorBox error={errorText(ov.error)} /> : <OverlapList overlaps={ov.data ?? []} />}
+        {ov.isLoading ? <Loading /> : ov.error ? <ErrorBox error={errorText(ov.error)} /> : <OverlapList overlaps={ov.data ?? []} me={{ exclusive: draft.params.exclusive === true }} />}
         {draft.status !== 'approved' && <Field label="Ghi chú duyệt"><input className="input" style={{ width: 420 }} value={note} onChange={(e) => setNote(e.target.value)} /></Field>}
         {go.error && <ErrorBox error={errorText(go.error)} />}
       </div>

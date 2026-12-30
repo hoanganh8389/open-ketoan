@@ -195,7 +195,9 @@ export function KhungNguoiMua({ v, set, ro, onPhatHanh, phatHanhBusy }: { v: Doc
   const khoaO = daCoHd || (ro && !(onPhatHanh && v.status === 'approved'));
   const khoaLyDo = daCoHd ? t('ketoan:sale.buyer.locked_issued') : khoaO ? t('ketoan:sale.locked') : undefined;
   return (
-    <fieldset className="fgroup">
+    // [2026-12-23 02:45 PM Nguyễn Văn Thủy] LOI-HDSD-#60 — phiếu đã duyệt chưa có hoá đơn: ô người mua + nút Phát hành sửa / bấm được nên hiện bình thường
+    //   (data-view-ok: không bị tô mờ theo phiếu đang xem) (đóng góp)
+    <fieldset className="fgroup" {...(!khoaO ? { 'data-view-ok': true } : {})}>
       <legend>{t('ketoan:sale.buyer.title')}</legend>
       <div className="full muted" style={{ fontSize: 12 }}>{t('ketoan:sale.buyer.note')}</div>
       {khoaO

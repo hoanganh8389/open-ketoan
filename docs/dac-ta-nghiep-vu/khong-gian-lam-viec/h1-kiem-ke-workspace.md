@@ -106,6 +106,9 @@ Thứ tự: H2-1 → H2-2 (không cần ai, vá ngay P1 / P2) → H2-3 → H2-4 
 
 WS-HK là mã theo dõi của tài liệu đề xuất, không thay UAT.
 
+Ca chi tiết phần lane 2 (bộ dữ liệu, bước, kết quả bắt buộc, trạng thái PASS / BLOCKED kèm người chặn): [ws-hk-lane-2-nghiem-thu.md](ws-hk-lane-2-nghiem-thu.md).
+<!-- [2026-12-23 10:59 AM Võ Hoàng] WS-HK — dẫn tới bộ ca nghiệm thu WS-HK lane 2 (đóng góp) -->
+
 | Ca đề xuất | Nội dung | UAT / test đang có trên main | Còn thiếu cho H2 |
 |---|---|---|---|
 | WS-HK-01 | Hai ghế ở hai chi nhánh, đổi liên tục; không lộ kết quả cũ; ghi đúng một ghế | UAT66, UAT67 (BL-23: `apps/web/src/lib/bl-23-ghe.test.ts`, `apps/api/test/bl-23-ghe-cua-toi.test.ts`); UAT69 (BL-26: `apps/web/src/lib/bl-26-xet-quyen-the.test.ts`) | Ca "câu trả lời về muộn của ghế cũ không được vẽ" (P2), "bộ nhớ đệm trống sau khi đổi" (P1), "ghi mang một ghế" (cần YC-L1-BL23-1). Phần hàng việc: lane 4 |
@@ -147,7 +150,7 @@ Adoption gaps:
 | # | Thiếu | Người xử lý | Mã |
 |---|---|---|---|
 | G1 | Máy chủ app chưa nhận một ghế cho mỗi lần ghi (`x-bizcity-seat`) | lane 1 (hoanganh8389) | YC-L1-BL23-1 |
-| G2 | SQL quyền tự viết đọc `valid_until` (`quyen-chi-nhanh.ts`, `role-assignment.service.ts`) chưa qua lõi | lane 1 | YC-L1-L201-1 |
+| G2 | SQL quyền tự viết đọc `valid_until` (`quyen-chi-nhanh.ts`, `role-assignment.service.ts`) chưa qua lõi | lane 1 | YC-L1-L201-1 — **đã xong 28/12**: năm câu SQL tự viết ở `quyen-chi-nhanh.ts` đọc giờ phút qua `dangHieuLuc`; `role-assignment.service.ts` vốn đã đọc. <!-- [2026-12-28 10:49 AM Johnny Chu - Chu Hoàng Anh] YC-L1-L201-1 — đóng G2 --> |
 | G3 | Danh sách người nhận bàn giao phiếu dở chưa lọc theo quyền | lane 1 (lõi) | YC-L1-BL24-3 (`core.draft.candidates`) |
 | G4 | Ghế của lõi không có trạng thái "thu hồi" và lý do thu hồi mà UAT66 cần | lane 1 (lõi) — chưa có mã yêu cầu; H2-3 đề xuất | (sẽ tạo khi làm H2-3) |
 | G5 | Bàn làm việc (BL-25) chọn ghế riêng, không qua phiên | Thủy (lane 3) phối hợp | — |

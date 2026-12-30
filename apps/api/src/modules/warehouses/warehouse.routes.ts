@@ -9,8 +9,11 @@
  * Luật (như danh mục kho của phần mềm bán hàng cũ):
  *   - mã kho duy nhất toàn hệ thống, tối đa 12 ký tự; chi nhánh và tên kho bắt buộc;
  *   - mỗi chi nhánh tối đa MỘT kho khuyến mại; kho mặc định có thể nhiều (dòng không mã kho tính vào mọi kho mặc định);
- *   - kho đã có dòng nhập xuất: không chuyển sang chi nhánh khác, không xoá (bỏ tích "Theo dõi" để ngừng dùng).
+ *   - kho đã có dòng nhập xuất: không chuyển sang chi nhánh khác, không xoá (bỏ tích "Theo dõi" để ngừng dùng);
+ *   - chi nhánh có từ 2 kho đang dùng phải có ít nhất một kho mặc định (NT-BH-149, kho-mac-dinh.ts) — kiểm khi thêm, xoá, sửa
+ *     Mặc định / Theo dõi / chi nhánh; sửa chỗ khác không kiểm để dữ liệu cũ vẫn sửa được.
  */
+// [2026-12-26 09:05 AM Võ Hoàng] NGHIEM-THU — NT-BH-149: thêm / sửa / xoá kho chặn chi nhánh từ 2 kho đang dùng mà không có kho mặc định (đóng góp)
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -22,6 +25,7 @@ import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
 import { db, type Db } from '../../db/client.js';
 import { sameTx, type ActionTx, defineAction, mountActions, type AnyActionDef } from '@bizcity/platform/core/actions';
+import { assertBranchHasDefault } from './kho-mac-dinh.js';
 
 const tags = ['Danh mục: Kho'];
 
@@ -123,6 +127,7 @@ export const warehouseService = {
         tenant_id: auth.tenantId, code: input.code, branch_id: branch, name: input.name, address: input.address, type_code: typeCode,
         is_active: input.isActive, is_default: input.isDefault, is_promo: typeCode === 'KKM', account: input.account, note: input.note, tax_id: input.taxId,
       }).execute();
+      if (input.isActive) await assertBranchHasDefault(trx, auth.tenantId, branch); // NT-BH-149: kho ngừng dùng không đổi số kho đang dùng
       await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'warehouse.create', objectType: 'warehouse', objectId: input.code, after: input });
       return dto(await select(trx, auth.tenantId).where('w.code', '=', input.code).executeTakeFirstOrThrow());
     });
@@ -154,6 +159,11 @@ export const warehouseService = {
       if (input.typeCode === undefined && input.isPromo !== undefined) patch.is_promo = input.isPromo; // nơi gửi cũ: trigger suy ra loại
       await setVersionContext(trx, auth.actorName || auth.actor, input.taxValidFrom); // phiên bản MST kho (0121)
       await trx.updateTable('warehouses').set(patch).where('tenant_id', '=', auth.tenantId).where('code', '=', code).execute();
+      // NT-BH-149: đổi Mặc định / Theo dõi / chi nhánh → kiểm chi nhánh mới và chi nhánh cũ; sửa chỗ khác không kiểm
+      if (input.isDefault !== undefined || input.isActive !== undefined || branch !== cur.branch_id) {
+        await assertBranchHasDefault(trx, auth.tenantId, branch);
+        if (branch !== cur.branch_id) await assertBranchHasDefault(trx, auth.tenantId, cur.branch_id);
+      }
       await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'warehouse.update', objectType: 'warehouse', objectId: code, before, after: input });
       return dto(await select(trx, auth.tenantId).where('w.code', '=', code).executeTakeFirstOrThrow());
     });
@@ -169,7 +179,9 @@ export const warehouseService = {
       const before = await select(trx, auth.tenantId).where('w.code', '=', code).executeTakeFirst();
       if (!before) throw Errors.notFound(`kho ${code}`);
       if (await usedBy(trx, auth.tenantId, code)) throw Errors.conflict(`Kho ${code} đã có dòng nhập xuất: bỏ tích "Theo dõi" để ngừng dùng`);
+      const { branch_id: branchOf } = await trx.selectFrom('warehouses').select('branch_id').where('tenant_id', '=', auth.tenantId).where('code', '=', code).executeTakeFirstOrThrow();
       await trx.deleteFrom('warehouses').where('tenant_id', '=', auth.tenantId).where('code', '=', code).execute();
+      if (before.is_active) await assertBranchHasDefault(trx, auth.tenantId, branchOf); // NT-BH-149: xoá kho ngừng dùng không đổi số kho đang dùng
       await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'warehouse.delete', objectType: 'warehouse', objectId: code, before });
       return { code };
     });

@@ -9,7 +9,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db } from '../src/db/client.js';
 import { sanSangKhoaKy, type DuLieuKy } from '../src/phan-he/ke-toan/reports/san-sang-khoa-ky.js';
-import { call, nguoiDuyet, setupTenant, type TestCtx } from './helpers.js';
+import { call, nguoiViTri, setupTenant, type TestCtx } from './helpers.js';
 
 const M = 1_000_000;
 const KY = 'year=2026&month=11';
@@ -153,7 +153,7 @@ describe('BL-11 — ma trận và khoá từng đơn vị qua API', () => {
   });
 
   it('UAT56 người không phải kế toán trưởng bị từ chối khi khoá; vẫn xem được ma trận', async () => {
-    const kt = await nguoiDuyet(ctx, 'accountant');
+    const kt = await nguoiViTri(ctx, 'vitri_ke_toan_tong_hop');
     const r = await call(kt, 'POST', '/api/v1/periods/unit-locks', { year: 2026, month: 11, branchCode: 'HO' });
     expect(r.status, JSON.stringify(r.body)).toBe(403);
     expect((await maTran(kt)).units.length).toBeGreaterThan(0);

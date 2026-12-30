@@ -191,7 +191,7 @@ export async function boChapNhan(trx: Db, auth: AuthContext, lineIds: string[]) 
 
 type TrangThai = 'draft' | 'pending' | 'approved' | 'posted' | 'reversed';
 interface RunRow {
-  id: string; code: string; period: string; status: TrangThai; threshold: string; snapshot: (DonViChup & { path?: string })[]; sources: NguonChiPhi[];
+  id: string; code: string; period: string; status: TrangThai; threshold: string; snapshot: (DonViChup & { path?: string; theoTyLe?: boolean })[]; sources: NguonChiPhi[];
   warnings: string[]; skipped: unknown[]; variances: { shop: string; truoc: number; nay: number; pct: number }[]; explanations: Record<string, string>;
   shop_days: Record<string, number>; doc_keys: string[]; run_by: string; run_by_name: string; run_at: Date; submitted_at: Date | null;
   approved_by: string; approved_at: Date | null; returned_reason: string; posted_by: string; posted_at: Date | null; reversed_by: string; reversed_at: Date | null; reverse_reason: string;
@@ -235,12 +235,32 @@ const chayThuInput = z.object({
   ky: z.string().regex(/^\d{4}-\d{2}$/, 'Kỳ dạng YYYY-MM'),
   /** Số ngày hoạt động của shop mở / đóng giữa kỳ. */
   soNgay: z.record(z.string(), z.number()).default({}),
+  // [2026-12-24 05:25 AM Nguyễn Văn Thủy] BL-10 — tỷ lệ phân bổ (%) theo shop thay trọng số hạng; cộng phải đúng 100; đổi tỷ lệ là lập bản mới (FR54, UAT54) (đóng góp)
+  /** Tỷ lệ % từng shop nhận phân bổ, thay trọng số hạng của lần chạy này; cộng phải bằng 100. Shop không ghi = không nhận. */
+  tyLe: z.record(z.string(), z.number().finite().min(0)).optional(),
 });
+
+/** Tỷ lệ % theo mã shop (hoa / thường như nhau) → map mã chuẩn; mã lạ, tổng khác 100 → lỗi. Không gửi → undefined (dùng trọng số hạng). */
+function tyLeHopLe(tyLe: Record<string, number> | undefined, ds: { code: string; laShop: boolean; nhanPhanBo: boolean }[]): Record<string, number> | undefined {
+  if (!tyLe) return undefined;
+  const out: Record<string, number> = {};
+  const khongCo: string[] = [];
+  for (const [ma, pct] of Object.entries(tyLe)) {
+    const u = ds.find((x) => x.laShop && x.nhanPhanBo && x.code.toUpperCase() === ma.trim().toUpperCase());
+    if (!u) khongCo.push(ma); else out[u.code] = pct;
+  }
+  if (khongCo.length) throw Errors.validation(`Không phải shop nhận phân bổ: ${khongCo.join(', ')}`);
+  const tong = tron2(Object.values(out).reduce((s, x) => s + x, 0));
+  if (Math.abs(tong - 100) > 0.001) throw Errors.validation(`Tỷ lệ phân bổ phải cộng đúng 100% (đang ${tong}%)`);
+  return out;
+}
+/** Khoá so trọng số shop nhận phân bổ của hai lần chạy (đổi tỷ lệ = lập bản mới). */
+const khoaTrongSo = (units: DonViChup[]) => JSON.stringify(units.filter((u) => u.laShop && u.nhanPhanBo).map((u) => [u.code, u.weight]).sort());
 
 export async function chayThu(trx: Db, auth: AuthContext, input: z.infer<typeof chayThuInput>) {
   const k = kyCua(input.ky);
   await sql`SELECT pg_advisory_xact_lock(hashtext(${`allocation_run:${auth.tenantId}:${k.ky}`}))`.execute(trx);
-  const cur = (await sql<RunRow>`SELECT * FROM allocation_runs WHERE tenant_id = ${auth.tenantId} AND period = ${k.ky} AND status <> 'reversed' FOR UPDATE`.execute(trx)).rows[0];
+  let cur: RunRow | undefined = (await sql<RunRow>`SELECT * FROM allocation_runs WHERE tenant_id = ${auth.tenantId} AND period = ${k.ky} AND status <> 'reversed' FOR UPDATE`.execute(trx)).rows[0];
   if (cur?.status === 'posted') throw Errors.conflict(`Kỳ ${nhanKy(k)} đã có ${cur.code} đang ghi sổ — huỷ lần đó trước`);
   if (cur?.status === 'pending' || cur?.status === 'approved') throw Errors.conflict(`Kỳ ${nhanKy(k)} đã có ${cur.code} ${cur.status === 'pending' ? 'đang chờ duyệt' : 'đã duyệt'} — trả lại lần đó trước khi chạy lại`);
 
@@ -261,9 +281,13 @@ export async function chayThu(trx: Db, auth: AuthContext, input: z.infer<typeof 
     soNgay[u.code] = ngay;
   }
   if (khongCo.length) throw Errors.validation(`Không phải shop nhận phân bổ: ${khongCo.join(', ')}`);
-  const units: DonViChup[] = dsDonVi.map((u) => ({
-    code: u.code, name: u.name, parentCode: u.parentCode, laShop: u.laShop, nhanPhanBo: u.nhanPhanBo, tierCode: u.tierCode, tierName: u.tierName, weight: u.weight,
+  const tyLe = tyLeHopLe(input.tyLe, dsDonVi);
+  // [2026-12-24 06:30 AM Nguyễn Văn Thủy] BL-10 — ghi dấu "chia theo tỷ lệ %" vào ảnh chụp đơn vị để màn đọc lại tỷ lệ, Chạy thử lại giữ đúng cách chia (đóng góp)
+  const units: (DonViChup & { theoTyLe?: boolean })[] = dsDonVi.map((u) => ({
+    code: u.code, name: u.name, parentCode: u.parentCode, laShop: u.laShop, nhanPhanBo: u.nhanPhanBo, tierCode: u.tierCode, tierName: u.tierName,
+    weight: tyLe && u.laShop && u.nhanPhanBo ? tyLe[u.code] ?? 0 : u.weight,
     soNgay: soNgay[u.code] ?? null,
+    ...(tyLe && u.laShop && u.nhanPhanBo ? { theoTyLe: true } : {}),
   }));
   if (!units.some((u) => u.nhanPhanBo)) throw Errors.validation('Toàn chuỗi không có shop nào nhận phân bổ — khai đơn vị loại Cửa hàng ở Cơ cấu tổ chức');
   const nguon = await nguonChung(trx, auth.tenantId, k);
@@ -276,6 +300,12 @@ export async function chayThu(trx: Db, auth: AuthContext, input: z.infer<typeof 
 
   let id: string;
   let code: string;
+  // Đổi tỷ lệ / trọng số so với lần chạy thử đang có: lần cũ giữ lại (huỷ, có lý do), lập bản mới (FR54).
+  if (cur && khoaTrongSo(cur.snapshot) !== khoaTrongSo(units)) {
+    await sql`UPDATE allocation_runs SET status = 'reversed', reversed_by = ${auth.actorName || auth.actor}, reversed_at = now(), reverse_reason = 'Đổi tỷ lệ phân bổ: lập bản mới', updated_at = now() WHERE id = ${cur.id}`.execute(trx);
+    await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'cost_allocation.reverse', objectType: 'allocation_run', objectId: cur.code, after: { reason: 'Đổi tỷ lệ phân bổ: lập bản mới' } });
+    cur = undefined;
+  }
   if (cur) {
     id = cur.id; code = cur.code;
     await sql`UPDATE allocation_runs SET threshold = ${nguong}, snapshot = ${snap}::jsonb, sources = ${JSON.stringify(nguon)}::jsonb, warnings = ${JSON.stringify(kq.canhBao)}::jsonb,
@@ -522,6 +552,7 @@ export async function chiTiet(trx: Db, tenantId: string, id: string, nguoiXem?: 
   return {
     ...tomTat(r), laNguoiChay: nguoiXem !== undefined && r.run_by === nguoiXem.actor, chuSoHuu: nguoiXem !== undefined && laChuSoHuu(nguoiXem), nguonDoi, canhBao, boQua: r.skipped, bienDong: r.variances.map((v) => ({ ...v, giaiTrinh: r.explanations[v.shop] ?? '' })), soNgay: r.shop_days,
     nguon: r.sources,
+    tyLe: r.snapshot.some((u) => u.theoTyLe) ? Object.fromEntries(r.snapshot.filter((u) => u.theoTyLe).map((u) => [u.code, u.weight])) : null,
     chungTuNguon: nguoiXem ? await chungTuNguon(trx, tenantId, r, ls) : [],
     hachToan: nguoiXem ? await hachToan(trx, tenantId, r) : [],
     donVi: r.snapshot.map((u) => ({ code: u.code, name: u.name, parentCode: u.parentCode })),
@@ -630,6 +661,9 @@ export async function phanBoChiPhiRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(await dsLanChay(db, authOf(req).tenantId, req.query.ky)) });
   r.get('/api/v1/ke-toan/phan-bo-chi-phi/bao-cao', { preHandler: xem, schema: { tags, summary: 'P&L shop / chi nhánh trước – sau phân bổ, chi phí theo hạng', querystring: kyQ.extend({ run: z.string().regex(/^\d+$/).optional() }) },
     handler: async (req) => ok(await baoCao(db, authOf(req).tenantId, req.query.ky, req.query.run)) });
+  // [2026-12-24 06:30 AM Nguyễn Văn Thủy] BL-10 — danh sách shop nhận phân bổ (kèm trọng số hạng) cho lưới nhập tỷ lệ % ở màn Chạy thử (đóng góp)
+  r.get('/api/v1/ke-toan/phan-bo-chi-phi/shop-nhan', { preHandler: xem, schema: { tags, summary: 'Shop đang nhận phân bổ chi phí chung, kèm hạng và trọng số hạng' },
+    handler: async (req) => ok((await shopVaTrongSo(db, authOf(req).tenantId)).filter((u) => u.nhanPhanBo).map((u) => ({ code: u.code, name: u.name, parentCode: u.parentCode, tierName: u.tierName, weight: u.weight }))) });
   r.get('/api/v1/ke-toan/phan-bo-chi-phi/:id', { preHandler: xem, schema: { tags, summary: 'Chi tiết lần chạy phân bổ (bảng kê)', params: idIn },
     handler: async (req) => { const a = authOf(req); return ok(await chiTiet(db, a.tenantId, req.params.id, a)); } });
   mountActions(app, phanBoActions);

@@ -13,7 +13,7 @@
  *   - Đổi đơn vị tính / giá của mặt hàng thì chạm products.updated_at → luồng mặt hàng mang theo trọn bộ đơn vị tính.
  *   - Xoá (mặt hàng, dòng giá, bảng giá) ghi dấu xoá vào catalog_trash (catalog 'tombstone.<loại>', 0160) để hệ thống bán hàng xoá theo.
  */
-import { mucDichTheoNhom } from './muc-dich-nhom.js';
+import { mucDichTheoNhom, nhomLaDichVu } from './muc-dich-nhom.js';
 import { sql } from 'kysely';
 import { toNumber, type Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
@@ -266,7 +266,9 @@ export async function saveProduct(trx: Db, tenantId: string, actor: string, sku:
     b = { ...b, units: b.units.map((u) => { const n = u.unit.replace(/\s+/g, ' ').trim(); return { ...u, unit: known.get(n.toLowerCase()) ?? n }; }) };
     if (b.prices) b = { ...b, prices: b.prices.map((pr) => ({ ...pr, unit: b.units!.find((u) => u.unit.toLowerCase() === pr.unit.trim().toLowerCase())?.unit ?? pr.unit })) };
     const ur = unitRule(b.units!);
-    if (ur) loi.push(ruleFinding(ur.code, ur.vars));
+    // [2026-12-23 03:40 PM Nguyễn Văn Thủy] LOI-HDSD-#38 — dịch vụ (nhóm vai trò Dịch vụ) không khai đơn vị tính thì không chặn, khớp lời ghi trên form (đóng góp)
+    const dvKhongDvt = ur && !b.units!.length && await nhomLaDichVu(trx, tenantId, b.groupCode ?? (exists ? (await trx.selectFrom('products').select('group_code').where('tenant_id', '=', tenantId).where('sku', '=', sku).executeTakeFirst())?.group_code : undefined));
+    if (ur && !dvKhongDvt) loi.push(ruleFinding(ur.code, ur.vars));
   }
   for (const [kind, v] of [['group', b.groupCode], ['industry', b.industryCode], ['brand', b.brandCode], ['type', b.typeCode]] as const) {
     if (!v) continue;
@@ -480,10 +482,12 @@ export async function listPriceLists(trx: Db, tenantId: string) {
   ]);
   const n = new Map(counts.map((c) => [c.price_list_code, Number(c.n)]));
   // [2026-12-15 03:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-028: bảng tự động của chi nhánh (autoBranchCode) + phạm vi giá tự động (autoScope, đọc ở bảng toàn công ty) — cột 0251 (đóng góp)
-  const them = (l: object) => l as { auto_branch_code?: string; auto_scope?: string };
+  // [2026-12-23 10:36 AM Võ Hoàng] NGHIEM-THU — NT-DM-030: + autoLevels — các cấp tổ chức có bảng giá tự động riêng (0266; chưa lưu = Chi nhánh) (đóng góp)
+  const them = (l: object) => l as { auto_branch_code?: string; auto_scope?: string; auto_levels?: string[] | null };
+  const capCua = (l: object) => { const c = (them(l).auto_levels ?? []).filter(Boolean); return c.length ? c : ['Chi nhánh']; };
   return lists.map((l) => ({
     code: l.code, name: l.name, isCompany: l.is_company, isAuto: l.is_auto, isActive: l.is_active, note: l.note, updatedAt: l.updated_at,
-    ...(l.is_auto ? { autoBranchCode: them(l).auto_branch_code ?? '', autoScope: them(l).auto_scope === 'branch' ? 'branch' : 'company' } : {}),
+    ...(l.is_auto ? { autoBranchCode: them(l).auto_branch_code ?? '', autoScope: them(l).auto_scope === 'branch' ? 'branch' : 'company', ...(them(l).auto_branch_code ? {} : { autoLevels: capCua(l) }) } : {}),
     branchCodes: branches.filter((b) => b.price_list_code === l.code).map((b) => b.branch_code).sort(),
     pricedRows: n.get(l.code) ?? 0,
   }));

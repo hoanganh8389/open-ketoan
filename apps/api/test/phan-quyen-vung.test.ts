@@ -1,5 +1,6 @@
 // [2026-11-17 04:40 PM khanhtd] NT-HT-003 — GĐ5 (§15): gán vai trò tại nút sơ đồ tổ chức (vùng, gồm cây con)
 // [2026-11-20 Nguyễn Văn Thủy] cây đơn vị một bảng (0174): vùng = đơn vị nhóm; dựng cây qua /api/v1/co-cau/units; phạm vi gồm cả đơn vị nhóm trong nhánh (đóng góp)
+// [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Sơ đồ tổ chức: MB (Miền Bắc) → HN (Hà Nội) → cửa hàng CN01; MB → cửa hàng CN03; MN (Miền Nam) → cửa hàng CN02.
  * "ql" vai trò chính Nhân viên + "Quản lý vùng" (Cho reports:read, ledger:read, documents:read, catalog:write) gán TẠI nút MB.
@@ -40,7 +41,6 @@ beforeAll(async () => {
   const r = ok(await call(ctx, 'POST', '/api/v1/roles', { code: 'ql_vung', label: 'Quản lý vùng', kind: 'job', baseRole: 'staff', reason: 'Vai trò thử vùng' }));
   for (const p of ['reports:read', 'ledger:read', 'documents:read', 'catalog:write']) ok(await call(ctx, 'POST', `/api/v1/roles/${r.id}/rules`, { permission: p, effect: 'allow', reason: 'Luật thử vùng' }));
   ok(await call(ctx, 'POST', `/api/v1/users/${qlId}/roles`, { tenantRoleId: r.id, scopeType: 'org_unit', scopeId: nid.MB, reason: 'Gán tại Miền Bắc' }));
-  ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn (test vùng)' }));
   tok = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'ql@vung.local', password: 'Vung@12345' } })).json().data.token;
 });
 
@@ -84,7 +84,7 @@ describe('GĐ5 — gán vai trò tại nút sơ đồ tổ chức', () => {
     ok(await call(ctx, 'POST', '/api/v1/co-cau/units', { code: 'TRONG', name: 'Vùng trống', parentCode: '' }));
     ok(await call(ctx, 'POST', '/api/v1/co-cau/units', { code: 'TRONG-1', name: 'Đơn vị trong vùng trống', parentCode: 'TRONG' }));
     const v = (ok(await call(ctx, 'GET', '/api/v1/quyen-chi-nhanh/vung')) as { id: string; code: string }[]).find((x) => x.code === 'TRONG')!;
-    const a = ok(await call(ctx, 'POST', `/api/v1/users/${qlId}/roles`, { role: 'viewer', scopeType: 'org_unit', scopeId: v.id, reason: 'Gán tại vùng trống' })) as { id: string };
+    const a = ok(await call(ctx, 'POST', `/api/v1/users/${qlId}/roles`, { role: 'vitri_kiem_soat_noi_bo', scope: { type: 'org_unit', id: v.id }, reason: 'Gán tại vùng trống' })) as { id: string };
     const stop = await call(ctx, 'PATCH', '/api/v1/co-cau/units/TRONG', { isActive: false });
     expect(stop.status, JSON.stringify(stop.body)).toBe(409);
     expect(JSON.stringify(stop.body)).toContain('ql@vung.local');
@@ -101,22 +101,17 @@ describe('GĐ5 — gán vai trò tại nút sơ đồ tổ chức', () => {
   });
 
   it('API gán: nút không thuộc đơn vị → 404; thiếu scopeId → 400', async () => {
-    expect((await call(ctx, 'POST', `/api/v1/users/${qlId}/roles`, { role: 'accountant', scopeType: 'org_unit', scopeId: '999999999', reason: 'Thử' })).status).toBe(404);
-    expect((await call(ctx, 'POST', `/api/v1/users/${qlId}/roles`, { role: 'accountant', scopeType: 'org_unit', reason: 'Thử' })).status).toBe(400);
+    expect((await call(ctx, 'POST', `/api/v1/users/${qlId}/roles`, { role: 'vitri_ke_toan_tong_hop', scope: { type: 'org_unit', id: '999999999' }, reason: 'Thử' })).status).toBe(404);
+    expect((await call(ctx, 'POST', `/api/v1/users/${qlId}/roles`, { role: 'vitri_ke_toan_tong_hop', scope: { type: 'org_unit' }, reason: 'Thử' })).status).toBe(400);
   });
 
-  it('cửa nạp (requireScope của Core, công tắc tắt): Kế toán gán tại Miền Bắc nộp chứng từ bán CN01 → được, CN02 → 403', async () => {
-    const kt = ok(await call(ctx, 'POST', '/api/v1/users', { email: 'kt@vung.local', fullName: 'Kế toán Miền Bắc', role: 'viewer', password: 'Vung@12345' }));
-    ok(await call(ctx, 'POST', `/api/v1/users/${kt.id}/roles`, { role: 'accountant', scopeType: 'org_unit', scopeId: nid.MB, reason: 'Kế toán Miền Bắc' }));
-    ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'off', reason: 'Tắt để kiểm cửa nạp' }));
+  it('cửa nạp (requireScope của Core): Kế toán gán tại Miền Bắc nộp chứng từ bán CN01 → được, CN02 → 403', async () => {
+    const kt = ok(await call(ctx, 'POST', '/api/v1/users', { email: 'kt@vung.local', fullName: 'Kế toán Miền Bắc', role: 'staff', password: 'Vung@12345' }));
+    ok(await call(ctx, 'POST', `/api/v1/users/${kt.id}/roles`, { role: 'vitri_ke_toan_tong_hop', scope: { type: 'org_unit', id: nid.MB }, reason: 'Kế toán Miền Bắc', confirmPassword: 'Test@123' }));
     const t = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'kt@vung.local', password: 'Vung@12345' } })).json().data.token;
     const nop = (docKey: string, branchCode: string) => ctx.app.inject({ method: 'POST', url: '/api/v1/documents',
       payload: { ...saleDoc({ docKey, docNo: docKey, version: 1 }), branchCode } as never, headers: { authorization: `Bearer ${t}`, 'idempotency-key': `vung-${docKey}` } });
-    try {
-      expect((await nop('VUNG-CN01', 'CN01')).statusCode).not.toBe(403);
-      expect((await nop('VUNG-CN02', 'CN02')).statusCode).toBe(403);
-    } finally {
-      ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật lại' }));
-    }
+    expect((await nop('VUNG-CN01', 'CN01')).statusCode).not.toBe(403);
+    expect((await nop('VUNG-CN02', 'CN02')).statusCode).toBe(403);
   });
 });

@@ -56,6 +56,9 @@ export const cashMovementActions: AnyActionDef[] = [
     expose: { http: { method: 'GET', path: '/api/v1/cash-movements' }, mcp: true, ai: 'read' },
     handler: async (ctx, i) => {
       const prefix = i.kind === 'cash' ? '111%' : '112%';
+      // [2026-12-23 09:20 PM Nguyễn Văn Thủy] LOI-HDSD-#17 — chỉ bỏ hai loại phiếu tiền CỦA CHÍNH màn (tiền mặt: phiếu thu/chi; tiền gửi: báo có/UNC);
+      // phiếu chi nộp tiền mặt vào ngân hàng (Nợ 112 / Có 111) là phiếu tiền mặt nên phải hiện ở màn tiền gửi, và ngược lại (đóng góp)
+      const ownTypes = CASH_DOC_TYPES.filter((t) => (i.kind === 'cash') === !t.startsWith('bank_'));
       const codes = i.branchCodes ? i.branchCodes.split(',').map((x) => x.trim()).filter((x) => x && x !== '-') : null;
       if (codes && !codes.length) return [];
       const s = i.search?.trim();
@@ -76,7 +79,7 @@ export const cashMovementActions: AnyActionDef[] = [
           LEFT JOIN partners p ON p.id = d.partner_id
          WHERE l.tenant_id = ${ctx.tenant.id}
            AND l.account_code LIKE ${prefix}
-           AND (d.doc_type <> ALL(${CASH_DOC_TYPES}::text[]) OR d.status NOT IN ('pending', 'posted'))
+           AND (d.doc_type <> ALL(${ownTypes}::text[]) OR d.status NOT IN ('pending', 'posted'))
            AND l.posting_date BETWEEN ${i.from}::date AND ${i.to}::date
            ${codes ? sql`AND b.code = ANY(${codes}::text[])` : sql``}
            ${s ? sql`AND (d.doc_no ILIKE ${'%' + s + '%'} OR p.name ILIKE ${'%' + s + '%'} OR p.code = ${s})` : sql``}

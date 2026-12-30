@@ -56,7 +56,8 @@ import { postingConfigRepository } from '../posting-config/posting-config.reposi
 import { hasTaxInvoice, isStockDocument, needsBranchContext, postingService, type PostContext } from '../posting/posting.service.js';
 import { transferPairBranchId, transferUnitDecision } from '../posting/internal-unit.js';
 import { assertKnownItems, assertNoDraftItems, remindAutoCreated } from '../intake/draft-items.js';
-import { preflight } from '../intake/preflight.js';
+// [2026-12-24 02:21 PM Johnny Chu - Chu Hoàng Anh] L-233 — băm nội dung dùng chung với tiền kiểm
+import { documentContentHash, preflight } from '../intake/preflight.js';
 import type { StockContext } from '../posting/rules/sale.rule.js';
 import { inventoryMovementRepository } from '../inventory/inventory-movement.repository.js';
 import { apDungKhoGiuHo } from '../inventory/kho-giu-ho.js';
@@ -68,6 +69,10 @@ import { applyReceiptConfirmation, confirmationMatches, loadReceiptConfirmation,
 import { policyFindings, policyHold } from '../intake/policy-check.js';
 // [2026-11-09 08:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-51b (26 §4.2, K1): cửa nạp đếm lượt dùng thư viện theo kênh (không từ chối, không hold)
 import { countLibraryUsage } from '../intake/library-check.js';
+// [2026-12-20 11:32 PM Johnny Chu - Chu Hoàng Anh] BL-03 — một lần thu chỉ ghi tiền một lần
+import { claimCollections, collectionCheckStrict, suspectedDuplicates } from '../intake/collection.js';
+// [2026-12-24 02:40 PM Johnny Chu - Chu Hoàng Anh] BL-30 — cổng ghi sổ Store Day (BL-30-CONG-GHI-SO.md §3): một lời gọi trước bước định khoản
+import { storeDayGate, storeDayOnCancel } from '../store-day/gate.js';
 import { sql } from 'kysely';
 
 // [2026-11-01 03:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-010 — cửa nạp không import adapter kết nối: adapter đăng ký bộ chuẩn hoá chứng từ đẩy vào (registerIncomingPreparer ở app.ts)
@@ -376,6 +381,7 @@ export async function requestCancelIn(trx: Db, auth: AuthContext, docKey: string
   const row = await documentRepository.findByKeyForUpdate(trx, auth.tenantId, docKey);
   if (!row) throw Errors.notFound(`chứng từ ${docKey}`);
   if (row.status === 'cancelled') return { requested: false, reversed: 0 };
+  await storeDayOnCancel(trx, auth.tenantId, row); // [2026-12-24 05:10 PM Johnny Chu - Chu Hoàng Anh] BL-30 — huỷ chứng từ của ngày đã đóng: bắt đánh giá lại, dừng lần chuyển
   if (!opts.hold && (await isAutoMode(trx, auth.tenantId, row.doc_type))) {
     const reversed = await reverseActiveEntries(trx, auth.tenantId, auth.actor, row.id, `Huỷ chứng từ: ${reason}`);
     await taxInvoiceRepository.removeForDocument(trx, row.id);
@@ -397,7 +403,7 @@ export async function requestCancelIn(trx: Db, auth: AuthContext, docKey: string
  */
 export async function draftDocumentIn(trx: Db, auth: AuthContext, doc: IngestDocument, opts: { preview?: boolean } = {}): Promise<IngestResult> {
   assertTotals(doc);
-  return postDocumentIn(trx, auth, doc, opts.preview ? { post: true, force: true } : { hold: true });
+  return postDocumentIn(trx, auth, doc, opts.preview ? { post: true, force: true, preview: true } : { hold: true }); // [2026-12-24 02:40 PM Johnny Chu - Chu Hoàng Anh] BL-30 — xem trước không qua cổng
 }
 
 // [2026-11-02 12:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-011 — submitDocumentIn: cửa nạp trong giao dịch của người gọi (ctx.ledger.submit, action core.document.submit — ADR-0011 D5)
@@ -423,6 +429,9 @@ function emitReversed(trx: Db, auth: AuthContext, row: { doc_key: string; doc_ty
 }
 
 /** Ghi một dòng nhật ký định khoản (posting_log). */
+// [2026-12-24 05:14 PM Johnny Chu - Chu Hoàng Anh] L-233A — tiền tố dòng posting_log khi `force` ghi đè cùng phiên bản khác nội dung (BIZCITY-DOCUMENT-v1 §7.3)
+export const OVERWRITE_SAME_VERSION_NOTE = 'core.documents.overwrite-same-version';
+
 export async function logPosting(trx: Db, v: {
   tenantId: string; eventId: string; docType: string; docNo: string; version: number;
   action: 'receive' | 'post' | 'repost' | 'error' | 'cancel' | 'cancel_request' | 'unpost'; entryIds?: string[]; reversed?: number; total?: number | null; message?: string | null; actor: string;
@@ -448,7 +457,7 @@ export async function logPosting(trx: Db, v: {
  * Mỗi bước ghi nhật ký định khoản (posting_log).
  */
 // [2026-11-10 11:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-022 — S022-17 (RV-R1-06): một chỗ gắn ngữ cảnh chứng từ vào lỗi Kernel (BIZCITY-ERRORS-v1 §4b mục 4)
-export async function postDocumentIn(trx: Db, auth: AuthContext, doc: IngestDocument, opts: { force?: boolean; post?: boolean; hold?: boolean; guard?: string } = {}): Promise<IngestResult> {
+export async function postDocumentIn(trx: Db, auth: AuthContext, doc: IngestDocument, opts: { force?: boolean; post?: boolean; hold?: boolean; guard?: string; preview?: boolean } = {}): Promise<IngestResult> {
   try {
     return await postDocumentInner(trx, auth, doc, opts);
   } catch (err) {
@@ -456,7 +465,7 @@ export async function postDocumentIn(trx: Db, auth: AuthContext, doc: IngestDocu
   }
 }
 
-async function postDocumentInner(trx: Db, auth: AuthContext, doc: IngestDocument, opts: { force?: boolean; post?: boolean; hold?: boolean; guard?: string } = {}): Promise<IngestResult> {
+async function postDocumentInner(trx: Db, auth: AuthContext, doc: IngestDocument, opts: { force?: boolean; post?: boolean; hold?: boolean; guard?: string; preview?: boolean } = {}): Promise<IngestResult> {
   // [2026-11-02 10:43 AM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.14 (ADR-0011 D5 mức 2): khoá app chỉ nộp chứng từ của app — docKey `<app>:…`, sourceSystem = app; một chỗ chặn cho mọi cửa nạp
   // Khoá app ngoài tiến trình (ADR-0011 mức 2): như module mức 1, chỉ nộp / sửa chứng từ mang tiền tố của app. Đặt ở đây để
   // mọi cửa (POST /documents, /documents/submit, nhận theo lô) cùng một luật.
@@ -494,10 +503,25 @@ async function postDocumentInner(trx: Db, auth: AuthContext, doc: IngestDocument
     if (existing.version > doc.version) {
       throw Errors.conflict(`Đã có phiên bản ${existing.version} mới hơn phiên bản gửi lên (${doc.version})`);
     }
-    if (existing.version === doc.version && (existing.status === 'posted' || existing.status === 'pending') && !opts.force && !opts.post) {
-      return { docKey: doc.docKey, version: doc.version, status: 'unchanged' as const };
+    // [2026-12-24 05:14 PM Johnny Chu - Chu Hoàng Anh] L-233A — §7.3: `post` một mình không còn là cớ ghi đè — chỉ `force` mới bỏ qua phép so băm (trước đây `post` cũng bỏ qua)
+    if (existing.version === doc.version && (existing.status === 'posted' || existing.status === 'pending') && !opts.force) {
+      // [2026-12-24 02:21 PM Johnny Chu - Chu Hoàng Anh] L-233 — BIZCITY-DOCUMENT-v1 §7.3 (RV-R1-08): cùng mã + cùng phiên bản mà nội dung khác thì 409, không ghi gì; trước đây trả "unchanged" nên phần sửa mất im lặng
+      const existingHash = documentContentHash(existing.payload);
+      const incomingHash = documentContentHash(doc);
+      if (existingHash !== incomingHash) {
+        throw Errors.conflict(
+          `Chứng từ ${doc.docKey} phiên bản ${doc.version} đã nhận với nội dung khác — sửa chứng từ thì tăng version rồi gửi lại (IN-BIZ-005)`,
+          { reason: 'VERSION_CONTENT_MISMATCH', code: 'IN-BIZ-005', docKey: doc.docKey, version: doc.version, existingHash, incomingHash },
+        );
+      }
+      // [2026-12-24 05:14 PM Johnny Chu - Chu Hoàng Anh] L-233A — cùng nội dung mà có `post` thì đi tiếp như cũ (ghi sổ lại bản đã nhận); không `post` thì "unchanged"
+      if (!opts.post) return { docKey: doc.docKey, version: doc.version, status: 'unchanged' as const };
     }
   }
+  // [2026-12-24 05:14 PM Johnny Chu - Chu Hoàng Anh] L-233A — §7.3: `force` ghi đè bản đã nhận cùng phiên bản mà nội dung khác → để lại dấu vết (băm cũ, băm mới), không nội dung
+  const overwriteSameVersion = existing && opts.force && existing.version === doc.version && (existing.status === 'posted' || existing.status === 'pending')
+    ? { existingHash: documentContentHash(existing.payload), incomingHash: documentContentHash(doc) }
+    : null;
 
   // Thông tin thuế kế toán đã bổ sung (ACC78): hoá đơn về muộn, sửa ký hiệu, người bán… Nội dung gốc vẫn lưu nguyên.
   // Kế toán xác nhận đã nhận tiền (phiếu chuyển tiền "sent"): ghi như "received" nếu còn khớp nội dung.
@@ -525,6 +549,11 @@ async function postDocumentInner(trx: Db, auth: AuthContext, doc: IngestDocument
     if (existing.version !== doc.version) await documentRepository.archiveVersion(trx, existing.id, existing.version, existing.payload, existing.received_at, oldPolicyCheck);
     // Nguồn gửi lại phiếu (phiên bản mới) sau khi đã báo xoá: phiếu còn → bỏ đánh dấu Chờ huỷ.
     await documentRepository.update(trx, existing.id, { ...fields, received_at: new Date(), ...(newVersion ? { cancel_requested_at: null, cancel_reason: null } : {}) });
+    // [2026-12-24 05:14 PM Johnny Chu - Chu Hoàng Anh] L-233A — bằng chứng `core.documents.overwrite-same-version` ở posting_log (bảng có sẵn, không migration); giữ nội dung cũ cần đợt B
+    if (overwriteSameVersion && overwriteSameVersion.existingHash !== overwriteSameVersion.incomingHash) {
+      await logPosting(trx, { tenantId: auth.tenantId, eventId: existing.id, docType: doc.docType, docNo: doc.docNo, version: doc.version, action: 'receive', total: doc.totals.total, actor: auth.actor,
+        message: `${OVERWRITE_SAME_VERSION_NOTE} ${overwriteSameVersion.existingHash} → ${overwriteSameVersion.incomingHash}` });
+    }
   } else {
     docId = (await documentRepository.insert(trx, { tenant_id: auth.tenantId, doc_key: doc.docKey, created_by: auth.actor, ...fields })).id;
   }
@@ -533,11 +562,23 @@ async function postDocumentInner(trx: Db, auth: AuthContext, doc: IngestDocument
   const log = (action: 'receive' | 'post' | 'repost', extra: { entryIds?: string[]; reversed?: number; message?: string; policyVersion?: number | null } = {}) =>
     logPosting(trx, { tenantId: auth.tenantId, eventId: docId, docType: doc.docType, docNo: doc.docNo, version: doc.version, action, total: doc.totals.total, actor: auth.actor, ...extra });
 
+  // [2026-12-20 11:32 PM Johnny Chu - Chu Hoàng Anh] BL-03 — phiếu bán / thu cùng bill, cùng số tiền mà thiếu mã lần thu: nhắc; đơn vị bật nghiêm thì chờ duyệt
+  const suspects = await suspectedDuplicates(trx, auth.tenantId, doc);
+  const suspectNote = suspects.length ? `Cần xác minh: có thể trùng lần thu đã ghi ở ${suspects.join(', ')} (IN-BIZ-010)` : undefined;
+  const suspectOnHold = Boolean(suspectNote) && !opts.post && (await collectionCheckStrict(trx, auth.tenantId));
+
   // Chưa định khoản: chờ ở trạm ACC14.
   // hold: chứng từ kéo về từ hệ thống kết nối luôn chờ, không theo chế độ định khoản của loại chứng từ.
-  if (!opts.post && (opts.hold || policyOnHold || (await needsApproval(trx, auth.tenantId, doc.docType)))) {
-    await documentRepository.update(trx, docId, { status: 'pending', error_code: null, error_message: null });
+  if (!opts.post && (opts.hold || policyOnHold || suspectOnHold || (await needsApproval(trx, auth.tenantId, doc.docType)))) {
+    await documentRepository.update(trx, docId, { status: 'pending', error_code: suspectOnHold ? 'IN-BIZ-010' : null, error_message: suspectOnHold ? suspectNote! : null });
     if (newVersion) await log('receive', existing?.posted_version ? { message: `Phiên bản mới; sổ đang theo phiên bản ${existing.posted_version}` } : {});
+    return { docKey: doc.docKey, version: doc.version, status: 'pending' as const };
+  }
+  // [2026-12-24 02:40 PM Johnny Chu - Chu Hoàng Anh] BL-30 — cổng Store Day: trong phạm vi mà ngày chưa đóng ⇒ nhận thì giữ chờ ở ACC14, ghi thì từ chối (409); sổ cái không đổi.
+  const gate = await storeDayGate(trx, auth, doc, { branchId, docId, explicit: Boolean(opts.post), newVersion, preview: opts.preview });
+  if (!gate.pass) {
+    await documentRepository.update(trx, docId, { status: 'pending', error_code: gate.code, error_message: gate.message });
+    if (newVersion) await log('receive', { message: gate.message });
     return { docKey: doc.docKey, version: doc.version, status: 'pending' as const };
   }
 
@@ -555,9 +596,24 @@ async function postDocumentInner(trx: Db, auth: AuthContext, doc: IngestDocument
   // Trùng phần số liệu, chỉ khác thông tin đầu (vừa có số hoá đơn, đổi diễn giải…): cập nhật tại chỗ, không đảo (0062).
   const reuseBody = new Map<string, string[]>();
   for (const e of active) if (e.body_hash) reuseBody.set(e.body_hash, [...(reuseBody.get(e.body_hash) ?? []), String(e.id)]);
+  // [2026-12-20 11:32 PM Johnny Chu - Chu Hoàng Anh] BL-03 — giữ mã lần thu trước khi ghi: cùng mã đã ghi ở chứng từ khác thì không ghi tiền lần nữa, hoặc giữ chờ
+  const collections = await claimCollections(trx, auth.tenantId, docId, branchId, doc);
+  if (collections.hold) {
+    const { code, collectionId, holderDocNo } = collections.hold;
+    const message = code === 'IN-BIZ-008'
+      ? `Lần thu ${collectionId} đã ghi tiền ở chứng từ ${holderDocNo} (${code})`
+      : `Mã lần thu ${collectionId} đang ở chứng từ ${holderDocNo} với số tiền, hình thức, chi nhánh hoặc bill khác (${code})`;
+    await documentRepository.update(trx, docId, { status: 'pending', error_code: code, error_message: message });
+    await log('receive', { message });
+    return { docKey: doc.docKey, version: doc.version, status: 'pending' as const, error: { code, message } };
+  }
+  const collectionNotes = [...collections.recorded].map(([id, docNo]) => `Lần thu ${id} đã ghi ở ${docNo}, không ghi tiền lần nữa`);
+  if (suspectNote) collectionNotes.push(suspectNote);
+
   const kept: string[] = [];
   const updated: string[] = [];
   const postCtx: PostContext = {
+    recordedCollections: new Set(collections.recorded.keys()),
     tenantId: auth.tenantId,
     actor: auth.actor,
     sourceDocumentId: docId,
@@ -591,7 +647,7 @@ async function postDocumentInner(trx: Db, auth: AuthContext, doc: IngestDocument
   if (doc.docType === 'customer_payment' || doc.docType === 'supplier_payment') await settleByInvoiceKeys(trx, auth.tenantId, docId, auth.actor);
   else if (isTradeDocument(doc)) {
     if (doc.docType === 'sale') await settleOffsets(trx, auth.tenantId, docId, auth.actor);
-    await settleLinkedTo(trx, auth.tenantId, doc.docKey, auth.actor);
+    await settleLinkedTo(trx, auth.tenantId, doc.docKey, auth.actor, doc.docType);
   }
   // [2026-12-19 10:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: lưu căn cứ cùng / khác đơn vị công nợ của lần ghi sổ này (accounting_events.unit_decision, 0260)
   if (stock?.unitDecision) await sql`UPDATE accounting_events SET unit_decision = ${JSON.stringify(stock.unitDecision)}::jsonb WHERE id = ${docId}`.execute(trx);
@@ -601,7 +657,7 @@ async function postDocumentInner(trx: Db, auth: AuthContext, doc: IngestDocument
     docKey: doc.docKey, docType: doc.docType, docNo: doc.docNo, version: doc.version, entryIds, reversed, kept: kept.length, total: doc.totals.total,
   });
   const repost = Boolean(active.length);
-  await log(repost ? 'repost' : 'post', { entryIds, reversed, policyVersion: postCtx.policyVersion ?? null, message: repost ? (kept.length ? `Giữ ${kept.length} bút toán${updated.length ? ` (cập nhật thông tin đầu ${updated.length}: số hoá đơn, diễn giải…)` : ' không đổi'}${entryIds.length ? `; đảo ${reversed}, ghi ${entryIds.length} bút toán mới` : '; không có gì thay đổi'}` : `Đảo ${reversed}, ghi ${entryIds.length} bút toán mới`) : undefined });
+  await log(repost ? 'repost' : 'post', { entryIds, reversed, policyVersion: postCtx.policyVersion ?? null, message: [repost ? (kept.length ? `Giữ ${kept.length} bút toán${updated.length ? ` (cập nhật thông tin đầu ${updated.length}: số hoá đơn, diễn giải…)` : ' không đổi'}${entryIds.length ? `; đảo ${reversed}, ghi ${entryIds.length} bút toán mới` : '; không có gì thay đổi'}` : `Đảo ${reversed}, ghi ${entryIds.length} bút toán mới`) : undefined, ...collectionNotes].filter(Boolean).join('; ') || undefined });
   return { docKey: doc.docKey, version: doc.version, status: 'posted' as const, entryIds, kept: kept.length, updated: updated.length, reversed };
 }
 
@@ -919,7 +975,7 @@ export const documentService = {
     class Rollback extends Error { constructor(readonly data: unknown) { super('rollback'); } }
     try {
       await db.transaction().execute(async (trx) => {
-        const res = await postDocumentIn(trx, auth, { ...parsed.data, version: row.version }, { post: true, force: true });
+        const res = await postDocumentIn(trx, auth, { ...parsed.data, version: row.version }, { post: true, force: true, preview: true }); // [2026-12-24 02:40 PM Johnny Chu - Chu Hoàng Anh] BL-30 — xem trước, giao dịch huỷ
         const ids = res.entryIds ?? [];
         const entries = ids.length ? await trx.selectFrom('ledger_entries as e').innerJoin('branches as b', 'b.id', 'e.branch_id')
           .select(['e.id', 'e.posting_date', 'e.description', 'e.total', 'e.doc_type', 'e.doc_no', 'b.code as branch_code']).where('e.id', 'in', ids).orderBy('e.id').execute() : [];
@@ -962,7 +1018,7 @@ export const documentService = {
     const probe = { ...doc, docKey: `xem-thu:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`, version: 1 } as IngestDocument;
     try {
       await db.transaction().execute(async (trx) => {
-        const res = await postDocumentIn(trx, auth, probe, { post: true, force: true });
+        const res = await postDocumentIn(trx, auth, probe, { post: true, force: true, preview: true }); // [2026-12-24 02:40 PM Johnny Chu - Chu Hoàng Anh] BL-30 — xem trước, giao dịch huỷ
         const ids = res.entryIds ?? [];
         const lines = ids.length ? await trx.selectFrom('ledger_lines as l')
           .innerJoin('ledger_entries as e', 'e.id', 'l.entry_id')
@@ -1042,6 +1098,7 @@ export const documentService = {
     if (row.status === 'cancelled') return { reversed: 0 };
     assertCanModify(auth, row, 'huỷ');
     await assertDateRules(trx, auth, 'huỷ', [row.doc_date]);
+    await storeDayOnCancel(trx, auth.tenantId, row); // [2026-12-24 05:10 PM Johnny Chu - Chu Hoàng Anh] BL-30 — đổi dữ liệu ngày đã đóng: bắt đánh giá lại, dừng lần chuyển
     const reversed = await reverseActiveEntries(trx, auth.tenantId, auth.actor, row.id, `Huỷ chứng từ: ${reason}`);
     await taxInvoiceRepository.removeForDocument(trx, row.id);
     await inventoryMovementRepository.removeForDocument(trx, row.id);
@@ -1073,6 +1130,7 @@ export const documentService = {
     if (row.status === 'cancelled') throw Errors.validation(`${row.doc_no}: chứng từ đã huỷ`);
     assertCanModify(auth, row, 'huỷ');
     await assertDateRules(trx, auth, 'huỷ', [row.doc_date]);
+    await storeDayOnCancel(trx, auth.tenantId, row); // [2026-12-24 05:10 PM Johnny Chu - Chu Hoàng Anh] BL-30 — đổi dữ liệu ngày đã đóng: bắt đánh giá lại, dừng lần chuyển
     const reversed = await reverseActiveEntries(trx, auth.tenantId, auth.actor, row.id, `Bỏ định khoản: ${reason}`);
     await taxInvoiceRepository.removeForDocument(trx, row.id);
     await inventoryMovementRepository.removeForDocument(trx, row.id);

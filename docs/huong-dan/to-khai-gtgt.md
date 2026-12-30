@@ -4,8 +4,9 @@ Lập **tờ khai thuế GTGT mẫu 01/GTGT** (phương pháp khấu trừ) theo
 
 ## Màn Khai thuế
 
-- Thanh trên: **Thiết lập thông tin cơ quan thuế, tổ chức, cá nhân cung cấp dịch vụ thuế** (tên, mã số thuế, đại lý thuế, người ký), **Tải lại**, **Khai bổ sung ▾**, **Lập tờ khai ▾** (01/GTGT, 03/TNDN).
-- Bảng **Tờ khai tháng / Tờ khai quý**: Kỳ kê khai, Loại tờ khai (Lần đầu / Bổ sung lần n), Thông tư áp dụng, Trạng thái (Chưa nộp tờ khai / TCT đã chấp nhận), Chức năng: **Xem ▾** — Xem, Đánh dấu TCT chấp nhận, Xóa.
+- Thanh trên: **Lập tờ khai** (mũi tên bên cạnh: Tờ khai thuế GTGT khấu trừ 01/GTGT, Tờ khai quyết toán thuế TNDN 03/TNDN, Thiết lập thông tin cơ quan thuế, tổ chức, cá nhân cung cấp dịch vụ thuế), **Làm mới**, **Xuất**, **In**, **Cột**, **Hướng dẫn**.
+- Bảng **Tờ khai tháng / Tờ khai quý**: Kỳ kê khai, Mẫu, Loại tờ khai (Lần đầu / Bổ sung lần n), Thông tư áp dụng (theo kỳ: từ tháng 7/2026 là Thông tư 89/2026/TT-BTC, trước đó Thông tư 80/2021/TT-BTC), Trạng thái (Chưa nộp tờ khai / TCT đã chấp nhận). Bấm đúp một dòng để xem.
+- Tích một dòng: thanh chọn hiện **Xem**; tờ khai chưa nộp có thêm **Đánh dấu TCT chấp nhận**, **Xoá**; tờ khai đã được chấp nhận có **Khai bổ sung**.
 - Khung bên phải: tờ khai cần lập tháng này, năm nay.
 
 ## Lập tờ khai
@@ -23,14 +24,14 @@ Bảng kê 01-1, 01-2 có cột **Chi nhánh** để xem hoá đơn theo từng 
 
 ## Sau khi nộp
 
-Nộp tờ khai qua cổng thuế điện tử xong, ở danh sách chọn **Xem ▾ → Đánh dấu TCT chấp nhận**. Tờ khai đã chấp nhận bị khoá (không sửa, không xoá); muốn điều chỉnh thì **Khai bổ sung**.
+Nộp tờ khai qua cổng thuế điện tử xong, ở danh sách tích dòng tờ khai → **Đánh dấu TCT chấp nhận**. Tờ khai chưa nộp lập nhầm thì tích dòng → **Xoá**. Tờ khai đã chấp nhận bị khoá (không sửa, không xoá); muốn điều chỉnh thì **Khai bổ sung**.
 
 ## Khai bổ sung (01/KHBS)
 
 Dùng khi đã nộp tờ khai mà sau đó phát hiện sai sót: hoá đơn về muộn của kỳ đó, hoá đơn điều chỉnh, sửa ô nhập tay…
 
-1. Ở màn Khai thuế bấm **Khai bổ sung ▾**, chọn kỳ đã được chấp nhận.
-2. Phần mềm tính lại tờ khai theo sổ hoá đơn hiện tại và lập **bản giải trình 01/KHBS**. Phần mềm tính lại tờ khai theo sổ hoá đơn hiện tại và lập **bản giải trình 01/KHBS**:
+1. Ở danh sách tích dòng tờ khai đã được chấp nhận của kỳ → **Khai bổ sung**.
+2. Phần mềm tính lại tờ khai theo sổ hoá đơn hiện tại, giữ các ô nhập tay của lần khai mới nhất ([22], [37], [38]…), và lập **bản giải trình 01/KHBS**:
    - từng chỉ tiêu điều chỉnh: số đã kê khai, số điều chỉnh, chênh lệch;
    - số thuế phải nộp tăng thêm hoặc giảm, thay đổi của [43].
 3. Chọn **ngày dự kiến nộp tiền** để tính **tiền chậm nộp**:

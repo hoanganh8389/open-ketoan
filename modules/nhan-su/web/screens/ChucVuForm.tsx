@@ -15,7 +15,7 @@ function ChucVuForm({ pos, levels, onClose, onDone }: { pos: Position; levels: s
   const api = useApi();
   const qc = useQueryClient();
   const { t } = useT();
-  const [v, setV] = useState({ scopeLevel: pos.scopeLevel, scopeMode: pos.scopeMode, isActive: pos.isActive, note: pos.note });
+  const [v, setV] = useState({ scopeLevel: pos.scopeLevel, scopeMode: pos.scopeMode, isActive: pos.isActive, note: pos.note, posRole: pos.posRole ?? 'tmd_pos_user' }); // [2026-12-24 02:35 PM khanhtd] PHASE-044 — B12: vai trò POS (đóng góp)
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errs, setErrs] = useState<Record<string, string>>({});
@@ -52,6 +52,9 @@ function ChucVuForm({ pos, levels, onClose, onDone }: { pos: Position; levels: s
               {MODES.map((m) => <option key={m} value={m}>{t(`nhan-su:cv.mode_${m}`)}</option>)}
             </select>
           </Field></div>
+          <div data-field="posRole"><Field label={t('nhan-su:tkwp.cv.role')} hint={t('nhan-su:tkwp.cv.role_hint')}>
+            <input className={`input${errs.posRole ? ' o-loi' : ''}`} value={v.posRole} onChange={(e) => setV((s) => ({ ...s, posRole: e.target.value.trim() }))} />
+          </Field>{errs.posRole && <div className="o-loi-chu" role="alert">{errs.posRole}</div>}</div>
           <div className="full"><Field label={t('nhan-su:cv.note')}>
             <input className="input" value={v.note} onChange={(e) => setV((s) => ({ ...s, note: e.target.value }))} />
           </Field></div>
@@ -90,7 +93,8 @@ export function ChucVuPanel() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
         <h3 style={{ marginTop: 0 }}>{t('nhan-su:cv.title')}</h3>
         <div style={{ display: 'flex', gap: 6 }}>
-          <a className="btn btn-sm" href="/cau-hinh/nguoi-dung" target="_blank" rel="noreferrer">{t('nhan-su:cv.open_users')}</a>
+          {/* [2026-12-23 09:00 PM Nguyễn Văn Thủy] LOI-HDSD-#36 — mở thẳng Quản lý người dùng (HT12) (đóng góp) */}
+          <a className="btn btn-sm" href="/app/phan-quyen/vai-tro" target="_blank" rel="noreferrer">{t('nhan-su:cv.open_users')}</a>
           {canSync && <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={dongBo} title={t('nhan-su:cv.sync_hint')}>{t('nhan-su:cv.sync')}</button>}
         </div>
       </div>
@@ -105,6 +109,7 @@ export function ChucVuPanel() {
           { key: 'roleKey', header: t('nhan-su:cv.c_role'), type: 'code', width: 160 },
           { key: 'scopeLevel', header: t('nhan-su:cv.c_level'), width: 130, value: (p) => p.scopeLevel || t('nhan-su:cv.level_any') },
           { key: 'scopeMode', header: t('nhan-su:cv.c_mode'), width: 190, value: (p) => t(`nhan-su:cv.mode_${p.scopeMode}`) },
+          { key: 'posRole', header: t('nhan-su:tkwp.cv.role'), width: 140, type: 'code', value: (p) => p.posRole ?? '' },
           { key: 'employees', header: t('nhan-su:cv.c_count'), type: 'number', width: 90 },
           { key: 'state', header: t('nhan-su:cv.c_state'), width: 170, value: (p) => (!p.roleActive ? t('nhan-su:cv.st_role_gone') : p.isActive ? t('nhan-su:cv.st_active') : t('nhan-su:cv.st_inactive')) },
         ]} />

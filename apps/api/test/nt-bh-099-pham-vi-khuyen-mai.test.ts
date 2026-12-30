@@ -64,7 +64,6 @@ describe.skipIf(!HAS)('NT-BH-099 B8 (13) — BH18 phạm vi chi nhánh ở máy 
     const role = ok(await call(ctx, 'POST', '/api/v1/roles', { code: 'ql_pt_099', label: 'Quản lý chi nhánh PT', kind: 'job', baseRole: 'staff', reason: 'NT-BH-099' }));
     for (const p of ['pos:report', 'catalog:read']) ok(await call(ctx, 'POST', `/api/v1/roles/${role.id}/rules`, { permission: p, effect: 'allow', reason: 'NT-BH-099' }));
     ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { tenantRoleId: role.id, scopeType: 'org_unit', scopeId: nid.PT, reason: 'Gán tại PT' }));
-    ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn (NT-BH-099)' }));
     tokPt = (await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'qlpt@nt-bh-099.local', password: 'Pt099@12345' } })).json().data.token;
 
     const use = (branch: string, ref: string, gift: number, dq: number) => sql`

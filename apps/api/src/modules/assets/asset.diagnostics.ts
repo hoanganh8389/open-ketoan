@@ -36,10 +36,10 @@ export const ASSET_DIAGNOSTICS: DiagCheck[] = [
     code: 'DEPRECIATION_OPEN', closeRef: 'PC-014', layer: 'L3', level: 'warn', scoped: true,
     remedy: {
       steps: [
-        { text: 'Tính khấu hao, phân bổ cho tháng / chi nhánh trong mẫu (tháng cũ trước)', screen: SCREENS.ACC31, role: 'chief_accountant' },
-        { text: 'Kết chuyển lại tháng đó nếu đã kết chuyển', screen: SCREENS.ACC6, role: 'chief_accountant' },
+        { text: 'Tính khấu hao, phân bổ cho tháng / chi nhánh trong mẫu (tháng cũ trước)', screen: SCREENS.ACC31, role: 'vitri_ke_toan_truong' },
+        { text: 'Kết chuyển lại tháng đó nếu đã kết chuyển', screen: SCREENS.ACC6, role: 'vitri_ke_toan_truong' },
       ],
-      owner: 'chief_accountant', verify: { code: 'DEPRECIATION_OPEN' },
+      owner: 'vitri_ke_toan_truong', verify: { code: 'DEPRECIATION_OPEN' },
     },
     title: 'Tháng đã qua quá 30 ngày có tài sản cần khấu hao / phân bổ thì đã có phiếu khấu hao tháng',
     fix: 'Chưa trích khấu hao / phân bổ thì chi phí tháng thiếu, lợi nhuận và giá trị còn lại của tài sản sai. Mẫu: <chi nhánh>:<YYYY-MM>.',

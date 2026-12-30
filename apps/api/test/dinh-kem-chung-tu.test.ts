@@ -1,4 +1,5 @@
 // [2026-11-12 kiennt] NT-QUY-001 — test đính kèm chứng từ gốc phần 1 (phiếu chuyển tiền, phiếu chuyển kho) qua API đính kèm chung
+// [2026-12-26 04:08 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * NT-QUY-001 — Đính kèm chứng từ gốc (docs/nghiem-thu/quy/NT-QUY-001-dinh-kem-chung-tu-goc.md), phần 1: phiếu chuyển tiền, phiếu
  * chuyển kho. Giao diện (khung TepChungTu) gọi `/api/v1/document-attachments` với khoá `ledger.event:<docKey>`; test khoá đúng các
@@ -10,7 +11,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, setupTenant, type TestCtx, ganViTri, VI_TRI } from './helpers.js';
 
 let ctx: TestCtx;
 let tenantId = '';
@@ -94,7 +95,9 @@ describe('NT-QUY-001 — đính kèm chứng từ gốc trên phiếu chuyển t
   });
 
   it('người chỉ có quyền xem: xem / tải được, không đính được', async () => {
-    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'xem@ketoan.local', fullName: 'Người xem', role: 'viewer', password: 'Xem@12345' })).status).toBe(201);
+    const u = await call(ctx, 'POST', '/api/v1/users', { email: 'xem@ketoan.local', fullName: 'Người xem', role: 'staff', password: 'Xem@12345' });
+    expect(u.status).toBe(201);
+    expect((await ganViTri(ctx, String(u.body.data.id), VI_TRI.kiemSoat)).status).toBeLessThan(300); // vị trí chỉ xem
     const login = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'xem@ketoan.local', password: 'Xem@12345' } })).json();
     const auth = { authorization: `Bearer ${login.data.token}` };
     const seen = await ctx.app.inject({ method: 'GET', url: `/api/v1/document-attachments?docRef=${encodeURIComponent(ref('CT-DK1'))}`, headers: auth });

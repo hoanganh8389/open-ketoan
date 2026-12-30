@@ -12,7 +12,7 @@
  *                                 lô không số.
  *     nhận chuyển kho            : đúng các lô bên xuất đã xuất (cùng chứng từ); phiếu một đầu → lô của dòng / lô không số.
  *   Hàng RA (bán, trả NCC, xuất chuyển kho, xuất điều chỉnh)
- *     dòng ghi số lô / hạn dùng → lô đó; không ghi → TỰ ĐỘNG: lô còn tồn ở chi nhánh + kho, hạn dùng sớm trước (lô không hạn
+ *     dòng ghi số lô / hạn dùng → lô đó (ghi số lô, trống hạn dùng → các lô cùng số lô còn tồn ở đúng kho, hạn sớm trước); không ghi → TỰ ĐỘNG: lô còn tồn ở chi nhánh + kho, hạn dùng sớm trước (lô không hạn
  *     sau cùng), cùng hạn thì nhập trước; hàng BÁN bỏ lô đã quá hạn dùng tại ngày chứng từ (NT-BH-125). Thiếu tồn lô → phần thiếu ghi vào lô không số (how = 'shortage') để tồn theo lô luôn
  *     khớp tồn kho; "Phân lô lại" sắp lại theo đúng thứ tự ngày khi chứng từ về muộn.
  *
@@ -58,13 +58,15 @@ async function insertMove(db: Db, tenantId: string, eventId: string, m: Movement
  * Lô còn tồn của mặt hàng ở chi nhánh + kho tới ngày, xếp hạn dùng sớm trước, rồi nhập trước. `boQuaHan`: bỏ lô có hạn dùng trước ngày chứng từ
  * (hàng bán — NT-BH-125); xuất chuyển kho / điều chỉnh / huỷ vẫn lấy được lô quá hạn.
  */
-async function availableLots(db: Db, tenantId: string, itemKey: string, branchId: string, warehouse: string, date: string, exceptEvent: string, boQuaHan = false) {
+// [2026-12-23 02:30 PM Nguyễn Văn Thủy] LOI-HDSD-#5 — lotNo: chỉ lô cùng số lô (dòng xuất ghi số lô, để trống hạn dùng) (đóng góp)
+async function availableLots(db: Db, tenantId: string, itemKey: string, branchId: string, warehouse: string, date: string, exceptEvent: string, boQuaHan = false, lotNo?: string) {
   return (await sql<{ id: string; avail: string }>`
     SELECT l.id::text, sum(m.qty)::text AS avail
       FROM item_lots l JOIN inventory_lot_moves m ON m.lot_id = l.id
      WHERE l.tenant_id = ${tenantId} AND l.item_key = ${itemKey} AND m.branch_id = ${branchId} AND m.warehouse_code = ${warehouse}
        AND m.doc_date <= ${date}::date AND m.event_id <> ${exceptEvent}
        AND (${!boQuaHan} OR l.exp_date IS NULL OR l.exp_date >= ${date}::date)
+       AND (${lotNo === undefined} OR l.lot_no = ${lotNo ?? ''})
      GROUP BY l.id, l.exp_date, l.first_date
     HAVING sum(m.qty) > 0
      ORDER BY l.exp_date NULLS LAST, l.first_date NULLS LAST, l.id`.execute(db)).rows.map((r) => ({ id: r.id, avail: Number(r.avail) }));
@@ -130,7 +132,21 @@ export async function allocateLots(db: Db, tenantId: string, eventId: string, do
     // Hàng ra.
     const need = -qty;
     const taken: { lot: string; qty: number }[] = [];
-    if (hasLot(line)) {
+    const lotNo = (line.lotNo ?? '').trim();
+    // [2026-12-23 02:30 PM Nguyễn Văn Thủy] LOI-HDSD-#5 — dòng xuất ghi số lô mà để trống hạn dùng: trừ vào lô cùng số lô còn tồn ở đúng kho (hạn sớm
+    //   trước), không tạo lô mới "không hạn" bị âm; phần thiếu ghi vào lô cùng số lô đầu tiên (đóng góp)
+    const sameLots = lotNo && !line.expDate ? await availableLots(db, tenantId, keyOf(m), m.branch_id, m.warehouse_code, m.doc_date, eventId, false, lotNo) : [];
+    if (sameLots.length) {
+      let left = need;
+      for (const a of sameLots) {
+        const take = Math.min(left, a.avail);
+        await insertMove(db, tenantId, eventId, m, a.id, -take, 'line');
+        taken.push({ lot: a.id, qty: take });
+        left = round4(left - take);
+        if (left <= 0) break;
+      }
+      if (left > 0) { const lot = sameLots[0]!.id; await insertMove(db, tenantId, eventId, m, lot, -left, 'shortage'); taken.push({ lot, qty: left }); }
+    } else if (hasLot(line)) {
       const lot = await lotOfLine(m, line);
       await insertMove(db, tenantId, eventId, m, lot, -need, 'line');
       taken.push({ lot, qty: need });

@@ -1,0 +1,42 @@
+{
+  "$schema": "./_schema.json",
+  "module": "trace3",
+  "label": "Trace 3",
+  "groups": [
+    {
+      "key": "uid",
+      "label": "VnUid và truy xuất nguồn gốc",
+      "scope": "branch",
+      "owner": {
+        "business": "Kho",
+        "technical": "khanhtd"
+      },
+      "permissions": [
+        {
+          "key": "trace3:uid-read",
+          "action": "read",
+          "label": "VnUid — tra cứu nguồn gốc, xem lần tạo, đối chiếu",
+          "risk": "low"
+        },
+        {
+          "key": "trace3:uid-create",
+          "action": "create",
+          "label": "VnUid — tạo, in tem",
+          "risk": "low"
+        },
+        {
+          "key": "trace3:uid-scan",
+          "action": "update",
+          "label": "VnUid — quét theo phiếu, quét số lượng lẻ, bỏ quét nhầm",
+          "risk": "low"
+        },
+        {
+          "key": "trace3:uid-cancel",
+          "action": "cancel",
+          "label": "VnUid — huỷ",
+          "risk": "high"
+        }
+      ]
+    }
+  ]
+}

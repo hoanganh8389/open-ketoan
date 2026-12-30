@@ -34,6 +34,7 @@ export function PhieuBanPage() {
   return (
     <>
       <OldMockNotice kind="sale" />
+      {/* [2026-12-23 03:20 PM Nguyễn Văn Thủy] LOI-HDSD-#44 — màn không còn Bỏ duyệt: sửa bằng Lập điều chỉnh, huỷ bằng Huỷ (đảo) (đóng góp) */}
       <PhieuHangPage kind="sale" code="BH10" seed={NO_SEED} subtitle={t('banhang:phieu.sale_subtitle')} />
     </>
   );

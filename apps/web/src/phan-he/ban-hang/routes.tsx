@@ -13,11 +13,14 @@ import { ChuongTrinhBanPage } from '@/features/sale-programs/ChuongTrinhBanPage'
 // [2026-12-12 Nguyễn Văn Thủy] BIEU-DO — BH29 báo cáo biểu đồ bán hàng (đóng góp)
 // [2026-12-14 09:35 AM Võ Hoàng] NGHIEM-THU — NT-BH-123: BH29 hai thẻ, thẻ "Bán lẻ tại quầy" = BH16 (đóng góp)
 import { BieuDoBanHangTabs } from './bieu-do/BieuDoBanHangTabs';
+// [2026-12-24 10:05 PM Nguyễn Văn Thủy] BAN-BUON — BH32 chứng từ bán buôn (đóng góp)
+import { BanBuonPage } from './ban-buon/BanBuonPage';
 
 export const banHangRoutes = (
   <>
     <Route path="ban-hang/phieu-ban" element={<PhieuBanPage />} />
     <Route path="ban-hang/tra-lai" element={<HangBanTraLaiPage />} />
+    <Route path="ban-hang/ban-buon" element={<BanBuonPage />} />
     <Route path="ban-hang/bao-cao" element={<SalesDetailPage />} />
     <Route path="ban-hang/tong-hop" element={<SalesSummaryPage />} />
     <Route path="ban-hang/thu-tien" element={<SalesPaymentsPage />} />

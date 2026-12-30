@@ -495,6 +495,8 @@ export interface UnitNamesTable {
   note: Generated<string>;
   source: Generated<string>;
   is_active: Generated<boolean>;
+  // [2026-12-24 02:50 PM Võ Hoàng] NGHIEM-THU — NT-DM-033: cờ Cho bán số lẻ (0269) (đóng góp)
+  allow_decimal: Generated<boolean>;
   created_by: Generated<string>;
   updated_by: Generated<string>;
   created_at: TimestampDefault;
@@ -1918,7 +1920,8 @@ export interface KetoanLegacyTables {
   'bizcity_read.products': Pick<ProductsTable, 'tenant_id' | 'sku' | 'parent_sku' | 'name' | 'unit' | 'barcode' | 'group_code' | 'type_code' | 'brand_code' | 'industry_code' | 'tax_out_code' | 'tax_in_code' | 'is_active' | 'no_sale' | 'track_identifier' | 'description' | 'image_url' | 'weight_kg' | 'origin' | 'updated_at' | 'item_id'> & { variant_code: string; send_to_tax: boolean }; // [2026-11-10 02:30 PM Võ Hoàng] POS-W1 — module pos: item_id (0070), variant_code / send_to_tax (0102) (đóng góp)
   'bizcity_read.branches': Pick<BranchesTable, 'tenant_id' | 'code' | 'name' | 'level' | 'department_code' | 'address' | 'company_name' | 'tax_code' | 'phone' | 'is_active' | 'note' | 'created_at'> & { parent_code: string | null };
   'bizcity_read.warehouses': Pick<WarehousesTable, 'tenant_id' | 'code' | 'name' | 'address' | 'is_active' | 'is_default' | 'is_promo' | 'note' | 'created_at' | 'updated_at'> & { branch_code: string };
-  'bizcity_read.unit_names': Pick<UnitNamesTable, 'tenant_id' | 'name' | 'is_active' | 'note'>;
+  'bizcity_read.unit_names': Pick<UnitNamesTable, 'tenant_id' | 'name' | 'is_active' | 'note' | 'allow_decimal' | 'updated_at'>; // NT-DM-033 (0273)
+  // [2026-12-25 10:06 AM Võ Hoàng] NGHIEM-THU — NT-DM-033: đổi số migration 0269 → 0273 (dev đã dùng 0269, Võ Hoàng chốt 25/12) (đóng góp)
   'bizcity_read.tax_codes': Pick<TaxCodesTable, 'tenant_id' | 'code' | 'name' | 'rate' | 'direction' | 'report_group' | 'is_active'>;
   'bizcity_read.payment_methods': Pick<PaymentMethodsTable, 'tenant_id' | 'code' | 'name' | 'is_receivable' | 'bank_account_code' | 'partner_code' | 'discount_rate' | 'sort_order' | 'is_active' | 'note'>;
   'bizcity_read.dimensions': Pick<DimensionsTable, 'tenant_id' | 'kind' | 'code' | 'name' | 'parent_code' | 'is_active' | 'note'>;

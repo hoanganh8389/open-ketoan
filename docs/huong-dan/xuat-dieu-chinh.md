@@ -19,7 +19,7 @@ Phiếu xuất hàng **không phải để bán**: dùng nội bộ, tặng, dù
 4. **Ngày phiếu**: kế toán chọn được ngày lùi (trong kỳ chưa khoá); thu ngân / nhân viên cửa hàng chỉ lập ngày hôm nay.
 5. Dòng hàng: chọn mặt hàng (chỉ mặt hàng đang dùng; người có quyền danh mục thấy **+ Thêm mặt hàng**), **ĐVT** (chọn ĐVT quy đổi — vd thùng = 24 hộp), **SL** (số nguyên), **Lô** (để trống = phần mềm tự lấy lô hạn sớm nhất; chọn lô cụ thể thì chỉ trừ lô đó), hạn dùng điền theo lô.
 6. Phiếu có giá: **Người nhận** bắt buộc (mã khách hàng); **Đơn giá** gợi ý từ bảng giá, sửa được; thuế theo danh mục hàng. Giá dưới giá vốn → cảnh báo **Dưới giá vốn**, vẫn lưu được, có ghi nhật ký.
-7. Bấm **Lưu nháp** (chưa vào sổ, chưa trừ kho) hoặc **Lưu (ghi sổ)** (vào sổ và trừ kho ngay).
+7. Bấm **Lưu nháp** (chưa vào sổ, chưa trừ kho) hoặc **Lưu (ghi sổ)**: gửi sổ — loại chứng từ đặt chế độ Tự động thì vào sổ và trừ kho ngay; đặt *Chờ định khoản* thì danh sách ghi **Chờ định khoản**, bút toán và trừ kho có khi kế toán định khoản ở Chứng từ chờ vào sổ (ACC14).
 
 Phần mềm báo **ngay tại ô** khi: thiếu kho / lý do / dòng, SL ≤ 0 hoặc số lẻ, **SL vượt tồn** của kho (quy về đơn vị nhỏ nhất), phiếu có giá chưa có người nhận. Máy chủ kiểm lại và báo hết các ô sai một lần. Đóng form khi còn thay đổi chưa lưu → hỏi *Bỏ thay đổi chưa lưu?*.
 

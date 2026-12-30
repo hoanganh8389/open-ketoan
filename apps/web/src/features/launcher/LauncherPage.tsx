@@ -34,7 +34,8 @@ export function ModuleHomePage() {
   const Flow = MODULE_FLOWS[key];
   const xem = sp.get('xem');
   const view = xem === 'tru-cot' ? 'pillars' : Flow && xem !== 'chuc-nang' ? 'flow' : 'all';
-  if (!mod) return <div className="card card-body">Không có phân hệ "{key}". <Link to="/">Về trang Tổng quan</Link></div>;
+  // [2026-12-23 09:00 PM Nguyễn Văn Thủy] LOI-HDSD-#30 — "/" nay là Bàn làm việc: chữ liên kết theo tên màn mới (đóng góp)
+  if (!mod) return <div className="card card-body">Không có phân hệ "{key}". <Link to="/">Về Bàn làm việc</Link></div>;
   const own = moduleMenu(menu, mod.key).filter((g) => g.children?.some((c) => c.path) || g.path);
   // Phân hệ chỉ một nhóm có các mục con (vd Danh mục: Tài khoản · Đối tượng · Mặt hàng…): mỗi mục con một thẻ cho dễ nhìn.
   const groups = own.length === 1 && own[0]!.children?.some(isSection)
@@ -86,7 +87,8 @@ export function GroupHomePage() {
   const [help, setHelp] = useState(false);
   const groups = useGonGroups(menu);
   const g = groups.find((x) => x.key === key);
-  if (!g) return <div className="card card-body">Không có nhóm "{key}" hoặc bạn chưa được cấp chức năng nào trong nhóm này. <Link to="/">Về trang Tổng quan</Link></div>;
+  // [2026-12-23 09:00 PM Nguyễn Văn Thủy] LOI-HDSD-#30 — "/" nay là Bàn làm việc: chữ liên kết theo tên màn mới (đóng góp)
+  if (!g) return <div className="card card-body">Không có nhóm "{key}" hoặc bạn chưa được cấp chức năng nào trong nhóm này. <Link to="/">Về Bàn làm việc</Link></div>;
   const seen = new Set([...groups.flatMap((x) => [...x.sections, ...x.reports].flatMap((s) => s.items.map((i) => i.path!.split('?')[0]))), ...moDuocNgoaiMenu(menu)]);
   // [2026-11-13 02:55 PM Võ Hoàng] UX-14 — luồng chi tiết khoá theo nhóm menu (chữ chốt cap-nhat-ux/14) (đóng góp)
   const Flow = GROUP_FLOWS[g.key];

@@ -8,6 +8,7 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { BangNho } from '@/components/khung';
+import { dateTime } from '@/lib/format';
 
 type TrangThai = 'moi' | 'yeu_cau' | 'dang_sua' | 'da_sua' | 'bo_qua' | 'tai_phat';
 interface MucLoi {
@@ -27,7 +28,7 @@ interface DuLieu {
 const TT: Record<TrangThai, [string, string]> = {
   moi: ['Mới', 'badge-warn'], yeu_cau: ['Được yêu cầu sửa', 'badge-info'], dang_sua: ['Đang sửa', 'badge-info'], da_sua: ['Đã sửa', 'badge-ok'], bo_qua: ['Bỏ qua', 'badge-gray'], tai_phat: ['Tái phát', 'badge-bad'],
 };
-const luc = (s?: string | null) => (s ? new Date(s).toLocaleString('vi-VN', { hour12: false }) : '');
+const luc = (s?: string | null) => (s ? dateTime(s) : '');
 const truoc = (s: string) => { const p = Math.round((Date.now() - new Date(s).getTime()) / 60_000); return p < 1 ? 'vừa xong' : p < 60 ? `${p} phút trước` : p < 1440 ? `${Math.round(p / 60)} giờ trước` : `${Math.round(p / 1440)} ngày trước`; };
 
 export function LoiHeThongPage() {
@@ -130,7 +131,7 @@ export function LoiHeThongPage() {
               { key: 'last', header: 'Lần cuối', render: (x) => <span style={{ whiteSpace: 'nowrap' }} title={`Lần đầu ${luc(x.first)}`}>{truoc(x.last)}<div className="muted" style={{ fontSize: 11 }}>{luc(x.last)}</div></span> },
               { key: 'trangThai', header: 'Trạng thái', value: (x) => TT[x.trangThai][0], render: (x) => <><span className={`badge ${TT[x.trangThai][1]}`}>{TT[x.trangThai][0]}</span>
                 {(x.nguoi || x.commit) && <div className="muted" style={{ fontSize: 11 }} title={[x.ghiChu, x.ip && `IP ${x.ip}`].filter(Boolean).join(' · ')}>{x.nguoi}{x.commit ? <> · <code>{x.commit.slice(0, 8)}</code></> : null}</div>}
-                {x.giuDen && <div style={{ fontSize: 11, color: '#2457B3' }} title="Máy này giữ chỗ — máy khác né mục này để khỏi sửa trùng">giữ tới {new Date(x.giuDen).toLocaleTimeString('vi-VN', { hour12: false, hour: '2-digit', minute: '2-digit' })}</div>}</> },
+                {x.giuDen && <div style={{ fontSize: 11, color: '#2457B3' }} title="Máy này giữ chỗ — máy khác né mục này để khỏi sửa trùng">giữ tới {dateTime(x.giuDen).slice(11)}</div>}</> },
               { key: 'nut', header: '', noFilter: true, noSort: true, noExport: true, render: (x) => <span style={{ whiteSpace: 'nowrap' }}>
                 <Link className="btn btn-xs" to={`/dev/tra-ma?ma=${encodeURIComponent(x.lastReqId)}&at=${encodeURIComponent(x.last)}`} target="_blank" title="Chi tiết lần lỗi gần nhất: câu báo, chức năng, chỗ lỗi trong mã, vết xử lý">Tra mã</Link>{' '}
                 {x.trangThai !== 'yeu_cau' && x.trangThai !== 'da_sua' && <button type="button" className="btn btn-xs btn-primary" title="Đánh dấu cần sửa — lịch tự sửa / người phụ trách phân hệ xử lý trước" onClick={() => doiTT.mutate({ fp: x.fp, status: 'yeu_cau' })}>Sửa lỗi này</button>}{' '}

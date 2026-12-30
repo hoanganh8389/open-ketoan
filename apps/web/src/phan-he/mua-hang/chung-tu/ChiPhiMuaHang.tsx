@@ -15,6 +15,7 @@ import { dmy, statusBadge } from '../chung';
 import { dongDichVuMoi } from './DongDichVu';
 import { chiPhiMuaTheoPhieu, pbCua, tienChiPhi } from '../du-lieu/chi-phi-mua';
 import { KhongDuLieu } from '@/components/KhongDuLieu';
+import { num } from '@/lib/format';
 
 export const chiPhiCuaPhieu = (docs: StoredDoc[], id: string) => docs.filter((d) => d.status !== 'cancelled' && pbCua(d).includes(id));
 
@@ -90,7 +91,8 @@ export function ChiPhiMuaHang({ phieu, docs, onOpen, luuTruoc, mdChiPhi = [] }: 
             {da.map((d) => { const nay = pb.get(d.id) ?? 0; return <tr key={d.id}>
               <td>{dmy(d.docDate)}</td><td>{dmy(d.ngayChungTu ?? d.docDate)}</td>
               <td>{onOpen ? <button type="button" className="ct-link mono" data-view-ok onClick={() => onOpen(d)}>{d.docNo || '(nháp)'}</button> : d.docNo}</td>
-              <td>{names.partnerName(d.partnerCode)}</td><td className="num">{vnd(tienChiPhi(d))}</td><td className="num">{vnd(Math.max(0, tienChiPhi(d) - nay))}</td><td className="num"><b>{vnd(nay)}</b></td>
+              <td>{names.partnerName(d.partnerCode)}</td><td className="num">{vnd(tienChiPhi(d))}</td>{/* [2026-12-23 02:10 PM Nguyễn Văn Thủy] LOI-HDSD-#9 — chứng từ chi phí nháp chưa phân bổ (chưa vào sổ) (đóng góp) */}
+              <td className="num">{vnd(d.status === 'approved' ? Math.max(0, tienChiPhi(d) - nay) : 0)}</td><td className="num"><b>{vnd(nay)}</b></td>
               <td><span className={`badge ${statusBadge(d.status)}`}>{STATUS_LABEL[d.status]}</span>{pbCua(d).length > 1 && <span className="muted"> · chia {pbCua(d).length} phiếu</span>}</td>
             </tr>; })}
             {!da.length && <tr><td colSpan={8}><KhongDuLieu /></td></tr>}
@@ -122,8 +124,8 @@ export function ChiPhiMuaHang({ phieu, docs, onOpen, luuTruoc, mdChiPhi = [] }: 
           <table className="mh-mini cp-bang">
             <thead><tr><th>Mã hàng</th><th>Tên hàng</th><th className="num">Số lượng</th><th className="num">Thành tiền</th><th className="num">Tỷ lệ phân bổ (%)</th><th className="num">Chi phí mua hàng</th><th className="num">Giá trị nhập kho</th></tr></thead>
             <tbody>{dongPb.map((l) => <tr key={l.lineKey}>
-              <td className="mono">{l.sku}</td><td>{l.name}</td><td className="num">{l.qty.toLocaleString('vi-VN')}</td><td className="num">{vnd(l.beforeTax)}</td>
-              <td className="num">{tongNay ? ((100 * (cpDong.get(l.lineKey) ?? 0)) / tongNay).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) : ''}</td>
+              <td className="mono">{l.sku}</td><td>{l.name}</td><td className="num">{num(l.qty)}</td><td className="num">{vnd(l.beforeTax)}</td>
+              <td className="num">{tongNay ? num((100 * (cpDong.get(l.lineKey) ?? 0)) / tongNay, 2) : ''}</td>
               <td className="num">{vnd(cpDong.get(l.lineKey) ?? 0)}</td><td className="num">{vnd(l.beforeTax + (cpDong.get(l.lineKey) ?? 0))}</td>
             </tr>)}</tbody>
             <tfoot><tr><td colSpan={3}>Tổng</td><td className="num">{vnd(dongPb.reduce((t, l) => t + l.beforeTax, 0))}</td><td /><td className="num"><b>{vnd(tongNay)}</b></td><td className="num"><b>{vnd(dongPb.reduce((t, l) => t + l.beforeTax, 0) + tongNay)}</b></td></tr></tfoot>

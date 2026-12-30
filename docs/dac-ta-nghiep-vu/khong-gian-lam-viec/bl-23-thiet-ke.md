@@ -17,7 +17,7 @@ Máy chủ cũng chưa có API trả "ghế của tôi". `GET /api/v1/quyen-chi-
 | UAT63 (nửa sau) | Uỷ quyền hết đúng **giờ** thì tự rời ghế, có thông báo | chờ Δ1 (L1-16, L1-17), rồi L2-01 |
 | UAT66 (hiện) | Ghế hết hạn, chưa tới ngày, bị thu hồi vẫn hiện, có lý do, không chọn được | lane 2 (API đọc ở §3) |
 | UAT66 (máy chủ) | Gọi thẳng API với ghế đó bị từ chối | Hiện có: chi nhánh ngoài phạm vi bị chặn bằng `BRANCH_OUT_OF_SCOPE`, và vai trò hết hạn không còn cấp quyền (lõi chỉ tính dòng còn hiệu lực). lane 2 viết test chứng minh. Phần "một ghế cho mỗi thao tác ghi" (Q-11) chờ lane 1 (§6) |
-| UAT67 | Trước khi chuyển, danh sách từng thẻ: dùng tiếp, cần ghế khác, chỉ xem, khoá; sau khi chuyển đúng như đã báo | lane 2 |
+| UAT67 | Đổi chi nhánh / ghế: thẻ tự xét lại quyền (dùng tiếp / chỉ xem / khoá), quyền máy chủ khớp tình trạng đó. Đề cũ: "Trước khi chuyển, danh sách từng thẻ: dùng tiếp, cần ghế khác, chỉ xem, khoá; sau khi chuyển đúng như đã báo" <!-- [2026-12-26 12:10 AM Võ Hoàng] BL-23 — đề UAT67 viết lại: hộp "Đổi nơi làm việc" và bảng báo trước từng thẻ đã gỡ ở commit 53d2fd376 (HT12-CHUAN, 22/12) (đóng góp) --> | lane 2 |
 
 BL-23 chỉ lên ✅ khi đủ UAT63, UAT66, UAT67. Phần chờ lane 1 không làm thì BL-23 giữ 🟡, ghi rõ ca nào còn chờ.
 
@@ -66,6 +66,9 @@ Kiểm: test API `apps/api/test/bl-23-ghe-cua-toi.test.ts` trên CSDL test: đ�
 - Chữ mới qua `t()` vùng `bang` (vi + en). Nút khoá có `title` (SC-UI-1). Không đổi `TongQuanPage.tsx` (lane 3), không đổi `layout/rail/**` (lane 4).
 
 Kiểm: test `apps/web/src/lib/bl-23-ghe.test.ts` (UAT66 phần hiện, UAT67: bốn tình trạng và "sau khi chuyển đúng như đã báo" — cùng hàm tính trước và sau); ảnh màn trên bản cài local. (đề xuất)
+
+<!-- [2026-12-26 12:10 AM Võ Hoàng] BL-23 — bằng chứng UAT67 theo đề mới (đóng góp) -->
+UAT67 theo đề mới (26/12): test API `apps/api/test/uat67-bl-23-doi-ghe-may-chu.test.ts` — tình trạng thẻ tính từ quyền máy chủ trả (`/auth/me`, `GET /api/v1/quyen-chi-nhanh`) khớp điều máy chủ cho làm khi đổi CN02 → CN03 → CN04 → CN02. Hộp báo trước ở §4 đã gỡ (53d2fd376); dựng lại thì xem H2-5 ở [h1-kiem-ke-workspace.md](h1-kiem-ke-workspace.md).
 
 ## 5. Ảnh hưởng
 

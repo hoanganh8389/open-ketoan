@@ -15,7 +15,8 @@
 <!-- [2026-12-15 03:55 AM Võ Hoàng] PHASE-047 — S047-34: 1.8.0-draft §3f — thanh danh sách chung ở @ketoan/ui-kit (đóng góp, chờ chủ dự án duyệt) -->
 <!-- [2026-12-16 10:19 PM khanhtd] PHASE-044 — 1.10.0-draft: §3h trình nhập Excel 4 bước dùng chung cho màn module (NhapExcel ở @ketoan/ui-kit) (đóng góp, chờ chủ dự án duyệt) -->
 <!-- [2026-12-20 10:21 AM Võ Hoàng] PHASE-047 — 1.11.0-draft: §3i bảng nhập dòng BangDong ở @ketoan/ui-kit cho bảng nhỏ trong form của module (SC-UI-4 lượt C) (đóng góp, chờ chủ dự án duyệt) -->
-> **Phiên bản:** 1.11.0-draft · 2026-12-20 · **Trạng thái:** Đề xuất · **Thuộc:** [Standard v1](../standard/README.md) (hợp đồng 7/7)
+<!-- [2026-12-27 08:10 PM khanhtd] NGHIEM-THU — NT-KHO-019 — 1.12.0-draft: §3j mã vạch Barcode ở @ketoan/ui-kit cho tem in của module (đóng góp, chờ chủ dự án duyệt) -->
+> **Phiên bản:** 1.12.0-draft · 2026-12-27 · **Trạng thái:** Đề xuất · **Thuộc:** [Standard v1](../standard/README.md) (hợp đồng 7/7)
 > **Luật nền:** [R-BOUND](../rules/RULE-MODULE-BOUNDARY.md) · **Năng lực:** `ui.menu`, `ui.kit`, `ui.slots`, `permissions.module`, `settings.registry`, `ai.cell`
 
 ## 1. Mục đích
@@ -329,6 +330,17 @@ export function BangDong<T>(p: BangDongProps<T>): ReactElement;
 - Test hàm chuyển: có khung thì vẽ `BangDong` của app; không có khung thì vẽ bảng tối giản.
 - SC-UI-4 giảm, không thêm nợ SC-UI-1 / SC-UI-5.
 - Ảnh chụp các màn đã đổi.
+
+## 3j. Mã vạch `Barcode` ở `@ketoan/ui-kit` (1.12.0-draft)
+<!-- [2026-12-27 08:10 PM khanhtd] NGHIEM-THU — NT-KHO-019: chữ đề xuất, chờ chủ dự án duyệt (đóng góp) -->
+
+**Vấn đề.** Module cần in tem có mã vạch (Trace 3: tem VnUid). Khung đã có `Barcode` (`apps/web/src/components/print/barcode.tsx`) nhưng module không import được `apps/web/src/*` (R-BOUND). Chép bộ mã hoá Code 128 vào module thì có hai bản.
+
+**Lựa chọn.** Thêm hàm chuyển ở mặt tiền, bản thật là `Barcode` của khung. Props: `value`, `height` (mm), `width` (CSS), `showText`. Khung chưa cấp: chỉ hiện mã bằng chữ.
+
+**Ảnh hưởng.** Chỉ thêm (minor, VER-1): `packages/ui-kit/src/barcode.ts`, tái xuất ở `index.tsx`, ô tuỳ chọn `Barcode?` ở `UiKitImpl`, `apps/web/src/lib/uiKitHost.ts` cấp bản thật. Module cũ không đổi.
+
+**Kiểm bằng.** typecheck; test hàm chuyển: có khung thì vẽ SVG, khung cũ thì hiện mã bằng chữ.
 
 ## 4. Hook
 

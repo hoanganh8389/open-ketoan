@@ -80,6 +80,11 @@ export function CashPlanPage() {
     { key: 'in', header: 'Dự kiến thu', type: 'money', sum: true, value: (r) => (r.direction === 'in' ? r.amount : 0) },
     { key: 'out', header: 'Dự kiến chi', type: 'money', sum: true, value: (r) => (r.direction === 'out' ? r.amount : 0) },
     { key: 'source', header: 'Nguồn', value: (r) => SOURCE[r.source] ?? r.source, width: 110 },
+    // [2026-12-23 10:10 PM Nguyễn Văn Thủy] LOI-HDSD-#23 — dòng kế hoạch nhập tay xoá được (nút thùng rác như trang Hướng dẫn ghi); dòng điền từ công nợ / hợp đồng
+    // không xoá ở đây (lần điền sau tự bỏ khi khoản đã hết) (đóng góp)
+    ...(editable && tt.delete ? [{ key: 'xoa', header: '', width: 44, value: () => '', render: (r: Plan) => (r.source === 'manual'
+      ? <button type="button" className="btn btn-sm" title="Xoá dòng kế hoạch nhập tay" disabled={del.isPending} onClick={(e) => { e.stopPropagation(); if (confirm(`Xoá dòng kế hoạch "${r.description || mm(r.period)}"?`)) del.mutate(r.id); }}><Trash2 size={14} /></button>
+      : null) } satisfies Column<Plan>] : []),
   ];
   const vsCols: Column<VsRow>[] = [
     { key: 'period', header: 'Tháng', value: (r) => mm(r.period), width: 80 },
@@ -110,7 +115,7 @@ export function CashPlanPage() {
           {tab === 'plan' ? (
             q.isLoading ? <Loading /> : (
               <>
-                <div className="muted" style={{ marginBottom: 6 }}>Dự kiến thu <b>{money(sum('in'))}</b> · dự kiến chi <b>{money(sum('out'))}</b> · chênh <b>{money(sum('in') - sum('out'))}</b>. Bấm một dòng để sửa.</div>
+                <div className="muted" style={{ marginBottom: 6 }}>Dự kiến thu <b>{money(sum('in'))}</b> · dự kiến chi <b>{money(sum('out'))}</b> · chênh <b>{money(sum('in') - sum('out'))}</b>. Bấm một dòng để sửa{editable && tt.delete ? ', nút thùng rác để xoá dòng nhập tay' : ''}.</div>
                 <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="kh01" rows={rows} rowKey={(r) => r.id} columns={columns} onRowClick={editable && tt.update ? (r) => setEditing(r) : undefined} exportName={`ke-hoach-thu-chi-${from}-${to}`} />
               </>
             )
@@ -145,7 +150,8 @@ function PlanDialog({ value, onClose, onSaved }: { value: Partial<Plan>; onClose
   return (
     <Modal viewAgain={viewAgain} viewFirst={Boolean(value.id)} title={value.id ? 'Sửa dòng kế hoạch' : 'Thêm dòng kế hoạch'} onClose={onClose}
       footer={<><button className="btn" onClick={onClose}>Đóng</button><button className="btn btn-primary" disabled={save.isPending || !v.period} title={save.isPending ? t("bang:busy") : !v.period ? t("bang:khoa.need_period") : undefined} onClick={() => save.mutate()}>Ghi</button></>}>
-      {value.source && value.source !== 'manual' && <div className="alert alert-warn full">Dòng điền từ {SOURCE[value.source]?.toLowerCase()}: bấm "Điền từ công nợ, hợp đồng" lần sau sẽ ghi đè số tiền, ngày.</div>}
+      {/* [2026-12-23 10:10 PM Nguyễn Văn Thủy] LOI-HDSD-#65 — cảnh báo nói đủ các ô bị lần điền sau ghi đè (đúng như máy chủ làm); chỉ giữ khoản mục (đóng góp) */}
+      {value.source && value.source !== 'manual' && <div className="alert alert-warn full">Dòng điền từ {SOURCE[value.source]?.toLowerCase()}: bấm "Điền từ công nợ, hợp đồng" lần sau sẽ ghi đè tháng, thu / chi, chi nhánh, đối tượng, ngày, nội dung, số tiền (chỉ giữ khoản mục).</div>}
       <Field label="Tháng"><input type="month" className="input" value={v.period} onChange={(e) => set({ period: e.target.value })} /></Field>
       <Field label="Thu / chi"><select className="select input" value={v.direction} onChange={(e) => set({ direction: e.target.value as 'in' | 'out' })}><option value="in">Thu</option><option value="out">Chi</option></select></Field>
       <Field label="Chi nhánh"><BranchPicker activeOnly value={v.branchCode} onChange={(c) => set({ branchCode: c })} placeholder="(cả công ty)" /></Field>

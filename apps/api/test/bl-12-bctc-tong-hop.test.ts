@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
 import { laiChuaThucHien, tongHop, type DauVaoTongHop } from '../src/phan-he/ke-toan/reports/bctc-tong-hop.js';
-import { call, nguoiDuyet, setupTenant, type TestCtx } from './helpers.js';
+import { call, nguoiViTri, setupTenant, type TestCtx } from './helpers.js';
 
 const B01 = [
   { code: '100', name: 'Tài sản ngắn hạn', formula: [['110', 1], ['130', 1], ['140', 1]] as [string, number][] },
@@ -144,7 +144,7 @@ beforeAll(async () => {
     docType: 'cash_transfer', docKey: 'BL12-T1', docNo: 'BL12-T1', branchCode: 'TS', toBranchCode: 'C1', docDate: '2026-11-05',
     fromMethodCode: 'TM', toMethodCode: 'TM', status: 'received', totals: { total: 100 * M },
   }));
-  ktt = await nguoiDuyet(ctx);
+  ktt = await nguoiViTri(ctx);
 }, 300_000);
 afterAll(async () => { await ctx?.app.close(); });
 
@@ -200,7 +200,7 @@ describe('BL-12 — lập, gửi, trả lại, duyệt qua API', () => {
   });
 
   it('UAT62 người không có quyền duyệt bị từ chối', async () => {
-    const kt = await nguoiDuyet(ctx, 'accountant');
+    const kt = await nguoiViTri(ctx, 'vitri_ke_toan_tong_hop');
     const v3 = (await xem()).versions.find((x: { lan: number }) => x.lan === 3).id;
     expect((await call(kt, 'POST', `/api/v1/combined-reports/${v3}/approve`, {})).status).toBe(403);
   });

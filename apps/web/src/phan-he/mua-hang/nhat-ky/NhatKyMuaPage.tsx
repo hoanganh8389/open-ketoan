@@ -16,7 +16,7 @@ import '../mua-hang.css';
 // [2026-12-15 02:15 AM Võ Hoàng] PHASE-047 S047-32 — bố cục chung như MH11: thanh ThanhDanhSach (Kỳ | Tải file nhật ký · Làm mới · Bộ lọc sự kiện), giữ bảng nhật ký có dòng mở rộng (ngoại lệ đã ghi) (đóng góp)
 import { ThanhDanhSach, useBoLoc, useChonDong } from '@/components/khung';
 import { BangO, DongO } from '@/components/khung';
-import { num } from '@/lib/format';
+import { num, dateTime } from '@/lib/format';
 
 export const EVENT: Record<string, [string, string]> = {
   // [2026-12-20 07:45 PM Johnny Chu - Chu Hoàng Anh] UIU-10 — tên sự kiện điều chỉnh / thay hoá đơn / xoá và lý do huỷ, theo quy tắc lịch sử điều chỉnh của Silk accounting.document-adjustment
@@ -27,6 +27,10 @@ export const EVENT: Record<string, [string, string]> = {
   doc_saved: ['Ghi phiếu', 'badge-gray'], doc_submitted: ['Gửi duyệt', 'badge-gray'], doc_approved: ['Duyệt phiếu', 'badge-ok'], doc_unapproved: ['Bỏ duyệt', 'badge-gray'], doc_adjust_started: ['Lập điều chỉnh', 'badge-warn'], doc_adjust_cancelled: ['Huỷ điều chỉnh', 'badge-gray'], doc_cancelled: ['Huỷ phiếu', 'badge-gray'], demo_seeded: ['Nạp dữ liệu mẫu', 'badge-gray'], demo_cleared: ['Xoá dữ liệu mẫu', 'badge-gray'], demo_warehouses: ['Thêm kho chi nhánh mẫu', 'badge-gray'],
   invoice_created: ['Thêm hoá đơn NCC', 'badge-info'], invoice_updated: ['Sửa hoá đơn NCC', 'badge-info'], invoice_cancelled: ['Huỷ hoá đơn NCC', 'badge-gray'], invoice_imported: ['Nhập hoá đơn NCC', 'badge-info'],
   invoice_scanned: ['Quét hoá đơn (AI)', 'badge-info'], alias_learned: ['Học mã hàng NCC', 'badge-ok'], alias_deleted: ['Xoá mã đã học', 'badge-gray'],
+  // [2026-12-23 05:15 PM Nguyễn Văn Thủy] LOI-HDSD-#68 — tên tiếng Việt cho các sự kiện còn hiện mã kỹ thuật (đóng góp)
+  invoice_attached: ['Gắn hoá đơn vào phiếu', 'badge-info'], invoice_added: ['Thêm hoá đơn vào phiếu', 'badge-info'], invoice_removed: ['Gỡ hoá đơn khỏi phiếu', 'badge-gray'], doc_created: ['Lập phiếu', 'badge-gray'],
+  policy_created: ['Thêm chính sách', 'badge-info'], policy_approved: ['Duyệt chính sách', 'badge-ok'], policy_step_approved: ['Duyệt một cấp chính sách', 'badge-ok'], policy_unapproved: ['Bỏ duyệt chính sách', 'badge-gray'], policy_deleted: ['Xoá chính sách', 'badge-gray'],
+  luu_loi: ['Lưu phiếu lỗi', 'badge-warn'],
 };
 const money = (v: unknown) => num(Number(v ?? 0));
 const daDao = (d: Record<string, any>) => (Array.isArray(d.cancelled) && d.cancelled.length ? ` (đã đảo bút toán ${d.cancelled.join(', ')})` : '');
@@ -104,7 +108,7 @@ export function NhatKyMuaPage() {
           <div className="table-wrap"><table className="grid"><thead><tr><th style={{ width: 34 }}>{ch.cot.header}</th><th style={{ width: 150 }}>Thời điểm</th><th style={{ width: 150 }}>Sự kiện</th><th style={{ width: 110 }}>Chứng từ</th><th style={{ width: 120 }}>Người</th><th>Nội dung</th></tr></thead><tbody>
             {rows.map((r) => (<Fragment key={r.id}>
               <tr onClick={() => setOpen(open === r.id ? null : r.id)} style={{ cursor: 'pointer' }}>
-                <td>{ch.cot.render?.(r)}</td><td>{new Date(r.ts).toLocaleString('vi-VN')}</td><td><span className={`badge ${EVENT[r.event]?.[1] ?? 'badge-gray'}`}>{EVENT[r.event]?.[0] ?? r.event}</span></td>
+                <td>{ch.cot.render?.(r)}</td><td>{dateTime(r.ts)}</td><td><span className={`badge ${EVENT[r.event]?.[1] ?? 'badge-gray'}`}>{EVENT[r.event]?.[0] ?? r.event}</span></td>
                 <td className="mono">{r.docNo}</td><td>{r.user}</td><td style={{ fontSize: 12.5 }}>{brief(r)}</td>
               </tr>
               {open === r.id && <tr><td colSpan={6}><Detail r={r} /></td></tr>}
@@ -131,7 +135,7 @@ function Detail({ r }: { r: LogRow }) {
     // [2026-12-14 08:30 PM Võ Hoàng] PHASE-047 — S047-16: bảng nhãn / giá trị thô → BangO / DongO của bộ khung chung (R-VF-2) (đóng góp)
     <div style={{ maxWidth: 640 }}>
       <BangO>
-        <DongO label="Thời điểm">{new Date(r.ts).toLocaleString('vi-VN')}</DongO>
+        <DongO label="Thời điểm">{dateTime(r.ts)}</DongO>
         <DongO label="Người thực hiện">{r.user}</DongO>
         {r.docNo && <DongO label="Chứng từ">{r.docNo}</DongO>}
         {ov && <DongO label="Duyệt ngoại lệ">{ov.by} — {ov.reason}</DongO>}

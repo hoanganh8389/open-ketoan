@@ -129,11 +129,28 @@ export async function lotStock(trx: Db, tenantId: string, ctx: Ctx, asOf = today
       const lotNo = (l.lotNo ?? '').trim();
       const out = d.kind === 'return' || l.dir === 'out';
       const k = `${d.branchCode}|${l.sku}|${lotNo}|${lotNo ? '' : l.expDate}`;
-      const cur = lots.get(k) ?? { sku: l.sku, lotNo, expDate: l.expDate, mfgDate: l.mfgDate, branchCode: d.branchCode, qty: 0, unitCost: l.realUnitCost, partnerCode: d.partnerCode, docNo: d.docNo, receivedAt: d.docDate };
+      // [2026-12-23 04:40 PM Nguyễn Văn Thủy] LOI-HDSD-#14 — số lô quy về ĐVT nhỏ nhất (như sổ kho / KHO05), không cộng thô theo ĐVT mua (thùng); giá / ĐVT nhỏ nhất (đóng góp)
+      const tl = ratioOf(lotUnits[l.sku] ?? [], l.unit) || 1;
+      const cur = lots.get(k) ?? { sku: l.sku, lotNo, expDate: l.expDate, mfgDate: l.mfgDate, branchCode: d.branchCode, qty: 0, unitCost: l.realUnitCost / tl, partnerCode: d.partnerCode, docNo: d.docNo, receivedAt: d.docDate };
       // Nguồn của lô = phiếu NHẬN lô vào sớm nhất (phiếu trả đi đọc trước thì không được ghi làm nguồn).
-      if (!out && (!fromIn.has(k) || d.docDate < cur.receivedAt)) { Object.assign(cur, { expDate: l.expDate, mfgDate: l.mfgDate, unitCost: l.realUnitCost, partnerCode: d.partnerCode, docNo: d.docNo, receivedAt: d.docDate }); fromIn.add(k); }
-      cur.qty += out ? -l.qty : l.qty;
+      if (!out && (!fromIn.has(k) || d.docDate < cur.receivedAt)) { Object.assign(cur, { expDate: l.expDate, mfgDate: l.mfgDate, unitCost: l.realUnitCost / tl, partnerCode: d.partnerCode, docNo: d.docNo, receivedAt: d.docDate }); fromIn.add(k); }
+      const q = l.qty * tl;
+      cur.qty += out ? -q : q;
       lots.set(k, cur);
+    }
+  }
+  // [2026-12-23 04:40 PM Nguyễn Văn Thủy] LOI-HDSD-#14 — còn tồn từng lô lấy từ sổ lô của kho (inventory_lot_moves — cùng nguồn KHO05): đã trừ bán, trả,
+  //   chuyển đi; lô chưa có trong sổ lô thì chia tồn thật theo hạn dùng như trước (đóng góp)
+  const soLo = new Map<string, number>();
+  if (lots.size) {
+    const rows = await sql<{ branch_code: string; sku: string; lot_no: string; exp_date: string | null; qty: string }>`
+      SELECT b.code AS branch_code, il.sku, il.lot_no, to_char(il.exp_date, 'YYYY-MM-DD') AS exp_date, SUM(m.qty) AS qty
+        FROM inventory_lot_moves m JOIN item_lots il ON il.id = m.lot_id JOIN branches b ON b.id = m.branch_id
+       WHERE m.tenant_id = ${tenantId} AND il.sku = ANY(${[...new Set([...lots.values()].map((l) => l.sku))]}) AND m.doc_date <= ${asOf}
+       GROUP BY b.code, il.sku, il.lot_no, il.exp_date`.execute(trx);
+    for (const r of rows.rows) {
+      const k = `${r.branch_code}|${r.sku}|${r.lot_no}|${r.lot_no ? '' : r.exp_date ?? ''}`;
+      soLo.set(k, (soLo.get(k) ?? 0) + toNumber(r.qty));
     }
   }
   // Số tồn thật của kho (mọi nguồn: bán, chuyển, kiểm kê…) → phân cho các lô, lô hạn XA giữ lại trước (đã xuất theo FEFO).
@@ -147,13 +164,18 @@ export async function lotStock(trx: Db, tenantId: string, ctx: Ctx, asOf = today
     for (const r of rows) onHand.set(`${r.branch_code}|${r.sku}`, toNumber(r.qty));
   }
   const out = [];
+  const dvt = (sku: string) => baseUnitOf(lotUnits[sku] ?? []);
+  const khoaLo = (l: LotStock) => `${l.branchCode}|${l.sku}|${l.lotNo}|${l.lotNo ? '' : l.expDate}`;
   for (const key of pairs) {
     const group = [...lots.values()].filter((l) => `${l.branchCode}|${l.sku}` === key && l.qty > 0).sort((a, b) => b.expDate.localeCompare(a.expDate));
-    let stock = onHand.get(key) ?? group.reduce((s, l) => s + l.qty, 0);
+    // Lô có trong sổ lô: còn tồn theo sổ lô; phần tồn thật còn lại chia cho lô chưa có sổ lô (hạn xa giữ trước).
+    const coSo = group.filter((l) => soLo.has(khoaLo(l)));
+    let stock = (onHand.get(key) ?? group.reduce((s, l) => s + l.qty, 0)) - coSo.reduce((s, l) => s + Math.max(0, soLo.get(khoaLo(l))!), 0);
     for (const l of group) {
-      const keep = Math.max(0, Math.min(l.qty, stock));
-      stock -= keep;
-      if (keep > 0) out.push({ ...l, received: l.qty, qty: keep, ...expiryState(l.expDate, asOf) });
+      const so = soLo.get(khoaLo(l));
+      const keep = so !== undefined ? Math.max(0, so) : Math.max(0, Math.min(l.qty, stock));
+      if (so === undefined) stock -= keep;
+      if (keep > 0) out.push({ ...l, unit: dvt(l.sku), received: l.qty, qty: keep, ...expiryState(l.expDate, asOf) });
     }
   }
   return { asOf, lots: out.sort((a, b) => a.expDate.localeCompare(b.expDate)) };
@@ -293,21 +315,43 @@ export async function rebatePreview(trx: Db, tenantId: string, ctx: Ctx, p: Poli
   return { dangDieuChinh, policy: p.code, kind: p.kind, period, from, to, docsTotal, base: r.base, rate: r.rate, amount: r.amount, detail: r.detail, byDay, allocation, byPartner: top(byPartner), byBranch: branches, parties, existing: existing ? { id: existing.id, docNo: existing.docNo } : null };
 }
 
+// [2026-12-23 02:30 PM Nguyễn Văn Thủy] LOI-HDSD-#2 — MH07 đọc cả chi phí lập kiểu mới: chứng từ mua dịch vụ, chi phí (phiếu nhập mục đích chi phí)
+//   phân bổ vào phiếu nhập (phanBoVao, phanBoTay) — cùng cách chia như khi ghi sổ (posting.ts); chứng từ chi phí loại cũ giữ refIds (đóng góp)
+/** Chứng từ chi phí mua hàng kiểu mới: phiếu nhập (mục đích dịch vụ, chi phí) phân bổ vào phiếu nhập hàng. */
+const laCpMoi = (d: StoredDoc) => d.kind === 'receipt' && (d.phanBoVao ?? []).length > 0;
+/** Thành tiền chưa thuế của chứng từ chi phí (loại cũ: số tiền). */
+const tienCp = (d: StoredDoc) => { if (d.kind !== 'receipt') return Math.round(d.amount ?? 0); try { return Math.round(computeDoc(d, []).beforeTax); } catch { /* nuot-loi: phiếu thiếu ĐVT — cộng thô SL × giá */ return Math.round(d.lines.reduce((t, l) => t + l.qty * l.price, 0)); } };
+/** Phiếu nhập (đã ghi sổ) mà chứng từ chi phí phân bổ vào. */
+const pnCuaCp = (d: StoredDoc, docs: StoredDoc[]) => (laCpMoi(d) ? docs.filter((x) => x.kind === 'receipt' && x.status === 'approved' && (d.phanBoVao ?? []).includes(x.id)) : refReceipts(d, docs) as StoredDoc[]);
+/** Phần chi phí rải xuống từng mã của từng phiếu nhập (như lúc ghi sổ). */
+function chiaCp(d: StoredDoc, docs: StoredDoc[], basis?: 'value' | 'qty') {
+  const rs = pnCuaCp(d, docs);
+  const b = basis ?? d.basis ?? 'value';
+  if (!laCpMoi(d)) return spreadOverMany(rs, tienCp(d), b).parts;
+  const can = (r: StoredDoc) => (b === 'qty' ? r.lines.reduce((t, l) => t + (l.lineType === 'buy' ? l.qty : 0), 0) : computeDoc(r, []).beforeTax);
+  const tay = d.phanBoTay && rs.every((r) => d.phanBoTay![r.id] !== undefined) ? rs.map((r) => Math.round(d.phanBoTay![r.id]!)) : null;
+  const phan = tay ?? allocate(tienCp(d), rs.map(can));
+  return rs.flatMap((r, i) => spreadOverMany([r], phan[i] ?? 0, b).parts);
+}
+
 export function costAllocation(ctx: Ctx, costId: string, basis?: 'value' | 'qty') {
-  const costs = ctx.docs.filter((d) => d.kind === 'cost' && d.status !== 'cancelled');
-  const cost = costs.find((d) => d.id === costId);
-  if (!cost) throw Errors.notFound('phiếu chi phí');
-  const receipts = refReceipts(cost, ctx.docs);
+  const costs = ctx.docs.filter((d) => (d.kind === 'cost' || laCpMoi(d)) && d.status !== 'cancelled');
+  const cost0 = costs.find((d) => d.id === costId);
+  if (!cost0) throw Errors.notFound('phiếu chi phí');
+  const cost = { ...cost0, amount: tienCp(cost0) };
+  const receipts = pnCuaCp(cost0, ctx.docs);
   const warnings: string[] = [];
-  for (const c of costs.filter((x) => !x.refIds?.length)) warnings.push(`Chi phí ${c.docNo} (${(c.amount ?? 0).toLocaleString('vi-VN')}) chưa gắn phiếu nhập — chưa phân bổ vào giá vốn`);
+  for (const c of costs.filter((x) => x.kind === 'cost' && !x.refIds?.length)) warnings.push(`Chi phí ${c.docNo} (${(c.amount ?? 0).toLocaleString('vi-VN')}) chưa gắn phiếu nhập — chưa phân bổ vào giá vốn`);
   const count = new Map<string, number>();
-  for (const c of costs) for (const r of c.refIds ?? []) count.set(r, (count.get(r) ?? 0) + 1);
+  for (const c of costs) for (const r of (laCpMoi(c) ? c.phanBoVao : c.refIds) ?? []) count.set(r, (count.get(r) ?? 0) + 1);
   for (const [r, n] of count) if (n > 1) warnings.push(`Phiếu nhập ${ctx.docs.find((d) => d.id === r)?.docNo ?? r} có ${n} phiếu chi phí — kiểm tra phân bổ trùng`);
   if (!receipts.length) return { cost, receipts: [], rows: [], warnings };
   const b = basis ?? cost.basis ?? 'value';
   const qtyOf = new Map<string, number>();
   for (const r of receipts) for (const l of computeDoc(r, []).lines.filter((x) => x.lineType !== 'gift_consumer')) qtyOf.set(l.sku, (qtyOf.get(l.sku) ?? 0) + l.qty);
-  const rows = spreadOverMany(receipts, cost.amount ?? 0, b).rows.map((p) => {
+  const gop = new Map<string, { sku: string; name: string; unit: string; taxCode: string; value: number; qty: number; amount: number }>();
+  for (const p of chiaCp(cost0, ctx.docs, b)) { const x = gop.get(p.sku) ?? { sku: p.sku, name: p.name, unit: p.unit, taxCode: p.taxCode, value: 0, qty: 0, amount: 0 }; x.value += p.value; x.qty += p.qty; x.amount += p.amount; gop.set(p.sku, x); }
+  const rows = [...gop.values()].map((p) => {
     const q = qtyOf.get(p.sku) ?? 0;
     return { ...p, ratio: 0, unitBefore: q ? p.value / q : 0, unitAfter: q ? (p.value + p.amount) / q : 0 };
   });
@@ -319,9 +363,10 @@ export function costAllocation(ctx: Ctx, costId: string, basis?: 'value' | 'qty'
 /** Phần một phiếu chi phí / chiết khấu bổ sung phân bổ vào các mã của MỘT phiếu nhập (phiếu tham chiếu nhiều phiếu nhập thì tách đúng phần). */
 function partFor(adj: StoredDoc, receiptId: string, docs: StoredDoc[]): Map<string, number> {
   const m = new Map<string, number>();
-  const rs = refReceipts(adj, docs);
+  const rs = pnCuaCp(adj, docs);
   if (!rs.some((r) => r.id === receiptId)) return m;
-  for (const p of spreadOverMany(rs, adj.amount ?? 0, adj.basis ?? 'value').parts) if (p.receiptId === receiptId) m.set(p.sku, (m.get(p.sku) ?? 0) + p.amount);
+  // [2026-12-23 02:30 PM Nguyễn Văn Thủy] LOI-HDSD-#2 — chia như lúc ghi sổ (cả chi phí kiểu mới, phân bổ tay từng phiếu) (đóng góp)
+  for (const p of chiaCp(adj, docs)) if (p.receiptId === receiptId) m.set(p.sku, (m.get(p.sku) ?? 0) + p.amount);
   return m;
 }
 
@@ -332,7 +377,8 @@ export async function realCost(trx: Db, tenantId: string, ctx: Ctx, receiptId: s
   const units = await unitsOf(trx, tenantId, r.lines.map((l) => l.sku));
   const calc = computeDoc(r, [], { units });
   const base = (sku: string, unit: string, q: number) => q * (ratioOf(units[sku] ?? [], unit) || 1);
-  const adj = ctx.docs.filter((d) => (d.kind === 'cost' || (d.kind === 'rebate' && !d.rebate)) && d.status === 'approved' && (d.refIds ?? []).includes(r.id));
+  // [2026-12-23 02:30 PM Nguyễn Văn Thủy] LOI-HDSD-#2 — giá vốn thực tế cộng cả chi phí lập từ thẻ Chi phí của phiếu nhập (chứng từ dịch vụ phân bổ vào) (đóng góp)
+  const adj = ctx.docs.filter((d) => d.status === 'approved' && (((d.kind === 'cost' || (d.kind === 'rebate' && !d.rebate)) && (d.refIds ?? []).includes(r.id)) || (laCpMoi(d) && (d.phanBoVao ?? []).includes(r.id))));
   const bySku = new Map<string, { sku: string; name: string; unit: string; qty: number; giftQty: number; gross: number; disc: number; before: number; cost: number; rebate: number }>();
   for (const l of calc.lines.filter((x) => x.lineType !== 'gift_consumer' && x.sku)) {
     const x = bySku.get(l.sku) ?? { sku: l.sku, name: l.name, unit: baseUnitOf(units[l.sku] ?? []) || l.unit, qty: 0, giftQty: 0, gross: 0, disc: 0, before: 0, cost: 0, rebate: 0 };
@@ -341,8 +387,8 @@ export async function realCost(trx: Db, tenantId: string, ctx: Ctx, receiptId: s
     x.gross += Math.round(l.gross / vat); x.disc += Math.round((l.lineDiscount + l.orderDiscount) / vat); x.before += l.beforeTax;
     bySku.set(l.sku, x);
   }
-  for (const a of adj) for (const [sku, amt] of partFor(a, r.id, ctx.docs)) { const x = bySku.get(sku); if (x) { if (a.kind === 'cost') x.cost += amt; else x.rebate += amt; } }
-  return { receipt: { id: r.id, docNo: r.docNo, docDate: r.docDate, partnerCode: r.partnerCode }, adjustments: adj.map((a) => ({ docNo: a.docNo, kind: a.kind, amount: a.amount })), rows: [...bySku.values()] };
+  for (const a of adj) for (const [sku, amt] of partFor(a, r.id, ctx.docs)) { const x = bySku.get(sku); if (x) { if (a.kind === 'cost' || laCpMoi(a)) x.cost += amt; else x.rebate += amt; } }
+  return { receipt: { id: r.id, docNo: r.docNo, docDate: r.docDate, partnerCode: r.partnerCode }, adjustments: adj.map((a) => ({ docNo: a.docNo, kind: laCpMoi(a) ? 'cost' : a.kind, amount: tienCp(a) })), rows: [...bySku.values()] };
 }
 
 /**

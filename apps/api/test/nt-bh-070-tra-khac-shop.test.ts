@@ -1,4 +1,5 @@
 // [2026-11-29 03:40 PM Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-070 công tắc trả / đổi hàng khác shop (đóng góp)
+// [2026-12-26 04:52 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * NT-BH-070 — công tắc trả / đổi hàng khác shop (chốt 29/11/2026): công tắc chung ở BH17 + danh sách shop không nhận (T1), một luật cho
  * trả và đổi (T2), chặn hẳn với câu nêu shop bán gốc (T3), BH11 không bị chặn; BH14 / BH13 thêm shop bán gốc (T4).
@@ -14,7 +15,7 @@ import { runModuleMigrations } from '@bizcity/platform/db/module-db';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 import { khaiGia, nhapTon } from './pos-nhap-ton.js';
 
 const POS = fileURLToPath(new URL('../../../modules/pos/', import.meta.url));
@@ -99,7 +100,10 @@ describe.skipIf(!HAS)('NT-BH-070 — công tắc trả / đổi hàng khác shop
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nt-bh-070', trx as never); });
     app = await buildApp();
     // Kế toán trưởng (quyền pos:return-approve) duyệt yêu cầu trả / đổi khác shop do thu ngân (chủ đơn vị ở test) gửi.
-    expect((await call(ctx, 'POST', '/api/v1/users', { email: 'ktt070@ketoan.local', fullName: 'Kế toán trưởng', role: 'chief_accountant', password: 'Pass@12345' })).status).toBe(201);
+    // pos:return-approve thuộc vị trí nền GĐ chi nhánh / Quản lý shop ⇒ giao GĐ chi nhánh.
+    const u = await call(ctx, 'POST', '/api/v1/users', { email: 'ktt070@ketoan.local', fullName: 'Kế toán trưởng', role: 'staff', password: 'Pass@12345' });
+    expect(u.status).toBe(201);
+    expect((await ganViTri(ctx, String(u.body.data.id), VI_TRI.gdcn)).status).toBeLessThan(300);
     const lg = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'ktt070@ketoan.local', password: 'Pass@12345' } });
     ktt = { ...ctx, token: lg.json().data.token };
     const cn01 = await call(ctx, 'PATCH', '/api/v1/branches/CN01', { taxCode: MST });

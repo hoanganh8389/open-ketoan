@@ -1,4 +1,5 @@
 // @bizcity-layer P documents/links
+// [2026-12-29 09:27 AM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt sửa tệp khung: vai trò hệ thống chỉ owner + staff, gác máy chủ cho quyền chỉ ở màn (P11, screenOnly), chuyển chi nhánh = gán nơi mới + thu hồi lần gán toàn đơn vị (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-10-29 10:24 PM Johnny Chu - Chu Hoàng Anh] INIT — khởi tạo Bizcity Core Framework: sổ cái chỉ thêm, cửa nạp sự việc, CANON, hợp đồng, bộ kiểm chuẩn.
 // [2026-10-30 09:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-002 — nhãn lớp @bizcity-layer, đồ thị phụ thuộc mốc, bản nháp API module-sdk.
 /**
@@ -15,6 +16,7 @@ import { db, toNumber, type Db } from '../../db/client.js';
 import type { Insertable } from 'kysely';
 import type { Database } from '@bizcity/platform/db/types';
 import { authOf, requirePermission } from '../../core/auth.js';
+import { perm } from '../access/permissions.js';
 import { Errors } from '../../core/errors.js';
 import { idParamSchema, ok, pageMeta, pageQuerySchema } from '../../core/http.js';
 import { writeAudit } from '../../core/audit.js';
@@ -54,8 +56,9 @@ export async function ensureReferenceDocument(trx: Db, tenantId: string, v: Omit
 export async function referenceDocumentRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
 
+  // [2026-12-27 07:45 AM Nguyễn Văn Thủy] HT12-CHUAN — màn CN06 gác ở máy chủ: người đọc chứng từ hoặc quyền xem chứng từ nguồn (đóng góp)
   r.get('/api/v1/reference-documents', {
-    preHandler: requirePermission('documents:read'),
+    preHandler: requirePermission(perm('ke-toan:debt-source-document-read')),
     schema: {
       tags,
       summary: 'Danh sách chứng từ nguồn',

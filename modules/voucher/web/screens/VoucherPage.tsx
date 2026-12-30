@@ -289,18 +289,21 @@ function CampaignDetail({ campaign, onClose, onEdit }: { campaign: Campaign; onC
   const codes = useQuery({ queryKey: ['voucher', 'codes', campaign.id], queryFn: () => api.get<Code[]>(`${M}/codes`, { campaignId: campaign.id }) });
   return (
     <Modal title={`${campaign.code} · ${campaign.name}`} onClose={onClose} wide footer={<>{can('voucher:write') && <button type="button" className="btn" onClick={onEdit}>Sửa / ngừng</button>}<button type="button" className="btn" onClick={onClose}>Đóng</button></>}>
-      <p className="muted">
+      {/* [2026-12-23 03:50 PM Nguyễn Văn Thủy] LOI-HDSD-#49 — thân hộp thoại là lưới nhiều cột: dòng mô tả, ô phát mã, bảng mã chiếm hết bề rộng (class full) (đóng góp) */}
+      <p className="muted full">
         {KIND[campaign.kind]} · {campaign.issuer === 'brand' ? `Hãng ${campaign.issuerPartnerCode} — thanh toán ${campaign.paymentMethodCode}` : 'TGS — chiết khấu'} · {campaign.discountType === 'percent' ? valueText(campaign) : `mệnh giá ${vndText(campaign.faceValue)}`}
         {campaign.perCustomer ? ` · mỗi khách tối đa ${campaign.perCustomer} mã` : ''}{campaign.branchCodes?.length ? ` · cửa hàng ${campaign.branchCodes.join(', ')}` : ''}
         {campaign.minOrder ? ` · đơn tối thiểu ${campaign.minOrder.toLocaleString('vi-VN')}đ` : ''} · từ {campaign.validFrom}{campaign.validTo ? ` đến ${campaign.validTo}` : ''}
         {campaign.skus.length || campaign.brandCodes.length ? ` · áp dụng ${[...campaign.skus, ...campaign.brandCodes.map((b) => `nhãn ${b}`)].join(', ')}` : ''}
         {campaign.autoRule ? ` · tự phát khi mua ${[...campaign.autoRule.skus, ...campaign.autoRule.brandCodes.map((b) => `nhãn ${b}`)].join(', ')} ≥ ${campaign.autoRule.minQty}` : ''}
       </p>
-      {can('voucher:write') && campaign.issueMode === 'manual' && <IssueBox campaign={campaign} />}
-      {codes.isLoading ? <Loading /> : codes.error ? <ErrorBox error={errorText(codes.error)} /> : (
-        <DataGrid rows={codes.data ?? []} columns={codeCols} rowKey={(r) => r.code} storageKey="voucher.codes" maxHeight="40vh"
-          exportName={`voucher-${campaign.code}`} exportTitle={`Mã voucher đợt ${campaign.code}`} emptyText="Chưa phát mã" />
-      )}
+      {can('voucher:write') && campaign.issueMode === 'manual' && <div className="full"><IssueBox campaign={campaign} /></div>}
+      <div className="full">
+        {codes.isLoading ? <Loading /> : codes.error ? <ErrorBox error={errorText(codes.error)} /> : (
+          <DataGrid rows={codes.data ?? []} columns={codeCols} rowKey={(r) => r.code} storageKey="voucher.codes" maxHeight="40vh"
+            exportName={`voucher-${campaign.code}`} exportTitle={`Mã voucher đợt ${campaign.code}`} emptyText="Chưa phát mã" />
+        )}
+      </div>
     </Modal>
   );
 }

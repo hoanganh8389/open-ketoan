@@ -37,6 +37,8 @@ import { PrintButton } from '@/components/print';
 import { assetTemplates, loadAssetCards } from './assetPrint';
 import { registerTemplates, type RegisterSheet } from './mauIn/soTaiSan';
 import { NgayInput } from '@/components/NgayInput';
+import { ThemDanhMucNhanh } from '@/components/phieu-hang/ThemDanhMucNhanh';
+import type { DimensionKind } from '@ketoan/contracts';
 
 export type AssetKind = 'fixed_asset' | 'tool' | 'prepaid';
 const KIND_LABEL: Record<AssetKind, string> = { fixed_asset: 'Tài sản cố định', tool: 'Công cụ dụng cụ', prepaid: 'Chi phí chờ phân bổ' };
@@ -403,6 +405,9 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved,
   // [2026-11-26 10:25 AM Nguyễn Văn Thủy] TSCD — thẻ mới cũng chọn được ảnh ngay (ghi thẻ xong tự lưu ảnh) và có sẵn dòng Kích thước (đóng góp)
   const [v, setV] = useState(value.isNew && !value.specs?.length ? { ...value, specs: [{ name: 'Kích thước', value: '' }] } : value);
   const [anhMoi, setAnhMoi] = useState<string | null>(null);
+  // [2026-12-23 04:25 PM kiennt] TS — nút + thêm nhanh ở các ô danh mục của thẻ (khoản mục, bộ phận, hợp đồng, nhóm CCDC, mục đích) như phiếu mua (đóng góp)
+  const [themDm, setThemDm] = useState<{ kind: DimensionKind; text: string; chon: (c: string) => void } | null>(null);
+  const themNhanh = (kind: DimensionKind, chon: (c: string) => void) => (readOnly ? undefined : (text: string) => setThemDm({ kind, text, chon }));
   const [eventKind, setEventKind] = useState<'revaluation' | 'transfer' | 'audit' | 'issue' | 'recall' | null>(null);
   const [posting, setPosting] = useState<'increase' | 'decrease' | null>(null);
   const [showPlan, setShowPlan] = useState(false);
@@ -443,8 +448,10 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved,
   const nhomCode = curCat ? (curCat.parentCode && catOf(curCat.parentCode) ? curCat.parentCode : curCat.code) : '';
   const nhoms = cats.filter((c) => !c.parentCode || !catOf(c.parentCode));
   const loais = cats.filter((c) => c.parentCode && c.parentCode === nhomCode);
-  const pickCategory = (code: string) => {
-    const c = catOf(code);
+  // [2026-12-23 04:45 PM kiennt] TS — thêm nhanh Nhóm / Loại tài sản ngay tại thẻ (cùng hộp khai của ACC37), ghi xong chọn luôn (đóng góp)
+  const [themCat, setThemCat] = useState<{ cap: 'nhom' | 'loai'; value: Partial<Category> & { isNew?: boolean } } | null>(null);
+  const pickCategory = (code: string, moi?: Category) => {
+    const c = moi ?? catOf(code);
     const n = c?.parentCode ? catOf(c.parentCode) : undefined;
     const tk = (k: 'assetAccount' | 'depreciationAccount' | 'expenseAccount') => c?.[k] || n?.[k] || null;
     set({ categoryCode: code || null, ...(c && value.isNew ? { assetAccount: tk('assetAccount'), depreciationAccount: tk('depreciationAccount') ?? '', expenseAccount: tk('expenseAccount') ?? '', usefulLifeMonths: v.usefulLifeMonths || c.usefulLifeMonths || n?.usefulLifeMonths || undefined, allocationMethod: c.allocationMethod ?? n?.allocationMethod ?? v.allocationMethod } : {}) });
@@ -568,10 +575,12 @@ Vẫn ghi thẻ ${KIND_LABEL[kind].toLowerCase()}?`)) return;
       <Field label="Tên (*)" full><input className="input" value={v.name ?? ''} onChange={(e) => set({ name: e.target.value })} /></Field>
       </>}
       <Field label="Nhóm tài sản" hint="Nhóm gắn tài khoản nguyên giá / khấu hao / chi phí (khai ở ACC37) — chọn là điền sẵn tài khoản và số tháng">
-        <ListPicker items={nhoms.map((c) => ({ code: c.code, name: c.name }))} value={nhomCode} onChange={pickCategory} placeholder="Bấm để chọn" />
+        <ListPicker items={nhoms.map((c) => ({ code: c.code, name: c.name }))} value={nhomCode} onChange={(code) => pickCategory(code)} placeholder="Bấm để chọn"
+          onAdd={readOnly ? undefined : (text) => setThemCat({ cap: 'nhom', value: { isNew: true, kind, isActive: true, parentCode: null, name: text.trim() } })} addLabel="Thêm nhóm tài sản" />
       </Field>
       <Field label="Loại tài sản" hint="Loại chi tiết thuộc nhóm (khai ở ACC37); loại không khai tài khoản thì lấy theo nhóm">
-        {nhomCode ? <ListPicker items={loais.map((c) => ({ code: c.code, name: c.name }))} value={curCat?.parentCode ? curCat.code : ''} onChange={(code) => pickCategory(code || nhomCode)} placeholder={loais.length ? 'Bấm để chọn' : 'Nhóm chưa khai loại'} />
+        {nhomCode ? <ListPicker items={loais.map((c) => ({ code: c.code, name: c.name }))} value={curCat?.parentCode ? curCat.code : ''} onChange={(code) => pickCategory(code || nhomCode)} placeholder={loais.length ? 'Bấm để chọn' : 'Nhóm chưa khai loại'}
+          onAdd={readOnly ? undefined : (text) => { const n = catOf(nhomCode); setThemCat({ cap: 'loai', value: { isNew: true, kind, isActive: true, parentCode: nhomCode, name: text.trim(), assetAccount: n?.assetAccount ?? null, depreciationAccount: n?.depreciationAccount ?? '', expenseAccount: n?.expenseAccount ?? '', usefulLifeMonths: n?.usefulLifeMonths ?? null, allocationMethod: n?.allocationMethod } }); }} addLabel="Thêm loại tài sản" />
           : <input className="input" disabled title="Chọn Nhóm tài sản trước — loại hiện theo nhóm đã chọn" placeholder="Chọn nhóm trước" />}
       </Field>
       <Field label="Chi nhánh đang dùng" hint={value.isNew ? undefined : 'Đổi chi nhánh bằng Điều chuyển ở phần Lịch sử'}>
@@ -609,14 +618,14 @@ Vẫn ghi thẻ ${KIND_LABEL[kind].toLowerCase()}?`)) return;
       {kind === 'fixed_asset' && <Field label="TK nguyên giá (*)"><AccountPicker postingOnly value={v.assetAccount ?? ''} onChange={(assetAccount) => set({ assetAccount })} placeholder="211x, 213x" /></Field>}
       <Field label={kind === 'fixed_asset' ? 'TK hao mòn (*)' : 'TK chờ phân bổ (*)'}><AccountPicker postingOnly value={v.depreciationAccount ?? ''} onChange={(depreciationAccount) => set({ depreciationAccount })} placeholder={kind === 'fixed_asset' ? '2141, 2143' : '24218, 24228'} /></Field>
       <Field label="TK chi phí (*)"><AccountPicker postingOnly value={v.expenseAccount ?? ''} onChange={(expenseAccount) => set({ expenseAccount })} placeholder="6424, 6414, 64231…" /></Field>
-      <Field label="Khoản mục"><ListPicker items={costItems.filter((d) => d.isActive || d.code === v.costItemCode)} value={v.costItemCode ?? ''} onChange={(costItemCode) => set({ costItemCode })} placeholder={costItems.length ? 'Bấm để chọn' : 'Chưa khai danh mục'} /></Field>
-      <Field label="Bộ phận"><ListPicker items={departments.filter((d) => d.isActive || d.code === v.departmentCode)} value={v.departmentCode ?? ''} onChange={(departmentCode) => set({ departmentCode })} placeholder={departments.length ? 'Bấm để chọn' : 'Chưa khai danh mục'} /></Field>
+      <Field label="Khoản mục"><ListPicker items={costItems.filter((d) => d.isActive || d.code === v.costItemCode)} value={v.costItemCode ?? ''} onChange={(costItemCode) => set({ costItemCode })} onAdd={themNhanh('cost_item', (costItemCode) => set({ costItemCode }))} addLabel="Thêm khoản mục" placeholder={costItems.length ? 'Bấm để chọn' : 'Chưa khai danh mục'} /></Field>
+      <Field label="Bộ phận"><ListPicker items={departments.filter((d) => d.isActive || d.code === v.departmentCode)} value={v.departmentCode ?? ''} onChange={(departmentCode) => set({ departmentCode })} onAdd={themNhanh('department', (departmentCode) => set({ departmentCode }))} addLabel="Thêm bộ phận" placeholder={departments.length ? 'Bấm để chọn' : 'Chưa khai danh mục'} /></Field>
       {/* [2026-11-26 11:30 AM Nguyễn Văn Thủy] TSCD — DM-008: thẻ khai mã danh mục quản lý liên quan (Hợp đồng mua / thuê tài sản) (đóng góp) */}
-      <Field label="Hợp đồng"><ListPicker items={contracts.filter((d) => d.isActive || d.code === v.contractCode)} value={v.contractCode ?? ''} onChange={(contractCode) => set({ contractCode, contractSeq: null })} placeholder={contracts.length ? 'Bấm để chọn' : 'Chưa khai danh mục'} /></Field>
+      <Field label="Hợp đồng"><ListPicker items={contracts.filter((d) => d.isActive || d.code === v.contractCode)} value={v.contractCode ?? ''} onChange={(contractCode) => set({ contractCode, contractSeq: null })} onAdd={themNhanh('contract', (contractCode) => set({ contractCode, contractSeq: null }))} addLabel="Thêm hợp đồng" placeholder={contracts.length ? 'Bấm để chọn' : 'Chưa khai danh mục'} /></Field>
       {/* [2026-12-14 06:10 PM Nguyễn Văn Thủy] UXMH — 0244 kỳ thanh toán của hợp đồng mà thẻ lập từ đó (đóng góp) */}
       {kind === 'prepaid' && v.contractCode && <Field label="Kỳ thanh toán"><input className="input" type="number" min={1} style={{ width: 90 }} value={v.contractSeq ?? ''} onChange={(e) => set({ contractSeq: e.target.value ? Number(e.target.value) : null })} placeholder="Số kỳ" title="Số kỳ trong lịch thanh toán của hợp đồng (Mua hàng › Hợp đồng › Kỳ thanh toán)" /></Field>}
-      {kind !== 'fixed_asset' && <Field label="Nhóm công cụ dụng cụ"><ListPicker items={toolGroups.filter((d) => d.isActive || d.code === v.toolGroupCode)} value={v.toolGroupCode ?? ''} onChange={(toolGroupCode) => set({ toolGroupCode })} placeholder={toolGroups.length ? 'Bấm để chọn' : 'Chưa khai danh mục'} /></Field>}
-      <Field label="Mục đích sử dụng"><ListPicker items={usagePurposes.filter((d) => d.isActive || d.code === v.usagePurposeCode)} value={v.usagePurposeCode ?? ''} onChange={(usagePurposeCode) => set({ usagePurposeCode })} placeholder={usagePurposes.length ? 'Bấm để chọn' : 'Chưa khai danh mục'} /></Field>
+      {kind !== 'fixed_asset' && <Field label="Nhóm công cụ dụng cụ"><ListPicker items={toolGroups.filter((d) => d.isActive || d.code === v.toolGroupCode)} value={v.toolGroupCode ?? ''} onChange={(toolGroupCode) => set({ toolGroupCode })} onAdd={themNhanh('tool_group', (toolGroupCode) => set({ toolGroupCode }))} addLabel="Thêm nhóm công cụ dụng cụ" placeholder={toolGroups.length ? 'Bấm để chọn' : 'Chưa khai danh mục'} /></Field>}
+      <Field label="Mục đích sử dụng"><ListPicker items={usagePurposes.filter((d) => d.isActive || d.code === v.usagePurposeCode)} value={v.usagePurposeCode ?? ''} onChange={(usagePurposeCode) => set({ usagePurposeCode })} onAdd={themNhanh('usage_purpose', (usagePurposeCode) => set({ usagePurposeCode }))} addLabel="Thêm mục đích sử dụng" placeholder={usagePurposes.length ? 'Bấm để chọn' : 'Chưa khai danh mục'} /></Field>
       <Field label="Trạng thái">
         <select className="select input" value={v.status ?? 'in_use'} onChange={(e) => set({ status: e.target.value })}>
           {Object.entries(STATUS_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
@@ -636,8 +645,8 @@ Vẫn ghi thẻ ${KIND_LABEL[kind].toLowerCase()}?`)) return;
                   <td><input className="input num" value={a.percent ?? ''} onChange={(e) => setAlloc(i, { percent: Number(e.target.value.replace(',', '.')) || 0 })} /></td>
                   <td><ListPicker items={branchItems} value={a.branchCode ?? ''} onChange={(branchCode) => setAlloc(i, { branchCode: branchCode || null })} placeholder="Chi nhánh đang dùng" /></td>
                   <td><AccountPicker postingOnly value={a.expenseAccount} onChange={(expenseAccount) => setAlloc(i, { expenseAccount })} /></td>
-                  <td><ListPicker items={costItems} value={a.costItemCode ?? ''} onChange={(costItemCode) => setAlloc(i, { costItemCode: costItemCode || null })} /></td>
-                  <td><ListPicker items={departments} value={a.departmentCode ?? ''} onChange={(departmentCode) => setAlloc(i, { departmentCode: departmentCode || null })} /></td>
+                  <td><ListPicker items={costItems} value={a.costItemCode ?? ''} onChange={(costItemCode) => setAlloc(i, { costItemCode: costItemCode || null })} onAdd={themNhanh('cost_item', (costItemCode) => setAlloc(i, { costItemCode: costItemCode || null }))} addLabel="Thêm khoản mục" /></td>
+                  <td><ListPicker items={departments} value={a.departmentCode ?? ''} onChange={(departmentCode) => setAlloc(i, { departmentCode: departmentCode || null })} onAdd={themNhanh('department', (departmentCode) => setAlloc(i, { departmentCode: departmentCode || null }))} addLabel="Thêm bộ phận" /></td>
                   <td><button className="btn btn-sm btn-ghost" title="Xoá dòng" onClick={() => set({ allocations: allocations.filter((_, j) => j !== i) })}><Trash2 size={15} /></button></td>
                 </tr>
               ))}
@@ -683,6 +692,8 @@ Vẫn ghi thẻ ${KIND_LABEL[kind].toLowerCase()}?`)) return;
       {eventKind && value.code && <EventDialog kind={eventKind} assetCode={value.code} onClose={() => setEventKind(null)} />}
       {posting && value.code && <PostingDialog code={value.code} kind={posting} onClose={() => setPosting(null)} />}
       {showPlan && value.code && <PlanDialog code={value.code} onClose={() => setShowPlan(false)} />}
+      {themCat && <CategoryForm value={themCat.value} parents={categories} cap={themCat.cap} onClose={() => setThemCat(null)} onSaved={(c) => pickCategory(c.code, c)} />}
+      {themDm && <ThemDanhMucNhanh kind={themDm.kind} text={themDm.text} onClose={() => setThemDm(null)} onSaved={(c) => themDm.chon(c)} />}
     </Modal>
   );
 }
@@ -988,7 +999,7 @@ export function AssetCategoriesPage() {
   );
 }
 
-function CategoryForm({ value, parents, cap = 'nhom', onClose }: { value: Partial<Category> & { isNew?: boolean }; parents: Category[]; cap?: 'nhom' | 'loai'; onClose: () => void }) {
+function CategoryForm({ value, parents, cap = 'nhom', onClose, onSaved }: { value: Partial<Category> & { isNew?: boolean }; parents: Category[]; cap?: 'nhom' | 'loai'; onClose: () => void; /** Thêm mới xong (thêm nhanh từ thẻ): trả mục vừa ghi để ô tự chọn. */ onSaved?: (c: Category) => void }) {
   const qc = useQueryClient();
   const [v, setV] = useState(value);
   const set = (p: Partial<Category>) => setV((x) => ({ ...x, ...p }));
@@ -998,7 +1009,7 @@ function CategoryForm({ value, parents, cap = 'nhom', onClose }: { value: Partia
       const body = { code: v.code, name: v.name, kind: v.kind, assetAccount: v.kind === 'fixed_asset' ? v.assetAccount || null : null, depreciationAccount: v.depreciationAccount, expenseAccount: v.expenseAccount, usefulLifeMonths: v.usefulLifeMonths || null, allocationMethod: v.allocationMethod ?? 'daily', parentCode: v.parentCode || null, isActive: v.isActive ?? true };
       return value.isNew ? api.post('/api/v1/asset-categories', body) : api.patch(`/api/v1/asset-categories/${value.code}`, body);
     },
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['asset-categories'] }); if (value.isNew) onClose(); else viewAgain[1](); },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['asset-categories'] }); if (value.isNew) { onSaved?.({ ...v, code: v.code ?? '', parentCode: v.parentCode || null } as Category); onClose(); } else viewAgain[1](); },
   });
   const isGroup = !value.isNew && parents.some((p) => p.parentCode === value.code);
   return (
@@ -1164,7 +1175,7 @@ interface RunResult {
 // [2026-12-14 05:10 PM Nguyễn Văn Thủy] CPTT — M03 ACC31 gọn theo kế toán: một hàng công cụ (Tháng · Dồn tháng thiếu · Xem trước · Ghi sổ · Bỏ ghi sổ), một dòng tình trạng tháng,
 //   MỘT bảng có cột (Nhóm, Mã thẻ, Tên, Hợp đồng, Chi nhánh, TK Nợ, TK Có, Số phân bổ kỳ này, Đã ghi sổ, Tình trạng); chữ thường, không nhãn màu. Số "kỳ này" tính
 //   bằng cùng hàm với lúc ghi sổ (xem trước không ghi gì). Ghi sổ / Bỏ ghi sổ như chứng từ mua: chứng từ "KH mm/yyyy <chi nhánh>" ở sổ chứng từ (asset.depreciation) (đóng góp)
-interface XemTruoc { period: string; total: number; catchUpTotal: number; missing: RunResult['missing']; nguonHuy?: { assetCode: string; docNo: string | null }[];
+interface XemTruoc { period: string; total: number; catchUpTotal: number; missing: RunResult['missing']; nguonHuy?: { assetCode: string; docNo: string | null }[]; docNos?: string[];
   items: { code: string; name: string; kind: string; branchCode: string; contractCode: string | null; contractSeq?: number | null; amount: number; catchUp: number; overridden: boolean; posted: number; postedDocNo: string | null; expenseAccount: string; creditAccount: string }[] }
 type DongXem = XemTruoc['items'][number];
 
@@ -1176,7 +1187,7 @@ export function DepreciationPage() {
   const { can } = useAuth();
   const tt = useScreenActions('tai-san.khau-hao');
   const [period, setPeriod] = useState(thisMonth());
-  const [override, setOverride] = useState<RegisterRow | null>(null);
+  const [override, setOverride] = useState<(RegisterRow & { dangTinh?: number }) | null>(null);
   const [lichThe, setLichThe] = useState<string | null>(null); // [2026-12-15 10:00 AM Nguyễn Văn Thủy] CPTT — M04 mở từ kết quả ACC31 (đóng góp)
   const [catchUp, setCatchUp] = useState(false);
   const [xacNhan, setXacNhan] = useState<'ghi' | 'bo' | null>(null);
@@ -1196,7 +1207,8 @@ export function DepreciationPage() {
   const rows = useMemo(() => [...(xem.data?.items ?? [])].sort((x, y) => x.kind.localeCompare(y.kind) || x.code.localeCompare(y.code)), [xem.data]);
   const daGhi = rows.some((r) => r.posted > 0);
   const theMoi = daGhi ? rows.filter((r) => r.posted === 0 && r.amount > 0) : [];
-  const chungTu = [...new Set(rows.map((r) => r.postedDocNo).filter(Boolean))] as string[];
+  // [2026-12-23 10:45 PM Nguyễn Văn Thủy] LOI-HDSD-#58 — dòng Tình trạng hiện mọi chứng từ khấu hao của tháng (mỗi chi nhánh một chứng từ) do máy chủ trả (đóng góp)
+  const chungTu = (xem.data?.docNos?.length ? xem.data.docNos : [...new Set(rows.map((r) => r.postedDocNo).filter(Boolean))]) as string[];
   const soThang = (r: DongXem) => (r.posted > 0 ? r.posted : r.amount);
   const tong = rows.reduce((s, r) => s + soThang(r), 0);
   const thieu = xem.data?.missing ?? [];
@@ -1262,7 +1274,7 @@ export function DepreciationPage() {
         <ErrorBox error={run.error ? errorText(run.error) : bo.error ? errorText(bo.error) : xem.error ? errorText(xem.error) : null} />
         {xem.isLoading ? <Loading /> : !rows.length ? <Empty text={`Tháng ${mm} không có thẻ nào phải trích (thẻ chưa đến ngày bắt đầu, đã trích hết, tạm ngừng hoặc đã khai luỹ kế gồm tháng này)`} /> : (
           <DataGrid storageKey="acc31-v3" rows={rows} rowKey={(r) => r.code} columns={columns}
-            onRowClick={quyen && tt.manualUpdate && !daGhi ? (r) => { const x = so.data?.rows.find((y) => y.code === r.code); if (x) setOverride(x); } : undefined} />
+            onRowClick={quyen && tt.manualUpdate && !daGhi ? (r) => { const x = so.data?.rows.find((y) => y.code === r.code); if (x) setOverride({ ...x, dangTinh: r.amount }); } : undefined} />
         )}
       </div>
       {xacNhan && (
@@ -1279,9 +1291,11 @@ export function DepreciationPage() {
   );
 }
 
-function OverrideDialog({ row, period, onClose }: { row: RegisterRow; period: string; onClose: () => void }) {
+// [2026-12-23 10:45 PM Nguyễn Văn Thủy] LOI-HDSD-#57 — "số đang tính" = Dự kiến kỳ này của dòng ACC31 (xem trước, cùng hàm lúc ghi sổ); sổ tài sản tháng chưa ghi sổ ra 0 (đóng góp)
+function OverrideDialog({ row, period, onClose }: { row: RegisterRow & { dangTinh?: number }; period: string; onClose: () => void }) {
   const qc = useQueryClient();
-  const [amount, setAmount] = useState(row.overridden ? money(row.charge) : '');
+  const dangTinh = row.dangTinh ?? row.charge;
+  const [amount, setAmount] = useState(row.overridden ? money(dangTinh) : '');
   const [reason, setReason] = useState('');
   const save = useMutation({
     mutationFn: (clear: boolean) => api.put(`/api/v1/assets/${encodeURIComponent(row.code)}/override`, { period, amount: clear ? null : parseMoney(amount) ?? 0, reason }),
@@ -1295,7 +1309,7 @@ function OverrideDialog({ row, period, onClose }: { row: RegisterRow; period: st
         <button className="btn" onClick={onClose}>Đóng</button>
         <button className="btn btn-primary" disabled={save.isPending || amount === '' || !reason.trim()} title={amount === '' ? 'Nhập số trích tháng này' : !reason.trim() ? 'Nhập lý do sửa tay' : 'Lưu số sửa tay'} onClick={() => save.mutate(false)}>Ghi</button>
       </>}>
-      <div className="full">{row.name} · số đang tính: <b>{money(row.charge)}</b></div>
+      <div className="full">{row.name} · số đang tính: <b>{money(dangTinh)}</b></div>
       <Field label="Số trích tháng này"><input className="input num" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus /></Field>
       <Field label="Lý do (*)" full><input className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ví dụ: tài sản tạm dừng sửa chữa nửa tháng" /></Field>
       <div className="full muted">Số sửa tay dùng thay số máy tính khi bấm <b>Ghi sổ</b>.</div>

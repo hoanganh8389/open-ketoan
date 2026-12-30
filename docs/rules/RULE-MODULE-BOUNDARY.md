@@ -39,3 +39,13 @@
 
 Khi một tệp `apps/api/src/**` được thay bằng bản của lõi (`@bizcity/platform`, PHASE-046 app mỏng) và bị xoá khỏi app, dòng của nó trong bảng lớp [`tests/conformance/lib/layers.mjs`](../../tests/conformance/lib/layers.mjs) bị bỏ cùng PR. Không thêm nhãn lớp cho mã lõi: lõi có luật ranh giới riêng ở open-silk. S046-12 A3 (2026-12-08) bỏ bốn dòng `modules/system/{presence,evidence.routes,events.routes,findings.routes}.ts`. S046-14 lượt C (2026-12-09) bỏ hai dòng modules/help/ — đã xoá khỏi app — (lõi `@bizcity/platform/core/help` › `mountHelpRoutes`) và modules/print-templates/ — đã xoá khỏi app — (lõi `@bizcity/platform/core/print` › `mountPrintRoutes`); hai thư mục không còn tệp nào. <!-- [2026-12-09 10:24 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-14 lượt C: chữ chốt R-FLOW-2 cho layers.mjs -->
 <!-- [2026-12-09 11:05 PM Johnny Chu - Chu Hoàng Anh] CAT-0.4.0 — bỏ dấu huyền ở hai đường dẫn đã xoá (SC-DOC-4 đọc dấu huyền là đường dẫn phải tồn tại) -->
+
+## Ghi chú chốt: module Kernel `store-day` (BL-30)
+<!-- [2026-12-24 08:10 PM Johnny Chu - Chu Hoàng Anh] BL-30 — chữ chốt R-FLOW-2 cho dòng lớp modules/store-day/ ở tests/conformance/lib/layers.mjs -->
+
+Cổng ghi sổ Store Day và lần chuyển sổ nằm trong Kernel: `packages/kernel/src/modules/store-day/`, lớp `K kernel/store-day` (một dòng trong bảng lớp). Như mọi module Kernel: đọc / ghi bảng sổ được, gọi cửa nạp `postDocumentIn` trực tiếp; app và phân hệ dùng qua cổng công khai `@ketoan/kernel`. Thiết kế: [BL-30-CONG-GHI-SO](../dac-ta-nghiep-vu/van-hanh-chuoi/BL-30-CONG-GHI-SO.md).
+
+## Ghi chú chốt: module `khung-chung-tu` (BL-27)
+<!-- [2026-12-27 09:23 PM Johnny Chu - Chu Hoàng Anh] BL-27 — chữ chốt R-FLOW-2 cho dòng lớp modules/khung-chung-tu/ ở tests/conformance/lib/layers.mjs -->
+
+Vùng việc và trao đổi trên phiếu dùng chung cho mọi loại chứng từ nằm ở thư mục apps/api/src/modules/khung-chung-tu/ (đề xuất, chưa có trong mã — vào cùng PR code BL-27 lát 1), lớp `P documents` (một dòng trong bảng lớp), cùng lớp với module `documents`. Module chỉ đọc đầu phiếu trong sổ lõi `business_documents` và gọi lõi (`documentSpine.note` / `activities`, `notifyMentions`); không ghi sổ, không đổi trạng thái phiếu. Luật riêng của từng phân hệ (vd thẩm quyền duyệt xuất của kho) **không** được module import ngược: phân hệ tự đăng ký vào module qua `dangKyBuocRieng` (giữ SC-LAYER-2). Thiết kế: [bl-27-thiet-ke](../dac-ta-nghiep-vu/khong-gian-lam-viec/bl-27-thiet-ke.md).
