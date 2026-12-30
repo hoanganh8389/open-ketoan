@@ -1,7 +1,7 @@
 <!-- [2026-12-19 10:57 AM kiennt] NT-KHO-020 — kiểm kê bằng điện thoại + Dashboard kiểm soát nội bộ theo bản thiết kế "Demo Kiểm kê và Dashboard KSNB" (đóng góp) -->
 # NT-KHO-020 — Kiểm kê bằng điện thoại và Dashboard kiểm soát nội bộ
 
-**Trạng thái:** Nháp — đổi yêu cầu 22/12/2026 (mục 2a, 2b, 2c), chờ chốt lại trước khi code tiếp · **Module:** `kiem-ke-ksnb` (`modules/kiem-ke-ksnb`, schema `mod_kiem_ke_ksnb`) · **Nhánh:** `feat/ksnb-kiem-ke-dashboard`
+**Trạng thái:** Nháp — mã đã vào `dev` 30/12/2026 (#2979), chưa lên `main`; chờ bộ phận sử dụng chốt lại yêu cầu đổi 22/12/2026 (mục 2a, 2b, 2c) rồi nghiệm thu <!-- [2026-12-30 04:05 PM kiennt] NT-KHO-020 — tiến độ sau #2979 (đóng góp) --> · **Module:** `kiem-ke-ksnb` (`modules/kiem-ke-ksnb`, schema `mod_kiem_ke_ksnb`) · **Nhánh:** `feat/ksnb-kiem-ke-dashboard`
 
 Làm theo bản thiết kế bấm được "Demo Kiểm kê và Dashboard KSNB" (12 màn KK-01→07, DB-01→05). Module riêng, không sửa bảng / mã của lõi;
 chênh lệch được ghi sổ bằng **biên bản kiểm kê KHO02 sẵn có** (module chỉ lập biên bản nháp, kế toán ghi nhận như cũ).
@@ -273,7 +273,24 @@ chi nhánh; không dùng hộp xác nhận / thông báo của trình duyệt, m
 
 ## 5. Kết quả
 
-(điền khi nghiệm thu)
+<!-- [2026-12-30 04:05 PM kiennt] NT-KHO-020 — kết quả chạy trên bản đã vào dev (đóng góp) -->
+Chạy ngày 30/12/2026 trên `6d1139f7f` (đã gộp `dev`, trùng nội dung với `dev` sau #2979, `6660970ce`):
+
+| Kiểm | Kết quả |
+|---|---|
+| `apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts` | 18 / 18 đạt |
+| `apps/api/test/nt-kho-020-ra-soat-ksnb.test.ts` (ca 42–52) | 11 / 11 đạt |
+| `modules/kiem-ke-ksnb/test` | 19 / 19 đạt |
+| Kiểu dữ liệu module và web, đa ngữ, cổng quyền | đạt |
+| Hợp đồng module SDK | phần `kiem-ke-ksnb` đạt; ca C-4 của `nhan-su` đỏ, có sẵn từ trước |
+| Hồi quy đầy đủ (`npm run kiem:hoi-quy`) | **chưa chạy** |
+| Kiểm tự động trên GitHub của #2979 | **chưa chạy** — job không khởi động được vì tài khoản bị khoá do thanh toán |
+
+Còn lại trước khi nghiệm thu:
+
+- Bộ phận sử dụng chốt mục 2a, 2b, cách tính KPI-09 và quyền theo vị trí.
+- Chạy hồi quy đầy đủ, đưa mã lên `main`.
+- Bộ phận sử dụng chạy lại các ca ở mục 4 trên phần mềm và ghi biên bản.
 
 ## 6. Lịch sử thay đổi
 <!-- [2026-12-22 03:20 PM kiennt] NT-KHO-020 — lịch sử thay đổi phiếu (đóng góp) -->
@@ -300,3 +317,4 @@ chi nhánh; không dùng hộp xác nhận / thông báo của trình duyệt, m
 | 30/12/2026 | Rà soát lô-gic, sửa 9 lỗi (ca 42–50): kiểm kê mù với người vừa lập vừa đếm; cảnh báo khi huỷ nhiệm vụ đã đếm lệch; đối chiếu biên bản KHO02 trước khi Hoàn thành; dòng thừa không là thất thoát; KPI-08; cảnh báo tháng lặp; người nhiều chi nhánh; tồn sổ của lần hai và của số gửi muộn; hàng đợi khi mất mạng. Migration `0002`, module 0.2.0 |
 | 30/12/2026 | KSNB01 thêm tab Phiếu kiểm kê: kiểm soát nội bộ xem lại mọi phiếu và số đếm của các cửa hàng (ca 51) |
 | 30/12/2026 | Màn đếm trên điện thoại và KSNB01 dựng lại theo ảnh thiết kế; KSNB01 thêm lọc khu vực, nhóm hàng (ca 52) |
+| 30/12/2026 | Mã vào `dev` (#2979); ghi kết quả chạy ở mục 5. Trạng thái vẫn Nháp, chờ chốt lại |
