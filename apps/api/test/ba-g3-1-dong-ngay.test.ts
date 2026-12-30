@@ -9,6 +9,7 @@
  *   BA-G3-1-03 AC01 / U30-04: +200.000 và −200.000 là hai phát hiện       BA-G3-1-07 QR: quá giờ chờ chặn, đặt 48 giờ thì chờ (U30-03)
  *   BA-G3-1-04 ca còn mở: POS-SHIFT-OPEN, không ký được                    BA-G3-1-08 chưa có ca nào: nguồn thiếu, không ký được (U30-01)
  */
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -19,6 +20,9 @@ import { call, setupTenant, type TestCtx } from './helpers.js';
 
 // [2026-12-26 04:20 PM Võ Hoàng] BA-G3-1 — beforeAll tự cài bảng module POS (runModuleMigrations, theo mẫu bh31-store-day-rt-b1): CSDL mới không còn 8 ca bỏ qua vì thiếu mod_pos.shifts
 const DIR = fileURLToPath(new URL('../../../modules/pos/', import.meta.url));
+// [2026-12-29 12:11 PM Johnny Chu - Chu Hoàng Anh] L2-02 — Cửa hàng trưởng lập đúng STORE-DAY §7 dòng 14 (pos:close-day, không pos:report) khi lõi có
+//   DutyDef.alsoSeeWith (open-backend #1176); lõi đang ghim chưa có thì giữ pos:report như trước để các ca BA-G3-1 vẫn chạy.
+const LOI_XEM_THEM = readFileSync(fileURLToPath(new URL('../../../node_modules/@bizcity/platform/dist/entity/workspace-duty.js', import.meta.url)), 'utf8').includes('alsoSeeWith');
 const READS = ['bizcity_read.branches', 'bizcity_read.products', 'bizcity_read.tax_codes', 'bizcity_read.payment_methods', 'bizcity_read.partners',
   'bizcity_read.stock_on_hand', 'bizcity_read.stock_on_hand_z', 'bizcity_read.stock_moves', 'bizcity_read.warehouses'];
 const D = '2026-11-20';
@@ -95,7 +99,7 @@ beforeAll(async () => {
   await ca('CN05', 'E1');
   await donQr('CN05', 'qr-e1', 30);
   await ca('CN06', 'F1', { at: '2026-10-20T01:00:00Z' });
-  const cht = await vaiTro('cua-hang-truong', 'Cửa hàng trưởng', ['pos:close-day', 'pos:report']);
+  const cht = await vaiTro('cua-hang-truong', 'Cửa hàng trưởng', LOI_XEM_THEM ? ['pos:close-day'] : ['pos:close-day', 'pos:report']);
   const ktt = await vaiTro('ktt-mo-lai', 'Kế toán trưởng mở lại ngày', ['pos:close-day-reopen', 'pos:report']);
   await nguoi('cht', cht, ['CN01', 'CN02', 'CN04', 'CN05', 'CN06']);
   await nguoi('cht-cn01', cht, ['CN01']);
