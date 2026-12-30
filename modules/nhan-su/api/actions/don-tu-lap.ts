@@ -9,7 +9,7 @@ export default defineAction({
   id: 'nhan-su.don-tu.lap', title: 'Lập đơn từ', tags: ['Nhân sự'],
   permission: P.ccLap, effect: 'write', sideEffects: ['documents'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN'],
-  input: z.object({ employeeId: z.string().regex(/^\d{1,18}$/, 'Chưa chọn nhân viên'), kind: z.enum(['annual', 'paid', 'unpaid', 'sick', 'maternity', 'support', 'ot', 'forgot_punch']), fromDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD'), toDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD'), halfDay: z.boolean().default(false), hours: z.coerce.number().finite().min(0).max(24).default(0), nightHours: z.coerce.number().finite().min(0).max(24).default(0), reason: z.string().trim().max(1000).default(''), supportBranch: z.string().trim().max(32).nullable().optional() }),
+  input: z.object({ employeeId: z.string().regex(/^\d{1,18}$/, 'Chưa chọn nhân viên'), kind: z.enum(['annual', 'paid', 'unpaid', 'sick', 'maternity', 'support', 'ot', 'forgot_punch', 'comp']), fromDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD'), toDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD'), halfDay: z.boolean().default(false), hours: z.coerce.number().finite().min(0).max(24).default(0), nightHours: z.coerce.number().finite().min(0).max(24).default(0), reason: z.string().trim().max(1000).default(''), supportBranch: z.string().trim().max(32).nullable().optional() }),
   output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/don-tu' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'nhan-su.leave-request', objectId: (i) => `${i.employeeId}/${i.fromDate}` },

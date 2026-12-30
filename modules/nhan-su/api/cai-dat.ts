@@ -6,7 +6,7 @@
 import type { ActionContext } from '@bizcity/module-sdk';
 import { DEFAULT_SHARE_MIN_HOURS } from './domain/chia-chi-phi.js';
 import { DEFAULT_REMIND_DAYS } from './domain/nhac-han.js';
-import { DEFAULT_OT_WARN_HOURS } from './domain/cham-cong.js';
+import { DEFAULT_COMP_RATIO, DEFAULT_OT_WARN_HOURS } from './domain/cham-cong.js';
 import type { PostingSettings } from './domain/so-sach.js';
 import { DEFAULT_ADVANCE_MAX, DEFAULT_HOLD_WORKDAYS, type BankHold } from './domain/tam-ung.js';
 import { parseHolidays } from './domain/rules.js';
@@ -59,6 +59,8 @@ export const KEY = {
   holidays: 'bizcity.nhan_su.holidays',
   // [2026-12-29 02:10 PM khanhtd] PHASE-044 — mốc cảnh báo đỏ giờ làm thêm trong tháng ở bảng công, thẻ chấm công POS (đóng góp)
   otWarnHours: 'bizcity.nhan_su.ot_warn_hours',
+  // [2026-12-29 04:27 PM khanhtd] PHASE-044 — tỷ lệ đổi giờ làm thêm sang giờ nghỉ bù (đóng góp)
+  compRatio: 'bizcity.nhan_su.comp_ratio',
 } as const;
 export type SettingName = keyof typeof KEY;
 
@@ -118,6 +120,12 @@ export async function costSplitMinHours(ctx: ActionContext): Promise<number> {
 export async function otWarnHours(ctx: SettingsReader): Promise<number> {
   const n = await settingNumber(ctx, 'otWarnHours');
   return Number.isInteger(n) && n >= 0 && n <= 200 ? n : DEFAULT_OT_WARN_HOURS;
+}
+
+/** Tỷ lệ đổi nghỉ bù: khoá lưu phần trăm nguyên 10..500 (100 = 1 giờ làm thêm được 1 giờ nghỉ bù); trả về hệ số (1,5 = 150%); trống / sai = 1. */
+export async function compRatio(ctx: SettingsReader): Promise<number> {
+  const n = await settingNumber(ctx, 'compRatio');
+  return Number.isInteger(n) && n >= 10 && n <= 500 ? n / 100 : DEFAULT_COMP_RATIO;
 }
 
 /** Số ngày nhắc trước hạn (G14, NT-NS-002): số nguyên 0..30; trống / sai = 5. Nhận ctx của action hoặc subscriber. */

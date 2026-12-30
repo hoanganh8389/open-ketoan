@@ -734,6 +734,23 @@
       "affectsPosting": false
     },
     {
+      "key": "bizcity.nhan_su.comp_ratio",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.comp_ratio",
+      "schema": "tỷ lệ đổi giờ làm thêm sang giờ nghỉ bù (chủ đơn vị chốt 29/12/2026): đơn làm thêm người duyệt chọn \"Tính nghỉ bù\" được cộng giờ làm thêm × tỷ lệ vào quỹ nghỉ bù; phần trăm: 100 = 1 giờ làm thêm được 1 giờ nghỉ bù, 150 = 1,5 giờ; tỷ lệ lấy lúc duyệt, đơn đã duyệt giữ số cũ; 10..500; trống / sai = 100",
+      "valueType": "integer[10..500]",
+      "default": "100",
+      "readBy": "modules/nhan-su/api/cham-cong.ts (duyệt đơn làm thêm)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
       "key": "bizcity.nhan_su.reason_cost_split_ins_out",
       "class": "B",
       "owner": "nhan-su",

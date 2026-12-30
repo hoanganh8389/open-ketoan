@@ -283,7 +283,7 @@ export type OrderSuggest = {
 /** Cài đặt của module (GET /cai-dat): tên ngắn → { khoá đầy đủ, giá trị }. Ghi qua PUT /api/v1/settings/values/:key (quyền settings:write). */
 export type Settings = Record<string, { key: string; value: unknown }>;
 /** Nhãn từng khoá cài đặt trên NSU09, theo nhóm. */
-export const SETTING_GROUPS: { title: string; note: string; items: { name: string; label: string; hint: string; kind: 'reason' | 'partner' | 'levels' | 'mmdd' | 'otExempt' | 'days' | 'money' | 'hours' | 'text' | 'accountSource' | 'holidays' }[] }[] = [
+export const SETTING_GROUPS: { title: string; note: string; items: { name: string; label: string; hint: string; kind: 'reason' | 'partner' | 'levels' | 'mmdd' | 'otExempt' | 'days' | 'money' | 'hours' | 'ratio' | 'text' | 'accountSource' | 'holidays' }[] }[] = [
   // [2026-12-24 02:30 PM khanhtd] PHASE-044 — B12 §9.4b: nơi tạo tài khoản nhân viên; chữ là khoá i18n (màn dịch qua t()) (đóng góp)
   { title: 'nhan-su:tkwp.cd.title', note: 'nhan-su:tkwp.cd.note', items: [
     { name: 'accountSource', label: 'nhan-su:tkwp.cd.label', hint: 'nhan-su:tkwp.cd.hint', kind: 'accountSource' },
@@ -295,6 +295,7 @@ export const SETTING_GROUPS: { title: string; note: string; items: { name: strin
   // [2026-12-29 02:10 PM khanhtd] PHASE-044 — mốc cảnh báo đỏ giờ làm thêm trong tháng (đóng góp)
   { title: 'nhan-su:otw.title', note: 'nhan-su:otw.note', items: [
     { name: 'otWarnHours', label: 'nhan-su:otw.label', hint: 'nhan-su:otw.hint', kind: 'hours' },
+    { name: 'compRatio', label: 'nhan-su:nb.cd.label', hint: 'nhan-su:nb.cd.hint', kind: 'ratio' },
   ] },
   // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: số ngày chặn chi chuyển khoản sau khi đổi số tài khoản (đóng góp)
   // [2026-12-17 12:05 PM khanhtd] PHASE-044 — G14 / NT-NS-002: số ngày nhắc trước hạn (đóng góp)
@@ -399,13 +400,15 @@ export const SETTING_GROUPS: { title: string; note: string; items: { name: strin
 
 // ── Chấm công, đơn từ (B6) ───────────────────────────────────────────────────────────────────────────────────────────────────────
 /** Mã công theo bảng 2.3 của bản mô tả nghiệp vụ; N = nghỉ hằng tuần. */
-export type DayCode = 'X' | 'X/2' | 'P' | 'L' | 'R' | 'HT' | 'RO' | 'Ô' | 'TS' | 'V' | 'N';
-export type HalfCode = Exclude<DayCode, 'X/2' | 'L' | 'TS' | 'N'>;
+// [2026-12-29 04:27 PM khanhtd] PHASE-044 — NB nghỉ bù; đơn Nghỉ bù; cách tính đơn làm thêm (đóng góp)
+// [2026-12-30 09:19 AM khanhtd] PHASE-044 — G làm theo giờ (đóng góp)
+export type DayCode = 'X' | 'X/2' | 'P' | 'L' | 'R' | 'HT' | 'RO' | 'Ô' | 'TS' | 'V' | 'N' | 'NB' | 'G';
+export type HalfCode = Exclude<DayCode, 'X/2' | 'L' | 'TS' | 'N' | 'G'>;
 export const DAY_CODE: Record<DayCode, string> = {
   X: 'Làm việc đủ ca', 'X/2': 'Làm nửa ca', P: 'Nghỉ phép năm', L: 'Nghỉ lễ, tết', R: 'Việc riêng có lương', HT: 'Hỗ trợ cửa hàng khác',
-  RO: 'Nghỉ không lương', 'Ô': 'Nghỉ ốm có chứng từ', TS: 'Nghỉ thai sản', V: 'Vắng không phép', N: 'Nghỉ hằng tuần',
+  RO: 'Nghỉ không lương', 'Ô': 'Nghỉ ốm có chứng từ', TS: 'Nghỉ thai sản', V: 'Vắng không phép', N: 'Nghỉ hằng tuần', NB: 'Nghỉ bù', G: 'Làm theo giờ',
 };
-export const HALF_CODES: HalfCode[] = ['X', 'P', 'R', 'HT', 'RO', 'Ô', 'V'];
+export const HALF_CODES: HalfCode[] = ['X', 'P', 'R', 'HT', 'RO', 'Ô', 'V', 'NB'];
 export const WEEKDAY = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 export type TsStatus = 'open' | 'closed' | 'cancelled';
 export const TS_STATUS: Record<TsStatus, string> = { open: 'Đang chấm', closed: 'Đã chốt', cancelled: 'Đã huỷ' };
@@ -414,6 +417,8 @@ export type TsDay = {
   source: 'auto' | 'manual' | 'request' | 'pos'; requestId: string | null; note: string;
   /** G19: cửa hàng được hỗ trợ của ngày / nửa ngày HT; trống = tính về chi nhánh của bảng công. */
   supportBranch: string | null;
+  /** Giờ làm của ngày G (làm theo giờ). */
+  workHours?: number;
 };
 export type Attendance = {
   paidDays: number; unpaidDays: number; annualDays: number; sickDays: number; maternityDays: number; holidayDays: number; otWeekday: number; otWeekend: number; otHoliday: number; nightHours: number; otNightHours: number;
@@ -421,7 +426,7 @@ export type Attendance = {
 export type TsEmployee = {
   employeeId: string; employeeCode: string; employeeName: string; fromDate: string | null; toDate: string | null; inStaff: boolean; days: TsDay[]; summary: Attendance;
   /** Tổng giờ làm thêm tháng và cờ vượt mốc cảnh báo (NSU09) — chỉ có ở chi tiết bảng công. */
-  otHours?: number; otOver?: boolean;
+  otHours?: number; otOver?: boolean; compOtHours?: number;
 };
 export type Timesheet = {
   id: string; period: string; branchCode: string; standardDays: number; weeklyOff: number[]; holidays: string[]; status: TsStatus; note: string;
@@ -430,10 +435,10 @@ export type Timesheet = {
   otWarnHours?: number; otOverCount?: number;
 };
 export type Shift = { id: string; code: string; name: string; startTime: string; endTime: string; breakMinutes: number; workHours: number; nightHours: number; isActive: boolean; version: number };
-export type LeaveKind = 'annual' | 'paid' | 'unpaid' | 'sick' | 'maternity' | 'support' | 'ot' | 'forgot_punch';
+export type LeaveKind = 'annual' | 'paid' | 'unpaid' | 'sick' | 'maternity' | 'support' | 'ot' | 'forgot_punch' | 'comp';
 export const LEAVE_KIND: Record<LeaveKind, string> = {
   annual: 'Nghỉ phép năm (P)', paid: 'Nghỉ việc riêng có lương (R)', unpaid: 'Nghỉ không lương (RO)', sick: 'Nghỉ ốm có chứng từ (Ô)', maternity: 'Nghỉ thai sản (TS)',
-  support: 'Hỗ trợ cửa hàng khác (HT)', ot: 'Làm thêm giờ', forgot_punch: 'Quên chấm công (X)',
+  support: 'Hỗ trợ cửa hàng khác (HT)', ot: 'Làm thêm giờ', forgot_punch: 'Quên chấm công (X)', comp: 'Nghỉ bù (NB)',
 };
 export type ReqStatus = 'submitted' | 'approved' | 'rejected' | 'cancelled';
 export const REQ_STATUS: Record<ReqStatus, string> = { submitted: 'Chờ duyệt', approved: 'Đã duyệt', rejected: 'Từ chối', cancelled: 'Đã huỷ' };
@@ -443,6 +448,8 @@ export type LeaveRequest = {
   decidedNote: string | null; version: number; createdBy: string;
   /** G19: đơn hỗ trợ cửa hàng khác — cửa hàng được hỗ trợ. */
   supportBranch: string | null;
+  /** Đơn làm thêm đã duyệt: pay tính tiền theo giờ, comp tính nghỉ bù; giờ nghỉ bù cộng (làm thêm) / trừ (đơn Nghỉ bù). */
+  otMode?: 'pay' | 'comp' | null; compHours?: number;
 };
 
 // ── Phép năm (B7) ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────

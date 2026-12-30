@@ -8,7 +8,7 @@
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 // [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
-import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
 import { LEAVE_KIND, M, P, REQ_STATUS, fieldErrors, focusFirst, type DanhMuc, type Employee, type LeaveDetail, type LeaveKind, type LeaveRequest } from '../lib';
 
 /** Chữ của dấu ? cạnh nhãn từng ô (rê chuột để xem). */
@@ -62,6 +62,13 @@ export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | nu
   const [branch, setBranch] = useState(dm?.branches[0]?.code ?? '');
   const [v, setV] = useState({ employeeId: '', kind: 'annual' as LeaveKind, fromDate: dm?.today ?? '', toDate: dm?.today ?? '', halfDay: false, hours: '', nightHours: '', reason: '', supportBranch: '' });
   const [note, setNote] = useState('');
+  // [2026-12-29 04:27 PM khanhtd] PHASE-044 — đơn làm thêm: người duyệt chọn tính tiền theo giờ / tính nghỉ bù; đơn Nghỉ bù xem quỹ (đóng góp)
+  const { t } = useT();
+  const [otMode, setOtMode] = useState<'pay' | 'comp'>('pay');
+  const nbEmp = req ? (req.kind === 'comp' || req.kind === 'ot' ? req.employeeId : '') : v.kind === 'comp' ? v.employeeId : '';
+  const nb = useQuery({ queryKey: ['nhan-su', 'nghi-bu', nbEmp], enabled: !!nbEmp && can(P.ccXem),
+    queryFn: () => api.get<{ earned: number; used: number; pending: number; available: number }>(`${M}/nghi-bu/${nbEmp}`) });
+  const nbLine = nb.data && <div className="muted" data-field="nghi-bu">{t('nhan-su:nb.balance', { earned: nb.data.earned, used: nb.data.used, pending: nb.data.pending, available: nb.data.available })}</div>;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errs, setErrs] = useState<Record<string, string>>({});
@@ -112,7 +119,7 @@ export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | nu
     if (verb !== 'duyet' && !note.trim()) { const e = { note: 'Nhập lý do' }; setErrs(e); focusFirst(e); return; }
     setBusy(true); setError(null); setErrs({});
     try {
-      await api.post(`${M}/don-tu/${req.id}/${verb}`, { version: req.version, ...(note.trim() ? { note: note.trim() } : {}) });
+      await api.post(`${M}/don-tu/${req.id}/${verb}`, { version: req.version, ...(note.trim() ? { note: note.trim() } : {}), ...(verb === 'duyet' && req.kind === 'ot' ? { otMode } : {}) });
       await qc.invalidateQueries({ queryKey: ['nhan-su'] });
       onDone(`${done} đơn của ${req.employeeCode}`);
       onClose();
@@ -139,6 +146,15 @@ export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | nu
           <div>{req.fromDate === req.toDate ? `Ngày ${req.fromDate}` : `Từ ${req.fromDate} đến ${req.toDate}`}{req.halfDay ? ' (nửa ngày)' : ''}{req.kind === 'ot' ? ` · ${req.hours} giờ (đêm ${req.nightHours})` : ''}{req.supportBranch ? ` · hỗ trợ ${req.supportBranch}` : ''}</div>
           {req.reason && <div className="muted">Lý do: {req.reason}</div>}
           {balLine}{box('toDate')}
+          {req.kind === 'ot' && req.status === 'approved' && <div data-field="ot-mode">{req.otMode === 'comp' ? t('nhan-su:nb.approved_comp', { h: req.compHours ?? 0 }) : t('nhan-su:nb.approved_pay')}</div>}
+          {req.kind === 'comp' && <div data-field="nghi-bu-gio">{t('nhan-su:nb.req_hours', { h: req.compHours ?? 0 })}</div>}
+          {pending && req.kind === 'ot' && can(P.ccDuyet) && <div data-field="otMode"><Field label={t('nhan-su:nb.mode_label')} hint={t('nhan-su:nb.mode_hint')}>
+            <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+              <label><input type="radio" name="otMode" checked={otMode === 'pay'} onChange={() => setOtMode('pay')} /> {t('nhan-su:nb.mode_pay')}</label>
+              <label><input type="radio" name="otMode" checked={otMode === 'comp'} onChange={() => setOtMode('comp')} /> {t('nhan-su:nb.mode_comp')}</label>
+            </div>
+          </Field></div>}
+          {nbLine}
           <div className="muted">Lập bởi {req.createdBy}{req.decidedBy ? ` · ${REQ_STATUS[req.status]} bởi ${req.decidedBy}${req.decidedNote ? `: ${req.decidedNote}` : ''}` : ''}</div>
           {live && (can(P.ccDuyet) || can(P.ccLap)) && <div data-field="note"><Field label="Ghi chú / lý do (bắt buộc khi từ chối, huỷ)" hint={H.note}>
             <input className={`input${errs.note ? ' o-loi' : ''}`} value={note} onChange={(e) => setNote(e.target.value)} title="Ghi chú của người quyết" />
@@ -193,7 +209,7 @@ export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | nu
           </select>
         </Field>{box('supportBranch')}</div>}
         <Field label="Lý do" hint={H.reason}><input className="input" value={v.reason} onChange={(e) => set('reason', e.target.value)} title="Lý do của người xin" /></Field>
-        {balLine}{oneDay && box('toDate')}
+        {balLine}{v.kind === 'comp' && nbLine}{oneDay && box('toDate')}
         <div className="muted">Đơn nghỉ không trừ vào ngày nghỉ tuần / lễ. Đi làm ngày nghỉ: lập đơn làm thêm. Đơn phép năm vượt số ngày còn xin được thì bị chặn (xem NSU08 Phép năm).</div>
       </div>
     </Modal>
