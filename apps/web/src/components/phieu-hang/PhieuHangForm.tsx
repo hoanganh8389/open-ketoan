@@ -546,7 +546,8 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
           inSlot={printScreen && TRADE_TEMPLATES[v.docType] && value.id ? <PrintButton screen={printScreen} templates={TRADE_TEMPLATES[v.docType]!} title="In phiếu theo nội dung đã ghi (sửa xong bấm Ghi rồi mới in)" getDocs={() => [value]} /> : undefined}
           onGhi={() => onSave(saleInput(v))}
           onSua={() => setViewing(false)}
-          {...(canApprove && onApprove && !readOnly && v.status !== 'approved' && !(trinhDuyet && value.id) ? { onGhiSo: () => onApprove(saleInput(v), !value.id || (!viewing && v !== value)) } : {})}
+          /* [2026-12-30 08:14 PM Nguyễn Văn Thủy] VONG-DOI — phiếu mới có quy trình trình duyệt: không hiện Duyệt (ghi sổ) (máy chủ trả 409); Ghi nháp rồi Trình duyệt (đóng góp) */
+          {...(canApprove && onApprove && !readOnly && v.status !== 'approved' && !trinhDuyet ? { onGhiSo: () => onApprove(saleInput(v), !value.id || (!viewing && v !== value)) } : {})}
           nhanGhiSo={approving ? 'Đang duyệt…' : dcV.adjustOf ? t('chungtu:ghi_so_dc') : 'Duyệt (ghi sổ)'}
           /* [2026-12-30 02:49 PM Nguyễn Văn Thủy] APPROVAL-FLOW — phiếu bán đã Duyệt cuối là chốt: không Lập điều chỉnh, chỉ Huỷ nháp (đóng góp) */
           {...(onHuy && value.id && value.status === 'draft' ? { onHuy } : {})}
