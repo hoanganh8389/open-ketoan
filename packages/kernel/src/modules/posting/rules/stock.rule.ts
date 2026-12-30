@@ -25,7 +25,7 @@
  *   TK đối ứng: Mục đích xuất của phiếu (purposeCode: hủy hàng hỏng 6328, dùng BP bán hàng 64128…);
  *   không có mục đích → thừa chờ xử lý (3381) / thiếu chờ xử lý (1381) của Quy tắc hạch toán.
  */
-import type { StockAdjustmentDocument, TransferDocument, DocType } from '@ketoan/contracts';
+import { OPENING_STOCK_COUNTER, type StockAdjustmentDocument, type TransferDocument, type DocType } from '@ketoan/contracts';
 import type { DraftLine } from '../../ledger/ledger.types.js';
 import { EntryBuilder } from '../entry-builder.js';
 import type { RuleContext } from './sale.rule.js';
@@ -133,7 +133,8 @@ export function buildStockAdjustmentLines(doc: StockAdjustmentDocument, ctx: Rul
     const inventory = wh ?? resolver.groupForSku(line.sku).inventory_account;
     const amount = Math.abs(line.amount);
     const increase = incOf(line.qty);
-    const counter = counterOf(increase);
+    // [2026-12-30 06:22 PM Nguyễn Văn Thủy] TON-DAU — cân tồn đầu kỳ: đối ứng chính TK hàng tồn (giá trị đã có ở số dư đầu kỳ) (đóng góp)
+    const counter = doc.extra?.counterAccount === OPENING_STOCK_COUNTER ? inventory : counterOf(increase);
     const tags = { biz: increase ? 'stock_increase' : 'stock_decrease', reason: doc.reasonCode ?? null, ...(wh ? (increase ? { whDebit: true } : { whCredit: true }) : {}) };
     if (increase) valued(b, { tags, part: 'goods', productSku: line.sku, debitAccount: inventory, creditAccount: counter, amount, creditPartnerId: partner, description: 'Điều chỉnh tăng kho' });
     else valued(b, { tags, part: 'goods', productSku: line.sku, debitAccount: counter, creditAccount: inventory, amount, debitPartnerId: partner, description: 'Điều chỉnh giảm kho' });

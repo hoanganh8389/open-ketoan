@@ -63,7 +63,7 @@
  * Tính lại: bút toán cũ được ghi số âm rồi ghi bút toán mới. Không cần xoá, ghi lại bút toán bán hàng.
  * Lần hàng xuất mà hệ thống nguồn đã gửi kèm giá vốn thì đã ghi sổ cùng chứng từ gốc, ở đây bỏ qua.
  */
-import { COST_FORMULAS, fromCents, returnValueAtOpening, toCents, ULID_RE } from '@ketoan/contracts';
+import { COST_FORMULAS, OPENING_STOCK_COUNTER, fromCents, returnValueAtOpening, toCents, ULID_RE } from '@ketoan/contracts';
 import { sql } from 'kysely';
 import { db, type Db } from '@bizcity/platform/db/client';
 import { env } from '@bizcity/platform/config/env';
@@ -1065,7 +1065,8 @@ async function postBranch(
         const increase = m.kind === 'adjust_in';
         // [2026-11-15 12:00 AM Nguyễn Văn Thủy] HT — TK đối ứng theo Mục đích xuất của phiếu, không có thì thừa / thiếu chờ xử lý (đóng góp)
         // [2026-12-07 06:00 PM Nguyễn Văn Thủy] HT — TK đối ứng kế toán chọn trên phiếu thắng TK của mục đích (đóng góp)
-        const counter = m.counterAccount ? resolver.chosenAccount(m.counterAccount, 'TK đối ứng trên phiếu kho') : m.purposeCode ? resolver.purposeAccount(m.purposeCode, increase)
+        // [2026-12-30 06:22 PM Nguyễn Văn Thủy] TON-DAU — cân tồn đầu kỳ: đối ứng chính TK hàng tồn (giá trị đã có ở số dư đầu kỳ) (đóng góp)
+        const counter = m.counterAccount === OPENING_STOCK_COUNTER ? inventory : m.counterAccount ? resolver.chosenAccount(m.counterAccount, 'TK đối ứng trên phiếu kho') : m.purposeCode ? resolver.purposeAccount(m.purposeCode, increase)
           : increase ? resolver.counterOr(undefined, 'stock_surplus', 'tài khoản hàng thừa chờ xử lý') : resolver.counterOr(undefined, 'stock_shortage', 'tài khoản hàng thiếu chờ xử lý');
         const tags = { biz: increase ? 'stock_increase' : 'stock_decrease', reason: m.reasonCode, ...lockInv(increase) };
         if (increase) b.add({ tags, costKey, part: 'goods', productSku, debitAccount: inventory, creditAccount: counter, amount, creditPartnerId: own, description: 'Điều chỉnh tăng kho (theo giá vốn)' });

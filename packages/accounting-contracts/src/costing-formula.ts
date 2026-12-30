@@ -68,3 +68,7 @@ export function returnValueAtOpening(qty: number, amount: number, openingQty: nu
   if (qty <= oq) return ov;
   return Math.round(ov + (qty - oq) * unitReturn);
 }
+
+// [2026-12-30 06:22 PM Nguyễn Văn Thủy] TON-DAU — phiếu cân tồn đầu kỳ (dữ liệu khởi đầu): giá trị tồn đã nằm trong số dư TK hàng tồn,
+// nên TK đối ứng = chính TK hàng tồn của dòng (Nợ 1561 / Có 1561, không cộng trùng số dư; kho vẫn nhận giá trị) (đóng góp)
+export const OPENING_STOCK_COUNTER = '@ton-dau-ky';

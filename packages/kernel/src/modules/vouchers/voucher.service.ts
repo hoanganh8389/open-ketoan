@@ -162,10 +162,11 @@ async function assertActivePartners(trx: Db, tenantId: string, codes: string[]):
   if (locked.length) throw Errors.validation(`Đối tượng đã khoá, không dùng cho phiếu mới: ${locked.map((p) => p.code).join(', ')}`);
 }
 
-async function branchIdOf(trx: Db, tenantId: string, code: string): Promise<string> {
+// [2026-12-30 06:27 PM Nguyễn Văn Thủy] SO-DU — chi nhánh đã đóng vẫn có số dư tại ngày chốt (còn công nợ, tài sản chờ tất toán): phiếu số dư đầu kỳ nhận chi nhánh ngừng sử dụng (đóng góp)
+async function branchIdOf(trx: Db, tenantId: string, code: string, inactiveOk = false): Promise<string> {
   const row = await trx.selectFrom('branches').select(['id', 'is_active']).where('tenant_id', '=', tenantId).where('code', '=', code).executeTakeFirst();
   if (!row) throw Errors.validation(`Chi nhánh ${code} chưa khai báo trong danh mục`);
-  if (!row.is_active) throw Errors.validation(`Chi nhánh ${code} đã ngừng sử dụng`);
+  if (!row.is_active && !inactiveOk) throw Errors.validation(`Chi nhánh ${code} đã ngừng sử dụng`);
   return row.id;
 }
 
@@ -276,7 +277,7 @@ type ManualEvent = { id: string; docKey: string; docNo: string; branchId: string
 async function insertManual(trx: Db, auth: AuthContext, doc: ManualDoc): Promise<ManualEvent> {
   await assertNotFutureDate(trx, auth.tenantId, doc.docDate);
   await assertDateRules(trx, auth, 'lập', [doc.docDate]);
-  const branchId = await branchIdOf(trx, auth.tenantId, doc.branchCode);
+  const branchId = await branchIdOf(trx, auth.tenantId, doc.branchCode, doc.docType === 'opening');
   const docNo = doc.docNo || (await nextDocNo(trx, auth.tenantId, doc.docType, Number(doc.docDate.slice(0, 4))));
   const docKey = `manual:${doc.docType}:${docNo}`;
   if (await documentRepository.findByKey(trx, auth.tenantId, docKey)) throw Errors.conflict(`Số phiếu ${docNo} đã tồn tại. Để trống ô số phiếu để hệ thống tự sinh số mới.`);
@@ -409,7 +410,7 @@ async function updateManualIn(trx: Db, auth: AuthContext, id: string, doc: Manua
     await assertNotFutureDate(trx, auth.tenantId, doc.docDate);
     await assertDateRules(trx, auth, 'sửa', [row.doc_date, doc.docDate]);
 
-    const branchId = await branchIdOf(trx, auth.tenantId, doc.branchCode);
+    const branchId = await branchIdOf(trx, auth.tenantId, doc.branchCode, doc.docType === 'opening');
     const version = row.version + 1;
     await documentRepository.archiveVersion(trx, row.id, row.version, row.payload, row.received_at);
     const accounts = await accountRepository.mapByCode(trx, auth.tenantId);
@@ -749,15 +750,17 @@ function fromOpening(input: OpeningInput): ManualDoc {
     partnerCodes: input.lines.map((l) => l.partnerCode ?? ''),
     buildLines({ accounts, partners }) {
       // Doanh thu, chi phí (loại 5–8) và 911 không có số dư đầu kỳ: lãi lỗ luỹ kế trước khi dùng phần mềm nhập vào 4212.
+      // [2026-12-30 06:25 PM Nguyễn Văn Thủy] SO-DU — chốt giữa năm (không phải 31/12) thì TK 5–8 còn số luỹ kế chưa kết chuyển: nhập đúng như sổ (đóng góp)
       const profitLoss = [...new Set([...input.lines.map((l) => l.accountCode), input.balancingAccount ?? ''].filter(isProfitLossAccount))];
-      if (profitLoss.length) {
+      if (profitLoss.length && input.docDate.endsWith('-12-31')) {
         throw Errors.validation(`Tài khoản ${profitLoss.join(', ')} là doanh thu, chi phí hoặc xác định kết quả, không có số dư đầu kỳ. Lãi, lỗ luỹ kế trước ngày bắt đầu dùng phần mềm nhập vào 4212 (lợi nhuận năm nay) hoặc 4211 (năm trước).`, profitLoss);
       }
       // [2026-11-26 07:40 PM Nguyễn Văn Thủy] SO-DU — tiền mặt, tiền gửi, tiền đang chuyển (111, 112, 113) chỉ có số dư Nợ; TK theo dõi
       // đối tượng (131, 331, 141, 334…) phải ghi mã đối tượng có trong danh mục — trước đây thiếu mã thì số dư mất đối tượng, sổ công nợ không thấy (đóng góp)
-      const soAm = input.lines.filter((l) => /^11[123]/.test(l.accountCode) && toCents(l.credit) > 0).map((l) => l.accountCode);
+      // [2026-12-30 06:25 PM Nguyễn Văn Thủy] SO-DU — 113 tiền đang chuyển có thể Dư Có ở từng chi nhánh (đóng góp)
+      const soAm = input.lines.filter((l) => /^11[12]/.test(l.accountCode) && toCents(l.credit) > 0).map((l) => l.accountCode);
       if (soAm.length) {
-        throw Errors.validation(`Tài khoản ${[...new Set(soAm)].join(', ')} là tiền (111 tiền mặt, 112 tiền gửi, 113 tiền đang chuyển): chỉ có số dư Nợ (số tiền đang có), không nhập Dư Có. Thấu chi ngân hàng ghi ở 341 (vay).`);
+        throw Errors.validation(`Tài khoản ${[...new Set(soAm)].join(', ')} là tiền (111 tiền mặt, 112 tiền gửi): chỉ có số dư Nợ (số tiền đang có), không nhập Dư Có. Thấu chi ngân hàng ghi ở 341 (vay).`);
       }
       const thieuDT = input.lines.filter((l) => tracksPartner(accounts.get(l.accountCode)) && !(l.partnerCode ?? '').trim()).map((l) => l.accountCode);
       if (thieuDT.length) {
