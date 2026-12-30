@@ -96,7 +96,8 @@ function SuaCapTheoTien({ loai, tenQuyen, vaiTro, onClose }: { loai: LoaiTrinhDu
   const nangTu = (cn: string): DongNang[] => (loai.chinhSach.find((x) => (x.branchCode ?? '') === cn)?.params?.raise ?? [])
     .map((r) => ({ kieu: r.minQuantity !== undefined ? 'sl' as const : 'vai' as const, soLuong: r.minQuantity ?? 0, vai: r.creatorRoles?.[0] ?? '', cap: r.levels.length }));
   const [cn, setCn] = useState('');
-  const [dai, setDai] = useState<{ den: number; cap: number }[]>(() => tuChinhSach(''));
+  type DongDai = { den: number; cap: number };
+  const [dai, setDai] = useState<DongDai[]>(() => tuChinhSach(''));
   const [nang, setNang] = useState<DongNang[]>(() => nangTu(''));
   const suaNang = (i: number, f: (d: DongNang) => void) => setNang((x) => x.map((d, j) => { const n = { ...d }; if (j === i) f(n); return n; }));
   const [ngay, setNgay] = useState(homNay());
@@ -132,43 +133,32 @@ function SuaCapTheoTien({ loai, tenQuyen, vaiTro, onClose }: { loai: LoaiTrinhDu
         <label>Hiệu lực từ <NgayInput className="input" value={ngay} onValueChange={setNgay} /></label>
         <label style={{ flex: 1, minWidth: 220 }}>Lý do <input className="input" style={{ width: '100%' }} value={lyDo} onChange={(e) => setLyDo(e.target.value)} placeholder="Bắt buộc khi áp lùi ngày" /></label>
       </div>
-      <table className="table">
-        <thead><tr><th style={{ width: 160 }}>Từ (đ)</th><th style={{ width: 180 }}>Đến dưới (đ)</th><th>Số cấp phải duyệt</th><th style={{ width: 60 }} /></tr></thead>
-        <tbody>{dai.map((d, i) => {
-          const cuoi = i === dai.length - 1;
-          return (
-            <tr key={i}>
-              <td style={{ textAlign: 'right' }}>{tien(i === 0 ? 0 : dai[i - 1]!.den)}</td>
-              <td>{cuoi ? <span className="muted">trở lên</span> : <input className="input" style={{ width: 160, textAlign: 'right' }} inputMode="numeric" value={d.den ? tien(d.den) : ''}
-                onChange={(e) => suaDai(i, (x) => { x.den = Number(e.target.value.replace(/\D/g, '')) || 0; })} />}</td>
-              <td><select className="input" value={d.cap} onChange={(e) => suaDai(i, (x) => { x.cap = Number(e.target.value); })}>
-                {loai.duyet!.levels.map((k, j) => <option key={k} value={j + 1}>{j + 1} cấp — đến {tenQuyen(k)}</option>)}
-              </select></td>
-              <td>{dai.length > 1 ? <button type="button" className="btn btn-xs" onClick={() => setDai((x) => x.filter((_, j) => j !== i))}>Bỏ</button> : null}</td>
-            </tr>
-          );
-        })}</tbody>
-      </table>
+      {/* [2026-12-30 09:18 AM Nguyễn Văn Thủy] VFER-D1 — dải tiền / nâng cấp dùng bảng chung DataGrid (ô sửa trong cột), không tự dựng bảng HTML (SC-UI-4) (đóng góp) */}
+      <DataGrid<DongDai & { i: number }> rows={dai.map((d, i) => ({ ...d, i }))} rowKey={(r) => String(r.i)} footerLabel={false} maxHeight="none" storageKey="ht12-trinh-duyet-dai" columns={[
+        { key: 'tu', header: 'Từ (đ)', width: 160, type: 'money', value: (r) => (r.i === 0 ? 0 : dai[r.i - 1]!.den), render: (r) => tien(r.i === 0 ? 0 : dai[r.i - 1]!.den) },
+        { key: 'den', header: 'Đến dưới (đ)', width: 180, value: (r) => r.den, render: (r) => (r.i === dai.length - 1 ? <span className="muted">trở lên</span> : <input className="input" style={{ width: 160, textAlign: 'right' }} inputMode="numeric" value={r.den ? tien(r.den) : ''}
+          onChange={(e) => suaDai(r.i, (x) => { x.den = Number(e.target.value.replace(/\D/g, '')) || 0; })} />) },
+        { key: 'cap', header: 'Số cấp phải duyệt', value: (r) => r.cap, render: (r) => <select className="input" value={r.cap} onChange={(e) => suaDai(r.i, (x) => { x.cap = Number(e.target.value); })}>
+          {loai.duyet!.levels.map((k, j) => <option key={k} value={j + 1}>{j + 1} cấp — đến {tenQuyen(k)}</option>)}
+        </select> },
+        { key: 'bo', header: '', width: 60, render: (r) => (dai.length > 1 ? <button type="button" className="btn btn-xs" onClick={() => setDai((x) => x.filter((_, j) => j !== r.i))}>Bỏ</button> : null) },
+      ]} />
       <button type="button" className="btn btn-xs" style={{ marginTop: 6 }} onClick={() => setDai((x) => [...x.slice(0, -1), { ...x[x.length - 1]!, den: x[x.length - 1]!.den || ((x[x.length - 2]?.den ?? 0) + 1_000_000) }, { den: 0, cap: Math.min(capMax, x[x.length - 1]!.cap + 1) }])}>+ Thêm dải</button>
       <h4 style={{ margin: '14px 0 4px' }}>Nâng cấp khi <span className="muted" style={{ fontWeight: 400, fontSize: 12.5 }}>— phiếu khớp thì phải duyệt ít nhất số cấp này, dù số tiền nhỏ</span></h4>
-      {nang.length ? <table className="table">
-        <thead><tr><th style={{ width: 190 }}>Điều kiện</th><th style={{ width: 260 }}>Giá trị</th><th>Số cấp phải duyệt</th><th style={{ width: 60 }} /></tr></thead>
-        <tbody>{nang.map((d, i) => (
-          <tr key={i}>
-            <td><select className="input" value={d.kieu} onChange={(e) => suaNang(i, (x) => { x.kieu = e.target.value as DongNang['kieu']; })}>
-              <option value="sl">Số lượng trên phiếu ≥</option><option value="vai">Người lập là vị trí</option>
-            </select></td>
-            <td>{d.kieu === 'sl'
-              ? <input className="input" style={{ width: 160, textAlign: 'right' }} inputMode="numeric" value={d.soLuong ? tien(d.soLuong) : ''} onChange={(e) => suaNang(i, (x) => { x.soLuong = Number(e.target.value.replace(/\D/g, '')) || 0; })} />
-              : <select className="input" style={{ width: 240 }} value={d.vai} onChange={(e) => suaNang(i, (x) => { x.vai = e.target.value; })}>
-                <option value="">— chọn vị trí —</option>{vaiTro.map((v) => <option key={v.ma} value={v.ma}>{v.ten}</option>)}
-              </select>}</td>
-            <td><select className="input" value={d.cap} onChange={(e) => suaNang(i, (x) => { x.cap = Number(e.target.value); })}>
-              {loai.duyet!.levels.map((k, j) => <option key={k} value={j + 1}>{j + 1} cấp — đến {tenQuyen(k)}</option>)}
-            </select></td>
-            <td><button type="button" className="btn btn-xs" onClick={() => setNang((x) => x.filter((_, j) => j !== i))}>Bỏ</button></td>
-          </tr>))}</tbody>
-      </table> : <div className="muted" style={{ fontSize: 12.5 }}>Chưa có — mọi phiếu theo dải số tiền ở trên.</div>}
+      {nang.length ? <DataGrid<DongNang & { i: number }> rows={nang.map((d, i) => ({ ...d, i }))} rowKey={(r) => String(r.i)} footerLabel={false} maxHeight="none" storageKey="ht12-trinh-duyet-nang" columns={[
+        { key: 'kieu', header: 'Điều kiện', width: 190, value: (r) => r.kieu, render: (r) => <select className="input" value={r.kieu} onChange={(e) => suaNang(r.i, (x) => { x.kieu = e.target.value as DongNang['kieu']; })}>
+          <option value="sl">Số lượng trên phiếu ≥</option><option value="vai">Người lập là vị trí</option>
+        </select> },
+        { key: 'gt', header: 'Giá trị', width: 260, value: (r) => (r.kieu === 'sl' ? r.soLuong : r.vai), render: (r) => (r.kieu === 'sl'
+          ? <input className="input" style={{ width: 160, textAlign: 'right' }} inputMode="numeric" value={r.soLuong ? tien(r.soLuong) : ''} onChange={(e) => suaNang(r.i, (x) => { x.soLuong = Number(e.target.value.replace(/\D/g, '')) || 0; })} />
+          : <select className="input" style={{ width: 240 }} value={r.vai} onChange={(e) => suaNang(r.i, (x) => { x.vai = e.target.value; })}>
+            <option value="">— chọn vị trí —</option>{vaiTro.map((v) => <option key={v.ma} value={v.ma}>{v.ten}</option>)}
+          </select>) },
+        { key: 'cap', header: 'Số cấp phải duyệt', value: (r) => r.cap, render: (r) => <select className="input" value={r.cap} onChange={(e) => suaNang(r.i, (x) => { x.cap = Number(e.target.value); })}>
+          {loai.duyet!.levels.map((k, j) => <option key={k} value={j + 1}>{j + 1} cấp — đến {tenQuyen(k)}</option>)}
+        </select> },
+        { key: 'bo', header: '', width: 60, render: (r) => <button type="button" className="btn btn-xs" onClick={() => setNang((x) => x.filter((_, j) => j !== r.i))}>Bỏ</button> },
+      ]} /> : <div className="muted" style={{ fontSize: 12.5 }}>Chưa có — mọi phiếu theo dải số tiền ở trên.</div>}
       <button type="button" className="btn btn-xs" style={{ marginTop: 6 }} onClick={() => setNang((x) => [...x, { kieu: 'sl', soLuong: 0, vai: '', cap: capMax }])}>+ Thêm điều kiện</button>
       </div>
     </Modal>

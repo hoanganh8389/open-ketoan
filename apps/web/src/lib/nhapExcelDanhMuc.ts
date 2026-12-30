@@ -76,7 +76,7 @@ function danhMuc<T>(d: DanhMuc<T>): NhapLoai {
     id: d.id, nhom: 'Danh mục', title: d.title, desc: d.desc, keyField: d.fields[0]!.key, listPath: d.listPath, invalidate: d.invalidate, fields: d.fields, sheet: d.sheet,
     run: async (rows, { dryRun, mode }: { dryRun: boolean; mode: NhapCheDo }) => {
       const [ds, rac] = await Promise.all([d.tai(), d.rac ? d.rac() : Promise.resolve(new Set<string>())]);
-      const lam = d.chiNhanh ? (await api.get<{ branches: string[] | null }>('/api/v1/quyen-chi-nhanh').catch(() => null))?.branches ?? null : null;
+      const lam = d.chiNhanh ? (await api.get<{ branches: string[] | null }>('/api/v1/quyen-chi-nhanh').catch(() => null))?.branches ?? null : null; // nuot-loi: không đọc được phạm vi chi nhánh thì không lọc trước — máy chủ vẫn chặn từng dòng ngoài phạm vi
       const have = new Map(ds.map((t) => [d.maCua(t).toLowerCase(), t]));
       const them = d.chuan ? await d.chuan(rows, have) : undefined;
       const k0 = d.fields[0]!.key;

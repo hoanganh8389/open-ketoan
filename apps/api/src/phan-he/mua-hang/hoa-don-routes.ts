@@ -66,11 +66,12 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
   // [2026-12-29 01:57 PM Nguyễn Văn Thủy] QUYEN-API-MH — hoá đơn đầu vào (MH22) gác bằng quyền phân hệ Hoá đơn NCC; cầu nối (khoá API máy) giữ quyền lõi (đóng góp)
   const read = coMotTrong(perm('mua-hang:supplier-invoice-read'), perm('mua-hang:document-read'));
+  // [2026-12-30 09:17 AM Nguyễn Văn Thủy] VFER-D1 — route đọc khai [requireAuthenticated(), read] như GET /purchase/invoices (SC-API-3 nhận được lớp gác) (đóng góp)
   const write = requirePermission(perm('mua-hang:supplier-invoice-update'));
   const mayCauNoi = requirePermission('documents:write');
 
   // [2026-12-04 11:00 PM Nguyễn Văn Thủy] HD — hàng NCC chưa ghép / chờ duyệt / đã ghép + tồn còn dưới mã tạm (đóng góp)
-  r.get('/api/v1/purchase/provisional-items', { preHandler: read, schema: { tags, summary: 'Hàng NCC chưa ghép mã (mã tạm) — tồn, đề nghị ghép, đã ghép', querystring: z.object({ status: z.enum(['cho_ghep', 'cho_duyet', 'da_ghep']).optional() }) },
+  r.get('/api/v1/purchase/provisional-items', { preHandler: [requireAuthenticated(), read], schema: { tags, summary: 'Hàng NCC chưa ghép mã (mã tạm) — tồn, đề nghị ghép, đã ghép', querystring: z.object({ status: z.enum(['cho_ghep', 'cho_duyet', 'da_ghep']).optional() }) },
     handler: async (req) => ok(await dsHangNcc(db, authOf(req).tenantId, req.query.status)) });
   // [2026-12-27 07:45 AM Nguyễn Văn Thủy] HT12-CHUAN — danh sách hoá đơn NCC dùng ở MH22, MH31 (đối chiếu) và form phiếu mua: gác theo quyền của các màn đó (đóng góp)
   r.get('/api/v1/purchase/invoices', { preHandler: [requireAuthenticated(), coMotTrong(perm('mua-hang:supplier-invoice-read'), perm('mua-hang:invoice-match-read'), perm('mua-hang:document-read'))], schema: { tags, summary: 'Hoá đơn NCC + tình trạng đối soát', querystring: z.object({ partnerCode: z.string().optional(), from: day.optional(), to: day.optional(), status: z.enum(['active', 'cancelled']).optional() }) },
@@ -79,32 +80,32 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
   r.get('/api/v1/purchase/invoices/bridge/whoami', { preHandler: mayCauNoi, schema: { tags, summary: 'Khoá API này thuộc đơn vị nào (mã, tên, MST) — cầu nối so với công ty trước khi đẩy' },
     handler: async (req) => { const a = authOf(req); return ok(await whoami(db, a.tenantId, a.actorName)); } });
   // [2026-11-23 01:50 PM Nguyễn Văn Thủy] MH22 — MST nhận hoá đơn: danh sách đang áp + gợi ý từ đơn vị, chi nhánh, hoá đơn đã nhận (đóng góp)
-  r.get('/api/v1/purchase/invoices/buyer-tax-codes', { preHandler: read, schema: { tags, summary: 'MST nhận hoá đơn đầu vào: danh sách đã cấu hình, đang áp và gợi ý' },
+  r.get('/api/v1/purchase/invoices/buyer-tax-codes', { preHandler: [requireAuthenticated(), read], schema: { tags, summary: 'MST nhận hoá đơn đầu vào: danh sách đã cấu hình, đang áp và gợi ý' },
     handler: async (req) => { const a = authOf(req); return ok({ ...(await mstNhan(db, a.tenantId)), suggestions: await goiYMst(db, a.tenantId) }); } });
-  r.get('/api/v1/purchase/invoices/bridge/status', { preHandler: read, schema: { tags, summary: 'Tình trạng cầu nối hoá đơn mới nhất theo máy × công ty × kết nối' },
+  r.get('/api/v1/purchase/invoices/bridge/status', { preHandler: [requireAuthenticated(), read], schema: { tags, summary: 'Tình trạng cầu nối hoá đơn mới nhất theo máy × công ty × kết nối' },
     handler: async (req) => ok(await bridgeStatus(authOf(req).tenantId)) });
   // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — đọc hoá đơn bằng AI dùng chung Cấu hình AI (HT21): đã bật + đã đặt khoá thì dùng được (đóng góp)
-  r.get('/api/v1/purchase/invoices/scan/config', { preHandler: read, schema: { tags, summary: 'Đọc hoá đơn bằng AI dùng được chưa (theo Cấu hình AI HT21)' },
+  r.get('/api/v1/purchase/invoices/scan/config', { preHandler: [requireAuthenticated(), read], schema: { tags, summary: 'Đọc hoá đơn bằng AI dùng được chưa (theo Cấu hình AI HT21)' },
     handler: async (req) => { const a = authOf(req); const cfg = await docCauHinh(db, a.tenantId); const khoa = await trangThaiKhoa(db, a.tenantId, a.actorName);
       return ok({ configured: cfg.batDat && khoa.set, lyDo: !cfg.batDat ? 'Chưa bật AI ở Hệ thống › Cấu hình AI (HT21)' : !khoa.set ? 'Chưa đặt khoá API ở Hệ thống › Cấu hình AI (HT21)' : '' }); } });
   // [2026-12-02 04:10 PM Nguyễn Văn Thủy] MH22 — truy vết hoá đơn thay thế / điều chỉnh (đóng góp)
   // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — tuỳ chọn lập chứng từ từ hoá đơn (đóng góp)
-  r.get('/api/v1/purchase/invoices/posting-options', { preHandler: read, schema: { tags, summary: 'Tuỳ chọn lập chứng từ từ hoá đơn đầu vào' }, handler: async (req) => ok(await docTuyChon(db, authOf(req).tenantId)) });
+  r.get('/api/v1/purchase/invoices/posting-options', { preHandler: [requireAuthenticated(), read], schema: { tags, summary: 'Tuỳ chọn lập chứng từ từ hoá đơn đầu vào' }, handler: async (req) => ok(await docTuyChon(db, authOf(req).tenantId)) });
   // [2026-12-03 06:00 PM Nguyễn Văn Thủy] MH22 — ngày hoá đơn mới nhất: màn mở lần đầu tự chọn kỳ có hoá đơn, không mở ra bảng trống (đóng góp)
-  r.get('/api/v1/purchase/invoices/latest-date', { preHandler: read, schema: { tags, summary: 'Ngày hoá đơn đầu vào mới nhất (để chọn kỳ mặc định)' },
+  r.get('/api/v1/purchase/invoices/latest-date', { preHandler: [requireAuthenticated(), read], schema: { tags, summary: 'Ngày hoá đơn đầu vào mới nhất (để chọn kỳ mặc định)' },
     handler: async (req) => { const x = await db.selectFrom('supplier_invoices').select((eb) => eb.fn.max('invoice_date').as('d')).where('tenant_id', '=', authOf(req).tenantId).executeTakeFirst();
       const d = x?.d as unknown; return ok({ date: d instanceof Date ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : d ? String(d).slice(0, 10) : null }); } });
   // [2026-12-13 Nguyễn Văn Thủy] MH22 — hoá đơn thay thế / điều chỉnh: danh sách (cảnh báo chưa xử lý, màn báo cáo) + gợi ý thay đổi so với phiếu nhập (đóng góp)
-  r.get('/api/v1/purchase/invoices/thay-the', { preHandler: read, schema: { tags, summary: 'Hoá đơn thay thế / điều chỉnh: hoá đơn gốc → phiếu nhập giữ hoá đơn gốc → đã đưa hoá đơn mới vào phiếu chưa', querystring: z.object({ from: z.string().optional(), to: z.string().optional() }) },
+  r.get('/api/v1/purchase/invoices/thay-the', { preHandler: [requireAuthenticated(), read], schema: { tags, summary: 'Hoá đơn thay thế / điều chỉnh: hoá đơn gốc → phiếu nhập giữ hoá đơn gốc → đã đưa hoá đơn mới vào phiếu chưa', querystring: z.object({ from: z.string().optional(), to: z.string().optional() }) },
     handler: async (req) => ok(await dsHoaDonThayThe(db, authOf(req).tenantId, { from: req.query.from || undefined, to: req.query.to || undefined })) });
-  r.get('/api/v1/purchase/invoices/:id/goi-y-thay-doi', { preHandler: read, schema: { tags, summary: 'Đối soát hoá đơn thay thế / điều chỉnh với dòng phiếu nhập (gợi ý sửa, không tự sửa)', params: idParamSchema, querystring: z.object({ receiptId: z.string().regex(/^[1-9][0-9]*$/) }) },
+  r.get('/api/v1/purchase/invoices/:id/goi-y-thay-doi', { preHandler: [requireAuthenticated(), read], schema: { tags, summary: 'Đối soát hoá đơn thay thế / điều chỉnh với dòng phiếu nhập (gợi ý sửa, không tự sửa)', params: idParamSchema, querystring: z.object({ receiptId: z.string().regex(/^[1-9][0-9]*$/) }) },
     handler: async (req) => ok(await goiYThayDoi(db, authOf(req).tenantId, req.params.id, req.query.receiptId)) });
-  r.get('/api/v1/purchase/invoices/:id/related', { preHandler: read, schema: { tags, summary: 'Chuỗi hoá đơn liên quan: gốc → thay thế / điều chỉnh, kể cả hoá đơn gốc chưa có trên phần mềm', params: idParamSchema },
+  r.get('/api/v1/purchase/invoices/:id/related', { preHandler: [requireAuthenticated(), read], schema: { tags, summary: 'Chuỗi hoá đơn liên quan: gốc → thay thế / điều chỉnh, kể cả hoá đơn gốc chưa có trên phần mềm', params: idParamSchema },
     handler: async (req) => ok(await lienQuanHoaDon(db, authOf(req).tenantId, req.params.id)) });
-  r.get('/api/v1/purchase/invoices/:id', { preHandler: read, schema: { tags, summary: 'Một hoá đơn NCC + gợi ý mã + đối soát phiếu nhập', params: idParamSchema },
+  r.get('/api/v1/purchase/invoices/:id', { preHandler: [requireAuthenticated(), read], schema: { tags, summary: 'Một hoá đơn NCC + gợi ý mã + đối soát phiếu nhập', params: idParamSchema },
     handler: async (req) => { const a = authOf(req); const inv = await db.selectFrom('supplier_invoices').select('partner_code').where('tenant_id', '=', a.tenantId).where('id', '=', req.params.id).executeTakeFirst(); const c = await invoiceCtx(a.tenantId, inv?.partner_code ?? '-'); return ok(await getInvoice(db, a.tenantId, req.params.id, c.docs, c.policies)); } });
 
-  r.get('/api/v1/purchase/invoice-aliases', { preHandler: read, schema: { tags, summary: 'Bảng nhận diện mã hàng NCC (dữ liệu học)', querystring: z.object({ partnerCode: z.string().optional() }) },
+  r.get('/api/v1/purchase/invoice-aliases', { preHandler: [requireAuthenticated(), read], schema: { tags, summary: 'Bảng nhận diện mã hàng NCC (dữ liệu học)', querystring: z.object({ partnerCode: z.string().optional() }) },
     handler: async (req) => ok(await listAliases(db, authOf(req).tenantId, req.query.partnerCode)) });
   mountActions(app, hoaDonRoutesWriteActions);
   mountActions(app, hoaDonRoutesMoreWriteActions);

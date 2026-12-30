@@ -12,6 +12,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { NhapExcelWizard, taiMau } from '@/components/NhapExcelWizard';
 import { errorText } from '@/lib/api';
 import { NHAP_LOAI, nhapLoai, type NhapLoai } from '@/lib/nhapExcel';
+import { BangNho } from '@/components/khung';
 
 /** Thứ tự chuyển giao đầu kỳ: loại sau dùng mã của loại trước (đơn vị, kho, tài khoản, đối tượng, hàng hoá). */
 const DAU_KY: { id: string; can: string }[] = [
@@ -86,10 +87,12 @@ export function NhapExcelPage() {
               <Link className="btn" to={loai.listPath}><ExternalLink size={15} /> Mở danh sách</Link>
             </div>
             {loi && <div className="mh-bad">{loi}</div>}
-            <table className="nx-cot">
-              <thead><tr><th>Cột trong tệp</th><th>Bắt buộc</th><th>Cách điền</th></tr></thead>
-              <tbody>{loai.fields.map((f) => <tr key={f.key}><td><b>{f.header}</b></td><td>{f.required === true ? 'Có' : f.required === 'moi' ? 'Khi thêm mới' : ''}</td><td>{f.note ?? ''}{f.example ? <span className="muted"> Ví dụ: {f.example}</span> : null}</td></tr>)}</tbody>
-            </table>
+            {/* [2026-12-30 09:18 AM Nguyễn Văn Thủy] VFER-D1 — bảng cột của tệp dùng BangNho chung (SC-UI-4) (đóng góp) */}
+            <BangNho<(typeof loai.fields)[number]> rows={loai.fields} rowKey={(f) => f.key} columns={[
+              { key: 'header', header: 'Cột trong tệp', bold: true, value: (f) => f.header },
+              { key: 'req', header: 'Bắt buộc', width: 110, value: (f) => (f.required === true ? 'Có' : f.required === 'moi' ? 'Khi thêm mới' : '') },
+              { key: 'note', header: 'Cách điền', value: (f) => f.note ?? '', render: (f) => <>{f.note ?? ''}{f.example ? <span className="muted"> Ví dụ: {f.example}</span> : null}</> },
+            ]} />
             {buoc >= 0 && buoc < dauKy.length - 1 && <button type="button" className="nx-buoc-tiep" onClick={() => setChon(dauKy[buoc + 1]!.id)}>Bước tiếp: {dauKy[buoc + 1]!.loai.title} →</button>}
             {buoc === dauKy.length - 1 && <button type="button" className="nx-buoc-tiep" onClick={() => setChon(DAU_KY_TAI_SAN[0]!.id)}>Bước tiếp: {DAU_KY_TAI_SAN[0]!.title} →</button>}
           </section>

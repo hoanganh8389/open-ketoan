@@ -362,11 +362,8 @@ tr.nx-loi td { background: #fff5f5; }
 .nx-buoc-ct h3 { margin: 0; font-size: 17px; }
 .nx-buoc-ct p { margin: 0; }
 .nx-buoc-nut { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
-.nx-cot { width: 100%; border-collapse: collapse; font-size: 13px; }
-.nx-cot th, .nx-cot td { padding: 5px 8px; border-bottom: 1px solid var(--line-soft); text-align: left; vertical-align: top; }
 .nx-buoc-tiep { align-self: flex-start; background: none; border: 0; padding: 2px 0; color: var(--base); font-weight: 600; cursor: pointer; }
 .nx-buoc-tiep:hover { text-decoration: underline; }
-.nx-cot th { background: var(--surface-2, #f5f7f8); font-weight: 600; }
 .nx-table table.grid th { background: var(--gd-head, var(--n-100)); color: var(--ink-900); }
 .nx-the-list > .card + .card { margin-top: 0; }
 

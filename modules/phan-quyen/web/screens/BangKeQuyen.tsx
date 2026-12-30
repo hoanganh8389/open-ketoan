@@ -1,7 +1,7 @@
 // [2026-12-29 08:30 PM Nguyễn Văn Thủy] BANG-KE-QUYEN — nút Xuất / Nhập bảng kê quyền vị trí ở thẻ Danh sách vai trò: xuất Excel để tích,
 //   nhập ngược xem trước từng thay đổi rồi mới ghi (cùng đường ghi với Sửa vai trò: planGrid + suaNhom, nhật ký có lý do) (đóng góp)
 import { useRef, useState } from 'react';
-import { ErrorBox, Modal, docExcel, errorText, luuExcel, useApi, useQueryClient } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Modal, docExcel, errorText, luuExcel, useApi, useQueryClient } from '@ketoan/ui-kit';
 import { COT, docBangKe, taoBangKe, type KetQuaNhap, type TepQuyen } from '../lib/bang-ke-quyen';
 import { fromCoreRole, needsPassword, roleLabel, rolePath, type CoreRoleDetail, type MatrixData } from '../lib/matrix';
 import { planGrid } from '../lib/grid';
@@ -84,10 +84,14 @@ export function NutBangKeQuyen({ matrix }: { matrix?: MatrixData }) {
           {sua.map((v) => (
             <details key={v.role.id} open={sua.length <= 3} style={{ marginBottom: 6 }}>
               <summary><b>{roleLabel(v.role)}</b> <code className="muted">{v.role.code}</code> — {v.doi.length} ô thay đổi</summary>
-              <table className="grid" style={{ marginTop: 4 }}>
-                <thead><tr><th>Mã chức năng</th><th>Tên chức năng</th><th>Việc</th><th>Hiện tại</th><th>Theo bảng kê</th></tr></thead>
-                <tbody>{v.doi.map((d) => <tr key={d.ma + d.cot}><td><code>{d.ma}</code></td><td>{d.ten}</td><td>{d.cot}</td><td>{NHAN[d.cu]}</td><td><b>{NHAN[d.moi]}</b></td></tr>)}</tbody>
-              </table>
+              {/* [2026-12-30 09:18 AM Nguyễn Văn Thủy] VFER-D1 — bảng thay đổi dùng DataGrid chung (SC-UI-4) (đóng góp) */}
+              <DataGrid<(typeof v.doi)[number]> rows={v.doi} rowKey={(d) => d.ma + d.cot} footerLabel={false} maxHeight="none" storageKey="ht12-bang-ke-doi" columns={[
+                { key: 'ma', header: 'Mã chức năng', value: (d) => d.ma, render: (d) => <code>{d.ma}</code> },
+                { key: 'ten', header: 'Tên chức năng', value: (d) => d.ten },
+                { key: 'cot', header: 'Việc', value: (d) => d.cot },
+                { key: 'cu', header: 'Hiện tại', value: (d) => NHAN[d.cu] },
+                { key: 'moi', header: 'Theo bảng kê', bold: true, value: (d) => NHAN[d.moi] },
+              ]} />
             </details>
           ))}
           {nen.length ? (
