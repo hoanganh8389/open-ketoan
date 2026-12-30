@@ -21,6 +21,7 @@ import { CONTRACT_TYPE_DEFAULTS } from '@ketoan/contracts';
 import { APPENDIX_FIELDS, LOCKED_AFTER_APPROVAL } from './phu-luc-hop-dong.js';
 import { kiemDieuKhoan, type DieuKhoan } from './dieu-khoan-bo-sung.js';
 import { contractTermsAt } from './kiem-soat-hop-dong.js';
+import { dangKyVongDoi, khauApDung, khauDangCho, vongDoiCua, type VetKhau } from '../../modules/access/vong-doi.js'; // [2026-12-30 01:55 PM Nguyễn Văn Thủy] VONG-DOI (đóng góp)
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
 // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: vòng đời Nháp → Chờ duyệt → Đang hiệu lực (đã duyệt) → Đã thanh lý · Đã huỷ (đóng góp)
@@ -434,9 +435,19 @@ export async function contractDebts(trx: Db, tenantId: string, a: { from: string
 // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: chuyển trạng thái hợp đồng — Gửi duyệt · Duyệt · Từ chối (bắt buộc lý do) · Huỷ (bắt buộc lý do).
 // Không tự duyệt hợp đồng mình gửi (trừ chủ đơn vị). Mỗi lần chuyển ghi vào extra (ai, lúc nào) + nhật ký JSONL ở chỗ gọi (đóng góp)
 export type ContractTransition = 'submit' | 'approve' | 'reject' | 'cancel';
+// [2026-12-30 01:55 PM Nguyễn Văn Thủy] VONG-DOI — hợp đồng vào vòng đời chung (HT12 · Vòng đời chứng từ): khâu bật thêm chạy giữa Chờ duyệt và Duyệt cuối,
+//   mỗi lần bấm Duyệt làm đúng một khâu (kiểm mã quyền của khâu), xong hết khâu mới thành Đang hiệu lực. Mặc định không khâu = như cũ (đóng góp)
+export const LOAI_HOP_DONG = 'mua-hang.contract';
+dangKyVongDoi({
+  type: LOAI_HOP_DONG, label: 'Hợp đồng (mua, bán)', module: 'mua-hang', moduleLabel: 'Mua hàng',
+  lap: { label: 'Ghi nháp & gửi duyệt', permission: 'mua-hang:contract-update' },
+  cuoi: { label: 'Duyệt cuối, hiệu lực', permission: 'mua-hang:contract-approve', ghiSo: false }, themKhau: true,
+  ghiChu: 'Số tiền so ngưỡng = giá trị hợp đồng. Ngưỡng chỉ chủ đơn vị duyệt (Cài đặt mua hàng) vẫn áp ở Duyệt cuối.',
+  macDinh: async () => [],
+});
 const TRANSITION_FROM: Record<ContractTransition, string[]> = { submit: ['draft'], approve: ['pending'], reject: ['pending'], cancel: ['draft', 'pending'] };
 const TRANSITION_TO: Record<ContractTransition, (typeof CONTRACT_STATUS)[number]> = { submit: 'pending', approve: 'active', reject: 'draft', cancel: 'cancelled' };
-export async function transitionContract(trx: Db, tenantId: string, actor: { id: string; name: string; isOwner: boolean }, code: string, action: ContractTransition, reason = '', opts: { selfRetail?: boolean; ownerApproveFrom?: number } = {}) {
+export async function transitionContract(trx: Db, tenantId: string, actor: { id: string; name: string; isOwner: boolean }, code: string, action: ContractTransition, reason = '', opts: { selfRetail?: boolean; ownerApproveFrom?: number; coQuyen?: (permission: string) => boolean } = {}) {
   const cur = await trx.selectFrom('dimensions').select(['extra', 'name', 'is_active']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).executeTakeFirst();
   if (!cur) throw Errors.notFound(`hợp đồng ${code}`);
   const x = (cur.extra ?? {}) as Record<string, unknown>;
@@ -448,12 +459,26 @@ export async function transitionContract(trx: Db, tenantId: string, actor: { id:
   }
   if ((action === 'reject' || action === 'cancel') && !reason.trim()) throw Errors.validation(action === 'reject' ? 'Nhập lý do từ chối' : 'Nhập lý do huỷ');
   if (action === 'approve' && !actor.isOwner && x.submittedById && x.submittedById === actor.id) throw Errors.validation('Không tự duyệt hợp đồng mình gửi — nhờ người có quyền duyệt khác');
+  const now = new Date().toISOString();
+  // [2026-12-30 01:55 PM Nguyễn Văn Thủy] VONG-DOI — khâu đang chờ: Duyệt lần này chỉ làm khâu đó, hợp đồng vẫn Chờ duyệt (đóng góp)
+  const vet = (Array.isArray(x.duyet) ? x.duyet : []) as (VetKhau & { ten?: string })[];
+  if (action === 'approve' && !opts.selfRetail) { // hồ sơ mua lẻ máy tự lập: không qua khâu
+    const cn = typeof x.branchCode === 'string' && x.branchCode ? x.branchCode : null;
+    const v = await vongDoiCua(trx, tenantId, LOAI_HOP_DONG, { branchCode: cn });
+    const k = khauDangCho(khauApDung(v.khau, { amount: Number(x.value ?? 0), branchCode: cn }), vet);
+    const quyen = k ? k.permission : v.cuoi.permission;
+    if (opts.coQuyen && !opts.coQuyen(quyen)) throw Errors.forbidden(`Khâu "${k ? k.label : v.cuoi.label}" cần quyền ${quyen} — bạn chưa được giao`);
+    if (k) {
+      const ex = { ...x, duyet: [...vet, { buoc: k.key, ten: k.label, by: actor.name, at: now }], updatedAt: now, updatedBy: actor.name };
+      await trx.updateTable('dimensions').set({ extra: JSON.stringify(ex) }).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).execute();
+      return { code, from, to: from, khau: k.label, partnerCode: String(x.partnerCode ?? '') };
+    }
+  }
   // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.1: ngưỡng duyệt theo giá trị (MH12) — hợp đồng từ ngưỡng trở lên chỉ chủ đơn vị duyệt (đóng góp)
   const nguong = opts.ownerApproveFrom ?? 0;
   if (action === 'approve' && !opts.selfRetail && nguong > 0 && !actor.isOwner && Number(x.value ?? 0) >= nguong)
     throw Errors.forbidden(`Hợp đồng giá trị ${Number(x.value).toLocaleString('vi-VN')} đ từ ngưỡng ${nguong.toLocaleString('vi-VN')} đ — chỉ chủ đơn vị duyệt (Cài đặt mua hàng)`);
-  const now = new Date().toISOString();
-  const add: Record<string, unknown> = action === 'submit' ? { submittedBy: actor.name, submittedById: actor.id, submittedAt: now, rejectReason: undefined }
+  const add: Record<string, unknown> = action === 'submit' ? { submittedBy: actor.name, submittedById: actor.id, submittedAt: now, rejectReason: undefined, duyet: [...vet, { buoc: 'trinh', by: actor.name, at: now }] }
     : action === 'approve' ? { approvedBy: actor.name, approvedById: actor.id, approvedAt: now, version: 1 }
     : action === 'reject' ? { rejectedBy: actor.name, rejectedAt: now, rejectReason: reason.trim() }
     : { cancelledBy: actor.name, cancelledAt: now, cancelReason: reason.trim() };

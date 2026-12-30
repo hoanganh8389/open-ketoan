@@ -17,6 +17,7 @@ import { listChannels } from './channels.js';
 // [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: hạn mức số lượng / ngân sách đặt lúc duyệt; lượt dùng ghi số lượng quy ĐVT nhỏ nhất; báo cáo hạn mức có cột chi nhánh (đóng góp)
 import { branchGroupsOf, limitState, refsLoai, saveLimits } from './promo-limits.js';
 import { unitOf } from './domain/promo-limits.js';
+import { khauKmDangCho } from './vong-doi-km.js'; // [2026-12-30 01:25 PM Nguyễn Văn Thủy] VONG-DOI (đóng góp)
 
 export type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 
@@ -153,6 +154,12 @@ export async function approveDraft(tx: Tx, ctx: ActionContext, id: string, note?
   if (!['pending', 'draft', 'rejected'].includes(r.status)) throw Errors.conflict(`Bản nháp ${r.policy_key} đang ở trạng thái "${r.status}" — không duyệt được`, { reason: 'POS_PROMO_DRAFT_STATE', status: r.status });
   // [2026-11-28 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049: bỏ luật hai người cho khuyến mại (Hoàng chốt 28/11, thay Q-CD-2 phần khuyến mại) — người có quyền
   // Duyệt khuyến mại tự lập và tự duyệt được; quyền vẫn gác ở action (pos:promo-approve), nhật ký ghi người duyệt (đóng góp)
+  // [2026-12-30 01:25 PM Nguyễn Văn Thủy] VONG-DOI — còn khâu bật thêm ở HT12 · Vòng đời chứng từ thì lần bấm này chỉ làm khâu đó (đóng góp)
+  const khau = await khauKmDangCho(tx, ctx, r);
+  if (khau) {
+    await log(tx, ctx, r.policy_key, 'approve', id, `khau:${khau.key} ${khau.label}${note ? ` — ${note}` : ''}`);
+    return { ...toDraft(await getRow(tx, id)), khau: khau.label };
+  }
   await sql`UPDATE mod_pos.promo_drafts SET status = 'approved', approved_by = ${ctx.actor.id}, approved_by_name = ${ctx.actor.name || null}, approved_at = now(),
       updated_by = ${ctx.actor.id}, updated_at = now() WHERE draft_id = ${id}::uuid`.execute(tx);
   await sql`DELETE FROM mod_pos.promo_quotas WHERE policy_key = ${r.policy_key}`.execute(tx);

@@ -16,6 +16,7 @@ import { listPolicyVersions, registerPolicyVersion, retirePolicy } from '@bizcit
 import { settingsToday } from '@bizcity/platform/core/settings';
 import { db, toNumber, type Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
+import { buocChinhSach } from './duyet-nhieu-cap.js'; // [2026-12-30 01:25 PM Nguyễn Văn Thủy] VONG-DOI (đóng góp)
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày theo dạng YYYY-MM-DD');
 const code = z.string().trim().min(1).max(64);
@@ -693,7 +694,7 @@ async function recordPolicyVersion(trx: Db, tenantId: string, actor: string, id:
   await trx.insertInto('document_versions').values({ tenant_id: tenantId, doc_ref: policyDocRef(id), version, snapshot: JSON.stringify(snap), content_hash: hash, created_by: actor }).execute();
   await sql`UPDATE purchase_policies SET version = ${version}, content_hash = ${hash} WHERE tenant_id = ${tenantId} AND id = ${id}`.execute(trx);
 }
-export interface PolicyVersionOpts { effectiveFrom?: string | null; reason?: string | null }
+export interface PolicyVersionOpts { effectiveFrom?: string | null; reason?: string | null; /** Người bấm có mã quyền này không (kiểm quyền từng khâu duyệt). */ coQuyen?: (permission: string) => boolean }
 
 /**
  * Xoá chính sách: chỉ khi CHƯA áp vào chứng từ nào còn hiệu lực (vết tính policyTrace, chương trình KM trên dòng hàng,
@@ -784,7 +785,9 @@ export async function doiTrangThaiChinhSach(trx: Db, tenantId: string, actor: st
     if (before.docStatus !== 'draft' && before.docStatus !== 'rejected') throw Errors.conflict(`Chính sách ${before.code} không ở Nháp / Từ chối — không trình duyệt được`);
     await set('pending');
     // [2026-12-16] CSTM — trình duyệt lại: bắt đầu từ bước 1
-    await sql`UPDATE purchase_policies SET rule = jsonb_set(rule, '{duyet}', ${JSON.stringify({ buoc: 0, lich: [] })}::jsonb) WHERE tenant_id = ${tenantId} AND id = ${id}`.execute(trx);
+    // [2026-12-30 01:25 PM Nguyễn Văn Thủy] VONG-DOI — chụp các bước theo vòng đời chung (HT12) lúc trình (đóng góp)
+    const khau = await buocChinhSach(trx, tenantId, before);
+    await sql`UPDATE purchase_policies SET rule = jsonb_set(rule, '{duyet}', ${JSON.stringify({ buoc: 0, lich: [], khau })}::jsonb) WHERE tenant_id = ${tenantId} AND id = ${id}`.execute(trx);
   } else if (action === 'recall') {
     if (before.docStatus !== 'pending') throw Errors.conflict(`Chính sách ${before.code} không chờ duyệt`);
     await set('draft');
@@ -796,8 +799,16 @@ export async function doiTrangThaiChinhSach(trx: Db, tenantId: string, actor: st
     if (!nhap) throw Errors.conflict(`Chính sách ${before.code} đã duyệt`);
     if (before.docStatus === 'rejected') throw Errors.conflict(`Chính sách ${before.code} đã bị từ chối — sửa rồi trình duyệt lại`);
     // [2026-12-16] CSTM — phê duyệt nhiều cấp: đang chờ duyệt mà chưa tới bước cuối thì chỉ qua bước, chưa áp vào chứng từ
+    // [2026-12-30 01:25 PM Nguyễn Văn Thủy] VONG-DOI — có khâu trước Duyệt cuối thì phải Trình duyệt trước; mỗi bước kiểm đúng mã quyền của khâu (đóng góp)
+    if (before.docStatus === 'draft') {
+      const ds = await buocChinhSach(trx, tenantId, before);
+      if (ds.length > 1) throw Errors.conflict(`Chính sách ${before.code} còn khâu "${ds[0]!.ten}" — bấm Trình duyệt trước`);
+      if (opts.coQuyen && !opts.coQuyen(ds[0]!.quyen)) throw Errors.forbidden(`Bước "${ds[0]!.ten}" cần quyền ${ds[0]!.quyen} — bạn chưa được giao`);
+    }
     if (before.docStatus === 'pending') {
       const buoc = cacBuocDuyet(before); const d = duyetOf(before);
+      const dang = buoc[d.buoc];
+      if (dang?.quyen && opts.coQuyen && !opts.coQuyen(dang.quyen)) throw Errors.forbidden(`Bước "${dang.ten}" cần quyền ${dang.quyen} — bạn chưa được giao`);
       const lich = [...d.lich, { buoc: d.buoc, ai: actor, luc: new Date().toISOString() }];
       if (d.buoc + 1 < buoc.length) {
         await sql`UPDATE purchase_policies SET rule = jsonb_set(rule, '{duyet}', ${JSON.stringify({ buoc: d.buoc + 1, lich })}::jsonb), updated_by = ${actor}, updated_at = now() WHERE tenant_id = ${tenantId} AND id = ${id}`.execute(trx);

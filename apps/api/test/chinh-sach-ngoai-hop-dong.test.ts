@@ -34,6 +34,8 @@ describe('Chính sách mua ngoài hợp đồng + vòng đời chứng từ', ()
   };
   const life = (id: string, action: string, x: Record<string, unknown> = {}) => call(t, 'POST', `/api/v1/purchase/policies/${id}/lifecycle`, { action, ...x });
   const get = async (code: string) => (await call(t, 'GET', '/api/v1/purchase/policies')).body.data.find((p: { code: string }) => p.code === code);
+  // [2026-12-30 01:35 PM Nguyễn Văn Thủy] VONG-DOI — chính sách có khâu duyệt (vòng đời chung): Trình duyệt rồi duyệt lần lượt tới Duyệt cuối (đóng góp)
+  const duyet = async (id: string) => { const sub = await life(id, 'submit'); if (sub.status !== 200) return sub; let r = sub; for (let i = 0; i < 5 && r.body?.data?.docStatus !== 'approved'; i++) r = await life(id, 'approve'); return r; };
   const off = async (id: string) => { expect((await life(id, 'stop')).status).toBe(200); };
 
   beforeAll(async () => {
@@ -58,7 +60,7 @@ describe('Chính sách mua ngoài hợp đồng + vòng đời chứng từ', ()
     expect((await call(t, 'PUT', `/api/v1/purchase/policies/${id}`, { ...p0, isActive: true, rule: { pct: 4 } })).status).toBe(200);
     expect(await get('CSN-NHAP')).toMatchObject({ docStatus: 'draft', isActive: false });
     // Duyệt.
-    const a = await life(id, 'approve');
+    const a = await duyet(id);
     expect(a.status, JSON.stringify(a.body)).toBe(200);
     expect(a.body.data).toMatchObject({ docStatus: 'approved', isActive: true });
     expect(a.body.data.approvedBy).toBeTruthy();
@@ -69,7 +71,7 @@ describe('Chính sách mua ngoài hợp đồng + vòng đời chứng từ', ()
     expect((await life(id, 'unapprove')).status).toBe(200);
     expect(await ck(doc('receipt'))).toBe(0);
     expect((await life(id, 'stop')).status).toBe(409); // nháp không ngừng được
-    expect((await life(id, 'approve')).status).toBe(200);
+    expect((await duyet(id)).status).toBe(200);
     // Lưu phiếu áp chính sách → không bỏ duyệt được nữa.
     const r = await call(t, 'POST', '/api/v1/purchase/documents', doc('receipt'));
     expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(201);
@@ -119,7 +121,7 @@ describe('Chính sách mua ngoài hợp đồng + vòng đời chứng từ', ()
     const homNay = new Date().toISOString().slice(0, 10); // các chính sách bài trước đã ngừng từ hôm nay
     const nhap = await policy('CSN-HD-NHAP', { docStatus: 'draft', scope: { partnerCode: NCC, contractCode: HD }, rule: { pct: 7 } });
     expect(await ck(doc('order', { contractCode: HD, docDate: homNay }))).toBe(0);
-    expect((await life(nhap, 'approve')).status).toBe(200);
+    expect((await duyet(nhap)).status).toBe(200);
     expect(await ck(doc('order', { contractCode: HD, docDate: homNay }))).toBe(7_000_000);
     await off(nhap);
     const { contractAppliesDoc } = await import('@bizcity/mua-hang-domain');

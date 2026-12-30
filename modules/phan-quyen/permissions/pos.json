@@ -162,7 +162,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Võ Hoàng"
       },
       "permissions": [
         {
@@ -188,6 +188,18 @@
           "action": "manual-promo-grant",
           "label": "Chọn nhân viên máy bán được tặng quà / giảm ngoài CTKM (NT-BH-087, BH18 thẻ Kiểm soát) — người được chọn giảm tay / thêm quà tay trên máy bán, bắt lý do",
           "risk": "high"
+        }
+      ],
+      "vongDoi": [
+        {
+          "type": "pos.promo",
+          "label": "Chương trình khuyến mại (chính sách bán)",
+          "lap": "settings:write",
+          "cuoi": {
+            "label": "Duyệt cuối, phát hành",
+            "permission": "pos:promo-approve",
+            "ghiSo": false
+          }
         }
       ]
     },

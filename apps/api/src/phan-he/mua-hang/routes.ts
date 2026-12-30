@@ -577,7 +577,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
     evidence: { objectType: 'policy', objectId: (i) => String(i.id) },
     handler: async (ctx, input) => {
       const auth = ctx.legacyAuth;
-      const { before, after } = await doiTrangThaiChinhSach(ctx.data.tx, auth.tenantId, auth.actorName, input.id, input.action, { effectiveFrom: input.effectiveFrom, reason: input.reason });
+      const { before, after } = await doiTrangThaiChinhSach(ctx.data.tx, auth.tenantId, auth.actorName, input.id, input.action, { effectiveFrom: input.effectiveFrom, reason: input.reason, coQuyen: (q) => auth.permissions.has(q as never) }); // [2026-12-30 01:25 PM Nguyễn Văn Thủy] VONG-DOI — kiểm quyền từng khâu (đóng góp)
       const event0 = ({ submit: 'policy_submitted', recall: 'policy_recalled', reject: 'policy_rejected', approve: 'policy_approved', unapprove: 'policy_unapproved', stop: 'policy_stopped', resume: 'policy_resumed' } as const)[input.action];
       // [2026-12-16] CSTM — duyệt một bước (chưa tới bước cuối) ghi riêng để lịch sử hiện đủ từng cấp
       const event = input.action === 'approve' && after.docStatus === 'pending' ? 'policy_step_approved' : event0;
@@ -941,7 +941,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
       const trx = ctx.data.tx;
       const a = ctx.legacyAuth;
       const out = await sameTx(trx, async (trx) => {
-        const r = await transitionContract(trx, a.tenantId, { id: a.actor, name: a.actorName, isOwner: a.role === 'owner' }, input.code, act, input.reason, { ownerApproveFrom: (await loadSettings(trx, a.tenantId)).contractOwnerApproveFrom ?? 0 });
+        const r = await transitionContract(trx, a.tenantId, { id: a.actor, name: a.actorName, isOwner: a.role === 'owner' }, input.code, act, input.reason, { ownerApproveFrom: (await loadSettings(trx, a.tenantId)).contractOwnerApproveFrom ?? 0, coQuyen: (q) => (a.permissions as ReadonlySet<string>).has(q) }); // [2026-12-30 01:55 PM Nguyễn Văn Thủy] VONG-DOI — quyền theo khâu (đóng góp)
         await writeAudit(trx, { tenantId: a.tenantId, actor: a.actor, action: `contract.${act}`, objectType: 'dimension:contract', objectId: input.code, before: { status: r.from }, after: { status: r.to, reason: input.reason || undefined } });
         return r;
       });

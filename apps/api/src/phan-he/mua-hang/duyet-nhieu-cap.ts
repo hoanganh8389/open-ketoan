@@ -21,6 +21,7 @@ import type { Permission } from '@bizcity/platform/core/auth';
 import type { Db } from '../../db/client.js';
 import { dangKyVongDoi, khauApDung, vetLanNay, vongDoiCua, type Khau, type VetKhau } from '../../modules/access/vong-doi.js';
 import { loadSettings } from './analysis.js';
+import { NGUONG_DUYET_GIAM_DOC, scopeBranches, type Policy } from '@bizcity/mua-hang-domain';
 
 export type BuocCoSan = 'order.check' | 'order.approve' | 'order.final' | 'receipt.confirm' | 'receipt.invoice' | 'receipt.post' | 'doc.approve';
 /** Bước: khâu có sẵn, hoặc `khau:<mã>` = khâu tự thêm ở HT12 · Vòng đời chứng từ. */
@@ -92,6 +93,33 @@ for (const [kind, l] of Object.entries(LOAI)) {
     ...(kind === 'order' || kind === 'receipt' ? { ghiChu: 'Khâu có sẵn chạy theo thứ tự cố định; khâu tự thêm chạy ngay trước Duyệt cuối.' } : {}),
     macDinh: async (trx, tenantId, branchCode) => khauMacDinh(kind, caiDatDuyet((await loadSettings(trx, tenantId)).approval), branchCode),
   });
+}
+
+// [2026-12-30 01:15 PM Nguyễn Văn Thủy] VONG-DOI — Chính sách mua (CSTM) vào vòng đời chung: khâu duyệt chính sách đọc từ HT12 · Vòng đời chứng từ.
+//   Mặc định giữ đúng số bước đang chạy: Duyệt cấp 1 (Trưởng phòng mua hàng) → Phê duyệt (Giám đốc, chỉ khi giá trị dự kiến từ 100 triệu)
+//   → Duyệt cuối, áp dụng (Kế toán trưởng). Các bước được chụp lại lúc trình, phiếu đang trình không bị đổi khi sửa vòng đời giữa chừng (đóng góp)
+export const LOAI_CHINH_SACH = 'mua-hang.policy';
+dangKyVongDoi({
+  type: LOAI_CHINH_SACH, label: 'Chính sách mua hàng (chính sách thương mại)', module: 'mua-hang', moduleLabel: 'Mua hàng',
+  lap: { label: 'Ghi nháp & trình duyệt', permission: 'mua-hang:policy-create' },
+  cuoi: { label: 'Duyệt cuối, áp dụng', permission: 'mua-hang:policy-approve', ghiSo: false }, themKhau: true,
+  ghiChu: 'Số tiền so ngưỡng = giá trị dự kiến của chính sách. Bước được chụp lúc trình duyệt.',
+  macDinh: async () => [
+    { key: 'cap1', label: 'Duyệt cấp 1', permission: 'mua-hang:policy-approve', enabled: true, ghiChu: 'Trưởng phòng mua hàng' },
+    { key: 'gd', label: 'Phê duyệt', permission: 'mua-hang:policy-approve', enabled: true, minAmount: NGUONG_DUYET_GIAM_DOC, ghiChu: 'Giám đốc' },
+  ],
+});
+/** Một bước duyệt chính sách (chụp vào rule.duyet.khau lúc trình). */
+export interface BuocChinhSach { key: string; ten: string; vaiTro: string; quyen: string }
+/** Các bước duyệt của chính sách theo vòng đời đang hiệu lực: khâu đang áp (theo giá trị dự kiến, chi nhánh) + Duyệt cuối. */
+export async function buocChinhSach(trx: Db, tenantId: string, p: Pick<Policy, 'scope' | 'rule'>): Promise<BuocChinhSach[]> {
+  const ds = scopeBranches(p.scope); const cn = ds.length === 1 ? ds[0] : null;
+  const v = await vongDoiCua(trx, tenantId, LOAI_CHINH_SACH, { branchCode: cn });
+  const amount = Number((p.rule.estimate as { value?: number } | undefined)?.value ?? 0);
+  return [
+    ...khauApDung(v.khau, { amount, branchCode: cn }).map((k) => ({ key: k.key, ten: k.label, vaiTro: k.ghiChu ?? k.label, quyen: k.permission })),
+    { key: 'final', ten: v.cuoi.label, vaiTro: 'Kế toán trưởng', quyen: v.cuoi.permission },
+  ];
 }
 
 // ── Cấu hình của một phiếu ────────────────────────────────────────────────────────────────────────────────────────────

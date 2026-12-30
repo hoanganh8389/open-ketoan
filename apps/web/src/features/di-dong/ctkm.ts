@@ -194,7 +194,9 @@ interface GoiApi { post<T>(url: string, body?: unknown): Promise<T> }
 /** Duyệt + phát hành: module ghi "đã duyệt" → sổ chính sách (/api/v1/policies) → ghi bản đã phát hành — đúng thứ tự của BH18. */
 export async function duyetPhatHanh(api: GoiApi, d: BanNhap): Promise<number> {
   const M = '/api/v1/m/pos';
-  const x = d.status === 'approved' ? d : await api.post<BanNhap>(`${M}/promo/drafts/${d.id}/approve`, {});
+  const x = d.status === 'approved' ? d : await api.post<BanNhap & { khau?: string }>(`${M}/promo/drafts/${d.id}/approve`, {});
+  // [2026-12-30 01:35 PM Nguyễn Văn Thủy] VONG-DOI — lần bấm chỉ làm xong một khâu: chưa phát hành (đóng góp)
+  if (x.status !== 'approved') throw new Error(`Đã duyệt khâu "${(x as { khau?: string }).khau ?? ''}" — chương trình còn chờ bước duyệt tiếp theo, chưa phát hành.`);
   const pub = await api.post<{ version: number }>('/api/v1/policies', {
     key: x.key, ruleContract: x.ruleContract, params: x.params, effectiveFrom: x.effectiveFrom,
     ...(x.branchCodes.length ? { scope: { branchCodes: x.branchCodes } } : {}), ...(x.reason ? { reason: x.reason } : {}),

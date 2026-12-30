@@ -76,9 +76,10 @@ export function hopKhau(macDinh: Khau[], daPhatHanh: KhauVongDoi[] | null): Khau
   const md = new Map(macDinh.map((k) => [k.key, k]));
   const ra: Khau[] = daPhatHanh.map((s) => {
     const g = md.get(s.key);
-    return g?.coDinh ? { ...s, permission: g.permission, coDinh: true, ...(g.ghiChu ? { ghiChu: g.ghiChu } : {}) } : { ...s };
+    return g?.coDinh ? { ...s, permission: g.permission, coDinh: true, ...(g.ghiChu ? { ghiChu: g.ghiChu } : {}) } : { ...(g?.ghiChu ? { ghiChu: g.ghiChu } : {}), ...s };
   });
-  for (const g of macDinh) if (!ra.some((k) => k.key === g.key)) ra.push({ ...g });
+  // [2026-12-30 01:45 PM Johnny Chu - Chu Hoàng Anh] VONG-DOI — khâu mặc định không cố định bỏ được hẳn; chỉ khâu cố định thiếu mới tự thêm lại (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+  for (const g of macDinh) if (g.coDinh && !ra.some((k) => k.key === g.key)) ra.push({ ...g });
   return ra;
 }
 

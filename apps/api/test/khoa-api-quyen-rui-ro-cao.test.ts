@@ -41,6 +41,9 @@ describe('Khoá API không làm được việc rủi ro cao', () => {
   });
 
   it('người có quyền (chủ đơn vị) vẫn duyệt được', async () => {
+    // [2026-12-30 01:35 PM Nguyễn Văn Thủy] VONG-DOI — có khâu duyệt: Trình duyệt rồi qua khâu, tới Duyệt cuối (đóng góp)
+    expect((await call(t, 'POST', `/api/v1/purchase/policies/${id}/lifecycle`, { action: 'submit' })).status).toBe(200);
+    expect((await approve({ authorization: `Bearer ${t.token}` })).statusCode).toBe(200);
     const r = await approve({ authorization: `Bearer ${t.token}` });
     expect(r.statusCode, r.body.slice(0, 300)).toBe(200);
     expect((await get()).docStatus).toBe('approved');
