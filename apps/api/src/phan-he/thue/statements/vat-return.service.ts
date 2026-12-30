@@ -361,7 +361,10 @@ export const vatReturnService = {
   },
 
   async list(auth: AuthContext) {
-    const rows = await db.selectFrom('vat_returns').selectAll().where('tenant_id', '=', auth.tenantId).orderBy('year', 'desc').orderBy('period', 'desc').orderBy('revision', 'desc').execute();
+    const all = await db.selectFrom('vat_returns').selectAll().where('tenant_id', '=', auth.tenantId).orderBy('year', 'desc').orderBy('period', 'desc').orderBy('revision', 'desc').execute();
+    // [2026-12-30 11:44 PM Nguyễn Văn Thủy] VFER-V6 — người bị giới hạn chi nhánh chỉ thấy tờ khai có phạm vi (chi nhánh) nằm trong chi nhánh mình làm; tờ khai cả đơn vị (phạm vi trống) ẩn (đóng góp)
+    const phamVi = (auth as { branchScope?: readonly string[] | null }).branchScope ?? null;
+    const rows = phamVi ? all.filter((r) => r.scope && r.scope.split(',').every((c) => phamVi.includes(c))) : all;
     return rows.map((r) => ({
       periodKind: r.period_kind, year: r.year, period: r.period, label: periodRange(r.period_kind as PeriodKind, r.year, r.period).label, scope: r.scope, status: r.status,
       revision: r.revision, lateInterest: Number((r.supplement as { lateInterest?: number } | null)?.lateInterest ?? 0),

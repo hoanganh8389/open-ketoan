@@ -19,6 +19,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { authOf, requirePermission } from '../../../core/auth.js';
 import { ok } from '../../../core/http.js';
+import { Errors } from '../../../core/errors.js';
 import { longTermService } from './long-term.service.js';
 import { notesService } from './notes.service.js';
 import { MANUAL_KEYS, vatReturnService } from './vat-return.service.js';
@@ -54,8 +55,9 @@ export async function statementRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(await longTermService.list(authOf(req), req.query)),
   });
 
+  // [2026-12-30 11:44 PM Nguyễn Văn Thủy] VFER-V6 — kế toán thuế (phạm vi chi nhánh) mở Tờ khai GTGT bị 403: danh sách đọc theo quyền xem tờ khai, lọc theo phạm vi ở service (đóng góp)
   r.get('/api/v1/vat-returns', {
-    preHandler: requirePermission('reports:read'),
+    preHandler: async (req) => { const p = req.auth?.permissions; if (!p) throw Errors.unauthorized(); if (!(['reports:read', 'thue:vat-return-read'] as const).some((k) => p.has(k as never))) throw Errors.forbidden('Không có quyền xem tờ khai thuế GTGT'); },
     schema: { tags: ['Thuế'], summary: 'Các tờ khai thuế GTGT đã lưu' },
     handler: async (req) => ok(await vatReturnService.list(authOf(req))),
   });
