@@ -1,5 +1,5 @@
 /**
- * Nghiệp vụ kiểm kê bằng điện thoại + kiểm soát nội bộ (NT-KHO-018).
+ * Nghiệp vụ kiểm kê bằng điện thoại + kiểm soát nội bộ (NT-KHO-020).
  *
  * Nhiệm vụ đi: Nháp → Đã giao → Đang đếm → (Nộp) Chờ đếm lần hai | Chờ chốt → (Chốt) Đã chốt | Hoàn thành → (Biên bản) Đã lập biên bản →
  * (Gửi đề xuất điều chỉnh) Hoàn thành. Huỷ được khi chưa chốt.
@@ -10,9 +10,9 @@
  * Đề xuất điều chỉnh = biên bản kiểm kê KHO02 nháp: MÀN gọi thẳng `POST /api/v1/kho/kiem-ke` bằng phiên người lập (module không tự ghi chứng từ
  * của phân hệ Kho), rồi gọi `bien-ban.gui` kèm số biên bản. Tồn chỉ đổi khi kế toán ghi nhận chênh lệch ở KHO02.
  */
-// [2026-12-19 10:57 AM kiennt] NT-KHO-018 — nghiệp vụ nhiệm vụ kiểm kê, đếm mù, biên bản, cảnh báo, chỉ số KSNB (đóng góp)
-// [2026-12-22 03:35 PM kiennt] NT-KHO-018 — BR-01: người không lập / không kiểm soát chỉ thấy tiến độ khi nhiệm vụ chưa chốt — không tồn sổ, số đếm, chênh lệch (RS-01) (đóng góp)
-// [2026-12-23 08:24 AM kiennt] NT-KHO-018 — mã quyền module sang tiếng Anh theo khung phân quyền mới (đóng góp)
+// [2026-12-19 10:57 AM kiennt] NT-KHO-020 — nghiệp vụ nhiệm vụ kiểm kê, đếm mù, biên bản, cảnh báo, chỉ số KSNB (đóng góp)
+// [2026-12-22 03:35 PM kiennt] NT-KHO-020 — BR-01: người không lập / không kiểm soát chỉ thấy tiến độ khi nhiệm vụ chưa chốt — không tồn sổ, số đếm, chênh lệch (RS-01) (đóng góp)
+// [2026-12-23 08:24 AM kiennt] NT-KHO-020 — mã quyền module sang tiếng Anh theo khung phân quyền mới (đóng góp)
 import { Errors, roundMoney, type ActionContext } from '@bizcity/module-sdk';
 import {
   ALERT_LABEL, CAN_HAN_NGAY, CAUSES, CONCLUSION_LABEL, HANDLES, KIND_ALERT_LABEL, KIND_LABEL, KPIS, LEVEL_LABEL, NGHI_THAT_THOAT, NGUONG_CUA_HANG_PCT, NGUONG_GIA_TRI,
@@ -20,8 +20,8 @@ import {
   nowVn, pickSuggestions, quyDoi, reportErrors, sumAgg, taskCode, taskSeries, todayVn,
   type AlertKind, type AlertLevel, type AlertStatus, type AlertVerb, type Conclusion, type ReportRow, type StoreAgg, type TaskKind, type TaskStatus,
 } from './domain/rules.js';
-// [2026-12-22 03:45 PM kiennt] NT-KHO-018 — ảnh kiểm loại thật (RS-02); cảnh báo cho cửa hàng bỏ ghi chú, kết luận của kiểm soát nội bộ (RS-03) (đóng góp)
-// [2026-12-23 08:32 AM kiennt] NT-KHO-018 — đếm lần hai luôn cần ảnh mới; số nhóm A / B / C đếm đúng các mã được đề xuất (đóng góp)
+// [2026-12-22 03:45 PM kiennt] NT-KHO-020 — ảnh kiểm loại thật (RS-02); cảnh báo cho cửa hàng bỏ ghi chú, kết luận của kiểm soát nội bộ (RS-03) (đóng góp)
+// [2026-12-23 08:32 AM kiennt] NT-KHO-020 — đếm lần hai luôn cần ảnh mới; số nhóm A / B / C đếm đúng các mã được đề xuất (đóng góp)
 import { isPhoto } from './domain/photo.js';
 import * as st from './store.js';
 import type { Person, TaskRow, Tx } from './store.js';
@@ -33,8 +33,10 @@ export const P = {
 
 const me = (ctx: ActionContext): Person => ({ id: ctx.actor.id, name: ctx.actor.name || ctx.actor.id });
 const inScope = (ctx: ActionContext, branch: string) => !ctx.branchScope || ctx.branchScope.includes(branch);
-function assertScope(ctx: ActionContext, branch: string, what: string) {
+// [2026-12-30 08:46 AM kiennt] NT-KHO-020 — lệnh đọc một bản ghi nhận chi nhánh kèm theo (nơi được cộng quyền): phải đúng chi nhánh của bản ghi, tránh dùng quyền ở nơi này đọc nơi khác (đóng góp)
+function assertScope(ctx: ActionContext, branch: string, what: string, claimed?: string) {
   if (!inScope(ctx, branch)) throw Errors.forbidden(`${what} thuộc chi nhánh ${branch}, không thuộc phạm vi của bạn`);
+  if (claimed && claimed !== branch) throw Errors.forbidden(`${what} thuộc chi nhánh ${branch}, không phải ${claimed}`);
 }
 const finding = (field: string, code: string, title: string) => ({ field, code, title, level: 'block' as const });
 const fail = (message: string, field = 'form', code = 'KK_INVALID') => Errors.validation(message, { findings: [finding(field, code, message)] });
@@ -112,10 +114,10 @@ async function fullTask(ctx: ActionContext, tx: Tx, r: TaskRow) {
   };
 }
 
-export async function getNhiemVu(ctx: ActionContext, code: string) {
+export async function getNhiemVu(ctx: ActionContext, code: string, claimed?: string) {
   return ctx.data.module(async (tx) => {
     const r = await st.getTask(tx, code);
-    assertScope(ctx, r.branch_code, `Nhiệm vụ ${code}`);
+    assertScope(ctx, r.branch_code, `Nhiệm vụ ${code}`, claimed);
     const f = await fullTask(ctx, tx, r);
     if (!isBlind(ctx, r.status)) return { ...f, blind: false };
     return {
@@ -386,10 +388,10 @@ export async function guiBienBan(ctx: ActionContext, code: string, proposal: { i
   });
 }
 
-export async function anhDong(ctx: ActionContext, code: string, sku: string) {
+export async function anhDong(ctx: ActionContext, code: string, sku: string, claimed?: string) {
   return ctx.data.module(async (tx) => {
     const r = await st.getTask(tx, code);
-    assertScope(ctx, r.branch_code, `Nhiệm vụ ${code}`);
+    assertScope(ctx, r.branch_code, `Nhiệm vụ ${code}`, claimed);
     const logs = (await st.logsOf(tx, r.id, sku)).map(st.toLog);
     // Kiểm kê mù: không trả ảnh (thấy được số lượng trên kệ của lần đếm trước) và giá trị trong nhật ký.
     if (isBlind(ctx, r.status)) return { items: [], logs: blindLogs(logs), blind: true };
@@ -400,7 +402,7 @@ export async function anhDong(ctx: ActionContext, code: string, sku: string) {
 // ================================================================== màn Đếm (KK03–05, điện thoại) — kiểm kê mù
 
 type Mode = 1 | 2;
-// [2026-12-23 09:36 AM kiennt] NT-KHO-018 — nhiệm vụ giao cho cửa hàng: ai có quyền đếm ở cửa hàng cũng đếm được; lần hai do người chưa đếm lần một nhận (đóng góp)
+// [2026-12-23 09:36 AM kiennt] NT-KHO-020 — nhiệm vụ giao cho cửa hàng: ai có quyền đếm ở cửa hàng cũng đếm được; lần hai do người chưa đếm lần một nhận (đóng góp)
 /** Người đã đếm lần một các dòng phải đếm lại — không được đếm lần hai (GĐ-01). */
 const firstCounters = (lines: readonly st.Line[]) => new Set(lines.filter((l) => l.over && l.c1By).map((l) => l.c1By!));
 function modeFor(r: TaskRow, who: Person, lines: readonly st.Line[]): Mode | null {
@@ -412,9 +414,9 @@ function modeFor(r: TaskRow, who: Person, lines: readonly st.Line[]): Mode | nul
   if (['da-giao', 'dang-dem'].includes(r.status)) return shop || (r.counters ?? []).some((c) => c.id === who.id) ? 1 : null;
   return null;
 }
-async function myTask(ctx: ActionContext, tx: Tx, code: string, lock = false) {
+async function myTask(ctx: ActionContext, tx: Tx, code: string, lock = false, claimed?: string) {
   const r = await st.getTask(tx, code, lock);
-  if (st.forShop(r)) assertScope(ctx, r.branch_code, `Nhiệm vụ ${code}`);
+  if (st.forShop(r)) assertScope(ctx, r.branch_code, `Nhiệm vụ ${code}`, claimed);
   const lines = r.status === 'cho-dem-2' ? (await st.linesOf(tx, r.id)).map(st.toLine) : [];
   const mode = modeFor(r, me(ctx), lines);
   if (!mode && st.forShop(r) && r.status === 'cho-dem-2') {
@@ -431,7 +433,7 @@ function blindLine(l: st.Line, mode: Mode) {
   };
 }
 
-// [2026-12-23 09:26 AM kiennt] NT-KHO-018 — KK03 báo nhiệm vụ trễ hạn và nhiệm vụ bị trả lại kèm lý do (đóng góp)
+// [2026-12-23 09:26 AM kiennt] NT-KHO-020 — KK03 báo nhiệm vụ trễ hạn và nhiệm vụ bị trả lại kèm lý do (đóng góp)
 /** `branches`: cửa hàng đang đứng (máy bán gửi mã của nó). Không gửi thì lấy các chi nhánh người đó được gán; người thấy mọi chi nhánh chỉ nhận việc giao đích danh. */
 export async function demTasks(ctx: ActionContext, branches: readonly string[] = []) {
   const who = me(ctx);
@@ -468,9 +470,9 @@ export async function demTasks(ctx: ActionContext, branches: readonly string[] =
   });
 }
 
-export async function demGet(ctx: ActionContext, code: string) {
+export async function demGet(ctx: ActionContext, code: string, claimed?: string) {
   return ctx.data.module(async (tx) => {
-    const { r, mode } = await myTask(ctx, tx, code);
+    const { r, mode } = await myTask(ctx, tx, code, false, claimed);
     const all = (await st.linesOf(tx, r.id)).map(st.toLine);
     const lines = (mode === 2 ? all.filter((l) => l.over) : all).map((l) => blindLine(l, mode));
     return {
@@ -487,7 +489,7 @@ export type GhiItem = {
 const HOW_TEXT = { dem: 'Đếm', cong: 'Cộng thêm', lai: 'Đếm lại', 'khong-thay': 'Không tìm thấy hàng' } as const;
 const PHOTO_BAD = 'Ảnh phải là JPEG hoặc PNG và không quá 450 KB.';
 
-// [2026-12-23 01:44 PM kiennt] NT-KHO-018 — tồn sổ lúc đếm trừ cả đơn máy bán chờ chốt ngày: hàng đã ra khỏi kệ nhưng chưa ghi sổ không bị báo thiếu (đóng góp)
+// [2026-12-23 01:44 PM kiennt] NT-KHO-020 — tồn sổ lúc đếm trừ cả đơn máy bán chờ chốt ngày: hàng đã ra khỏi kệ nhưng chưa ghi sổ không bị báo thiếu (đóng góp)
 /**
  * Tồn sổ gồm đơn máy bán chờ chốt ngày cho các mã sắp chụp tồn, hỏi module pos (action nội bộ `pos.stock.book`). Gọi NGOÀI ctx.data.module.
  * null = không có mã nào cần chụp, hoặc đơn vị không bật máy bán (NOT_FOUND) → dùng tồn sổ như cũ. Lỗi khác thì ném ra: không ghi số đếm với tồn sai.
@@ -568,7 +570,7 @@ export async function demGhi(ctx: ActionContext, code: string, items: GhiItem[])
   });
 }
 
-// [2026-12-23 09:26 AM kiennt] NT-KHO-018 — bắt buộc số lượng; nhật ký ghi thiết bị thật của người đếm (đóng góp)
+// [2026-12-23 09:26 AM kiennt] NT-KHO-020 — bắt buộc số lượng; nhật ký ghi thiết bị thật của người đếm (đóng góp)
 export async function demNgoai(ctx: ActionContext, code: string, x: { clientId: string; code: string; name: string; qty: number | null; note: string; photos: string[]; device?: string }) {
   const who = me(ctx);
   return ctx.data.module(async (tx) => {
@@ -666,10 +668,10 @@ function storeView(f: Awaited<ReturnType<typeof alertFull>>) {
 }
 
 /** Cửa hàng mở một cảnh báo (quyền giai-trinh): chỉ cảnh báo của chi nhánh mình đang chờ hoặc đã có giải trình. */
-export async function getCanhBaoCuaToi(ctx: ActionContext, code: string) {
+export async function getCanhBaoCuaToi(ctx: ActionContext, code: string, claimed?: string) {
   return ctx.data.module(async (tx) => {
     const r = await st.getAlert(tx, code);
-    assertScope(ctx, r.branch_code, `Cảnh báo ${code}`);
+    assertScope(ctx, r.branch_code, `Cảnh báo ${code}`, claimed);
     if (r.status !== 'cho-giai-trinh' && !r.explanation) throw Errors.forbidden(`Cảnh báo ${code} chưa yêu cầu cửa hàng giải trình`);
     return storeView(await alertFull(ctx, tx, code));
   });
@@ -689,10 +691,10 @@ async function alertFull(ctx: ActionContext, tx: Tx, code: string) {
   };
 }
 
-export async function getCanhBao(ctx: ActionContext, code: string) {
+export async function getCanhBao(ctx: ActionContext, code: string, claimed?: string) {
   return ctx.data.module(async (tx) => {
     const r = await st.getAlert(tx, code);
-    assertScope(ctx, r.branch_code, `Cảnh báo ${code}`);
+    assertScope(ctx, r.branch_code, `Cảnh báo ${code}`, claimed);
     return alertFull(ctx, tx, code);
   });
 }
@@ -727,7 +729,7 @@ export async function buocCanhBao(ctx: ActionContext, code: string, verb: AlertV
 }
 
 function appendNote(notes: string, who: string, text: string) {
-  // [2026-12-21 04:19 PM kiennt] NT-KHO-018 — giờ Việt Nam thay cho UTC (đóng góp)
+  // [2026-12-21 04:19 PM kiennt] NT-KHO-020 — giờ Việt Nam thay cho UTC (đóng góp)
   const line = `[${nowVn()}] ${who}: ${text}`;
   return (notes ? `${notes}\n${line}` : line).slice(-8000);
 }
@@ -858,17 +860,17 @@ export async function giaoDich(ctx: ActionContext, branch: string, sku: string, 
 }
 
 /** Chứng từ và nhật ký: `KK:<mã nhiệm vụ>` (nhiệm vụ + nhật ký thao tác), `BB:<mã nhiệm vụ>` (biên bản chênh lệch), còn lại = khoá chứng từ sổ kho. */
-export async function chungTu(ctx: ActionContext, ref: string) {
+export async function chungTu(ctx: ActionContext, ref: string, claimed?: string) {
   return ctx.data.module(async (tx) => {
     const m = /^(KK|BB):(.+)$/.exec(ref);
     if (m) {
       const r = await st.getTask(tx, m[2]!);
-      assertScope(ctx, r.branch_code, `Nhiệm vụ ${m[2]}`);
+      assertScope(ctx, r.branch_code, `Nhiệm vụ ${m[2]}`, claimed);
       return { type: m[1] === 'KK' ? 'nhiem-vu' : 'bien-ban', ref, ...(await fullTask(ctx, tx, r)) };
     }
     const lines = await st.docLines(tx, ref);
     if (!lines.length) throw Errors.notFound(`chứng từ ${ref}`);
-    assertScope(ctx, lines[0]!.branch_code, `Chứng từ ${lines[0]!.doc_no}`);
+    assertScope(ctx, lines[0]!.branch_code, `Chứng từ ${lines[0]!.doc_no}`, claimed);
     const h = lines[0]!;
     return {
       type: 'so-kho', ref,

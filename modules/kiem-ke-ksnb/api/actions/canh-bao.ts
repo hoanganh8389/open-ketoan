@@ -1,8 +1,9 @@
 /** Cảnh báo kiểm soát nội bộ (KSNB05): danh sách, nhận xử lý → yêu cầu giải trình → giải trình → kết luận, tạo thủ công, quét cận hạn. */
-// [2026-12-19 10:57 AM kiennt] NT-KHO-018 — lệnh xử lý cảnh báo (đóng góp)
-// [2026-12-22 03:45 PM kiennt] NT-KHO-018 — RS-03: xem cảnh báo cần control-read; cửa hàng đọc bằng lệnh riêng quyền giai-trinh; không mở cho trợ lý (đóng góp)
+// [2026-12-19 10:57 AM kiennt] NT-KHO-020 — lệnh xử lý cảnh báo (đóng góp)
+// [2026-12-22 03:45 PM kiennt] NT-KHO-020 — RS-03: xem cảnh báo cần control-read; cửa hàng đọc bằng lệnh riêng quyền giai-trinh; không mở cho trợ lý (đóng góp)
 import { defineAction, z, type ActionContext, type ErrorCode } from '@bizcity/module-sdk';
 import * as sv from '../service.js';
+import { hasSeat } from '../seat.js';
 import { branchOfAlert } from '../store.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
@@ -11,7 +12,7 @@ const out = z.record(z.string(), z.unknown());
 const tags = ['KSNB — cảnh báo'];
 const level = z.enum(['cao', 'trung-binh', 'ra-soat']);
 const byAlert = (ctx: ActionContext, c: string) => ctx.data.module((tx) => branchOfAlert(tx, c));
-const W = { effect: 'write' as const, sideEffects: ['documents' as const], idempotency: 'required' as const, errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN'] as ErrorCode[] };
+const W = { effect: 'write' as const, seat: 'optional' as const, sideEffects: ['documents' as const], idempotency: 'required' as const, errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN'] as ErrorCode[] };
 
 export const canhBaoList = defineAction({
   id: 'kiem-ke-ksnb.canh-bao.list', title: 'Danh sách cảnh báo KSNB', tags,
@@ -36,9 +37,9 @@ export const canhBaoCuaToi = defineAction({
 export const canhBaoGet = defineAction({
   id: 'kiem-ke-ksnb.canh-bao.get', title: 'Xem cảnh báo (lịch sử xử lý)', tags,
   permission: 'kiem-ke-ksnb:control-read', effect: 'read', idempotency: 'none', errors: ['NOT_FOUND', 'FORBIDDEN'],
-  input: z.object({ code }), output: out,
+  input: z.object({ code, branchCode: z.string().trim().max(32).optional() }), output: out,
   expose: { http: { method: 'GET', path: '/canh-bao/:code' }, mcp: false, ai: 'deny' },
-  handler: async (ctx, i) => sv.getCanhBao(ctx, i.code),
+  handler: async (ctx, i) => sv.getCanhBao(ctx, i.code, i.branchCode),
 });
 
 export const canhBaoCuaToiGet = defineAction({
@@ -46,7 +47,7 @@ export const canhBaoCuaToiGet = defineAction({
   permission: 'kiem-ke-ksnb:alert-explain', effect: 'read', idempotency: 'none', errors: ['NOT_FOUND', 'FORBIDDEN'],
   input: z.object({ code, branchCode: z.string().trim().max(32).optional() }), output: out,
   expose: { http: { method: 'GET', path: '/canh-bao-cua-toi/:code' }, mcp: false, ai: 'deny' },
-  handler: async (ctx, i) => sv.getCanhBaoCuaToi(ctx, i.code),
+  handler: async (ctx, i) => sv.getCanhBaoCuaToi(ctx, i.code, i.branchCode),
 });
 
 const version = z.coerce.number().int().optional();
@@ -57,7 +58,7 @@ export const canhBaoNhan = defineAction({
   expose: { http: { method: 'POST', path: '/canh-bao/:code/nhan' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'kiem-ke-ksnb.canh-bao', objectId: (i) => i.code },
   branchOf: async (ctx, i) => byAlert(ctx, i.code),
-  handler: async (ctx, i) => sv.buocCanhBao(ctx, i.code, 'nhan', i),
+  handler: async (ctx, i) => { await hasSeat(ctx, 'kiem-ke-ksnb:alert-handle'); return sv.buocCanhBao(ctx, i.code, 'nhan', i); },
 });
 
 export const canhBaoYeuCau = defineAction({
@@ -66,7 +67,7 @@ export const canhBaoYeuCau = defineAction({
   expose: { http: { method: 'POST', path: '/canh-bao/:code/yeu-cau' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'kiem-ke-ksnb.canh-bao', objectId: (i) => i.code },
   branchOf: async (ctx, i) => byAlert(ctx, i.code),
-  handler: async (ctx, i) => sv.buocCanhBao(ctx, i.code, 'yeu-cau', i),
+  handler: async (ctx, i) => { await hasSeat(ctx, 'kiem-ke-ksnb:alert-handle'); return sv.buocCanhBao(ctx, i.code, 'yeu-cau', i); },
 });
 
 export const canhBaoGiaiTrinh = defineAction({
@@ -75,7 +76,7 @@ export const canhBaoGiaiTrinh = defineAction({
   expose: { http: { method: 'POST', path: '/canh-bao/:code/giai-trinh' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'kiem-ke-ksnb.canh-bao', objectId: (i) => i.code },
   branchOf: async (ctx, i) => byAlert(ctx, i.code),
-  handler: async (ctx, i) => sv.buocCanhBao(ctx, i.code, 'giai-trinh', i),
+  handler: async (ctx, i) => { await hasSeat(ctx, 'kiem-ke-ksnb:alert-explain'); return sv.buocCanhBao(ctx, i.code, 'giai-trinh', i); },
 });
 
 export const canhBaoKetLuan = defineAction({
@@ -84,7 +85,7 @@ export const canhBaoKetLuan = defineAction({
   expose: { http: { method: 'POST', path: '/canh-bao/:code/ket-luan' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'kiem-ke-ksnb.canh-bao', objectId: (i) => i.code },
   branchOf: async (ctx, i) => byAlert(ctx, i.code),
-  handler: async (ctx, i) => sv.buocCanhBao(ctx, i.code, 'ket-luan', i),
+  handler: async (ctx, i) => { await hasSeat(ctx, 'kiem-ke-ksnb:alert-handle'); return sv.buocCanhBao(ctx, i.code, 'ket-luan', i); },
 });
 
 export const canhBaoGhiChu = defineAction({
@@ -93,7 +94,7 @@ export const canhBaoGhiChu = defineAction({
   expose: { http: { method: 'POST', path: '/canh-bao/:code/ghi-chu' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'kiem-ke-ksnb.canh-bao', objectId: (i) => i.code },
   branchOf: async (ctx, i) => byAlert(ctx, i.code),
-  handler: async (ctx, i) => sv.ghiChuCanhBao(ctx, i.code, i.note),
+  handler: async (ctx, i) => { await hasSeat(ctx, 'kiem-ke-ksnb:alert-handle'); return sv.ghiChuCanhBao(ctx, i.code, i.note); },
 });
 
 export const canhBaoTao = defineAction({
@@ -106,14 +107,14 @@ export const canhBaoTao = defineAction({
   expose: { http: { method: 'POST', path: '/canh-bao' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'kiem-ke-ksnb.canh-bao', objectId: (_i, o) => String(((o as { alert?: { code?: string } }).alert?.code) ?? '') || undefined },
   branchOf: async (_ctx, i) => i.branchCode,
-  handler: async (ctx, i) => sv.taoCanhBao(ctx, i),
+  handler: async (ctx, i) => { await hasSeat(ctx, 'kiem-ke-ksnb:alert-handle'); return sv.taoCanhBao(ctx, i); },
 });
 
 export const canhBaoQuet = defineAction({
   id: 'kiem-ke-ksnb.canh-bao.quet', title: 'Quét cảnh báo hàng cận hạn', tags, permission: 'kiem-ke-ksnb:alert-handle', ...W,
   input: z.object({}), output: out,
   expose: { http: { method: 'POST', path: '/canh-bao/quet' }, mcp: false, ai: 'deny' },
-  handler: async (ctx) => sv.quetCanhBao(ctx),
+  handler: async (ctx) => { await hasSeat(ctx, 'kiem-ke-ksnb:alert-handle'); return sv.quetCanhBao(ctx); },
 });
 
 export default [canhBaoList, canhBaoCuaToi, canhBaoCuaToiGet, canhBaoGet, canhBaoNhan, canhBaoYeuCau, canhBaoGiaiTrinh, canhBaoKetLuan, canhBaoGhiChu, canhBaoTao, canhBaoQuet];

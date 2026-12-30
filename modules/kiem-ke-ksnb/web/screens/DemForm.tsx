@@ -1,15 +1,15 @@
-// [2026-12-21 04:09 PM kiennt] NT-KHO-018 — thân hộp thoại (.modal-body) là lưới ô: bọc nội dung trong .full, cụm ô dùng .form-grid — hết vỡ bố cục (đóng góp)
+// [2026-12-21 04:09 PM kiennt] NT-KHO-020 — thân hộp thoại (.modal-body) là lưới ô: bọc nội dung trong .full, cụm ô dùng .form-grid — hết vỡ bố cục (đóng góp)
 /**
- * KK04 Quét và đếm / KK05 Đếm lần hai (NT-KHO-018) — giao diện điện thoại, kiểm kê mù (BR-01): không có tồn sổ, giá trị, số lần một.
+ * KK04 Quét và đếm / KK05 Đếm lần hai (NT-KHO-020) — giao diện điện thoại, kiểm kê mù (BR-01): không có tồn sổ, giá trị, số lần một.
  * Quét mã vạch bằng camera (BarcodeDetector nếu trình duyệt có) hoặc gõ mã; đếm thùng + lẻ quy ra ĐVT nhỏ nhất; quét lại mã đã đếm thì chọn
  * Cộng thêm / Đếm lại; "Không tìm thấy hàng" = đếm 0. Đếm lần hai bắt buộc ít nhất 1 ảnh vị trí hàng (KK-05).
  * Mất mạng (GĐ-10): lần đếm lưu trên máy (localStorage), có mạng thì gửi lại; mỗi lần đếm có mã máy, máy chủ ghi một lần dù gửi lặp.
  */
-// [2026-12-19 10:57 AM kiennt] NT-KHO-018 — màn KK04 / KK05 đếm trên điện thoại (đóng góp)
-// [2026-12-22 11:00 AM kiennt] NT-KHO-018 — quét xong con trỏ nhảy vào ô số lượng, Enter là Lưu, lưu / Thôi xong quay về ô quét (đóng góp)
-// [2026-12-22 02:10 PM kiennt] NT-KHO-018 — máy tính: hai cột (trái ô quét + thẻ nhập số, phải bảng mặt hàng); điện thoại giữ một cột (đóng góp)
-// [2026-12-22 03:36 PM kiennt] NT-KHO-018 — hỏi xác nhận trước khi nộp; ô hàng ngoài danh sách theo lưới; nút Lưu không nhảy khi gõ số (đóng góp)
-// [2026-12-23 09:26 AM kiennt] NT-KHO-018 — nộp xong báo kết quả ở danh sách; hiện lý do bị trả lại và hàng ngoài danh sách đã ghi; gửi tên thiết bị khi nộp (đóng góp)
+// [2026-12-19 10:57 AM kiennt] NT-KHO-020 — màn KK04 / KK05 đếm trên điện thoại (đóng góp)
+// [2026-12-22 11:00 AM kiennt] NT-KHO-020 — quét xong con trỏ nhảy vào ô số lượng, Enter là Lưu, lưu / Thôi xong quay về ô quét (đóng góp)
+// [2026-12-22 02:10 PM kiennt] NT-KHO-020 — máy tính: hai cột (trái ô quét + thẻ nhập số, phải bảng mặt hàng); điện thoại giữ một cột (đóng góp)
+// [2026-12-22 03:36 PM kiennt] NT-KHO-020 — hỏi xác nhận trước khi nộp; ô hàng ngoài danh sách theo lưới; nút Lưu không nhảy khi gõ số (đóng góp)
+// [2026-12-23 09:26 AM kiennt] NT-KHO-020 — nộp xong báo kết quả ở danh sách; hiện lý do bị trả lại và hàng ngoài danh sách đã ghi; gửi tên thiết bị khi nộp (đóng góp)
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { DataGrid, ErrorBox, Field, Loading, Modal, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { M, compressPhoto, qtyText, readQueue, returnText, timeText, uid, useWide, writeQueue, type Person, type QueuedCount, type Returned } from '../lib';

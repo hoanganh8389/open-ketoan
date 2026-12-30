@@ -2,11 +2,12 @@
  * Màn Đếm trên điện thoại (KK03 nhiệm vụ của tôi, KK04 quét và đếm, KK05 đếm lần hai). Kiểm kê mù: không lệnh nào ở đây trả tồn sổ,
  * giá trị hay số đếm lần một khi đếm lần hai (BR-01). Chỉ người được giao mới đọc / ghi được.
  */
-// [2026-12-19 10:57 AM kiennt] NT-KHO-018 — lệnh màn Đếm (đóng góp)
+// [2026-12-19 10:57 AM kiennt] NT-KHO-020 — lệnh màn Đếm (đóng góp)
 import { defineAction, z } from '@bizcity/module-sdk';
-// [2026-12-22 03:45 PM kiennt] NT-KHO-018 — trần ảnh lấy từ domain/photo (RS-02) (đóng góp)
+// [2026-12-22 03:45 PM kiennt] NT-KHO-020 — trần ảnh lấy từ domain/photo (RS-02) (đóng góp)
 import { MAX_PHOTO_CHARS } from '../domain/photo.js';
 import * as sv from '../service.js';
+import { hasSeat } from '../seat.js';
 import { branchOfTask } from '../store.js';
 
 const code = z.string().trim().min(1).max(64);
@@ -30,12 +31,12 @@ export const demGet = defineAction({
   permission: 'kiem-ke-ksnb:count-entry-create', effect: 'read', idempotency: 'none', errors: ['NOT_FOUND', 'FORBIDDEN'],
   input: z.object({ code, branchCode }), output: out,
   expose: { http: { method: 'GET', path: '/dem/:code' }, mcp: false, ai: 'deny' },
-  handler: async (ctx, i) => sv.demGet(ctx, i.code),
+  handler: async (ctx, i) => sv.demGet(ctx, i.code, i.branchCode),
 });
 
 export const demGhi = defineAction({
   id: 'kiem-ke-ksnb.dem.ghi', title: 'Ghi số đếm (gửi một hoặc nhiều lần đếm)', tags,
-  permission: 'kiem-ke-ksnb:count-entry-create', effect: 'write', sideEffects: ['documents'], idempotency: 'required', errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN'],
+  permission: 'kiem-ke-ksnb:count-entry-create', effect: 'write', seat: 'optional', sideEffects: ['documents'], idempotency: 'required', errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN'],
   input: z.object({
     code,
     items: z.array(z.object({
@@ -50,12 +51,12 @@ export const demGhi = defineAction({
   expose: { http: { method: 'POST', path: '/dem/:code/ghi' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'kiem-ke-ksnb.nhiem-vu', objectId: (i) => i.code },
   branchOf: async (ctx, i) => ctx.data.module((tx) => branchOfTask(tx, i.code)),
-  handler: async (ctx, i) => sv.demGhi(ctx, i.code, i.items),
+  handler: async (ctx, i) => { await hasSeat(ctx, 'kiem-ke-ksnb:count-entry-create'); return sv.demGhi(ctx, i.code, i.items); },
 });
 
 export const demNgoai = defineAction({
   id: 'kiem-ke-ksnb.dem.ngoai', title: 'Ghi hàng ngoài danh sách', tags,
-  permission: 'kiem-ke-ksnb:count-entry-create', effect: 'write', sideEffects: ['documents'], idempotency: 'required', errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN'],
+  permission: 'kiem-ke-ksnb:count-entry-create', effect: 'write', seat: 'optional', sideEffects: ['documents'], idempotency: 'required', errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN'],
   input: z.object({
     code, clientId: z.string().trim().min(8).max(80), barcode: z.string().trim().max(64).default(''), name: z.string().trim().max(500).default(''),
     qty: z.coerce.number().finite().min(0).nullable().default(null), note: z.string().trim().max(500).default(''), photos: z.array(photo).max(3).default([]),
@@ -65,17 +66,17 @@ export const demNgoai = defineAction({
   expose: { http: { method: 'POST', path: '/dem/:code/ngoai' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'kiem-ke-ksnb.nhiem-vu', objectId: (i) => i.code },
   branchOf: async (ctx, i) => ctx.data.module((tx) => branchOfTask(tx, i.code)),
-  handler: async (ctx, i) => sv.demNgoai(ctx, i.code, { clientId: i.clientId, code: i.barcode, name: i.name, qty: i.qty, note: i.note, photos: i.photos, device: i.device }),
+  handler: async (ctx, i) => { await hasSeat(ctx, 'kiem-ke-ksnb:count-entry-create'); return sv.demNgoai(ctx, i.code, { clientId: i.clientId, code: i.barcode, name: i.name, qty: i.qty, note: i.note, photos: i.photos, device: i.device }); },
 });
 
 export const demNop = defineAction({
   id: 'kiem-ke-ksnb.dem.nop', title: 'Nộp kết quả đếm', tags,
-  permission: 'kiem-ke-ksnb:count-entry-create', effect: 'write', sideEffects: ['documents'], idempotency: 'required', errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN'],
+  permission: 'kiem-ke-ksnb:count-entry-create', effect: 'write', seat: 'optional', sideEffects: ['documents'], idempotency: 'required', errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN'],
   input: z.object({ code, device: z.string().trim().max(60).optional() }), output: out,
   expose: { http: { method: 'POST', path: '/dem/:code/nop' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'kiem-ke-ksnb.nhiem-vu', objectId: (i) => i.code },
   branchOf: async (ctx, i) => ctx.data.module((tx) => branchOfTask(tx, i.code)),
-  handler: async (ctx, i) => sv.demNop(ctx, i.code, i.device),
+  handler: async (ctx, i) => { await hasSeat(ctx, 'kiem-ke-ksnb:count-entry-create'); return sv.demNop(ctx, i.code, i.device); },
 });
 
 export const demTraMa = defineAction({

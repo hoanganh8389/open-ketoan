@@ -1,4 +1,4 @@
-// [2026-12-23 02:23 PM kiennt] NT-KHO-018 — Lấy số tồn không đè dòng từ nhiệm vụ kiểm kê (đóng góp)
+// [2026-12-23 02:23 PM kiennt] NT-KHO-020 — Lấy số tồn không đè dòng từ nhiệm vụ kiểm kê (đóng góp)
 import { describe, expect, it } from 'vitest';
 import { ghepSoTon, type KkLine } from './api';
 

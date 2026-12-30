@@ -1,11 +1,11 @@
-// [2026-12-21 04:09 PM kiennt] NT-KHO-018 — thân hộp thoại (.modal-body) là lưới ô: bọc nội dung trong .full, cụm ô dùng .form-grid — hết vỡ bố cục (đóng góp)
+// [2026-12-21 04:09 PM kiennt] NT-KHO-020 — thân hộp thoại (.modal-body) là lưới ô: bọc nội dung trong .full, cụm ô dùng .form-grid — hết vỡ bố cục (đóng góp)
 /**
- * KK07 Biên bản chênh lệch (NT-KHO-018): mỗi dòng lệch chọn nguyên nhân + hướng xử lý; "Nghi thất thoát" / "Không xác định" bắt buộc
+ * KK07 Biên bản chênh lệch (NT-KHO-020): mỗi dòng lệch chọn nguyên nhân + hướng xử lý; "Nghi thất thoát" / "Không xác định" bắt buộc
  * giải trình (KK-07, AC2). Gửi đề xuất điều chỉnh = 3 bước: lưu biên bản (module kiểm, trả khuôn KHO02) → POST /api/v1/kho/kiem-ke bằng
  * phiên người lập (biên bản kiểm kê KHO02 NHÁP — tồn chỉ đổi khi kế toán ghi nhận ở KHO02) → gửi (ghi số biên bản, sinh cảnh báo AC4).
  */
-// [2026-12-19 10:57 AM kiennt] NT-KHO-018 — form KK07 biên bản chênh lệch (đóng góp)
-// [2026-12-22 11:00 AM kiennt] NT-KHO-018 — cột vừa khung laptop (không phải cuộn ngang mới thấy Hướng xử lý); gửi xong báo hộp nhiệm vụ tải lại (đóng góp)
+// [2026-12-19 10:57 AM kiennt] NT-KHO-020 — form KK07 biên bản chênh lệch (đóng góp)
+// [2026-12-22 11:00 AM kiennt] NT-KHO-020 — cột vừa khung laptop (không phải cuộn ngang mới thấy Hướng xử lý); gửi xong báo hộp nhiệm vụ tải lại (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, Modal, errorText, useApi, useCan, type GridColumn } from '@ketoan/ui-kit';
 import { CAUSES, CAUSE_NEED_EXPL, HANDLES, KHO02, M, P, dateText, moneyText, qtyText, type FullTask, type Line, type ReportRow } from '../lib';

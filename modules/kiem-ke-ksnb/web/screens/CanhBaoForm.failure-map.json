@@ -58,7 +58,7 @@
         "module"
       ],
       "hint": "Chọn kết luận và nhập lý do",
-      "test": "apps/api/test/nt-kho-018-kiem-ke-ksnb.test.ts#MSG-DB-01",
+      "test": "apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts#MSG-DB-01",
       "basis": "Q-CHUNG-06 (ca 15)"
     },
     {
@@ -74,7 +74,7 @@
         "module"
       ],
       "hint": "Tải lại cảnh báo",
-      "test": "apps/api/test/nt-kho-018-kiem-ke-ksnb.test.ts#409",
+      "test": "apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts#409",
       "basis": "Q-CHUNG-03"
     },
     {
@@ -91,7 +91,7 @@
         "module"
       ],
       "hint": "Chỉ cửa hàng của cảnh báo được giải trình",
-      "test": "apps/api/test/nt-kho-018-kiem-ke-ksnb.test.ts#403",
+      "test": "apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts#403",
       "basis": "Q-CHUNG-01"
     }
   ]

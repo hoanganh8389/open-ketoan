@@ -47,7 +47,7 @@ export const kkApi = {
   journalReasons: () => api.get<{ code: string; name: string; kind: string; debitAccount: string | null; creditAccount: string | null; isActive?: boolean }[]>('/api/v1/posting/reasons'),
 };
 
-// [2026-12-23 02:23 PM kiennt] NT-KHO-018 — dòng từ nhiệm vụ kiểm kê giữ nguyên khi Lấy số tồn (đóng góp)
+// [2026-12-23 02:23 PM kiennt] NT-KHO-020 — dòng từ nhiệm vụ kiểm kê giữ nguyên khi Lấy số tồn (đóng góp)
 /** Dòng do nhiệm vụ kiểm kê gửi sang (mã × không lô, khoá dòng = mã hàng): tồn sổ đã chụp đúng lúc đếm. */
 export const tuNhiemVu = (l: Pick<KkLine, 'lineKey' | 'sku' | 'lotNo' | 'newLot'>) => !l.newLot && !l.lotNo && l.lineKey === l.sku;
 const lotKey = (l: Pick<KkLine, 'sku' | 'lotNo'>) => `${l.sku}|${l.lotNo}`;

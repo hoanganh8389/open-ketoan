@@ -18,6 +18,8 @@ Mỗi bản ghi đủ sáu mục:
 <!-- [2026-12-24 02:50 PM Võ Hoàng] NGHIEM-THU — NT-DM-033: bán số lẻ theo đơn vị tính (đóng góp) -->
 
 ### Thêm
+<!-- [2026-12-30 08:55 AM kiennt] NT-KHO-020 (đóng góp) -->
+- **Kiểm kê và kiểm soát nội bộ** (NT-KHO-020, module `kiem-ke-ksnb`): giao nhiệm vụ kiểm kê, đếm trên điện thoại không thấy tồn sổ, đếm lần hai dòng vượt ngưỡng, chốt và gửi biên bản kiểm kê nháp sang KHO02; bảng chỉ số kiểm soát nội bộ KSNB01, xử lý cảnh báo KSNB05, cửa hàng giải trình KSNB06. Module thêm 6 quyền, cấp sẵn theo vị trí.
 - **Bán số lẻ theo đơn vị tính** (NT-DM-033): cột tích **Cho bán số lẻ** ở DM15 Đơn vị tính (`unit_names.allow_decimal`, migration 0273 — tích sẵn Kg, Lít, Mét, Gam và tên tương đương; nhập Excel cột "Cho bán số lẻ" Có / Không) và công tắc BH17 ⑦ **Bán số lượng lẻ (hàng cân, đong, đo)** (`bizcity.pos.feature_decimal_qty`, mặc định tắt). Bật: ĐVT có tích bán được tới 3 chữ số lẻ (0,3 Kg; 0,155 Kg), ĐVT không tích chỉ số nguyên — máy chủ từ chối dòng sai (`VALIDATION_ERROR`, `details.field = lines.unitQty`). Máy bán nhận `units[].allowDecimal` ở danh mục và `features.decimalQty` ở bootstrap; khung nhìn `bizcity_read.unit_names` thêm `allow_decimal`, `updated_at` (đổi tích là máy bán tải lại danh mục).
 
 ### Sửa

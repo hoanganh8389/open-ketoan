@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Kiểm kê bằng điện thoại + Dashboard KSNB (NT-KHO-018) — module Bizcity (bizcity_module@1).",
+  "description": "Kiểm kê bằng điện thoại + Dashboard KSNB (NT-KHO-020) — module Bizcity (bizcity_module@1).",
   "scripts": {
     "build": "tsc -p tsconfig.build.json && node -e \"require('fs').cpSync('api','dist/api',{recursive:true,filter:(s)=>!s.endsWith('.ts')})\"",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit"

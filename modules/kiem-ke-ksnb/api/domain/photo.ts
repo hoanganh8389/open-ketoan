@@ -2,7 +2,7 @@
  * Ảnh vị trí hàng (KK-05): một chỗ kiểm loại và dung lượng, máy chủ và màn Đếm cùng dùng (R-SEC-4).
  * Chỉ nhận JPEG / PNG, kiểm bằng byte đầu tệp sau khi giải mã — không tin phần khai `data:image/…` (SVG chứa được mã chạy).
  */
-// [2026-12-22 03:45 PM kiennt] NT-KHO-018 — kiểm ảnh thật JPEG / PNG, một trần dung lượng (RS-02) (đóng góp)
+// [2026-12-22 03:45 PM kiennt] NT-KHO-020 — kiểm ảnh thật JPEG / PNG, một trần dung lượng (RS-02) (đóng góp)
 /** Trần độ dài chuỗi data URL của một ảnh (≈ 450 KB ảnh). Màn Đếm nén ảnh tới dưới mức này trước khi gửi. */
 export const MAX_PHOTO_CHARS = 600_000;
 

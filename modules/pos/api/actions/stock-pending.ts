@@ -1,4 +1,4 @@
-// [2026-12-23 02:23 PM kiennt] NT-KHO-018 — nút Lấy số tồn của biên bản kiểm kê (KHO02) trừ đơn máy bán chờ chốt ngày (đóng góp)
+// [2026-12-23 02:23 PM kiennt] NT-KHO-020 — nút Lấy số tồn của biên bản kiểm kê (KHO02) trừ đơn máy bán chờ chốt ngày (đóng góp)
 /**
  * Action đọc `pos.stock.pending` — phân hệ Kho gọi chéo (callAction) khi lấy số tồn cho biên bản kiểm kê: từng chứng từ bán / trả của cửa hàng
  * còn chờ chốt ngày đến hết ngày kiểm, theo đúng thứ tự sẽ nộp sổ. Kho tự phân lô theo luật ghi sổ. KHÔNG mở HTTP / MCP / AI; nơi gọi đã kiểm

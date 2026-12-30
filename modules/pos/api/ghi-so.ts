@@ -319,7 +319,7 @@ export async function luongChoMoiCuaHang(tx: Tx, skus: readonly string[]): Promi
   return r.rows.map((x) => ({ branch: x.branch_code, warehouse: x.wh, sku: x.sku, qty: Number(x.qty) }));
 }
 
-// [2026-12-23 01:44 PM kiennt] NT-KHO-018 — tồn sổ cho kiểm kê gồm cả đơn máy bán chờ chốt ngày (nghiep-vu/68: tồn luôn trừ ngay) (đóng góp)
+// [2026-12-23 01:44 PM kiennt] NT-KHO-020 — tồn sổ cho kiểm kê gồm cả đơn máy bán chờ chốt ngày (nghiep-vu/68: tồn luôn trừ ngay) (đóng góp)
 /**
  * Tồn sổ + hàng đang chờ ghi sổ của một cửa hàng theo mã (ĐVT nhỏ nhất), đọc trong MỘT câu lệnh: chốt ngày chạy cùng lúc không làm đơn bị
  * trừ hai lần hay sót. `warehouse` trống = mọi kho của chi nhánh; dòng chờ không ghi kho thuộc kho bán (`saleWarehouse`).
@@ -341,7 +341,7 @@ export async function tonGomCho(tx: Tx, branch: string, warehouse: string, saleW
   return r.rows.map((x) => ({ sku: x.sku, qty: Number(x.qty), pending: Number(x.pending) }));
 }
 
-// [2026-12-23 02:23 PM kiennt] NT-KHO-018 — hàng chờ theo từng chứng từ cho nút Lấy số tồn của KHO02 (đóng góp)
+// [2026-12-23 02:23 PM kiennt] NT-KHO-020 — hàng chờ theo từng chứng từ cho nút Lấy số tồn của KHO02 (đóng góp)
 /** Máy chủ có mã module máy bán nhưng chưa cài (chưa chạy migration) thì chưa có bảng hàng chờ — coi như không có đơn chờ, module khác vẫn chạy. */
 async function coHangCho(tx: Tx): Promise<boolean> {
   return (await sql<{ co: boolean }>`SELECT to_regclass('mod_pos.cho_ghi_so') IS NOT NULL AS co`.execute(tx)).rows[0]?.co === true;

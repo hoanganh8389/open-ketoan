@@ -1,9 +1,9 @@
-/** Kiểu + hằng dùng chung của các màn kiểm kê / KSNB (NT-KHO-018). */
-// [2026-12-19 10:57 AM kiennt] NT-KHO-018 — kiểu, quyền, hàng đợi đếm ngoại tuyến (đóng góp)
-// [2026-12-22 03:37 PM kiennt] NT-KHO-018 — kiểu nhiệm vụ khi kiểm kê mù (RS-01) (đóng góp)
+/** Kiểu + hằng dùng chung của các màn kiểm kê / KSNB (NT-KHO-020). */
+// [2026-12-19 10:57 AM kiennt] NT-KHO-020 — kiểu, quyền, hàng đợi đếm ngoại tuyến (đóng góp)
+// [2026-12-22 03:37 PM kiennt] NT-KHO-020 — kiểu nhiệm vụ khi kiểm kê mù (RS-01) (đóng góp)
 
-// [2026-12-22 03:45 PM kiennt] NT-KHO-018 — ảnh chụp nén tới dưới trần chung (RS-02) (đóng góp)
-// [2026-12-23 08:24 AM kiennt] NT-KHO-018 — mã quyền module sang tiếng Anh theo khung phân quyền mới (đóng góp)
+// [2026-12-22 03:45 PM kiennt] NT-KHO-020 — ảnh chụp nén tới dưới trần chung (RS-02) (đóng góp)
+// [2026-12-23 08:24 AM kiennt] NT-KHO-020 — mã quyền module sang tiếng Anh theo khung phân quyền mới (đóng góp)
 import { useEffect, useState } from 'react';
 import { MAX_PHOTO_CHARS } from '../api/domain/photo';
 export const M = '/api/v1/m/kiem-ke-ksnb';
@@ -98,7 +98,7 @@ export const fieldErrors = (err: unknown): Record<string, string> => {
   const f = (err as { details?: { findings?: { field?: string; title?: string }[] } } | null)?.details?.findings ?? [];
   return Object.fromEntries(f.filter((x) => x.field).map((x) => [x.field!, x.title ?? '']));
 };
-// [2026-12-23 09:26 AM kiennt] NT-KHO-018 — dòng bị trả lại để đếm bổ sung (KK03, KK04) (đóng góp)
+// [2026-12-23 09:26 AM kiennt] NT-KHO-020 — dòng bị trả lại để đếm bổ sung (KK03, KK04) (đóng góp)
 export type Returned = { sku: string; reason: string; by: string };
 /** "Bị trả lại để đếm bổ sung — OCK-025: lý do (người trả lại)"; các mã cùng lý do gộp một cụm. */
 export function returnText(list: readonly Returned[]): string {
@@ -136,7 +136,7 @@ export async function compressPhoto(file: File): Promise<string> {
   } finally { URL.revokeObjectURL(url); }
 }
 
-// [2026-12-22 02:10 PM kiennt] NT-KHO-018 — màn đếm: máy tính (rộng ≥ 900px) hiện bố cục máy tính, điện thoại giữ bố cục một cột (đóng góp)
+// [2026-12-22 02:10 PM kiennt] NT-KHO-020 — màn đếm: máy tính (rộng ≥ 900px) hiện bố cục máy tính, điện thoại giữ bố cục một cột (đóng góp)
 /** Màn rộng (máy tính / máy tính bảng ngang) — dùng để chọn bố cục máy tính thay cho bố cục điện thoại. */
 export function useWide(min = 900): boolean {
   const query = `(min-width: ${min}px)`;
@@ -153,6 +153,6 @@ export function useWide(min = 900): boolean {
   return wide;
 }
 
-// [2026-12-23 09:38 AM kiennt] NT-KHO-018 — cột / dòng Người đếm: nhiệm vụ giao cho cửa hàng thì ghi Cửa hàng (đóng góp)
+// [2026-12-23 09:38 AM kiennt] NT-KHO-020 — cột / dòng Người đếm: nhiệm vụ giao cho cửa hàng thì ghi Cửa hàng (đóng góp)
 export const countersText = (t: { status: string; branchCode: string; counters: Person[] }) =>
   t.counters.map((c) => c.name).join(', ') || (t.status === 'nhap' ? '—' : `Cửa hàng ${t.branchCode}`);

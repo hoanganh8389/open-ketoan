@@ -1,5 +1,5 @@
 // [2026-12-10 kiennt] NT-KHO-015 — KHO12 Kiểm soát nội bộ (trước là KHO11 Vận hành kho): cận date theo lô, điều chuyển trong kỳ, lệch điều chuyển; khung như KHO10 (đóng góp)
-// [2026-12-22 10:30 AM kiennt] NT-KHO-018 — tiêu đề KHO12 đổi thành Kiểm soát vận hành kho (đóng góp)
+// [2026-12-22 10:30 AM kiennt] NT-KHO-020 — tiêu đề KHO12 đổi thành Kiểm soát vận hành kho (đóng góp)
 /**
  * Ba thẻ (TheDanhSach), mỗi thẻ một DataGrid gọn; thanh nút một hàng (ThanhDanhSach): Chi nhánh (kèm phân kho) · Kỳ · chip lọc ‖ Làm mới · Xuất Excel · In ·
  * Thiết lập cột · Hướng dẫn. Chỉ đọc.

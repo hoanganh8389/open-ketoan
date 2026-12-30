@@ -1,4 +1,4 @@
-// [2026-12-23 01:44 PM kiennt] NT-KHO-018 — kiểm kê hỏi tồn sổ đã trừ đơn máy bán chờ chốt ngày (đóng góp)
+// [2026-12-23 01:44 PM kiennt] NT-KHO-020 — kiểm kê hỏi tồn sổ đã trừ đơn máy bán chờ chốt ngày (đóng góp)
 /**
  * Action đọc `pos.stock.book` — module kiem-ke-ksnb gọi chéo (ctx.actions.call) lúc chụp tồn sổ của mã vừa đếm: tồn sổ + đơn bán / trả ở
  * máy bán đang chờ chốt ngày. KHÔNG mở HTTP / MCP / AI: người đếm không được thấy tồn sổ (kiểm kê mù), chỉ máy chủ dùng số này. Quyền chỉ cần

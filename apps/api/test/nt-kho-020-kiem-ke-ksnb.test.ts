@@ -1,10 +1,10 @@
 /**
- * NT-KHO-018 — Kiểm kê bằng điện thoại + Dashboard KSNB (module kiem-ke-ksnb).
+ * NT-KHO-020 — Kiểm kê bằng điện thoại + Dashboard KSNB (module kiem-ke-ksnb).
  * Dữ liệu: cửa hàng CH02 (kho CH02-K1), tồn SP01 = 100, SP02 = 10, SP03 = 5. Chủ đơn vị lập / giao / đếm lần một / chốt / biên bản / xử lý cảnh báo;
- * nhân viên NV2 (vai trò gán tại CH02: kiem-ke-ksnb:count-task-read, count-entry-create) đếm lần hai. Biên bản = KHO02 nháp như màn (POST /api/v1/kho/kiem-ke, phiên người lập).
+ * nhân viên NV2 (vị trí Thu ngân / Nhân viên bán hàng tại CH02: chỉ có quyền đếm) đếm lần hai. Biên bản = KHO02 nháp như màn (POST /api/v1/kho/kiem-ke, phiên người lập).
  */
-// [2026-12-19 10:57 AM kiennt] NT-KHO-018 — test tích hợp phiếu NT-KHO-018 (đóng góp)
-// [2026-12-22 04:30 PM kiennt] NT-KHO-018 — ca 37 KSNB06 (đóng góp)
+// [2026-12-19 10:57 AM kiennt] NT-KHO-020 — test tích hợp phiếu NT-KHO-020 (đóng góp)
+// [2026-12-22 04:30 PM kiennt] NT-KHO-020 — ca 37 KSNB06 (đóng góp)
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,7 @@ import { runModuleMigrations } from '@bizcity/platform/db/module-db';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, nguoiViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 import { nhapTon } from './pos-nhap-ton.js';
 
 const DIR = fileURLToPath(new URL('../../../modules/kiem-ke-ksnb/', import.meta.url));
@@ -31,9 +31,10 @@ type Task = { code: string; status: string; version: number; counters: { id: str
 type Full = { task: Task; lines: { sku: string; book: number | null; c1: number | null; c2: number | null; over: boolean; result: number | null; diff: number }[];
   logs: { action: string; sku: string | null; value: string }[]; summary: { counted: number; diff: number; over: number }; kho02?: Record<string, unknown> | null };
 
-describe.skipIf(!HAS)('NT-KHO-018 — Kiểm kê bằng điện thoại + Dashboard KSNB', () => {
+describe.skipIf(!HAS)('NT-KHO-020 — Kiểm kê bằng điện thoại + Dashboard KSNB', () => {
   let ctx: TestCtx;
   let nv: TestCtx;
+  let xem: TestCtx; // Kế toán tổng hợp tại CH02: xem nhiệm vụ, không lập, không kiểm soát (RS-01)
   let app: FastifyInstance;
   let tenantId = '';
   let k = 0;
@@ -42,7 +43,7 @@ describe.skipIf(!HAS)('NT-KHO-018 — Kiểm kê bằng điện thoại + Dashbo
   const req = (who: TestCtx, method: 'GET' | 'POST', url: string, payload?: unknown) => app.inject({
     method, url, ...(payload ? { payload: payload as never } : {}),
     // Màn web gửi chi nhánh đang làm việc (X-Chi-Nhanh) — quyền gán tại chi nhánh của nhân viên chỉ có hiệu lực ở đó.
-    headers: { authorization: `Bearer ${who.token}`, ...(who === nv ? { 'x-chi-nhanh': 'CH02' } : {}), ...(method === 'GET' ? {} : { 'idempotency-key': `nt-kho-018-${++k}-${Date.now()}` }) },
+    headers: { authorization: `Bearer ${who.token}`, ...(who !== ctx ? { 'x-chi-nhanh': 'CH02' } : {}), ...(method === 'GET' ? {} : { 'idempotency-key': `nt-kho-020-${++k}-${Date.now()}` }) },
   });
   const ok = <T>(r: { statusCode: number; body: string; json: () => { data: T } }) => { expect(r.statusCode, r.body.slice(0, 600)).toBeLessThan(300); return r.json().data; };
   const codes = (r: { json: () => { error?: { details?: { findings?: { code: string }[] } } } }) => (r.json().error?.details?.findings ?? []).map((f) => f.code);
@@ -56,25 +57,17 @@ describe.skipIf(!HAS)('NT-KHO-018 — Kiểm kê bằng điện thoại + Dashbo
     tenantId = (await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id;
     await runModuleMigrations('kiem-ke-ksnb', path.join(DIR, 'migrations'), { reads: READS });
     await runModuleMigrations('pos', path.join(DIR, '../pos/migrations'), { reads: POS_READS });
-    await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nt-kho-018', trx as never); });
+    await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nt-kho-020', trx as never); });
     app = await buildApp();
     expect((await call(ctx, 'POST', '/api/v1/branches', { code: 'CH02', name: 'Cửa hàng 02' })).status).toBe(201);
     expect((await call(ctx, 'PUT', '/api/v1/products', { products: [{ sku: 'SP01', name: 'Sữa 01', unit: 'Hộp' }, { sku: 'SP02', name: 'Sữa 02', unit: 'Hộp' }, { sku: 'SP03', name: 'Sữa 03', unit: 'Hộp' }, { sku: 'SP04', name: 'Sữa 04', unit: 'Hộp' }] })).status).toBeLessThan(300);
     for (const s of ['SP01', 'SP02', 'SP03', 'SP04']) expect((await call(ctx, 'PUT', `/api/v1/products/${s}`, { taxOutCode: 'KCT' })).status).toBe(200);
     expect((await call(ctx, 'POST', '/api/v1/warehouses', { code: 'CH02-K1', branchCode: 'CH02', name: 'Kho bán CH02', isDefault: true })).status).toBe(201);
-    await nhapTon(ctx, 'CH02', [['SP01', 100, 'Hộp'], ['SP02', 10, 'Hộp'], ['SP03', 5, 'Hộp']], '2026-10-01', 'NHAP-018-CH02', 'CH02-K1');
-    // Nhân viên đếm lần hai: vai trò gán tại CH02 (phạm vi chi nhánh bật).
-    const u = await call(ctx, 'POST', '/api/v1/users', { email: 'nv018@ketoan.local', fullName: 'Nhân viên 018', role: 'viewer', password: 'Pass@12345' });
-    expect(u.status).toBe(201);
-    const role = (await call(ctx, 'POST', '/api/v1/roles', { code: 'nv_018', label: 'nv_018', kind: 'job', baseRole: 'viewer', reason: 'NT-KHO-018' })).body.data.id;
-    for (const permission of ['kiem-ke-ksnb:count-task-read', 'kiem-ke-ksnb:count-entry-create']) {
-      expect((await call(ctx, 'POST', `/api/v1/roles/${role}/rules`, { permission, effect: 'allow', reason: 'NT-KHO-018' })).status).toBe(201);
-    }
+    await nhapTon(ctx, 'CH02', [['SP01', 100, 'Hộp'], ['SP02', 10, 'Hộp'], ['SP03', 5, 'Hộp']], '2026-10-01', 'NHAP-020-CH02', 'CH02-K1');
+    // Nhân viên đếm lần hai: vị trí Thu ngân gán tại CH02.
     const ch02 = (await sql<{ id: string }>`SELECT id::text FROM branches WHERE tenant_id = ${tenantId} AND code = 'CH02'`.execute(db)).rows[0]!.id;
-    expect((await call(ctx, 'POST', `/api/v1/users/${u.body.data.id}/roles`, { tenantRoleId: role, scopeType: 'branch', scopeId: ch02, reason: 'NT-KHO-018' })).status).toBe(201);
-    expect((await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'NT-KHO-018' })).status).toBeLessThan(300);
-    const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'nv018@ketoan.local', password: 'Pass@12345' } });
-    nv = { ...ctx, token: res.json().data.token };
+    nv = await nguoiViTri(ctx, VI_TRI.thuNgan, 'nv020@ketoan.local', { type: 'branch', id: ch02 });
+    xem = await nguoiViTri(ctx, VI_TRI.keToanTongHop, 'xem020@ketoan.local', { type: 'branch', id: ch02 });
     // Mở màn Đếm = ghi tên vào danh sách người đếm của chi nhánh.
     ownerId = ok<{ me: { id: string } }>(await req(ctx, 'GET', `${M}/dem`)).me.id;
     nvId = ok<{ me: { id: string } }>(await req(nv, 'GET', `${M}/dem?branchCodes=CH02`)).me.id;
@@ -114,16 +107,17 @@ describe.skipIf(!HAS)('NT-KHO-018 — Kiểm kê bằng điện thoại + Dashbo
     expect(d.mode).toBe(1);
     for (const l of d.lines) { expect(l).not.toHaveProperty('book'); expect(l).not.toHaveProperty('cost'); expect(l).not.toHaveProperty('c1'); }
     expect((await req(nv, 'GET', `${M}/dem/${code}?branchCode=CH02`)).statusCode).toBe(403);
+    for (const u of ['nhiem-vu', `nhiem-vu/${code}`]) expect((await app.inject({ method: 'GET', url: `${M}/${u}`, headers: { authorization: `Bearer ${nv.token}`, 'x-chi-nhanh': 'CH02' } })).statusCode).toBe(403); // người đếm không gọi được API đối chiếu
   });
 
   it('ca 4–6: đếm → Đang đếm, tồn sổ chụp ở lần quét đầu; cộng thêm; gửi lặp cùng mã máy không ghi hai lần', async () => {
     const a = ok<{ results: { ok: boolean }[] }>(await req(ctx, 'POST', `${M}/dem/${code}/ghi`, { items: [
-      { clientId: 'c-018-0001', sku: 'SP01', how: 'dem', loose: 60 },
-      { clientId: 'c-018-0002', sku: 'SP01', how: 'cong', loose: 40 },
-      { clientId: 'c-018-0003', sku: 'SP02', how: 'dem', loose: 7 },
+      { clientId: 'c-020-0001', sku: 'SP01', how: 'dem', loose: 60 },
+      { clientId: 'c-020-0002', sku: 'SP01', how: 'cong', loose: 40 },
+      { clientId: 'c-020-0003', sku: 'SP02', how: 'dem', loose: 7 },
     ] }));
     expect(a.results.every((x) => x.ok)).toBe(true);
-    const again = ok<{ results: { duplicate?: boolean }[] }>(await req(ctx, 'POST', `${M}/dem/${code}/ghi`, { items: [{ clientId: 'c-018-0003', sku: 'SP02', how: 'dem', loose: 7 }] }));
+    const again = ok<{ results: { duplicate?: boolean }[] }>(await req(ctx, 'POST', `${M}/dem/${code}/ghi`, { items: [{ clientId: 'c-020-0003', sku: 'SP02', how: 'dem', loose: 7 }] }));
     expect(again.results[0]!.duplicate).toBe(true);
     const f = ok<Full>(await req(ctx, 'GET', `${M}/nhiem-vu/${code}`));
     expect(f.task.status).toBe('dang-dem');
@@ -133,19 +127,19 @@ describe.skipIf(!HAS)('NT-KHO-018 — Kiểm kê bằng điện thoại + Dashbo
     expect(f.logs.find((l) => l.action === 'Cộng thêm')?.value).toBe('60 → 100');
   });
 
-  // [2026-12-22 03:37 PM kiennt] NT-KHO-018 — RS-01: kiểm kê mù không lộ qua màn / API xem nhiệm vụ (đóng góp)
+  // [2026-12-22 03:37 PM kiennt] NT-KHO-020 — RS-01: kiểm kê mù không lộ qua màn / API xem nhiệm vụ (đóng góp)
   const SO_AN = ['book', 'cost', 'c1', 'c2', 'over', 'diff', 'diffValue', 'bookValue', 'result', 'kind', 'note', 'notFound'];
   it('RS-01 (BR-01): nhân viên chỉ có count-task-read, count-entry-create xem nhiệm vụ chưa chốt → chỉ tiến độ; người lập thấy đủ', async () => {
-    const f = ok<{ blind: boolean; lines: Record<string, unknown>[]; logs: { value: string }[]; summary: Record<string, unknown> }>(await req(nv, 'GET', `${M}/nhiem-vu/${code}`));
+    const f = ok<{ blind: boolean; lines: Record<string, unknown>[]; logs: { value: string }[]; summary: Record<string, unknown> }>(await req(xem, 'GET', `${M}/nhiem-vu/${code}?branchCode=CH02`));
     expect(f.blind).toBe(true);
     for (const l of f.lines) for (const k of SO_AN) expect(l).not.toHaveProperty(k);
     expect(f.lines.map((l) => l.done)).toEqual([true, true, false]);
     expect(f.summary).toEqual({ total: 3, counted: 2 });
     expect(f.logs.length).toBeGreaterThan(0);
     expect(f.logs.every((l) => l.value === '')).toBe(true);
-    const list = ok<{ items: Record<string, unknown>[] }>(await req(nv, 'GET', `${M}/nhiem-vu`));
+    const list = ok<{ items: Record<string, unknown>[] }>(await req(xem, 'GET', `${M}/nhiem-vu`));
     expect(list.items.find((x) => x.code === code)).toMatchObject({ blind: true, over: null, diff: null, diffValue: null, counted: 2 });
-    const a = ok<{ items: unknown[]; logs: { value: string }[] }>(await req(nv, 'GET', `${M}/nhiem-vu/${code}/anh?sku=SP02`));
+    const a = ok<{ items: unknown[]; logs: { value: string }[] }>(await req(xem, 'GET', `${M}/nhiem-vu/${code}/anh?sku=SP02&branchCode=CH02`));
     expect(a.items).toEqual([]);
     expect(a.logs.every((l) => l.value === '')).toBe(true);
     expect(ok<Full & { blind: boolean }>(await req(ctx, 'GET', `${M}/nhiem-vu/${code}`))).toMatchObject({ blind: false, lines: [{ book: 100 }, { book: 10 }, {}] });
@@ -155,7 +149,7 @@ describe.skipIf(!HAS)('NT-KHO-018 — Kiểm kê bằng điện thoại + Dashbo
     const r = await req(ctx, 'POST', `${M}/dem/${code}/nop`, {});
     expect(r.statusCode).toBe(400);
     expect(codes(r)).toEqual(['KK_LEFT']);
-    ok(await req(ctx, 'POST', `${M}/dem/${code}/ghi`, { items: [{ clientId: 'c-018-0004', sku: 'SP03', how: 'khong-thay', photos: [PHOTO] }] }));
+    ok(await req(ctx, 'POST', `${M}/dem/${code}/ghi`, { items: [{ clientId: 'c-020-0004', sku: 'SP03', how: 'khong-thay', photos: [PHOTO] }] }));
     const n = ok<{ status: string; over: number }>(await req(ctx, 'POST', `${M}/dem/${code}/nop`, {}));
     expect(n).toEqual({ status: 'cho-dem-2', over: 2 });
   });
@@ -163,22 +157,22 @@ describe.skipIf(!HAS)('NT-KHO-018 — Kiểm kê bằng điện thoại + Dashbo
   it('ca 8: người đếm lần hai phải khác người đếm lần một → KK_SAME_COUNTER; ca 9: lần hai không ảnh bị chặn; ca 10: lần hai không thấy số lần một', async () => {
     const same = await req(ctx, 'POST', `${M}/nhiem-vu/${code}/dem2`, { counter: { id: ownerId, name: 'Chủ' } });
     expect(codes(same)).toEqual(['KK_SAME_COUNTER']);
-    ok(await req(ctx, 'POST', `${M}/nhiem-vu/${code}/dem2`, { counter: { id: nvId, name: 'Nhân viên 018' } }));
+    ok(await req(ctx, 'POST', `${M}/nhiem-vu/${code}/dem2`, { counter: { id: nvId, name: 'Nhân viên 020' } }));
     const d = ok<{ mode: number; lines: { sku: string; counted: number | null }[] }>(await req(nv, 'GET', `${M}/dem/${code}?branchCode=CH02`));
     expect(d.mode).toBe(2);
     expect(d.lines.map((l) => [l.sku, l.counted])).toEqual([['SP02', null], ['SP03', null]]);
-    const noPhoto = ok<{ results: { ok: boolean; error?: string }[] }>(await req(nv, 'POST', `${M}/dem/${code}/ghi`, { items: [{ clientId: 'c-018-0005', sku: 'SP02', loose: 10 }] }));
+    const noPhoto = ok<{ results: { ok: boolean; error?: string }[] }>(await req(nv, 'POST', `${M}/dem/${code}/ghi`, { items: [{ clientId: 'c-020-0005', sku: 'SP02', loose: 10 }] }));
     expect(noPhoto.results[0]).toMatchObject({ ok: false, error: 'Vui lòng chụp ảnh vị trí hàng trên kệ trước khi lưu.' });
     // Ảnh chụp ở lần một (SP03) không thay được ảnh của lần hai.
-    const oldPhoto = ok<{ results: { ok: boolean }[] }>(await req(nv, 'POST', `${M}/dem/${code}/ghi`, { items: [{ clientId: 'c-018-0005b', sku: 'SP03', loose: 0 }] }));
+    const oldPhoto = ok<{ results: { ok: boolean }[] }>(await req(nv, 'POST', `${M}/dem/${code}/ghi`, { items: [{ clientId: 'c-020-0005b', sku: 'SP03', loose: 0 }] }));
     expect(oldPhoto.results[0]!.ok).toBe(false);
     // RS-02: SVG và tệp đội lốt JPEG bị chặn, không ghi số đếm.
     const svg = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>').toString('base64')}`;
     const fake = `data:image/jpeg;base64,${Buffer.from('<script>1</script>').toString('base64')}`;
-    const bad = ok<{ results: { ok: boolean; error?: string }[] }>(await req(nv, 'POST', `${M}/dem/${code}/ghi`, { items: [svg, fake].map((p, i) => ({ clientId: `c-018-bad${i}`, sku: 'SP02', loose: 8, photos: [p] })) }));
+    const bad = ok<{ results: { ok: boolean; error?: string }[] }>(await req(nv, 'POST', `${M}/dem/${code}/ghi`, { items: [svg, fake].map((p, i) => ({ clientId: `c-020-bad${i}`, sku: 'SP02', loose: 8, photos: [p] })) }));
     expect(bad.results.map((x) => [x.ok, x.error])).toEqual(Array(2).fill([false, 'Ảnh phải là JPEG hoặc PNG và không quá 450 KB.']));
     const w = ok<{ results: { ok: boolean }[] }>(await req(nv, 'POST', `${M}/dem/${code}/ghi`, { items: [
-      { clientId: 'c-018-0006', sku: 'SP02', loose: 8, photos: [PHOTO] }, { clientId: 'c-018-0007', sku: 'SP03', loose: 0, photos: [PHOTO] },
+      { clientId: 'c-020-0006', sku: 'SP02', loose: 8, photos: [PHOTO] }, { clientId: 'c-020-0007', sku: 'SP03', loose: 0, photos: [PHOTO] },
     ] }));
     expect(w.results.every((x) => x.ok)).toBe(true);
     expect(ok<{ status: string }>(await req(nv, 'POST', `${M}/dem/${code}/nop`, {})).status).toBe('cho-chot');
@@ -189,35 +183,35 @@ describe.skipIf(!HAS)('NT-KHO-018 — Kiểm kê bằng điện thoại + Dashbo
     expect(codes(r)).toEqual(['KK_REASON']);
     // Trả lại rồi đếm lại: vòng đếm lần hai mới phải có ảnh mới, ảnh vòng trước không tính.
     ok(await req(ctx, 'POST', `${M}/nhiem-vu/${code}/tra-lai`, { skus: ['SP02'], reason: 'Đếm lại' }));
-    // [2026-12-23 09:26 AM kiennt] NT-KHO-018 — người đếm thấy dòng bị trả lại + lý do (không thấy số cũ), cờ trễ hạn; hàng ngoài danh sách bắt buộc số lượng (đóng góp)
+    // [2026-12-23 09:26 AM kiennt] NT-KHO-020 — người đếm thấy dòng bị trả lại + lý do (không thấy số cũ), cờ trễ hạn; hàng ngoài danh sách bắt buộc số lượng (đóng góp)
     type Mine = { code: string; dueAt: string; late: boolean; returned: { sku: string; reason: string }[] };
     const mine = async () => ok<{ items: Mine[] }>(await req(ctx, 'GET', `${M}/dem`)).items.find((x) => x.code === code);
     const m1 = (await mine())!;
     expect(m1.returned.map((x) => [x.sku, x.reason])).toEqual([['SP02', 'Đếm lại']]);
     expect(m1.late).toBe(new Date(m1.dueAt).getTime() < Date.now());
     const ngoai = (qty: number | null, id: string) => req(ctx, 'POST', `${M}/dem/${code}/ngoai`, { clientId: id, barcode: '8930000000999', qty, device: 'Trình duyệt' });
-    expect(codes(await ngoai(null, 'c-018-ng01'))).toEqual(['KK_OUTSIDE_QTY']);
-    expect(codes(await ngoai(0, 'c-018-ng02'))).toEqual(['KK_OUTSIDE_QTY']);
-    ok(await ngoai(3, 'c-018-ng03'));
+    expect(codes(await ngoai(null, 'c-020-ng01'))).toEqual(['KK_OUTSIDE_QTY']);
+    expect(codes(await ngoai(0, 'c-020-ng02'))).toEqual(['KK_OUTSIDE_QTY']);
+    ok(await ngoai(3, 'c-020-ng03'));
     const d1 = ok<{ outside: { code: string; qty: number }[]; returned: { sku: string }[] }>(await req(ctx, 'GET', `${M}/dem/${code}`));
     expect(d1.outside).toMatchObject([{ code: '8930000000999', qty: 3 }]);
     expect(d1.returned).toHaveLength(1);
     const lg = ok<{ logs: { action: string; device: string }[] }>(await req(ctx, 'GET', `${M}/nhiem-vu/${code}`)).logs.find((x) => x.action === 'Hàng ngoài danh sách');
     expect(lg?.device).toBe('Trình duyệt');
-    ok(await req(ctx, 'POST', `${M}/dem/${code}/ghi`, { items: [{ clientId: 'c-018-0008', sku: 'SP02', loose: 7 }] }));
+    ok(await req(ctx, 'POST', `${M}/dem/${code}/ghi`, { items: [{ clientId: 'c-020-0008', sku: 'SP02', loose: 7 }] }));
     expect(ok<{ status: string }>(await req(ctx, 'POST', `${M}/dem/${code}/nop`, {})).status).toBe('cho-dem-2');
-    ok(await req(ctx, 'POST', `${M}/nhiem-vu/${code}/dem2`, { counter: { id: nvId, name: 'Nhân viên 018' } }));
+    ok(await req(ctx, 'POST', `${M}/nhiem-vu/${code}/dem2`, { counter: { id: nvId, name: 'Nhân viên 020' } }));
     const ghi2 = async (clientId: string, photos: string[]) => ok<{ results: { ok: boolean }[] }>(await req(nv, 'POST', `${M}/dem/${code}/ghi`, { items: [{ clientId, sku: 'SP02', loose: 8, photos }] })).results[0]!.ok;
-    expect(await ghi2('c-018-0009', [])).toBe(false);
-    expect(await ghi2('c-018-0010', [PHOTO])).toBe(true);
-    expect(await ghi2('c-018-0011', [])).toBe(true); // sửa số trong cùng vòng: đã có ảnh
+    expect(await ghi2('c-020-0009', [])).toBe(false);
+    expect(await ghi2('c-020-0010', [PHOTO])).toBe(true);
+    expect(await ghi2('c-020-0011', [])).toBe(true); // sửa số trong cùng vòng: đã có ảnh
     ok(await req(nv, 'POST', `${M}/dem/${code}/nop`, {}));
     const f = ok<Full>(await req(ctx, 'POST', `${M}/nhiem-vu/${code}/chot`, {}));
     expect(f.task.status).toBe('da-chot');
     expect(f.lines.find((l) => l.sku === 'SP02')).toMatchObject({ c1: 7, c2: 8, result: 8, diff: -2 });
     expect((await req(ctx, 'POST', `${M}/nhiem-vu/${code}/chot`, {})).statusCode).toBe(409);
     // Đã chốt: số đã khoá, người xem thấy kết quả đối chiếu.
-    expect(ok<Full & { blind: boolean }>(await req(nv, 'GET', `${M}/nhiem-vu/${code}`))).toMatchObject({ blind: false, summary: { diff: 2 } });
+    expect(ok<Full & { blind: boolean }>(await req(xem, 'GET', `${M}/nhiem-vu/${code}?branchCode=CH02`))).toMatchObject({ blind: false, summary: { diff: 2 } });
   });
 
   it('ca 13: biên bản thiếu nguyên nhân → MSG-KK-11, "Nghi thất thoát" không giải trình → KK_AC2; ca 14: gửi đủ → KHO02 nháp, Hoàn thành, cảnh báo Cao', async () => {
@@ -257,17 +251,12 @@ describe.skipIf(!HAS)('NT-KHO-018 — Kiểm kê bằng điện thoại + Dashbo
     expect(sv.history.map((h) => h.action.split(':')[0])).toEqual(['Yêu cầu giải trình', 'Gửi giải trình']);
   });
 
-  it('ca 37: KSNB06 — người chỉ có quyền giai-trinh tại CH02 thấy đúng cảnh báo phải giải trình của CH02, gửi được; không vào được KSNB01 / KSNB05', async () => {
-    const u = await call(ctx, 'POST', '/api/v1/users', { email: 'cht018@ketoan.local', fullName: 'Cửa hàng trưởng 018', role: 'viewer', password: 'Pass@12345' });
-    const role = (await call(ctx, 'POST', '/api/v1/roles', { code: 'cht_018', label: 'cht_018', kind: 'job', baseRole: 'viewer', reason: 'NT-KHO-018' })).body.data.id;
-    expect((await call(ctx, 'POST', `/api/v1/roles/${role}/rules`, { permission: 'kiem-ke-ksnb:alert-explain', effect: 'allow', reason: 'NT-KHO-018' })).status).toBe(201);
+  it('ca 37: KSNB06 — Quản lý shop tại CH02 thấy đúng cảnh báo phải giải trình của CH02, gửi được; không vào được KSNB01 / KSNB05', async () => {
     const ch02 = (await sql<{ id: string }>`SELECT id::text FROM branches WHERE tenant_id = ${tenantId} AND code = 'CH02'`.execute(db)).rows[0]!.id;
-    expect((await call(ctx, 'POST', `/api/v1/users/${u.body.data.id}/roles`, { tenantRoleId: role, scopeType: 'branch', scopeId: ch02, reason: 'NT-KHO-018' })).status).toBe(201);
     expect((await call(ctx, 'POST', '/api/v1/branches', { code: 'CH03', name: 'Cửa hàng 03' })).status).toBe(201);
-    const login = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'cht018@ketoan.local', password: 'Pass@12345' } });
-    const token = login.json().data.token as string;
+    const { token } = await nguoiViTri(ctx, VI_TRI.quanLyShop, 'cht020@ketoan.local', { type: 'branch', id: ch02 });
     const cht = (method: 'GET' | 'POST', url: string, payload?: unknown, branch = 'CH02') => app.inject({ method, url, ...(payload ? { payload: payload as never } : {}),
-      headers: { authorization: `Bearer ${token}`, 'x-chi-nhanh': branch, ...(method === 'GET' ? {} : { 'idempotency-key': `nt-kho-018-cht-${++k}-${Date.now()}` }) } });
+      headers: { authorization: `Bearer ${token}`, 'x-chi-nhanh': branch, ...(method === 'GET' ? {} : { 'idempotency-key': `nt-kho-020-cht-${++k}-${Date.now()}` }) } });
     // Mỗi cửa hàng một cảnh báo chờ giải trình, CH02 thêm một cảnh báo còn mới và một cảnh báo để ngỏ.
     const mk = async (branchCode: string, object: string, ask: boolean) => {
       const c = ok<{ alert: { code: string } }>(await req(ctx, 'POST', `${M}/canh-bao`, { branchCode, object, level: 'trung-binh', note: 'Nghi vấn nội bộ' })).alert.code;
@@ -316,6 +305,21 @@ describe.skipIf(!HAS)('NT-KHO-018 — Kiểm kê bằng điện thoại + Dashbo
     expect((await req(nv, 'GET', `${M}/ksnb/tong-quan?from=${from}&to=${TODAY}`)).statusCode).toBe(403);
   });
 
+  // [2026-12-30 08:50 AM kiennt] NT-KHO-020 — lệnh đọc một bản ghi cho người được gán theo chi nhánh (đóng góp)
+  it('ca 41: Giám đốc chi nhánh CH02 kiêm Thu ngân CH03 → đọc hết chuỗi KSNB của CH02; bản ghi CH03 bị chặn, kể cả khi gửi branchCode=CH02', async () => {
+    const id = async (c: string) => (await sql<{ id: string }>`SELECT id::text FROM branches WHERE tenant_id = ${tenantId} AND code = ${c}`.execute(db)).rows[0]!.id;
+    const gd = await nguoiViTri(ctx, VI_TRI.gdcn, 'gd020@ketoan.local', { type: 'branch', id: await id('CH02') });
+    expect((await ganViTri(ctx, gd.userId, VI_TRI.thuNgan, { type: 'branch', id: await id('CH03') })).status).toBeLessThan(300);
+    const doc = (url: string) => app.inject({ method: 'GET', url: `${M}/${url}`, headers: { authorization: `Bearer ${gd.token}` } });
+    const items = ok<{ items: { code: string; branchCode: string }[] }>(await req(ctx, 'GET', `${M}/canh-bao`)).items;
+    const [cb2, cb3] = ['CH02', 'CH03'].map((b) => items.find((x) => x.branchCode === b)!.code);
+    const ky = `from=${TODAY.slice(0, 8)}01&to=${TODAY}`;
+    const kk = `ksnb/chung-tu/${encodeURIComponent(`KK:${code}`)}`;
+    for (const u of [`nhiem-vu/${code}?`, `nhiem-vu/${code}/anh?sku=SP02&`, `canh-bao/${cb2}?`, `ksnb/cua-hang/CH02?${ky}&`, `${kk}?`]) ok(await doc(`${u}branchCode=CH02`));
+    for (const u of [`canh-bao/${cb3}?branchCode=CH03`, `canh-bao/${cb3}?branchCode=CH02`, `ksnb/cua-hang/CH03?${ky}&branchCode=CH03`, `ksnb/cua-hang/CH03?${ky}&branchCode=CH02`,
+      `canh-bao/${cb3}`, `${kk}?branchCode=CH03`]) expect((await doc(u)).statusCode, u).toBe(403);
+  });
+
   it('ca 17: quét cảnh báo không có lô cận hạn → không sinh; cảnh báo thủ công', async () => {
     expect(ok<{ created: string[] }>(await req(ctx, 'POST', `${M}/canh-bao/quet`, {})).created).toEqual([]);
     const a = ok<{ alert: { kind: string; level: string; status: string } }>(await req(ctx, 'POST', `${M}/canh-bao`, { branchCode: 'CH02', object: 'Thu ngân ca chiều huỷ 5 hoá đơn', level: 'ra-soat' }));
@@ -323,7 +327,7 @@ describe.skipIf(!HAS)('NT-KHO-018 — Kiểm kê bằng điện thoại + Dashbo
     expect(codes(await req(ctx, 'POST', `${M}/canh-bao`, { branchCode: 'CH02', object: '' }))).toEqual(['KK_OBJECT']);
   });
 
-  // [2026-12-23 09:38 AM kiennt] NT-KHO-018 — ca 38: giao cho cửa hàng (đếm ở máy bán) (đóng góp)
+  // [2026-12-23 09:38 AM kiennt] NT-KHO-020 — ca 38: giao cho cửa hàng (đếm ở máy bán) (đóng góp)
   it('ca 38: giao cho cửa hàng → người có quyền đếm của cửa hàng thấy và cùng đếm; không đè số người khác; lần hai người khác nhận', async () => {
     type Row = { code: string; mode: number; forShop: boolean };
     type List = { items: Row[]; waiting: { code: string; why: string }[] };
@@ -339,22 +343,22 @@ describe.skipIf(!HAS)('NT-KHO-018 — Kiểm kê bằng điện thoại + Dashbo
     expect((await req(nv, 'GET', `${M}/dem?branchCodes=CH03`)).statusCode).toBe(403);
     const ghi = async (who: TestCtx, item: Record<string, unknown>) => req(who, 'POST', `${M}/dem/${c}/ghi`, { items: [item] });
     const kq = async (who: TestCtx, item: Record<string, unknown>) => ok<{ results: { ok: boolean; error?: string }[] }>(await ghi(who, item)).results[0]!;
-    expect(await kq(ctx, { clientId: 'c-018-shop1', sku: 'SP01', how: 'dem', loose: 50 })).toMatchObject({ ok: true });
-    const de = await kq(nv, { clientId: 'c-018-shop2', sku: 'SP01', how: 'dem', loose: 10 });
+    expect(await kq(ctx, { clientId: 'c-020-shop1', sku: 'SP01', how: 'dem', loose: 50 })).toMatchObject({ ok: true });
+    const de = await kq(nv, { clientId: 'c-020-shop2', sku: 'SP01', how: 'dem', loose: 10 });
     expect(de.ok).toBe(false);
     expect(de.error).toContain('Người khác vừa đếm mã này (50)');
-    expect(await kq(nv, { clientId: 'c-018-shop3', sku: 'SP03', how: 'dem', loose: 5 })).toMatchObject({ ok: true });
+    expect(await kq(nv, { clientId: 'c-020-shop3', sku: 'SP03', how: 'dem', loose: 5 })).toMatchObject({ ok: true });
     ok(await req(ctx, 'POST', `${M}/dem/${c}/nop`, {}));
     // Chủ đã đếm dòng vượt ngưỡng: chỉ thấy đang chờ; nhân viên nhận lần hai khi ghi số đầu tiên.
     const own = await list(ctx, 'CH02');
     expect(own.items.some((x) => x.code === c)).toBe(false);
     expect(own.waiting.find((x) => x.code === c)?.why).toBe('Chờ người khác đếm lần hai');
-    expect((await ghi(ctx, { clientId: 'c-018-shop4', sku: 'SP01', how: 'dem', loose: 50, photos: [PHOTO] })).statusCode).toBe(403);
+    expect((await ghi(ctx, { clientId: 'c-020-shop4', sku: 'SP01', how: 'dem', loose: 50, photos: [PHOTO] })).statusCode).toBe(403);
     expect((await list(nv, 'CH02')).items.find((x) => x.code === c)).toMatchObject({ mode: 2 });
     // Lần ghi bị từ chối (thiếu ảnh) chưa tính là đã nhận.
-    expect((await kq(nv, { clientId: 'c-018-shop6', sku: 'SP01', how: 'dem', loose: 50 })).ok).toBe(false);
+    expect((await kq(nv, { clientId: 'c-020-shop6', sku: 'SP01', how: 'dem', loose: 50 })).ok).toBe(false);
     expect(ok<{ task: { counter2: unknown } }>(await req(ctx, 'GET', `${M}/nhiem-vu/${c}`)).task.counter2).toBeNull();
-    expect(await kq(nv, { clientId: 'c-018-shop5', sku: 'SP01', how: 'dem', loose: 50, photos: [PHOTO] })).toMatchObject({ ok: true });
+    expect(await kq(nv, { clientId: 'c-020-shop5', sku: 'SP01', how: 'dem', loose: 50, photos: [PHOTO] })).toMatchObject({ ok: true });
     const t = ok<Full & { task: { counter2: { id: string } | null } }>(await req(ctx, 'GET', `${M}/nhiem-vu/${c}`));
     expect(t.task.counter2?.id).toBe(nvId);
     ok(await req(nv, 'POST', `${M}/dem/${c}/nop`, {}));
@@ -367,7 +371,7 @@ describe.skipIf(!HAS)('NT-KHO-018 — Kiểm kê bằng điện thoại + Dashbo
     expect(members.every((x) => !!x)).toBe(true);
   });
 
-  // [2026-12-23 01:44 PM kiennt] NT-KHO-018 — ca 39: tồn sổ chụp khi đếm trừ đơn máy bán chờ chốt ngày (đóng góp)
+  // [2026-12-23 01:44 PM kiennt] NT-KHO-020 — ca 39: tồn sổ chụp khi đếm trừ đơn máy bán chờ chốt ngày (đóng góp)
   it('ca 39: đơn máy bán chờ chốt ngày đã trừ vào tồn sổ lúc đếm; đơn huỷ / kho khác / cửa hàng khác không tính; người đếm không thấy tồn', async () => {
     let n = 0;
     const cho = async (docType: string, qty: number, o: { wh?: string; tt?: string; branch?: string } = {}) => {
@@ -385,18 +389,18 @@ describe.skipIf(!HAS)('NT-KHO-018 — Kiểm kê bằng điện thoại + Dashbo
     await cho('sale', 5, { wh: 'CH02-K1', branch: 'CN01' });
     const c = ok<Full>(await req(ctx, 'POST', `${M}/nhiem-vu`, base({ counters: [], toShop: true, skus: [{ sku: 'SP02' }, { sku: 'SP04' }] }))).task.code;
     // Nhân viên chỉ có quyền đếm, không có quyền máy bán: vẫn đếm được và phản hồi không mang tồn sổ.
-    const r = await req(nv, 'POST', `${M}/dem/${c}/ghi`, { items: [{ clientId: 'c-018-cho01', sku: 'SP02', how: 'dem', loose: 6 }, { clientId: 'c-018-cho02', sku: 'SP04', how: 'dem', loose: 0 }] });
+    const r = await req(nv, 'POST', `${M}/dem/${c}/ghi`, { items: [{ clientId: 'c-020-cho01', sku: 'SP02', how: 'dem', loose: 6 }, { clientId: 'c-020-cho02', sku: 'SP04', how: 'dem', loose: 0 }] });
     expect(ok<{ results: { ok: boolean }[] }>(r).results.map((x) => x.ok)).toEqual([true, true]);
     for (const x of ['book', 'pending', 'cost']) expect(r.body).not.toContain(`"${x}"`);
     // Đơn bán sau lần quét đầu không đổi tồn đã chụp (GĐ-02).
     await cho('sale', 2, { wh: 'CH02-K1' });
-    ok(await req(nv, 'POST', `${M}/dem/${c}/ghi`, { items: [{ clientId: 'c-018-cho03', sku: 'SP02', how: 'lai', loose: 6 }] }));
+    ok(await req(nv, 'POST', `${M}/dem/${c}/ghi`, { items: [{ clientId: 'c-020-cho03', sku: 'SP02', how: 'lai', loose: 6 }] }));
     const f = ok<Full>(await req(ctx, 'GET', `${M}/nhiem-vu/${c}`));
     expect(f.lines.find((l) => l.sku === 'SP02')).toMatchObject({ book: 6, c1: 6, diff: 0 });
     expect(f.lines.find((l) => l.sku === 'SP04')).toMatchObject({ book: 0, c1: 0 });
   });
 
-  // [2026-12-23 02:23 PM kiennt] NT-KHO-018 — ca 40: nút Lấy số tồn của KHO02 trừ đơn máy bán chờ chốt ngày, đúng lô như lúc ghi sổ (đóng góp)
+  // [2026-12-23 02:23 PM kiennt] NT-KHO-020 — ca 40: nút Lấy số tồn của KHO02 trừ đơn máy bán chờ chốt ngày, đúng lô như lúc ghi sổ (đóng góp)
   it('ca 40: KHO02 lấy số tồn đã trừ đơn chờ chốt ngày theo lô; nộp sổ xong số tồn không đổi', async () => {
     const mua = [['L-A', '2030-01-31', 4], ['L-B', '2030-06-30', 10], ['L-CU', '2026-01-31', 7]] as const;
     expect((await call(ctx, 'POST', '/api/v1/documents', { docType: 'purchase', docKey: 'NK-018-LO', branchCode: 'CH02', docNo: 'NK-018-LO', docDate: '2026-10-02', partner: { code: 'NCC-018', name: 'NCC 018' },

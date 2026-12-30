@@ -1,6 +1,6 @@
 # Kiểm kê trên điện thoại và kiểm soát nội bộ
 
-<!-- [2026-12-19 11:45 AM kiennt] NT-KHO-018 — hướng dẫn (đóng góp) -->
+<!-- [2026-12-19 11:45 AM kiennt] NT-KHO-020 — hướng dẫn (đóng góp) -->
 
 ## Kế toán: lập và giao nhiệm vụ (KK01, KK02)
 
@@ -26,4 +26,4 @@
 
 - Menu Kho, phần báo cáo, nhóm **Kiểm soát nội bộ** → **Tổng quan kiểm soát nội bộ** (KSNB01): chỉ số theo chi nhánh (tỷ lệ khớp, giá trị lệch, đúng hạn…), bấm vào cửa hàng → giao dịch → chứng từ.
 - Cùng nhóm → **Xử lý cảnh báo kiểm soát** (KSNB05): nhận xử lý → yêu cầu cửa hàng giải trình → kết luận (vi phạm / không vi phạm / lỗi quy trình, kèm lý do).
-- Cửa hàng: cùng nhóm → **Giải trình cảnh báo** (KSNB06, quyền *cửa hàng gửi giải trình*): bấm cảnh báo **Chờ giải trình** → đọc yêu cầu của kiểm soát nội bộ → nhập nội dung → **Gửi giải trình**. Cảnh báo đã gửi vẫn nằm trong danh sách để xem lại. <!-- [2026-12-22 04:29 PM kiennt] NT-KHO-018 — KSNB06 (đóng góp) -->
+- Cửa hàng: cùng nhóm → **Giải trình cảnh báo** (KSNB06, quyền *cửa hàng gửi giải trình*): bấm cảnh báo **Chờ giải trình** → đọc yêu cầu của kiểm soát nội bộ → nhập nội dung → **Gửi giải trình**. Cảnh báo đã gửi vẫn nằm trong danh sách để xem lại. <!-- [2026-12-22 04:29 PM kiennt] NT-KHO-020 — KSNB06 (đóng góp) -->

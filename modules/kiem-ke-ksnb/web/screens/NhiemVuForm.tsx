@@ -1,12 +1,12 @@
-// [2026-12-21 04:09 PM kiennt] NT-KHO-018 — thân hộp thoại (.modal-body) là lưới ô: bọc nội dung trong .full, cụm ô dùng .form-grid — hết vỡ bố cục (đóng góp)
-// [2026-12-22 11:00 AM kiennt] NT-KHO-018 — lỗi ô dùng lớp o-loi-chu của khung (chữ đỏ) — trước đây field-error không có kiểu, hiện chữ đen (đóng góp)
+// [2026-12-21 04:09 PM kiennt] NT-KHO-020 — thân hộp thoại (.modal-body) là lưới ô: bọc nội dung trong .full, cụm ô dùng .form-grid — hết vỡ bố cục (đóng góp)
+// [2026-12-22 11:00 AM kiennt] NT-KHO-020 — lỗi ô dùng lớp o-loi-chu của khung (chữ đỏ) — trước đây field-error không có kiểu, hiện chữ đen (đóng góp)
 /**
- * KK02 Tạo / sửa nhiệm vụ kiểm kê (NT-KHO-018): chi nhánh, phân kho, loại, ngày kiểm, hạn; SKU đề xuất theo rủi ro (GĐ-03) hoặc thêm tay;
+ * KK02 Tạo / sửa nhiệm vụ kiểm kê (NT-KHO-020): chi nhánh, phân kho, loại, ngày kiểm, hạn; SKU đề xuất theo rủi ro (GĐ-03) hoặc thêm tay;
  * người đếm (người đã mở màn Đếm của chi nhánh). Lưu nháp hoặc Giao nhiệm vụ. Một SKU không nằm trong hai nhiệm vụ mở (MSG-KK-02).
  */
-// [2026-12-19 10:57 AM kiennt] NT-KHO-018 — form KK02 tạo / giao nhiệm vụ (đóng góp)
-// [2026-12-23 08:32 AM kiennt] NT-KHO-018 — sửa ô nào thì chữ báo lỗi của ô đó mất ngay (đóng góp)
-// [2026-12-23 09:38 AM kiennt] NT-KHO-018 — giao cho cửa hàng (đếm ở máy bán, mặc định) hoặc chọn người đếm cụ thể (đóng góp)
+// [2026-12-19 10:57 AM kiennt] NT-KHO-020 — form KK02 tạo / giao nhiệm vụ (đóng góp)
+// [2026-12-23 08:32 AM kiennt] NT-KHO-020 — sửa ô nào thì chữ báo lỗi của ô đó mất ngay (đóng góp)
+// [2026-12-23 09:38 AM kiennt] NT-KHO-020 — giao cho cửa hàng (đếm ở máy bán, mặc định) hoặc chọn người đếm cụ thể (đóng góp)
 import { useEffect, useState } from 'react';
 import { BranchPicker, DataGrid, ErrorBox, Field, Modal, NgayInput, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { KIND, M, addDays, fieldErrors, moneyText, today, type FullTask, type Person, type TaskKind } from '../lib';
@@ -15,7 +15,7 @@ type Pick = { sku: string; name: string; unit: string; outerUnit: string; outerR
 type Suggest = { items: (Pick & { due: boolean; value: number })[]; groups: { A: number; B: number; C: number }; busy: number; limit: number };
 type Found = { exact: boolean; items: { sku: string; name: string; unit: string; outerUnit: string; outerRatio: number; busyIn: string | null }[] };
 
-export function NhiemVuForm({ code, branchCode, onClose, onSaved }: { code: string | null; branchCode: string; onClose: () => void; onSaved: (code: string | null, msg: string) => void }) {
+export function NhiemVuForm({ code, branchCode, onClose, onSaved }: { code: string | null; branchCode: string; onClose: () => void; onSaved: (code: string, msg: string, branch: string) => void }) {
   const api = useApi();
   const [branch, setBranch] = useState(branchCode);
   const [warehouse, setWarehouse] = useState('');
@@ -34,7 +34,7 @@ export function NhiemVuForm({ code, branchCode, onClose, onSaved }: { code: stri
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [version, setVersion] = useState<number | undefined>(undefined);
 
-  const cur = useQuery({ queryKey: ['kk', 'task', code], enabled: !!code, queryFn: () => api.get<FullTask>(`${M}/nhiem-vu/${encodeURIComponent(code!)}`) });
+  const cur = useQuery({ queryKey: ['kk', 'task', code], enabled: !!code, queryFn: () => api.get<FullTask>(`${M}/nhiem-vu/${encodeURIComponent(code!)}`, { branchCode: branchCode || undefined }) });
   useEffect(() => {
     const f = cur.data;
     if (!f) return;
@@ -92,7 +92,7 @@ export function NhiemVuForm({ code, branchCode, onClose, onSaved }: { code: stri
         ...(code ? { code, version } : {}), branchCode: branch, warehouseCode: warehouse.trim(), kind, countDate, dueAt: `${dueDate}T23:59:00+07:00`, note: note.trim(),
         counters: toShop ? [] : counters, toShop, skus: picks.map((p) => ({ sku: p.sku, risk: p.risk, reason: p.reason })), assign,
       });
-      onSaved(r.task.code, assign ? `Đã giao nhiệm vụ ${r.task.code} cho ${toShop ? `cửa hàng ${branch}` : counters.map((c) => c.name).join(', ')}` : `Đã lưu nháp nhiệm vụ ${r.task.code}`);
+      onSaved(r.task.code, assign ? `Đã giao nhiệm vụ ${r.task.code} cho ${toShop ? `cửa hàng ${branch}` : counters.map((c) => c.name).join(', ')}` : `Đã lưu nháp nhiệm vụ ${r.task.code}`, branch);
     } catch (err) { setError(errorText(err)); setErrs(fieldErrors(err)); } finally { setBusy(false); }
   };
 

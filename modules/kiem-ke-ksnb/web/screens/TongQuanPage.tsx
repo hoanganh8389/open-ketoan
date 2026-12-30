@@ -1,9 +1,9 @@
-// [2026-12-22 10:15 AM kiennt] NT-KHO-018 — tên màn bằng tiếng Việt: KSNB01 Tổng quan kiểm soát nội bộ, KSNB05 Xử lý cảnh báo kiểm soát (đóng góp)
+// [2026-12-22 10:15 AM kiennt] NT-KHO-020 — tên màn bằng tiếng Việt: KSNB01 Tổng quan kiểm soát nội bộ, KSNB05 Xử lý cảnh báo kiểm soát (đóng góp)
 /**
- * KSNB01 Tổng quan kiểm soát nội bộ (NT-KHO-018): 10 chỉ số kiểm soát theo kỳ (KPI-04, KPI-07 chưa có nguồn → "—"), tỷ lệ chênh lệch kiểm kê
+ * KSNB01 Tổng quan kiểm soát nội bộ (NT-KHO-020): 10 chỉ số kiểm soát theo kỳ (KPI-04, KPI-07 chưa có nguồn → "—"), tỷ lệ chênh lệch kiểm kê
  * theo cửa hàng, mặt hàng lệch lớn nhất, cảnh báo đang mở. Bấm cửa hàng → KSNB02, mặt hàng → KSNB03, chứng từ → KSNB04 (tối đa 3 lần bấm).
  */
-// [2026-12-19 10:57 AM kiennt] NT-KHO-018 — màn KSNB01 tổng quan và điều hướng KSNB02–04 (đóng góp)
+// [2026-12-19 10:57 AM kiennt] NT-KHO-020 — màn KSNB01 tổng quan và điều hướng KSNB02–04 (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, Loading, PageHeader, ThanhDanhSach, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { LEVEL, M, kpiBad, kpiText, leftText, moneyText, monthStart, qtyText, today, type Alert, type DiffLine, type KpiDef, type Kpis } from '../lib';
@@ -35,14 +35,14 @@ export function TongQuanPage() {
       {nav.v === 'tong' && <TongQuan from={from} to={to} go={go} />}
       {nav.v === 'cua-hang' && <CuaHangView branch={nav.branch} from={from} to={to} go={go} />}
       {nav.v === 'giao-dich' && <GiaoDichView branch={nav.branch} sku={nav.sku} from={from} to={to} go={go} />}
-      {nav.v === 'chung-tu' && <ChungTuView docRef={nav.ref} go={go} />}
+      {nav.v === 'chung-tu' && <ChungTuView docRef={nav.ref} branch={nav.branch} go={go} />}
     </div>
   );
 }
 
 function TongQuan({ from, to, go }: { from: string; to: string; go: (n: Nav) => void }) {
   const api = useApi();
-  const [alert, setAlert] = useState<string | null>(null);
+  const [alert, setAlert] = useState<Alert | null>(null);
   const q = useQuery({ queryKey: ['ksnb', 'tong', from, to], queryFn: () => api.get<Resp>(`${M}/ksnb/tong-quan`, { from, to }) });
   if (q.isLoading) return <Loading />;
   if (q.error || !q.data) return <ErrorBox error={q.error ? errorText(q.error) : 'Không tải được'} />;
@@ -107,10 +107,10 @@ function TongQuan({ from, to, go }: { from: string; to: string; go: (n: Nav) => 
         </div>
         <div className="card" style={{ flex: '1 1 480px' }}>
           <div className="tieu-de-the" style={{ padding: 8 }}>Cảnh báo đang mở</div>
-          <DataGrid<Alert> rows={d.alerts} columns={alertCols} rowKey={(a) => a.code} storageKey="ksnb-canh-bao-mo" onRowClick={(a) => setAlert(a.code)} emptyText="Không có cảnh báo đang mở." footerLabel={false} />
+          <DataGrid<Alert> rows={d.alerts} columns={alertCols} rowKey={(a) => a.code} storageKey="ksnb-canh-bao-mo" onRowClick={(a) => setAlert(a)} emptyText="Không có cảnh báo đang mở." footerLabel={false} />
         </div>
       </div>
-      {alert && <CanhBaoForm code={alert} onClose={() => { setAlert(null); void q.refetch(); }} onOpenRef={(r) => { setAlert(null); go({ v: 'chung-tu', ref: r }); }} />}
+      {alert && <CanhBaoForm code={alert.code} branchCode={alert.branchCode} onClose={() => { setAlert(null); void q.refetch(); }} onOpenRef={(r) => { setAlert(null); go({ v: 'chung-tu', ref: r, branch: alert.branchCode }); }} />}
     </>
   );
 }

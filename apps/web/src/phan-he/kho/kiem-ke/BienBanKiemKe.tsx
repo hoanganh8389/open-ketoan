@@ -103,7 +103,7 @@ export function BienBanKiemKe({ value, onClose, onChanged }: { value: KkDoc; onC
     setBusy(true); setErr('');
     try {
       const b = await kkApi.book({ branchCode: v.branchCode, warehouse: v.warehouseCode, date: v.countDate, ...(v.id ? { exceptId: v.id } : {}) });
-      // [2026-12-23 02:23 PM kiennt] NT-KHO-018 — tồn đã trừ đơn máy bán chờ chốt ngày; dòng từ nhiệm vụ kiểm kê giữ nguyên (đóng góp)
+      // [2026-12-23 02:23 PM kiennt] NT-KHO-020 — tồn đã trừ đơn máy bán chờ chốt ngày; dòng từ nhiệm vụ kiểm kê giữ nguyên (đóng góp)
       const giu = v.lines.filter(tuNhiemVu).length;
       set({ warehouseCode: b.warehouse, lines: ghepSoTon(v.lines, b.lines) });
       setMsg([`Đã lấy ${b.lines.length} dòng theo sổ kho ${b.warehouse || 'mặc định'} đến ${viDate(v.countDate)}.`,

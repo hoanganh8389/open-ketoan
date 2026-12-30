@@ -1,6 +1,6 @@
-// [2026-12-22 04:29 PM kiennt] NT-KHO-018 — màn KSNB06 Giải trình cảnh báo cho cửa hàng (quyền giai-trinh) (đóng góp)
+// [2026-12-22 04:29 PM kiennt] NT-KHO-020 — màn KSNB06 Giải trình cảnh báo cho cửa hàng (quyền giai-trinh) (đóng góp)
 /**
- * KSNB06 Giải trình cảnh báo (NT-KHO-018): cửa hàng xem cảnh báo của chi nhánh mình mà kiểm soát nội bộ yêu cầu giải trình, gửi giải trình và xem lại
+ * KSNB06 Giải trình cảnh báo (NT-KHO-020): cửa hàng xem cảnh báo của chi nhánh mình mà kiểm soát nội bộ yêu cầu giải trình, gửi giải trình và xem lại
  * cảnh báo đã gửi. Máy chủ không trả ghi chú xác minh, kết luận, lý do (RS-03).
  */
 import { useState } from 'react';

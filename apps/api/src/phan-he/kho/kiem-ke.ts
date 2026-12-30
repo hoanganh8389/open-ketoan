@@ -203,7 +203,7 @@ export async function bookStock(trx: Db, tenantId: string, q: { branchCode: stri
   };
 }
 
-// [2026-12-23 02:23 PM kiennt] NT-KHO-018 — Lấy số tồn trừ đơn máy bán chờ chốt ngày (nghiep-vu/68: tồn luôn trừ ngay) (đóng góp)
+// [2026-12-23 02:23 PM kiennt] NT-KHO-020 — Lấy số tồn trừ đơn máy bán chờ chốt ngày (nghiep-vu/68: tồn luôn trừ ngay) (đóng góp)
 export interface ChungTuCho {
   docKey: string; docType: 'sale' | 'sale_return'; date: string; originalDocKey: string;
   lines: { sku: string; itemId: string; name: string; unit: string; warehouse: string; lotNo: string; expDate: string | null; qty: number }[];

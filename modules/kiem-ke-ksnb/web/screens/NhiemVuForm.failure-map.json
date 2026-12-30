@@ -57,7 +57,7 @@
         "module"
       ],
       "hint": "Vui lòng chọn ít nhất một người đếm.",
-      "test": "apps/api/test/nt-kho-018-kiem-ke-ksnb.test.ts#KK_NO_COUNTER",
+      "test": "apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts#KK_NO_COUNTER",
       "basis": "Q-CHUNG-06 (ca 2)"
     },
     {
@@ -74,7 +74,7 @@
         "module"
       ],
       "hint": "SKU X đang nằm trong nhiệm vụ Y, không thể thêm.",
-      "test": "apps/api/test/nt-kho-018-kiem-ke-ksnb.test.ts#KK_SKU_BUSY",
+      "test": "apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts#KK_SKU_BUSY",
       "basis": "Q-CHUNG-06 (ca 3)"
     },
     {
@@ -90,7 +90,7 @@
         "module"
       ],
       "hint": "Tải lại nhiệm vụ",
-      "test": "apps/api/test/nt-kho-018-kiem-ke-ksnb.test.ts#409",
+      "test": "apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts#409",
       "basis": "Q-CHUNG-03"
     },
     {
@@ -108,7 +108,7 @@
         "module"
       ],
       "hint": "Nhập lý do huỷ",
-      "test": "apps/api/test/nt-kho-018-kiem-ke-ksnb.test.ts#KK_REASON",
+      "test": "apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts#KK_REASON",
       "basis": "Q-CHUNG-06"
     },
     {
@@ -125,7 +125,7 @@
         "module"
       ],
       "hint": "Nhờ người có quyền lập kiểm kê",
-      "test": "apps/api/test/nt-kho-018-kiem-ke-ksnb.test.ts#403",
+      "test": "apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts#403",
       "basis": "Q-CHUNG-01"
     }
   ]

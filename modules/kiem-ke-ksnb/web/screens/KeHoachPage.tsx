@@ -1,9 +1,9 @@
 /**
- * KK01 Kế hoạch kiểm kê (NT-KHO-018): danh sách nhiệm vụ theo kỳ / chi nhánh / trạng thái; Tạo nhiệm vụ (KK02), mở nhiệm vụ để chốt và
+ * KK01 Kế hoạch kiểm kê (NT-KHO-020): danh sách nhiệm vụ theo kỳ / chi nhánh / trạng thái; Tạo nhiệm vụ (KK02), mở nhiệm vụ để chốt và
  * đối chiếu (KK06) hoặc lập biên bản chênh lệch (KK07). Khuôn MH11: ThanhDanhSach + DataGrid sát mép, việc trên dòng ở thanh "Đã chọn".
  */
-// [2026-12-19 10:57 AM kiennt] NT-KHO-018 — màn KK01 kế hoạch kiểm kê (đóng góp)
-// [2026-12-22 03:36 PM kiennt] NT-KHO-018 — nhiệm vụ kiểm kê mù (RS-01) để trống cột lệch (đóng góp)
+// [2026-12-19 10:57 AM kiennt] NT-KHO-020 — màn KK01 kế hoạch kiểm kê (đóng góp)
+// [2026-12-22 03:36 PM kiennt] NT-KHO-020 — nhiệm vụ kiểm kê mù (RS-01) để trống cột lệch (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, KpiCards, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { countersText, KIND, M, P, TASK, dateText, moneyText, monthStart, today, type TaskItem, type TaskStatus } from '../lib';
@@ -19,8 +19,8 @@ export function KeHoachPage() {
   const [to, setTo] = useState(today());
   const [branches, setBranches] = useState('');
   const [status, setStatus] = useState<TaskStatus | ''>('');
-  const [form, setForm] = useState<{ code: string | null } | null>(null);
-  const [view, setView] = useState<string | null>(null);
+  const [form, setForm] = useState<{ code: string | null; branch: string } | null>(null);
+  const [view, setView] = useState<{ code: string; branch: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const branch = branches.split(',').filter(Boolean).length === 1 ? branches : '';
@@ -37,7 +37,7 @@ export function KeHoachPage() {
   const editable = (t: TaskItem) => t.status === 'nhap' || (t.status === 'da-giao' && !t.startedAt);
   const header = { title: 'Kế hoạch kiểm kê', code: 'KK01', subtitle: 'Giao nhiệm vụ kiểm kê theo rủi ro, theo dõi tiến độ đếm, chốt kết quả và lập biên bản chênh lệch.' };
 
-  // [2026-12-22 11:00 AM kiennt] NT-KHO-018 — số lệch / vượt ngưỡng chỉ hiện sau khi nhân viên nộp kết quả, như bản thiết kế (đóng góp)
+  // [2026-12-22 11:00 AM kiennt] NT-KHO-020 — số lệch / vượt ngưỡng chỉ hiện sau khi nhân viên nộp kết quả, như bản thiết kế (đóng góp)
   const daNop = (r: TaskItem) => !r.blind && ['cho-dem-2', 'cho-chot', 'da-chot', 'da-lap-bb', 'hoan-thanh'].includes(r.status);
   const columns: GridColumn<TaskItem>[] = [
     { key: 'code', header: 'Mã nhiệm vụ', type: 'code', width: 170 },
@@ -74,7 +74,7 @@ export function KeHoachPage() {
         <ThanhDanhSach huongDan="kiem-ke-ksnb" lamMoi={() => void q.refetch()} bang={nb}
           ky={{ from, to, onChange: (f, t) => { setFrom(f); setTo(t); } }}
           chiNhanh={{ value: branches, onChange: setBranches }}
-          them={can(P.kkLap) ? { chinh: { key: 'them', label: 'Tạo nhiệm vụ', onClick: () => { setNotice(null); setForm({ code: null }); } }, luaChon: [] } : undefined}
+          them={can(P.kkLap) ? { chinh: { key: 'them', label: 'Tạo nhiệm vụ', onClick: () => { setNotice(null); setForm({ code: null, branch }); } }, luaChon: [] } : undefined}
           boLoc={bl.boLoc(
             <label>Trạng thái <select className="input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value as TaskStatus | '')} title="Lọc theo trạng thái nhiệm vụ">
               <option value="">Tất cả</option>
@@ -83,22 +83,22 @@ export function KeHoachPage() {
           )}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: (
             <>
-              <button type="button" className="btn btn-sm" disabled={!sel} title={sel ? 'Mở nhiệm vụ: đối chiếu, chốt, biên bản' : 'Chọn một dòng ở bảng'} onClick={() => sel && setView(sel.code)}>Mở</button>
+              <button type="button" className="btn btn-sm" disabled={!sel} title={sel ? 'Mở nhiệm vụ: đối chiếu, chốt, biên bản' : 'Chọn một dòng ở bảng'} onClick={() => sel && setView({ code: sel.code, branch: sel.branchCode })}>Mở</button>
               {can(P.kkLap) && (
                 <button type="button" className="btn btn-sm" disabled={!sel || !editable(sel)} title={!sel ? 'Chọn một dòng ở bảng' : editable(sel) ? 'Sửa nhiệm vụ' : 'Chỉ sửa nhiệm vụ Nháp, hoặc Đã giao mà chưa ai đếm'}
-                  onClick={() => sel && setForm({ code: sel.code })}>Sửa</button>
+                  onClick={() => sel && setForm({ code: sel.code, branch: sel.branchCode })}>Sửa</button>
               )}
             </>
           ) }} />
         <DataGrid<TaskItem> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={[ch.cot, ...columns]} rowKey={(r) => r.code} storageKey="kk-ke-hoach" exportName="ke-hoach-kiem-ke"
-          emptyText={`Không có nhiệm vụ kiểm kê từ ${dateText(from)} đến ${dateText(to)}.`} onRowDoubleClick={(r) => setView(r.code)}
+          emptyText={`Không có nhiệm vụ kiểm kê từ ${dateText(from)} đến ${dateText(to)}.`} onRowDoubleClick={(r) => setView({ code: r.code, branch: r.branchCode })}
           note={s ? `${s.total} nhiệm vụ · giá trị lệch ${moneyText(rows.reduce((a, r) => a + (daNop(r) ? r.diffValue ?? 0 : 0), 0))}` : undefined} />
       </div>
       {form && (
-        <NhiemVuForm code={form.code} branchCode={branch} onClose={() => setForm(null)}
-          onSaved={(code, msg) => { setNotice(msg); setForm(null); void q.refetch(); if (code) setView(code); }} />
+        <NhiemVuForm code={form.code} branchCode={form.branch} onClose={() => setForm(null)}
+          onSaved={(code, msg, b) => { setNotice(msg); setForm(null); void q.refetch(); setView({ code, branch: b }); }} />
       )}
-      {view && <DoiChieuView code={view} onClose={() => { setView(null); void q.refetch(); }} onEdit={(c) => { setView(null); setForm({ code: c }); }} />}
+      {view && <DoiChieuView code={view.code} branchCode={view.branch} onClose={() => { setView(null); void q.refetch(); }} onEdit={(c) => { setView(null); setForm({ code: c, branch: view.branch }); }} />}
     </div>
   );
 }

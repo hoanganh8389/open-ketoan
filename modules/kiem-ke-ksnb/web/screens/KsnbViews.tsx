@@ -1,7 +1,7 @@
 /**
- * KSNB02 Chi tiết cửa hàng · KSNB03 Giao dịch gốc theo mặt hàng · KSNB04 Chứng từ và nhật ký (NT-KHO-018). Chỉ xem.
+ * KSNB02 Chi tiết cửa hàng · KSNB03 Giao dịch gốc theo mặt hàng · KSNB04 Chứng từ và nhật ký (NT-KHO-020). Chỉ xem.
  */
-// [2026-12-19 10:57 AM kiennt] NT-KHO-018 — màn KSNB02, KSNB03, KSNB04 (đóng góp)
+// [2026-12-19 10:57 AM kiennt] NT-KHO-020 — màn KSNB02, KSNB03, KSNB04 (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, Loading, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import {
@@ -26,7 +26,7 @@ export function CuaHangView({ branch, from, to, go }: { branch: string; from: st
   const q = useQuery({
     queryKey: ['ksnb', 'cua-hang', branch, from, to],
     queryFn: () => api.get<{ branch: { code: string; name: string }; kpis: Kpis; defs: KpiDef[]; tasks: TaskItem[]; diffs: DiffLine[]; alerts: Alert[]; lots: { warehouseCode: string; sku: string; lotNo: string; expDate: string; qty: number }[] }>(
-      `${M}/ksnb/cua-hang/${encodeURIComponent(branch)}`, { from, to }),
+      `${M}/ksnb/cua-hang/${encodeURIComponent(branch)}`, { branchCode: branch, from, to }),
   });
   if (q.isLoading) return <Loading />;
   if (q.error || !q.data) return <ErrorBox error={q.error ? errorText(q.error) : 'Không tải được'} />;
@@ -50,7 +50,7 @@ export function CuaHangView({ branch, from, to, go }: { branch: string; from: st
       </div>
       <div className="card" style={{ marginBottom: 8 }}>
         <div className="tieu-de-the" style={{ padding: 8 }}>Nhiệm vụ kiểm kê trong kỳ — bấm để xem chứng từ và nhật ký</div>
-        <DataGrid<TaskItem> rows={d.tasks} rowKey={(r) => r.code} storageKey="ksnb-ch-nhiem-vu" onRowClick={(r) => go({ v: 'chung-tu', ref: `KK:${r.code}` })} emptyText="Không có nhiệm vụ trong kỳ."
+        <DataGrid<TaskItem> rows={d.tasks} rowKey={(r) => r.code} storageKey="ksnb-ch-nhiem-vu" onRowClick={(r) => go({ v: 'chung-tu', ref: `KK:${r.code}`, branch })} emptyText="Không có nhiệm vụ trong kỳ."
           columns={[
             { key: 'code', header: 'Mã nhiệm vụ', type: 'code', width: 170 }, { key: 'countDate', header: 'Ngày kiểm', type: 'date', width: 95 },
             { key: 'kind', header: 'Loại', width: 95, value: (r) => KIND[r.kind] }, { key: 'status', header: 'Trạng thái', width: 130, value: (r) => TASK[r.status] },
@@ -70,7 +70,7 @@ export function CuaHangView({ branch, from, to, go }: { branch: string; from: st
               { key: 'qty', header: 'Tồn', type: 'qty', width: 80 }, { key: 'warehouseCode', header: 'Kho', type: 'code', width: 80 }]} />
         </div>
       </div>
-      {alert && <CanhBaoForm code={alert} onClose={() => { setAlert(null); void q.refetch(); }} onOpenRef={(r) => { setAlert(null); go({ v: 'chung-tu', ref: r }); }} />}
+      {alert && <CanhBaoForm code={alert} branchCode={branch} onClose={() => { setAlert(null); void q.refetch(); }} onOpenRef={(r) => { setAlert(null); go({ v: 'chung-tu', ref: r, branch }); }} />}
     </>
   );
 }
@@ -91,7 +91,7 @@ export function GiaoDichView({ branch, sku, from, to, go }: { branch: string; sk
       <div className="muted" style={{ marginBottom: 6 }}>Tồn đầu kỳ {qtyText(d.opening)} · tồn cuối kỳ {qtyText(d.closing)} · từ {dateText(from)} đến {dateText(to)}</div>
       <div className="card" style={{ marginBottom: 8 }}>
         <div className="tieu-de-the" style={{ padding: 8 }}>Thẻ kho — bấm số chứng từ để xem chứng từ</div>
-        <DataGrid<Move> rows={d.moves} rowKey={(r, i) => `${r.docKey}|${i}`} storageKey="ksnb-the-kho" exportName={`the-kho-${branch}-${sku}`} onRowClick={(r) => go({ v: 'chung-tu', ref: r.docKey })}
+        <DataGrid<Move> rows={d.moves} rowKey={(r, i) => `${r.docKey}|${i}`} storageKey="ksnb-the-kho" exportName={`the-kho-${branch}-${sku}`} onRowClick={(r) => go({ v: 'chung-tu', ref: r.docKey, branch })}
           emptyText="Không có phát sinh trong kỳ." columns={[
             { key: 'docDate', header: 'Ngày', type: 'date', width: 95 }, { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 150 },
             { key: 'docType', header: 'Loại', width: 130 }, { key: 'kind', header: 'Dòng kho', width: 120 }, { key: 'warehouseCode', header: 'Kho', type: 'code', width: 80 },
@@ -103,7 +103,7 @@ export function GiaoDichView({ branch, sku, from, to, go }: { branch: string; sk
       <div className="row" style={{ gap: 8, alignItems: 'flex-start', flexWrap: 'wrap' }}>
         <div className="card" style={{ flex: '1 1 480px' }}>
           <div className="tieu-de-the" style={{ padding: 8 }}>Các lần kiểm kê có lệch</div>
-          <DataGrid<DiffLine> rows={d.counts} rowKey={(r) => r.taskCode} storageKey="ksnb-gd-kiem" onRowClick={(r) => go({ v: 'chung-tu', ref: `KK:${r.taskCode}` })} emptyText="Không có lần kiểm lệch trong kỳ." footerLabel={false}
+          <DataGrid<DiffLine> rows={d.counts} rowKey={(r) => r.taskCode} storageKey="ksnb-gd-kiem" onRowClick={(r) => go({ v: 'chung-tu', ref: `KK:${r.taskCode}`, branch })} emptyText="Không có lần kiểm lệch trong kỳ." footerLabel={false}
             columns={[{ key: 'countDate', header: 'Ngày', type: 'date', width: 95 }, { key: 'taskCode', header: 'Nhiệm vụ', type: 'code', width: 160 }, { key: 'book', header: 'Sổ', type: 'qty', width: 70 },
               { key: 'result', header: 'Thực tế', type: 'qty', width: 75 }, { key: 'diffValue', header: 'Giá trị lệch', type: 'money', width: 110 }]} />
         </div>
@@ -118,9 +118,9 @@ export function GiaoDichView({ branch, sku, from, to, go }: { branch: string; sk
 
 type SoKho = { type: 'so-kho'; ref: string; header: { docNo: string; docType: string; docDate: string; receivedAt: string | null; branchCode: string; warehouseCode: string; partner: string }; lines: { sku: string; name: string; unit: string; kind: string; qty: number; warehouseCode: string }[] };
 type TaskDoc = FullTask & { type: 'nhiem-vu' | 'bien-ban'; ref: string };
-export function ChungTuView({ docRef, go }: { docRef: string; go: Go }) {
+export function ChungTuView({ docRef, branch, go }: { docRef: string; branch: string; go: Go }) {
   const api = useApi();
-  const q = useQuery({ queryKey: ['ksnb', 'chung-tu', docRef], queryFn: () => api.get<SoKho | TaskDoc>(`${M}/ksnb/chung-tu/${encodeURIComponent(docRef)}`) });
+  const q = useQuery({ queryKey: ['ksnb', 'chung-tu', docRef], queryFn: () => api.get<SoKho | TaskDoc>(`${M}/ksnb/chung-tu/${encodeURIComponent(docRef)}`, { branchCode: branch }) });
   if (q.isLoading) return <Loading />;
   if (q.error || !q.data) return <ErrorBox error={q.error ? errorText(q.error) : 'Không tải được'} />;
   const d = q.data;

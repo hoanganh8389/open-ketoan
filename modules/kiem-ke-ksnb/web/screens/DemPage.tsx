@@ -1,11 +1,11 @@
 /**
- * KK03 Nhiệm vụ của tôi (NT-KHO-018) — giao diện điện thoại: nhiệm vụ đếm lần một (được giao) và đếm lần hai (được chọn). Mở nhiệm vụ → KK04 / KK05.
+ * KK03 Nhiệm vụ của tôi (NT-KHO-020) — giao diện điện thoại: nhiệm vụ đếm lần một (được giao) và đếm lần hai (được chọn). Mở nhiệm vụ → KK04 / KK05.
  * Mở màn này là ghi tên người đếm vào danh sách chọn của chi nhánh (KK02).
  */
-// [2026-12-19 10:57 AM kiennt] NT-KHO-018 — màn KK03 nhiệm vụ của tôi (đóng góp)
-// [2026-12-22 02:10 PM kiennt] NT-KHO-018 — máy tính hiện danh sách dạng bảng (ThanhDanhSach + DataGrid gọn), điện thoại giữ dạng thẻ (đóng góp)
-// [2026-12-22 03:36 PM kiennt] NT-KHO-018 — thu độ rộng cột, hết thanh cuộn ngang trên máy tính (đóng góp)
-// [2026-12-23 09:26 AM kiennt] NT-KHO-018 — đánh dấu trễ hạn, bị trả lại; báo kết quả sau khi nộp (đóng góp)
+// [2026-12-19 10:57 AM kiennt] NT-KHO-020 — màn KK03 nhiệm vụ của tôi (đóng góp)
+// [2026-12-22 02:10 PM kiennt] NT-KHO-020 — máy tính hiện danh sách dạng bảng (ThanhDanhSach + DataGrid gọn), điện thoại giữ dạng thẻ (đóng góp)
+// [2026-12-22 03:36 PM kiennt] NT-KHO-020 — thu độ rộng cột, hết thanh cuộn ngang trên máy tính (đóng góp)
+// [2026-12-23 09:26 AM kiennt] NT-KHO-020 — đánh dấu trễ hạn, bị trả lại; báo kết quả sau khi nộp (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, Loading, PageHeader, ThanhDanhSach, errorText, useApi, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { KIND, M, TASK, readQueue, returnText, timeText, useWide, type Person, type Returned, type TaskKind, type TaskStatus } from '../lib';

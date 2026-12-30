@@ -1,12 +1,12 @@
-// [2026-12-22 10:15 AM kiennt] NT-KHO-018 — tên màn bằng tiếng Việt: KSNB01 Tổng quan kiểm soát nội bộ, KSNB05 Xử lý cảnh báo kiểm soát (đóng góp)
-// [2026-12-22 11:00 AM kiennt] NT-KHO-018 — lỗi ô dùng lớp o-loi-chu của khung (chữ đỏ) — trước đây field-error không có kiểu, hiện chữ đen (đóng góp)
-// [2026-12-21 04:09 PM kiennt] NT-KHO-018 — thân hộp thoại (.modal-body) là lưới ô: bọc nội dung trong .full, cụm ô dùng .form-grid — hết vỡ bố cục (đóng góp)
+// [2026-12-22 10:15 AM kiennt] NT-KHO-020 — tên màn bằng tiếng Việt: KSNB01 Tổng quan kiểm soát nội bộ, KSNB05 Xử lý cảnh báo kiểm soát (đóng góp)
+// [2026-12-22 11:00 AM kiennt] NT-KHO-020 — lỗi ô dùng lớp o-loi-chu của khung (chữ đỏ) — trước đây field-error không có kiểu, hiện chữ đen (đóng góp)
+// [2026-12-21 04:09 PM kiennt] NT-KHO-020 — thân hộp thoại (.modal-body) là lưới ô: bọc nội dung trong .full, cụm ô dùng .form-grid — hết vỡ bố cục (đóng góp)
 /**
- * KSNB05 Xử lý cảnh báo (NT-KHO-018): danh sách cảnh báo theo kỳ / cửa hàng / trạng thái / mức / loại; Tạo cảnh báo thủ công, Quét cảnh báo
+ * KSNB05 Xử lý cảnh báo (NT-KHO-020): danh sách cảnh báo theo kỳ / cửa hàng / trạng thái / mức / loại; Tạo cảnh báo thủ công, Quét cảnh báo
  * cận hạn; mở cảnh báo để xử lý. Cửa hàng giải trình ở màn riêng KSNB06 (GiaiTrinhPage).
  */
-// [2026-12-22 04:29 PM kiennt] NT-KHO-018 — bỏ nhánh cửa hàng khỏi KSNB05 (màn khoá theo control-read), chuyển sang KSNB06 (đóng góp)
-// [2026-12-19 10:57 AM kiennt] NT-KHO-018 — màn KSNB05 xử lý cảnh báo (đóng góp)
+// [2026-12-22 04:29 PM kiennt] NT-KHO-020 — bỏ nhánh cửa hàng khỏi KSNB05 (màn khoá theo control-read), chuyển sang KSNB06 (đóng góp)
+// [2026-12-19 10:57 AM kiennt] NT-KHO-020 — màn KSNB05 xử lý cảnh báo (đóng góp)
 import { useState } from 'react';
 import { BranchPicker, DataGrid, ErrorBox, Field, KpiCards, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { ALERT, ALERT_KIND, LEVEL, M, P, fieldErrors, leftText, moneyText, monthStart, today, type Alert, type AlertKind, type AlertLevel, type AlertStatus } from '../lib';
@@ -22,7 +22,7 @@ export function CanhBaoPage() {
   const [to, setTo] = useState(today());
   const [branches, setBranches] = useState('');
   const [loc, setLoc] = useState<Loc>({ status: '', level: '', kind: '' });
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<{ code: string; branchCode: string } | null>(null);
   const [tao, setTao] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -84,16 +84,16 @@ export function CanhBaoPage() {
             </>,
           )} />
         <DataGrid<Alert> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={columns} rowKey={(a) => a.code} storageKey="ksnb-canh-bao" exportName="canh-bao-ksnb"
-          onRowClick={(a) => setOpen(a.code)} rowClassName={(a) => (a.overdue ? 'mh-bad' : '')} emptyText="Không có cảnh báo."
+          onRowClick={(a) => setOpen({ code: a.code, branchCode: a.branchCode })} rowClassName={(a) => (a.overdue ? 'mh-bad' : '')} emptyText="Không có cảnh báo."
           note={rows.length ? `Tổng giá trị ${moneyText(rows.reduce((x, a) => x + a.value, 0))}` : undefined} />
       </div>
-      {open && <CanhBaoForm code={open} onClose={() => { setOpen(null); void q.refetch(); }} />}
-      {tao && <TaoCanhBao onClose={() => setTao(false)} onDone={(c) => { setTao(false); setNotice(`Đã tạo cảnh báo ${c}.`); void q.refetch(); setOpen(c); }} />}
+      {open && <CanhBaoForm code={open.code} branchCode={open.branchCode} onClose={() => { setOpen(null); void q.refetch(); }} />}
+      {tao && <TaoCanhBao onClose={() => setTao(false)} onDone={(c, b) => { setTao(false); setNotice(`Đã tạo cảnh báo ${c}.`); void q.refetch(); setOpen({ code: c, branchCode: b }); }} />}
     </div>
   );
 }
 
-function TaoCanhBao({ onClose, onDone }: { onClose: () => void; onDone: (code: string) => void }) {
+function TaoCanhBao({ onClose, onDone }: { onClose: () => void; onDone: (code: string, branch: string) => void }) {
   const api = useApi();
   const [branch, setBranch] = useState('');
   const [object, setObject] = useState('');
@@ -113,7 +113,7 @@ function TaoCanhBao({ onClose, onDone }: { onClose: () => void; onDone: (code: s
     setBusy(true); setError(null);
     try {
       const r = await api.post<{ alert: Alert }>(`${M}/canh-bao`, { branchCode: branch, object, level, rule, sku: sku || undefined, note: note || undefined });
-      onDone(r.alert.code);
+      onDone(r.alert.code, branch);
     } catch (err) { setError(errorText(err)); setErrs(fieldErrors(err)); } finally { setBusy(false); }
   };
   return (

@@ -1,5 +1,5 @@
-<!-- [2026-12-19 10:57 AM kiennt] NT-KHO-018 — kiểm kê bằng điện thoại + Dashboard kiểm soát nội bộ theo bản thiết kế "Demo Kiểm kê và Dashboard KSNB" (đóng góp) -->
-# NT-KHO-018 — Kiểm kê bằng điện thoại và Dashboard kiểm soát nội bộ
+<!-- [2026-12-19 10:57 AM kiennt] NT-KHO-020 — kiểm kê bằng điện thoại + Dashboard kiểm soát nội bộ theo bản thiết kế "Demo Kiểm kê và Dashboard KSNB" (đóng góp) -->
+# NT-KHO-020 — Kiểm kê bằng điện thoại và Dashboard kiểm soát nội bộ
 
 **Trạng thái:** Nháp — đổi yêu cầu 22/12/2026 (mục 2a, 2b, 2c), chờ chốt lại trước khi code tiếp · **Module:** `kiem-ke-ksnb` (`modules/kiem-ke-ksnb`, schema `mod_kiem_ke_ksnb`) · **Nhánh:** `feat/ksnb-kiem-ke-dashboard`
 
@@ -17,24 +17,24 @@ chênh lệch được ghi sổ bằng **biên bản kiểm kê KHO02 sẵn có*
 | KK07 | Giải trình chênh lệch (đầu vào cho biên bản xác minh của KHO02 — mục 2b) | Cửa hàng trưởng; KSNB, Ban điều hành xem | (mở từ KK01 / KK06) |
 | KSNB01 | Tổng quan kiểm soát nội bộ | Ban điều hành, KSNB | `/app/kiem-ke-ksnb/ksnb` |
 | KSNB02 | Chi tiết cửa hàng | Ban điều hành, KSNB | (bấm cột / dòng cửa hàng) |
-| KSNB02 · thẻ **Xuất huỷ / dùng nội bộ** <!-- [2026-12-22 09:35 AM kiennt] NT-KHO-018 — bổ sung kiểm soát xuất huỷ và xuất dùng nội bộ (mục 2a) (đóng góp) --> | Phiếu xuất điều chỉnh (BH06) của cửa hàng theo nhóm lý do, định mức dùng nội bộ | Ban điều hành, KSNB | (thẻ trong KSNB02) |
+| KSNB02 · thẻ **Xuất huỷ / dùng nội bộ** <!-- [2026-12-22 09:35 AM kiennt] NT-KHO-020 — bổ sung kiểm soát xuất huỷ và xuất dùng nội bộ (mục 2a) (đóng góp) --> | Phiếu xuất điều chỉnh (BH06) của cửa hàng theo nhóm lý do, định mức dùng nội bộ | Ban điều hành, KSNB | (thẻ trong KSNB02) |
 | KSNB03 | Giao dịch gốc theo mặt hàng | Ban điều hành, KSNB | (bấm SKU) |
 | KSNB04 | Chứng từ và nhật ký | Ban điều hành, KSNB | (bấm số chứng từ) |
 | KSNB05 | Xử lý cảnh báo kiểm soát | KSNB | `/app/kiem-ke-ksnb/canh-bao` |
-| KSNB06 | Giải trình cảnh báo <!-- [2026-12-22 04:29 PM kiennt] NT-KHO-018 — lối vào cho cửa hàng (đóng góp) --> | Cửa hàng trưởng | `/app/kiem-ke-ksnb/giai-trinh` |
+| KSNB06 | Giải trình cảnh báo <!-- [2026-12-22 04:29 PM kiennt] NT-KHO-020 — lối vào cho cửa hàng (đóng góp) --> | Cửa hàng trưởng | `/app/kiem-ke-ksnb/giai-trinh` |
 
 ### Quyền (HT12)
 
-| Quyền | Việc | Vai trò mặc định |
+| Quyền | Việc | Vị trí mặc định (`modules/phan-quyen/vai-tro-nen.json`) — chờ chốt |
 |---|---|---|
-| `kiem-ke-ksnb:count-task-read` | Xem nhiệm vụ, đối chiếu, biên bản | chủ, KTT, kế toán, kiểm soát, nhân viên, xem |
-| `kiem-ke-ksnb:count-task-manage` | Tạo / giao / huỷ nhiệm vụ, chọn người đếm lần hai, trả lại, chốt, lập và gửi biên bản | chủ, KTT, kế toán |
-| `kiem-ke-ksnb:count-entry-create` | Đếm (chỉ nhiệm vụ được giao cho mình) | chủ, KTT, kế toán, nhân viên |
-| `kiem-ke-ksnb:control-read` | Dashboard KSNB01–04, danh sách cảnh báo | chủ, KTT, kiểm soát |
-| `kiem-ke-ksnb:alert-handle` | Nhận xử lý, yêu cầu giải trình, kết luận, tạo cảnh báo thủ công, quét cảnh báo | chủ, KTT, kiểm soát |
-| `kiem-ke-ksnb:alert-explain` | Xem cảnh báo chờ giải trình của chi nhánh mình, gửi giải trình | chủ, KTT, kế toán |
+| `kiem-ke-ksnb:count-task-read` | Xem nhiệm vụ, đối chiếu, biên bản | Quản lý shop, Thủ kho, Kế toán hàng hoá, Kế toán tổng hợp, Kế toán trưởng, Kiểm soát nội bộ, Giám đốc chi nhánh |
+| `kiem-ke-ksnb:count-task-manage` | Tạo / giao / huỷ nhiệm vụ, chọn người đếm lần hai, trả lại, chốt, lập và gửi biên bản | Quản lý shop, Thủ kho, Kế toán hàng hoá, Kế toán trưởng |
+| `kiem-ke-ksnb:count-entry-create` | Đếm (chỉ nhiệm vụ được giao cho mình) | Thu ngân / Nhân viên bán hàng, Quản lý shop, Thủ kho |
+| `kiem-ke-ksnb:control-read` | Dashboard KSNB01–04, danh sách cảnh báo | Kiểm soát nội bộ, Kế toán trưởng, Giám đốc chi nhánh, Giám đốc kinh doanh |
+| `kiem-ke-ksnb:alert-handle` | Nhận xử lý, yêu cầu giải trình, kết luận, tạo cảnh báo thủ công, quét cảnh báo | Kiểm soát nội bộ, Kế toán trưởng |
+| `kiem-ke-ksnb:alert-explain` | Xem cảnh báo chờ giải trình của chi nhánh mình, gửi giải trình | Quản lý shop, Thủ kho |
 
-Mọi danh sách lọc theo phạm vi chi nhánh của người dùng (vai trò gán theo chi nhánh).
+Chủ đơn vị có mọi quyền. Mọi danh sách lọc theo phạm vi chi nhánh của người dùng (vai trò gán theo chi nhánh); lệnh xem một nhiệm vụ, cảnh báo, cửa hàng, chứng từ nhận `branchCode` và từ chối khi mã đó khác chi nhánh của bản ghi.
 
 ## 2. Quy tắc nghiệp vụ (chốt mặc định, đổi được sau)
 
@@ -42,7 +42,7 @@ Mọi danh sách lọc theo phạm vi chi nhánh của người dùng (vai trò 
 |---|---|
 | BR-01 | Nhiệm vụ luôn **kiểm kê mù**: màn đếm không bao giờ trả tồn sổ sách, số đếm lần một (khi đếm lần hai) hay giá trị. |
 | GĐ-01 | Dòng **vượt ngưỡng** khi \|chênh lệch\| ≥ 5% tồn sổ **hoặc** \|chênh lệch\| × giá vốn ≥ 500.000 đ. Dòng vượt ngưỡng phải đếm lần hai bởi **người khác** (không phải người đã đếm lần một). |
-| GĐ-02 | Tồn sổ sách **chụp ở lần quét đầu** của từng SKU (tồn hiện có của chi nhánh × phân kho lúc đó, **đã trừ đơn máy bán đang chờ chốt ngày** — nghiep-vu/68); đối chiếu theo số đã chụp. <!-- [2026-12-23 01:44 PM kiennt] NT-KHO-018 — trừ đơn chờ chốt ngày (đóng góp) --> |
+| GĐ-02 | Tồn sổ sách **chụp ở lần quét đầu** của từng SKU (tồn hiện có của chi nhánh × phân kho lúc đó, **đã trừ đơn máy bán đang chờ chốt ngày** — nghiep-vu/68); đối chiếu theo số đã chụp. <!-- [2026-12-23 01:44 PM kiennt] NT-KHO-020 — trừ đơn chờ chốt ngày (đóng góp) --> |
 | GĐ-03 | Đề xuất SKU theo rủi ro: nhóm A = 20% mã có giá trị tồn cao nhất hoặc từng lệch trong 90 ngày (chu kỳ 7 ngày), B = 30% kế tiếp (14 ngày), C = còn lại (30 ngày). Ưu tiên mã đến hạn chu kỳ, nhóm A trước; tối đa 120 SKU. |
 | — | Một SKU không nằm trong hai nhiệm vụ đang mở cùng chi nhánh (MSG-KK-02). |
 | FR-06 | Không ai sửa được số đếm trên web. Cửa hàng trưởng chỉ **chốt** hoặc **trả lại đếm bổ sung** (ghi lý do; dòng trả lại xoá số đếm, nhiệm vụ về Đang đếm). |
@@ -72,7 +72,7 @@ Mọi danh sách lọc theo phạm vi chi nhánh của người dùng (vai trò 
 | KPI-11 | Tỷ lệ xuất huỷ | giá trị xuất nhóm **Huỷ** ÷ giá vốn hàng bán trong kỳ (cùng cách tính giá trị ở XH-02) | sổ kho (mục 2a) |
 | KPI-12 | Dùng nội bộ so với định mức | giá trị xuất nhóm **Dùng nội bộ** trong tháng ÷ định mức tháng của cửa hàng; chưa khai định mức thì hiện "—" | sổ kho + định mức (mục 2a) |
 
-<!-- [2026-12-22 09:35 AM kiennt] NT-KHO-018 — bổ sung kiểm soát xuất huỷ và xuất dùng nội bộ (đóng góp) -->
+<!-- [2026-12-22 09:35 AM kiennt] NT-KHO-020 — bổ sung kiểm soát xuất huỷ và xuất dùng nội bộ (đóng góp) -->
 ## 2a. Bổ sung: kiểm soát xuất huỷ và xuất dùng nội bộ
 
 Phiếu xuất hàng không bán **đã có**: lập ở BH06 (module `xuat-dieu-chinh`, số `XDC-<CN>-<yyMM>-<số>`), ghi sổ ngay khi Lưu, mỗi phiếu
@@ -89,7 +89,7 @@ sinh cảnh báo và truy vết. Không thêm khung nhìn mới của lõi.
 | XH-05 | Cảnh báo (5)–(8) đi cùng vòng xử lý GĐ-06, SLA như các cảnh báo khác; truy vết mở KSNB02 thẻ Xuất huỷ / dùng nội bộ, hoặc KSNB04 với phiếu XDC. |
 | XH-06 | Thẻ Xuất huỷ / dùng nội bộ ở KSNB02: ô tổng theo nhóm (số phiếu, giá trị, so với kỳ trước), bảng phiếu (ngày, số phiếu, lý do, số dòng, giá trị), top mặt hàng huỷ nhiều. Bấm số phiếu → KSNB04 (dòng phiếu, chứng từ liên kết); KSNB03 hiện tên lý do của dòng XDC thay cho "Xuất điều chỉnh". |
 
-<!-- [2026-12-22 03:10 PM kiennt] NT-KHO-018 — chuẩn hoá luồng chứng từ theo NT-KHO-002, RULE-INVENTORY, bizcity_document@1 (mục 2b) (đóng góp) -->
+<!-- [2026-12-22 03:10 PM kiennt] NT-KHO-020 — chuẩn hoá luồng chứng từ theo NT-KHO-002, RULE-INVENTORY, bizcity_document@1 (mục 2b) (đóng góp) -->
 ## 2b. Chuẩn hoá luồng chứng từ và lưu dữ liệu (rà soát 22/12/2026)
 
 Rà theo tài liệu dự án: NT-KHO-002 (kiểm kê kho: biên bản kiểm kê → ghi nhận chênh lệch → biên bản xác minh → quyết định xử lý),
@@ -138,7 +138,7 @@ ghi nhận chênh lệch → xác minh → quyết định xử lý. Module **kh
 
 Dữ liệu kiểm kê mẫu ở CSDL local (`ketoan_otchuong`, `ketoan_test_ksnb`) xoá và nạp lại sau khi đổi; không có bản cài nào khác đã chạy migration này.
 
-<!-- [2026-12-22 03:20 PM kiennt] NT-KHO-018 — kết quả rà soát tài liệu / luật dự án (mục 2c); trạng thái về Nháp chờ chốt lại (đóng góp) -->
+<!-- [2026-12-22 03:20 PM kiennt] NT-KHO-020 — kết quả rà soát tài liệu / luật dự án (mục 2c); trạng thái về Nháp chờ chốt lại (đóng góp) -->
 ## 2c. Kết quả rà soát tài liệu / luật dự án (22/12/2026)
 
 Rà mã nguồn module (bản `cc80ff8ef`) theo `docs/rules/*`, `docs/contracts/*`, `docs/00-CANON.md`, `docs/HUONG-DAN-LAM-VIEC.md`,
@@ -150,10 +150,10 @@ quy ước, người duyệt nhắc · **ghi chú** = cần quyết. Thứ tự 
 
 | Mã | Lệch | Căn cứ | Mức | Sửa |
 |---|---|---|---|---|
-| RS-01 | **(Đã chặn 22/12/2026: chưa chốt thì chỉ `count-task-manage`, `control-read` thấy số; còn việc bỏ `staff`, `viewer` khỏi `count-task-read`)** **Kiểm kê mù bị lộ qua API**: quyền `count-task-read` gán cả vai `staff`, `viewer`; `nhiem-vu.get` / `nhiem-vu.list` trả tồn sổ, số đếm lần một, chênh lệch, giá trị cho mọi người có `count-task-read` — người đếm gọi thẳng API là thấy. Test hiện gán cả `count-task-read` + `count-entry-create` cho nhân viên nên không bắt được | BR-01, R-TEN-3 | chặn | Bỏ `staff`, `viewer` khỏi `count-task-read`; thêm: người không có `count-task-manage` thì API không trả tồn sổ / lần một / chênh lệch / giá trị khi nhiệm vụ chưa chốt. Thêm test nhân viên chỉ có `count-entry-create` + `count-task-read` gọi `nhiem-vu.get` |
+| RS-01 | **(Đã chặn 22/12/2026: chưa chốt thì chỉ `count-task-manage`, `control-read` thấy số; 30/12/2026: quyền giao theo vị trí, người chỉ đếm không có `count-task-read`)** **Kiểm kê mù bị lộ qua API**: quyền `count-task-read` gán cả vai `staff`, `viewer`; `nhiem-vu.get` / `nhiem-vu.list` trả tồn sổ, số đếm lần một, chênh lệch, giá trị cho mọi người có `count-task-read` — người đếm gọi thẳng API là thấy. Test hiện gán cả `count-task-read` + `count-entry-create` cho nhân viên nên không bắt được | BR-01, R-TEN-3 | chặn | Bỏ `staff`, `viewer` khỏi `count-task-read`; thêm: người không có `count-task-manage` thì API không trả tồn sổ / lần một / chênh lệch / giá trị khi nhiệm vụ chưa chốt. Thêm test nhân viên chỉ có `count-entry-create` + `count-task-read` gọi `nhiem-vu.get` |
 | RS-02 | **(Đã sửa 22/12/2026; phần đính kèm chung làm cùng CH-09)** **Ảnh không kiểm loại**: chỉ kiểm chuỗi bắt đầu `data:image/` (nhận cả SVG / dữ liệu bất kỳ), rồi mở bằng liên kết trên KK06. Giới hạn cỡ lệch ba nơi (700 KB ở khuôn nhập, 600 KB ở xử lý, 400 KB ở chú thích bảng) | R-SEC-4 | chặn | Chỉ nhận JPEG / PNG, giải mã và kiểm byte đầu tệp, một hằng cỡ duy nhất; làm cùng CH-09 (đính kèm chung) |
 | RS-03 | **(Đã sửa 22/12/2026: cửa hàng đọc bằng lệnh riêng `canh-bao-cua-toi/:code`, không có ghi chú / kết luận; danh sách cảnh báo ở KSNB01–03 cũng bỏ ghi chú, kết luận, lý do)** **Cảnh báo đọc bằng quyền thấp**: `canh-bao.get` dùng `count-task-read` (nhân viên, người xem) và mở cho trợ lý (`ai: 'read'`) → đọc được kết luận điều tra về nhân viên; route `/canh-bao` đặt `count-task-read` trong khi menu dùng `control-read` | R-TEN-3, STD-MOD (một thao tác một quyền) | chặn | `canh-bao.get` / `list`: `control-read`, hoặc `giai-trinh` khi đúng chi nhánh mình; `ai: 'deny'`; route cùng quyền với menu |
-| RS-04 | Chưa có dòng giữ chỗ trong `docs/phases/CLAIMS.md`; mã NT-KHO-018 đang trùng phiếu nhập tồn khởi đầu (dòng 387) | R-FLOW-1, R-FLOW-3 | chặn | PR tài liệu giữ chỗ (đổi mã phiếu nếu cần), liệt kê đủ đường dẫn chạm tới, gộp vào `main` trước khi đẩy code |
+| RS-04 | Chưa có dòng giữ chỗ trong `docs/phases/CLAIMS.md`; mã cũ NT-KHO-018 trùng phiếu nhập tồn khởi đầu — đã đổi sang NT-KHO-020 (30/12/2026), còn thiếu dòng giữ chỗ | R-FLOW-1, R-FLOW-3 | chặn | PR tài liệu giữ chỗ (đổi mã phiếu nếu cần), liệt kê đủ đường dẫn chạm tới, gộp vào `main` trước khi đẩy code |
 | RS-05 | Trạng thái phiếu không đúng danh sách (đã ghi "Đang sửa"); mục lục ghi "Chờ nghiệm thu" khi chưa có Kết quả chạy và mục 2a chưa có mã | `docs/nghiem-thu/README.md` §trạng thái | chặn | **Đã sửa ở bản này**: Nháp (phiếu + mục lục), chốt lại 2a / 2b / 2c rồi mới code |
 
 ### B. Dữ liệu (làm cùng đợt sửa migration CH-11)
@@ -209,10 +209,10 @@ chi nhánh; không dùng hộp xác nhận / thông báo của trình duyệt, m
 - Thẻ Nhập hàng / Điều chỉnh tồn / Cận hạn / Thu ngân ở KSNB02: "Giai đoạn sau" như bản thiết kế.
 - Giao cảnh báo cho người khác (chỉ Trưởng KSNB): nút có, đang khoá như bản thiết kế.
 - Xuất PDF biên bản: dùng in của KHO02.
-- Phiếu xuất điều chỉnh chưa có ảnh đính kèm, bước duyệt, hay người lập trên sổ kho: chưa làm cảnh báo "huỷ không có ảnh / biên bản" và "người lập tự duyệt"; KSNB04 không hiện người lập phiếu XDC (mở BH06 để xem). Cần module `xuat-dieu-chinh` bổ sung trước. <!-- [2026-12-22 09:35 AM kiennt] NT-KHO-018 — giới hạn phần xuất huỷ (đóng góp) -->
+- Phiếu xuất điều chỉnh chưa có ảnh đính kèm, bước duyệt, hay người lập trên sổ kho: chưa làm cảnh báo "huỷ không có ảnh / biên bản" và "người lập tự duyệt"; KSNB04 không hiện người lập phiếu XDC (mở BH06 để xem). Cần module `xuat-dieu-chinh` bổ sung trước. <!-- [2026-12-22 09:35 AM kiennt] NT-KHO-020 — giới hạn phần xuất huỷ (đóng góp) -->
 - Giao cho: **Cửa hàng** (mặc định — ai có quyền đếm ở cửa hàng cũng thấy trên máy bán và cùng đếm; lần hai do người chưa đếm lần một nhận khi ghi được số đầu tiên) hoặc **Người đếm cụ thể**.
 - Người đếm cụ thể: chọn trong danh sách người đã mở màn Đếm (quyền `count-entry-create`) của chi nhánh — module không đọc danh sách tài khoản của lõi.
-- Chuẩn chứng từ chưa làm ở đợt này (các module khác cũng chưa làm): khai trạng thái bằng workflow YAML ánh xạ 6 nhóm (STD-DOC-3, -4), cấp số bằng `nextNumber` thay `code_counters` (STD-DOC-6). <!-- [2026-12-22 03:10 PM kiennt] NT-KHO-018 — ngoài phạm vi chuẩn hoá (đóng góp) -->
+- Chuẩn chứng từ chưa làm ở đợt này (các module khác cũng chưa làm): khai trạng thái bằng workflow YAML ánh xạ 6 nhóm (STD-DOC-3, -4), cấp số bằng `nextNumber` thay `code_counters` (STD-DOC-6). <!-- [2026-12-22 03:10 PM kiennt] NT-KHO-020 — ngoài phạm vi chuẩn hoá (đóng góp) -->
 - KHO02 chưa có trường nguồn trên biên bản (mở được nhiệm vụ từ chính màn KHO02) và chưa giữ khoá kho trong lúc đếm (R-WF-12): cần phiếu riêng của phân hệ Kho. Nút *Lấy số tồn* ở KHO02 giữ nguyên các dòng do nhiệm vụ gửi sang (tồn đã chụp và số đếm).
 
 ## 4. Ca nghiệm thu
@@ -236,14 +236,14 @@ chi nhánh; không dùng hộp xác nhận / thông báo của trình duyệt, m
 | 15 | KSNB nhận xử lý → yêu cầu giải trình → CHT giải trình → kết luận không lý do | Chặn MSG-DB-01; có lý do thì Đã kết luận, lịch sử đủ bước |
 | 16 | KSNB01 → bấm cửa hàng → SKU → chứng từ | Đi tới KSNB02 → 03 → 04 trong 3 lần bấm; KSNB04 có nhật ký thao tác |
 | 17 | Quét cảnh báo khi có lô còn ≤ 7 ngày | Một cảnh báo Trung bình cho mỗi cửa hàng; quét lại không sinh lặp |
-| 18 | Lập 2 phiếu BH06 lý do `XHH01` và 1 phiếu `XSD1` ở CH, mở KSNB02 thẻ Xuất huỷ / dùng nội bộ <!-- [2026-12-22 09:35 AM kiennt] NT-KHO-018 — ca xuất huỷ (đóng góp) --> | Nhóm Huỷ 2 phiếu, Dùng nội bộ 1 phiếu, giá trị = Σ số lượng × giá vốn tháng; KPI-11 ở KSNB01 khớp |
+| 18 | Lập 2 phiếu BH06 lý do `XHH01` và 1 phiếu `XSD1` ở CH, mở KSNB02 thẻ Xuất huỷ / dùng nội bộ <!-- [2026-12-22 09:35 AM kiennt] NT-KHO-020 — ca xuất huỷ (đóng góp) --> | Nhóm Huỷ 2 phiếu, Dùng nội bộ 1 phiếu, giá trị = Σ số lượng × giá vốn tháng; KPI-11 ở KSNB01 khớp |
 | 19 | Huỷ một phiếu `XHH01` ở BH06, mở lại thẻ | Phiếu đã huỷ không còn tính; KPI-11 giảm tương ứng |
 | 20 | Tỷ lệ huỷ tháng của CH > 0,5%, bấm Quét cảnh báo hai lần | Một cảnh báo "Huỷ vượt ngưỡng" mức Trung bình (> 1,0% thì Cao); lần quét thứ hai không sinh thêm |
 | 21 | Chốt kiểm kê có dòng Sữa tươi lệch thiếu, sau đó lập phiếu huỷ Sữa tươi, Quét cảnh báo | Cảnh báo Cao "Huỷ / ghi mất mặt hàng vừa kiểm kê lệch thiếu", truy vết tới phiếu XDC và nhiệm vụ kiểm kê |
 | 22 | Khai định mức dùng nội bộ 1.000.000 đ / tháng, xuất dùng nội bộ 1.200.000 đ, Quét cảnh báo | KPI-12 = 120%; cảnh báo Trung bình "Dùng nội bộ vượt định mức"; đổi định mức có ghi nhật ký |
 | 23 | Lập phiếu lý do `XHH02`, Quét cảnh báo | Cảnh báo Rà soát "Ghi mất hàng ngoài kiểm kê" cho đúng phiếu đó |
 | 24 | Người không có quyền `control-read` (vd. nhân viên kiểm kê) gọi API thẻ Xuất huỷ / dùng nội bộ; người có quyền nhưng phạm vi chỉ CH01 | Bị từ chối; người phạm vi CH01 chỉ thấy phiếu CH01 |
-| 25 | Nhiệm vụ có mặt hàng theo lô (2 lô có tồn) — NV quét mã <!-- [2026-12-22 03:10 PM kiennt] NT-KHO-018 — ca chuẩn hoá (đóng góp) --> | Màn đếm hiện 2 lô (số lô, HSD), không hiện tồn; nhập số từng lô; tồn sổ chụp theo lô |
+| 25 | Nhiệm vụ có mặt hàng theo lô (2 lô có tồn) — NV quét mã <!-- [2026-12-22 03:10 PM kiennt] NT-KHO-020 — ca chuẩn hoá (đóng góp) --> | Màn đếm hiện 2 lô (số lô, HSD), không hiện tồn; nhập số từng lô; tồn sổ chụp theo lô |
 | 26 | Đếm thấy lô thứ ba không có trên sổ, bấm Thêm lô | Dòng lô mới, theo sổ = 0; KHO02 nhận dòng `newLot` |
 | 27 | Lô A thiếu 2, lô B thừa 2 (tổng mã khớp) | Không phải đếm lần hai (GĐ-01 theo tổng); KHO02 có 2 dòng lô: A −2, B +2 |
 | 28 | Nhập Không đủ chất lượng 3 trên dòng đếm 10 | KHO02 dòng đó `poorQty` 3; nhập 11 > 10 bị chặn |
@@ -257,15 +257,15 @@ chi nhánh; không dùng hộp xác nhận / thông báo của trình duyệt, m
 | 36 | Kiểm tra CSDL sau khi chạy migration | Bảng tiếng Anh như CH-11, không còn bảng ảnh riêng; mọi bảng / cột có COMMENT tiếng Việt, `tenant_id`, RLS |
 | 37 | Người chỉ có quyền `giai-trinh`, gán CH01, mở menu Kho → Kiểm soát nội bộ | Chỉ thấy KSNB06, không thấy KSNB01 / KSNB05; danh sách chỉ có cảnh báo CH01 đang chờ hoặc đã gửi giải trình; không thấy ghi chú xác minh, kết luận; gửi xong cảnh báo về Đang xác minh ở KSNB05 |
 | 38 | Giao cho Cửa hàng, hai người cùng đếm trên máy bán | Cả cửa hàng thấy nhiệm vụ, cửa hàng khác không thấy; số người khác vừa đếm không bị đè (phải chọn Cộng thêm hoặc Đếm lại); người đã đếm dòng lệch nhiều không đếm được lần hai; biên bản ghi tên những người đã đếm |
-| 39 | Máy bán bán 2 hộp, chưa chốt ngày; cửa hàng đếm đúng số còn trên kệ <!-- [2026-12-23 01:46 PM kiennt] NT-KHO-018 (đóng góp) --> | Không báo thiếu: tồn sổ đã trừ 2 hộp chờ chốt ngày. Đơn đã huỷ, đơn của kho / cửa hàng khác không tính. Chốt ngày sau đó không làm lệch lại |
-| 40 | KHO02 → **Lấy số tồn** khi còn đơn máy bán chờ chốt ngày <!-- [2026-12-23 02:24 PM kiennt] NT-KHO-018 (đóng góp) --> | *Theo sổ* đã trừ đơn chờ, đúng lô sẽ xuất khi chốt; thông báo ghi số chứng từ đã tính. Chốt ngày xong lấy lại: số không đổi. Dòng do nhiệm vụ kiểm kê gửi sang giữ nguyên tồn chụp và số đếm |
+| 39 | Máy bán bán 2 hộp, chưa chốt ngày; cửa hàng đếm đúng số còn trên kệ <!-- [2026-12-23 01:46 PM kiennt] NT-KHO-020 (đóng góp) --> | Không báo thiếu: tồn sổ đã trừ 2 hộp chờ chốt ngày. Đơn đã huỷ, đơn của kho / cửa hàng khác không tính. Chốt ngày sau đó không làm lệch lại |
+| 40 | KHO02 → **Lấy số tồn** khi còn đơn máy bán chờ chốt ngày <!-- [2026-12-23 02:24 PM kiennt] NT-KHO-020 (đóng góp) --> | *Theo sổ* đã trừ đơn chờ, đúng lô sẽ xuất khi chốt; thông báo ghi số chứng từ đã tính. Chốt ngày xong lấy lại: số không đổi. Dòng do nhiệm vụ kiểm kê gửi sang giữ nguyên tồn chụp và số đếm |
 
 ## 5. Kết quả
 
 (điền khi nghiệm thu)
 
 ## 6. Lịch sử thay đổi
-<!-- [2026-12-22 03:20 PM kiennt] NT-KHO-018 — lịch sử thay đổi phiếu (đóng góp) -->
+<!-- [2026-12-22 03:20 PM kiennt] NT-KHO-020 — lịch sử thay đổi phiếu (đóng góp) -->
 
 | Ngày | Thay đổi |
 |---|---|
@@ -284,3 +284,5 @@ chi nhánh; không dùng hộp xác nhận / thông báo của trình duyệt, m
 | 23/12/2026 | KK03 đổi tên thành "Đếm kiểm kê", quyền `count-entry-create` thành "Kiểm kê — đếm (nhiệm vụ được giao)" (bỏ chữ điện thoại) |
 | 23/12/2026 | Sửa 6 điểm ở màn đếm (KK03–KK05): báo kết quả sau khi nộp; hàng ngoài danh sách bắt buộc số lượng lớn hơn 0 và người đếm xem lại được các dòng đã ghi; nhiệm vụ bị trả lại hiện lý do và mã phải đếm lại (không hiện số cũ); nhiệm vụ quá hạn hiện "Trễ"; nhật ký ghi đúng thiết bị người đếm dùng |
 | 23/12/2026 | Thêm cách giao **Cửa hàng** ở KK02 để đếm trên máy bán (ca 38, không đổi bảng dữ liệu); KK01, KK06 ghi "Cửa hàng <mã>" ở cột Người đếm. Màn trên máy bán: phiếu NT-KHO-001 của kho mã POS |
+| 30/12/2026 | Gộp `dev`; đổi số phiếu NT-KHO-018 → NT-KHO-020 (số cũ đã dùng cho phiếu nhập tồn khởi đầu); quyền giao theo vị trí; lệnh ghi khai ghế làm việc |
+| 30/12/2026 | Sửa lỗi người chỉ được gán một chi nhánh không mở được chi tiết nhiệm vụ, cảnh báo, cửa hàng, chứng từ; chặn dùng quyền ở chi nhánh này để đọc bản ghi chi nhánh khác (ca 41) |

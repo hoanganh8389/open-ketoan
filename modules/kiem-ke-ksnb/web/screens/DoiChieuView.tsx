@@ -1,15 +1,15 @@
-// [2026-12-21 04:09 PM kiennt] NT-KHO-018 — thân hộp thoại (.modal-body) là lưới ô: bọc nội dung trong .full, cụm ô dùng .form-grid — hết vỡ bố cục (đóng góp)
-// [2026-12-22 11:00 AM kiennt] NT-KHO-018 — lỗi ô dùng lớp o-loi-chu của khung (chữ đỏ) — trước đây field-error không có kiểu, hiện chữ đen (đóng góp)
+// [2026-12-21 04:09 PM kiennt] NT-KHO-020 — thân hộp thoại (.modal-body) là lưới ô: bọc nội dung trong .full, cụm ô dùng .form-grid — hết vỡ bố cục (đóng góp)
+// [2026-12-22 11:00 AM kiennt] NT-KHO-020 — lỗi ô dùng lớp o-loi-chu của khung (chữ đỏ) — trước đây field-error không có kiểu, hiện chữ đen (đóng góp)
 /**
- * KK06 Chốt và đối chiếu (NT-KHO-018): so số đếm cuối với tồn sổ đã chụp ở lần quét đầu (GĐ-02), dòng vượt ngưỡng, ảnh, nhật ký.
+ * KK06 Chốt và đối chiếu (NT-KHO-020): so số đếm cuối với tồn sổ đã chụp ở lần quét đầu (GĐ-02), dòng vượt ngưỡng, ảnh, nhật ký.
  * Không sửa số đếm trên web (FR-06): cửa hàng trưởng chỉ Chốt hoặc Trả lại đếm bổ sung (ghi lý do). Chờ đếm lần hai → chọn người đếm
  * lần hai (khác người đếm lần một). Đã chốt có lệch → Lập biên bản (KK07).
  */
-// [2026-12-19 10:57 AM kiennt] NT-KHO-018 — màn KK06 chốt và đối chiếu (đóng góp)
-// [2026-12-22 11:00 AM kiennt] NT-KHO-018 — Chốt hỏi xác nhận (MSG-KK-09); cột Kết quả / Đếm lần 2 hiện cả số 0; thẻ Vượt ngưỡng theo kết quả cuối, thêm thẻ Đã đếm lần hai (đóng góp)
-// [2026-12-22 03:36 PM kiennt] NT-KHO-018 — BR-01: người không lập / không kiểm soát xem nhiệm vụ chưa chốt chỉ thấy tiến độ (RS-01) (đóng góp)
-// [2026-12-22 03:45 PM kiennt] NT-KHO-018 — ảnh hiện thẳng, không mở liên kết data: (RS-02) (đóng góp)
-// [2026-12-23 08:32 AM kiennt] NT-KHO-018 — thẻ Đã đếm lần hai hiện số dòng đã đếm / số dòng phải đếm (đóng góp)
+// [2026-12-19 10:57 AM kiennt] NT-KHO-020 — màn KK06 chốt và đối chiếu (đóng góp)
+// [2026-12-22 11:00 AM kiennt] NT-KHO-020 — Chốt hỏi xác nhận (MSG-KK-09); cột Kết quả / Đếm lần 2 hiện cả số 0; thẻ Vượt ngưỡng theo kết quả cuối, thêm thẻ Đã đếm lần hai (đóng góp)
+// [2026-12-22 03:36 PM kiennt] NT-KHO-020 — BR-01: người không lập / không kiểm soát xem nhiệm vụ chưa chốt chỉ thấy tiến độ (RS-01) (đóng góp)
+// [2026-12-22 03:45 PM kiennt] NT-KHO-020 — ảnh hiện thẳng, không mở liên kết data: (RS-02) (đóng góp)
+// [2026-12-23 08:32 AM kiennt] NT-KHO-020 — thẻ Đã đếm lần hai hiện số dòng đã đếm / số dòng phải đếm (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, Field, KpiCards, Loading, Modal, errorText, useApi, useCan, useChonDong, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { countersText, KIND, M, P, TASK, dateText, fieldErrors, moneyText, qtyText, timeText, type BlindTask, type FullTask, type Line, type Log, type Person } from '../lib';
@@ -17,7 +17,7 @@ import { BienBanForm } from './BienBanForm';
 
 type Ask = { kind: 'tra-lai' } | { kind: 'dem2' } | { kind: 'huy' } | { kind: 'chot' } | { kind: 'anh'; sku: string } | null;
 
-export function DoiChieuView({ code, onClose, onEdit }: { code: string; onClose: () => void; onEdit: (code: string) => void }) {
+export function DoiChieuView({ code, branchCode, onClose, onEdit }: { code: string; branchCode: string; onClose: () => void; onEdit: (code: string) => void }) {
   const api = useApi();
   const can = useCan();
   const [tab, setTab] = useState<'dong' | 'nhat-ky' | 'ngoai'>('dong');
@@ -31,7 +31,7 @@ export function DoiChieuView({ code, onClose, onEdit }: { code: string; onClose:
   const [notice, setNotice] = useState<string | null>(null);
   const [errs, setErrs] = useState<Record<string, string>>({});
 
-  const q = useQuery({ queryKey: ['kk', 'task', code], queryFn: () => api.get<FullTask | BlindTask>(`${M}/nhiem-vu/${encodeURIComponent(code)}`) });
+  const q = useQuery({ queryKey: ['kk', 'task', code], queryFn: () => api.get<FullTask | BlindTask>(`${M}/nhiem-vu/${encodeURIComponent(code)}`, { branchCode }) });
   const mu = q.data?.blind ? q.data : undefined; // kiểm kê mù: chỉ có tiến độ
   const f = q.data?.blind ? undefined : q.data;
   const t = q.data?.task;
@@ -42,7 +42,7 @@ export function DoiChieuView({ code, onClose, onEdit }: { code: string; onClose:
   const ch = useChonDong(lines, (l) => l.sku);
   const people = useQuery({ queryKey: ['kk', 'nguoi-dem', t?.branchCode], enabled: !!t && t.status === 'cho-dem-2', queryFn: () => api.get<{ items: Person[] }>(`${M}/nguoi-dem`, { branchCode: t!.branchCode }) });
   const firsts = new Set([...(t?.counters ?? []).map((c) => c.id), ...(f?.lines ?? []).filter((l) => l.over).map((l) => l.c1By ?? '')]);
-  const photos = useQuery({ queryKey: ['kk', 'anh', code, ask?.kind === 'anh' ? ask.sku : ''], enabled: ask?.kind === 'anh', queryFn: () => api.get<{ items: { data: string; at: string }[]; logs: Log[] }>(`${M}/nhiem-vu/${encodeURIComponent(code)}/anh`, { sku: (ask as { sku: string }).sku }) });
+  const photos = useQuery({ queryKey: ['kk', 'anh', code, ask?.kind === 'anh' ? ask.sku : ''], enabled: ask?.kind === 'anh', queryFn: () => api.get<{ items: { data: string; at: string }[]; logs: Log[] }>(`${M}/nhiem-vu/${encodeURIComponent(code)}/anh`, { branchCode, sku: (ask as { sku: string }).sku }) });
   const lap = can(P.kkLap);
 
   const run = async (fn: () => Promise<unknown>, ok: string) => {

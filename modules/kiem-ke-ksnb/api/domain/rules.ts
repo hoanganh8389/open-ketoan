@@ -1,8 +1,8 @@
 /**
- * Quy tắc thuần của module kiem-ke-ksnb (NT-KHO-018) — không đọc CSDL, test được riêng.
+ * Quy tắc thuần của module kiem-ke-ksnb (NT-KHO-020) — không đọc CSDL, test được riêng.
  *   Ngưỡng đếm lần hai (GĐ-01), trạng thái nhiệm vụ / cảnh báo (GĐ-06), SLA, nhóm rủi ro (GĐ-03), chỉ số KSNB01.
  */
-// [2026-12-19 10:57 AM kiennt] NT-KHO-018 — quy tắc kiểm kê mù, đếm lần hai, cảnh báo, chỉ số (đóng góp)
+// [2026-12-19 10:57 AM kiennt] NT-KHO-020 — quy tắc kiểm kê mù, đếm lần hai, cảnh báo, chỉ số (đóng góp)
 
 export const NGUONG_PCT = 5;
 export const NGUONG_GIA_TRI = 500_000;
@@ -175,7 +175,7 @@ export const alertSeries = (date: string) => `CB-${date.slice(2, 4)}${date.slice
 export const alertCode = (series: string, n: number) => `${series}-${String(n).padStart(4, '0')}`;
 /** Ngày hôm nay giờ Việt Nam (yyyy-mm-dd). */
 export const todayVn = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
-// [2026-12-21 04:19 PM kiennt] NT-KHO-018 — giờ ghi trong ghi chú cảnh báo theo giờ Việt Nam, không phải UTC (đóng góp)
+// [2026-12-21 04:19 PM kiennt] NT-KHO-020 — giờ ghi trong ghi chú cảnh báo theo giờ Việt Nam, không phải UTC (đóng góp)
 /** 'YYYY-MM-DD HH:mm' theo giờ Việt Nam — dấu thời gian dòng ghi chú. */
 export const nowVn = (d = new Date()) => {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })

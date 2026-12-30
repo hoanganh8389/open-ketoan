@@ -61,7 +61,7 @@
         "module"
       ],
       "hint": "Đếm hết hoặc đánh dấu 'không thấy hàng' rồi nộp",
-      "test": "apps/api/test/nt-kho-018-kiem-ke-ksnb.test.ts#KK_LEFT",
+      "test": "apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts#KK_LEFT",
       "basis": "Q-CHUNG-06 (ca 6)"
     },
     {
@@ -77,7 +77,7 @@
         "module"
       ],
       "hint": "Chỉ người được giao mới đếm",
-      "test": "apps/api/test/nt-kho-018-kiem-ke-ksnb.test.ts#403",
+      "test": "apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts#403",
       "basis": "Q-CHUNG-01"
     },
     {
@@ -93,7 +93,7 @@
         "module"
       ],
       "hint": "Tải lại nhiệm vụ",
-      "test": "apps/api/test/nt-kho-018-kiem-ke-ksnb.test.ts#409",
+      "test": "apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts#409",
       "basis": "Q-CHUNG-05"
     }
   ]

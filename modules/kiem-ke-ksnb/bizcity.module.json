@@ -5,7 +5,7 @@
   "kind": "module",
   "version": "0.1.0",
   "label": "Kiểm kê & KSNB",
-  "description": "NT-KHO-018: kiểm kê bằng điện thoại (nhiệm vụ theo rủi ro, đếm mù, đếm lần hai có ảnh, chốt, biên bản chênh lệch → biên bản kiểm kê KHO02 nháp) và Dashboard kiểm soát nội bộ (chỉ số cửa hàng, giao dịch gốc, chứng từ, xử lý cảnh báo).",
+  "description": "NT-KHO-020: kiểm kê bằng điện thoại (nhiệm vụ theo rủi ro, đếm mù, đếm lần hai có ảnh, chốt, biên bản chênh lệch → biên bản kiểm kê KHO02 nháp) và Dashboard kiểm soát nội bộ (chỉ số cửa hàng, giao dịch gốc, chứng từ, xử lý cảnh báo).",
   "owners": [
     "@hoanganh8389"
   ],
@@ -25,65 +25,31 @@
     {
       "key": "kiem-ke-ksnb:count-task-read",
       "label": "Kiểm kê — xem nhiệm vụ, đối chiếu, biên bản",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "auditor",
-        "staff",
-        "viewer"
-      ],
       "risk": "low"
     },
     {
       "key": "kiem-ke-ksnb:count-task-manage",
       "label": "Kiểm kê — tạo / giao / huỷ nhiệm vụ, trả lại, chốt, lập và gửi biên bản",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "kiem-ke-ksnb:count-entry-create",
       "label": "Kiểm kê — đếm (nhiệm vụ được giao)",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "staff"
-      ],
       "risk": "low"
     },
     {
       "key": "kiem-ke-ksnb:control-read",
       "label": "KSNB — xem dashboard, cảnh báo",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "auditor"
-      ],
       "risk": "low"
     },
     {
       "key": "kiem-ke-ksnb:alert-handle",
       "label": "KSNB — nhận xử lý, yêu cầu giải trình, kết luận, tạo / quét cảnh báo",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "auditor"
-      ],
       "risk": "low"
     },
     {
       "key": "kiem-ke-ksnb:alert-explain",
       "label": "KSNB — cửa hàng gửi giải trình cảnh báo",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     }
   ],

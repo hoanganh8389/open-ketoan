@@ -2,8 +2,8 @@
  * Đọc / ghi CSDL của module kiem-ke-ksnb: bảng mod_kiem_ke_ksnb.*, danh mục / tồn / giá vốn qua bizcity_read.*.
  * Chạy trong ctx.data.module (RLS lọc theo đơn vị). Không chạm bảng của Core.
  */
-// [2026-12-19 10:57 AM kiennt] NT-KHO-018 — kho dữ liệu nhiệm vụ kiểm kê, dòng, nhật ký, cảnh báo (đóng góp)
-// [2026-12-22 03:20 PM kiennt] NT-KHO-018 — đổi theo tên bảng tiếng Anh (CH-11) (đóng góp)
+// [2026-12-19 10:57 AM kiennt] NT-KHO-020 — kho dữ liệu nhiệm vụ kiểm kê, dòng, nhật ký, cảnh báo (đóng góp)
+// [2026-12-22 03:20 PM kiennt] NT-KHO-020 — đổi theo tên bảng tiếng Anh (CH-11) (đóng góp)
 import { Errors, roundMoney, sql, type ActionContext } from '@bizcity/module-sdk';
 import type { AlertKind, AlertLevel, AlertStatus, Conclusion, ReportRow, TaskKind, TaskStatus } from './domain/rules.js';
 
@@ -52,7 +52,7 @@ export async function listTasks(tx: Tx, f: TaskFilter): Promise<TaskRow[]> {
     ORDER BY count_date DESC, code DESC LIMIT 2000`.execute(tx)).rows;
 }
 
-// [2026-12-23 09:36 AM kiennt] NT-KHO-018 — nhiệm vụ giao cho cửa hàng (không ghi tên người đếm): cả cửa hàng thấy và đếm được (đóng góp)
+// [2026-12-23 09:36 AM kiennt] NT-KHO-020 — nhiệm vụ giao cho cửa hàng (không ghi tên người đếm): cả cửa hàng thấy và đếm được (đóng góp)
 /** Giao cho cửa hàng = đã giao mà không ghi tên người đếm nào. */
 export const forShop = (r: Pick<TaskRow, 'status' | 'counters'>) => r.status !== 'nhap' && !(r.counters ?? []).length;
 /** Nhiệm vụ giao cho cửa hàng còn đang làm (kể cả đã nộp, chờ chốt) của các chi nhánh. */
@@ -107,7 +107,7 @@ export type Line = ReturnType<typeof toLine>;
 const LINE_COLS = sql`id::text, sku, name, base_unit, outer_unit, outer_ratio::text, group_code, risk, reason, book_qty::text, book_at, unit_cost::text,
   c1::text, c1_by, c1_at, c2::text, c2_by, c2_at, over, not_found, photos, note`;
 export async function linesOf(tx: Tx, taskId: string): Promise<LineRow[]> {
-  // [2026-12-22 04:31 PM kiennt] NT-KHO-018 — sắp theo id số của bảng, không theo cột id::text (chữ: '100' đứng trước '98') (đóng góp)
+  // [2026-12-22 04:31 PM kiennt] NT-KHO-020 — sắp theo id số của bảng, không theo cột id::text (chữ: '100' đứng trước '98') (đóng góp)
   return (await sql<LineRow>`SELECT ${LINE_COLS} FROM mod_kiem_ke_ksnb.count_lines WHERE task_id = ${taskId}::bigint ORDER BY count_lines.id`.execute(tx)).rows;
 }
 export async function lineOf(tx: Tx, taskId: string, sku: string, lock = false): Promise<LineRow | undefined> {
@@ -148,7 +148,7 @@ export async function logsOf(tx: Tx, taskId: string, sku?: string): Promise<LogR
   return (await sql<LogRow>`SELECT at, sku, actor_name, action, value, device FROM mod_kiem_ke_ksnb.count_logs WHERE task_id = ${taskId}::bigint
     ${sku ? sql`AND (sku = ${sku} OR sku IS NULL)` : sql``} ORDER BY at, id LIMIT 3000`.execute(tx)).rows;
 }
-// [2026-12-23 09:26 AM kiennt] NT-KHO-018 — lý do trả lại cho người đếm: chỉ lấy lý do, không lấy số cũ (giữ kiểm kê mù) (đóng góp)
+// [2026-12-23 09:26 AM kiennt] NT-KHO-020 — lý do trả lại cho người đếm: chỉ lấy lý do, không lấy số cũ (giữ kiểm kê mù) (đóng góp)
 export const TRA_LAI = 'Trả lại đếm bổ sung';
 const TRA_LAI_MOC = ' → (đếm lại) · ';
 export const traLaiValue = (before: string, reason: string) => `${before}${TRA_LAI_MOC}${reason}`;
@@ -235,7 +235,7 @@ export async function findSku(tx: Tx, code: string): Promise<string | null> {
     LIMIT 1`.execute(tx)).rows[0];
   return r?.sku ?? null;
 }
-// [2026-12-22 04:31 PM kiennt] NT-KHO-018 — so tỉ lệ theo số, không theo cột ratio::text (chữ: '6' lớn hơn '24' → lấy nhầm quy cách nhỏ) (đóng góp)
+// [2026-12-22 04:31 PM kiennt] NT-KHO-020 — so tỉ lệ theo số, không theo cột ratio::text (chữ: '6' lớn hơn '24' → lấy nhầm quy cách nhỏ) (đóng góp)
 /** ĐVT quy cách lớn nhất (đếm thùng + lẻ) của từng mã — theo bảng giá chi nhánh (có đủ ĐVT × tỉ lệ). */
 export async function outerUnits(tx: Tx, branch: string, skus: readonly string[]): Promise<Map<string, { unit: string; ratio: number }>> {
   if (!skus.length) return new Map();
@@ -328,7 +328,7 @@ export async function branchOfAlert(tx: Tx, code: string): Promise<string | null
 export type AlertFilter = { branches: readonly string[] | null; status?: AlertStatus; level?: AlertLevel; kind?: AlertKind; from?: string; to?: string; forStore?: boolean };
 export async function listAlerts(tx: Tx, f: AlertFilter): Promise<AlertRow[]> {
   const scope = f.branches ? (f.branches.length ? sql`AND a.branch_code IN (${sql.join(f.branches)})` : sql`AND false`) : sql``;
-  // [2026-12-22 04:29 PM kiennt] NT-KHO-018 — KSNB06: cảnh báo cửa hàng phải / đã giải trình, việc đang chờ xếp trước (đóng góp)
+  // [2026-12-22 04:29 PM kiennt] NT-KHO-020 — KSNB06: cảnh báo cửa hàng phải / đã giải trình, việc đang chờ xếp trước (đóng góp)
   const store = f.forStore ? sql`AND (a.status = 'cho-giai-trinh' OR a.explanation <> '')` : sql``;
   return (await sql<AlertRow>`SELECT ${ALERT_COLS} FROM mod_kiem_ke_ksnb.alerts a LEFT JOIN mod_kiem_ke_ksnb.count_tasks t ON t.id = a.task_id WHERE true ${scope} ${store}
     ${f.status ? sql`AND a.status = ${f.status}` : sql``} ${f.level ? sql`AND a.level = ${f.level}` : sql``} ${f.kind ? sql`AND a.kind = ${f.kind}` : sql``}

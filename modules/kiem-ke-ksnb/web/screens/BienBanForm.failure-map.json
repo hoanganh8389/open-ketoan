@@ -57,7 +57,7 @@
         "module"
       ],
       "hint": "Chọn nguyên nhân và hướng xử lý cho mọi dòng lệch",
-      "test": "apps/api/test/nt-kho-018-kiem-ke-ksnb.test.ts#MSG-KK-11",
+      "test": "apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts#MSG-KK-11",
       "basis": "Q-CHUNG-06 (ca 11)"
     },
     {
@@ -75,7 +75,7 @@
         "module"
       ],
       "hint": "Nhập giải trình cho dòng nghi thất thoát / không xác định",
-      "test": "apps/api/test/nt-kho-018-kiem-ke-ksnb.test.ts#KK_AC2",
+      "test": "apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts#KK_AC2",
       "basis": "Q-CHUNG-06 (ca 11)"
     },
     {
@@ -92,7 +92,7 @@
         "module"
       ],
       "hint": "Nhờ người có quyền lập kiểm kê",
-      "test": "apps/api/test/nt-kho-018-kiem-ke-ksnb.test.ts#403",
+      "test": "apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts#403",
       "basis": "Q-CHUNG-01"
     }
   ]

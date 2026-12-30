@@ -55,7 +55,7 @@ const SAMPLE_QUERY: Record<string, string> = {
   'nhan-su.phep-nam.list': 'year=2026',
   'nhan-su.thue-nam.list': 'year=2026',
   'nhan-su.thue-tncn.bang-ke': 'period=2026-01',
-  // [2026-12-19 12:05 PM kiennt] NT-KHO-018 — C-4: lệnh đọc kiểm kê / KSNB theo chi nhánh, kỳ, mã hàng (đóng góp)
+  // [2026-12-19 12:05 PM kiennt] NT-KHO-020 — C-4: lệnh đọc kiểm kê / KSNB theo chi nhánh, kỳ, mã hàng (đóng góp)
   'kiem-ke-ksnb.nhiem-vu.de-xuat': 'branchCode=CN01',
   'kiem-ke-ksnb.nhiem-vu.tra-sku': 'branchCode=CN01&q=MC',
   'kiem-ke-ksnb.nguoi-dem.list': 'branchCode=CN01',

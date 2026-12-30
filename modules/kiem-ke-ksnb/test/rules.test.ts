@@ -1,4 +1,4 @@
-// [2026-12-19 10:57 AM kiennt] NT-KHO-018 — test thuần luật kiểm kê / KSNB (đóng góp)
+// [2026-12-19 10:57 AM kiennt] NT-KHO-020 — test thuần luật kiểm kê / KSNB (đóng góp)
 import { describe, expect, it } from 'vitest';
 import {
   nowVn,
@@ -6,8 +6,8 @@ import {
 } from '../api/domain/rules.js';
 import { MAX_PHOTO_CHARS, isPhoto } from '../api/domain/photo.js';
 
-// [2026-12-22 03:45 PM kiennt] NT-KHO-018 — RS-02: kiểm loại ảnh (đóng góp)
-describe('NT-KHO-018 — ảnh vị trí hàng (RS-02)', () => {
+// [2026-12-22 03:45 PM kiennt] NT-KHO-020 — RS-02: kiểm loại ảnh (đóng góp)
+describe('NT-KHO-020 — ảnh vị trí hàng (RS-02)', () => {
   const url = (mime: string, bytes: number[] | string) => `data:${mime};base64,${Buffer.from(bytes as string).toString('base64')}`;
   const JPG = [0xff, 0xd8, 0xff, 0xe0, 1, 2, 3];
   const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1];
@@ -25,7 +25,7 @@ describe('NT-KHO-018 — ảnh vị trí hàng (RS-02)', () => {
   });
 });
 
-describe('NT-KHO-018 — luật kiểm kê', () => {
+describe('NT-KHO-020 — luật kiểm kê', () => {
   it('GĐ-01: vượt ngưỡng khi |lệch| ≥ 5% sổ hoặc giá trị lệch ≥ 500.000 đ; sổ 0 mà có lệch → vượt', () => {
     expect(isOver(100, 100, 50_000)).toBe(false);
     expect(isOver(100, 96, 1_000)).toBe(false); // 4%, 4.000 đ
@@ -70,7 +70,7 @@ describe('NT-KHO-018 — luật kiểm kê', () => {
   });
 });
 
-describe('NT-KHO-018 — luật cảnh báo, chỉ số', () => {
+describe('NT-KHO-020 — luật cảnh báo, chỉ số', () => {
   it('GĐ-06: Mới → Đang xác minh → Chờ giải trình → Đang xác minh → Đã kết luận; bước sai → null', () => {
     expect(nextAlert('moi', 'nhan')).toBe('dang-xac-minh');
     expect(nextAlert('dang-xac-minh', 'yeu-cau')).toBe('cho-giai-trinh');
@@ -96,7 +96,7 @@ describe('NT-KHO-018 — luật cảnh báo, chỉ số', () => {
   });
 });
 
-// [2026-12-21 04:19 PM kiennt] NT-KHO-018 — giờ ghi chú cảnh báo theo giờ Việt Nam (đóng góp)
+// [2026-12-21 04:19 PM kiennt] NT-KHO-020 — giờ ghi chú cảnh báo theo giờ Việt Nam (đóng góp)
 describe('nowVn — giờ ghi chú cảnh báo', () => {
   it('UTC 09:11 → 16:11 giờ Việt Nam; qua nửa đêm UTC+7 sang ngày sau', () => {
     expect(nowVn(new Date('2026-12-21T09:11:00Z'))).toBe('2026-12-21 16:11');

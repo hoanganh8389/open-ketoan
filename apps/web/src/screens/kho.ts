@@ -98,7 +98,7 @@ export const kho: AreaFile = {
         decideCancel: { permission: 'kho:stock-count-decide-cancel', label: 'Huỷ quyết định', kind: 'cancel' },
       },
     },
-    // [2026-12-23 08:19 AM kiennt] NT-KHO-018 — KK01, KK03 của module kiem-ke-ksnb cạnh Kiểm kê kho (đóng góp)
+    // [2026-12-23 08:19 AM kiennt] NT-KHO-020 — KK01, KK03 của module kiem-ke-ksnb cạnh Kiểm kê kho (đóng góp)
     {
       id: 'kiem-ke-ksnb.ke-hoach', code: 'KK01', name: 'Kế hoạch kiểm kê', i18nKey: 'kiem-ke-ksnb:menu.ke_hoach', kind: 'document', area: 'kho', section: '', order: 106.1, module: 'kiem-ke-ksnb', path: '/app/kiem-ke-ksnb/ke-hoach', status: 'active',
       actions: {
@@ -219,7 +219,7 @@ export const kho: AreaFile = {
         export: { permission: 'kho:report-ledger-reconcile-export', label: 'Xuất Excel', kind: 'export' },
       },
     },
-    // [2026-12-23 08:19 AM kiennt] NT-KHO-018 — nhóm báo cáo Kiểm soát nội bộ: KSNB01, KSNB05, KSNB06, KHO12 (đóng góp)
+    // [2026-12-23 08:19 AM kiennt] NT-KHO-020 — nhóm báo cáo Kiểm soát nội bộ: KSNB01, KSNB05, KSNB06, KHO12 (đóng góp)
     {
       id: 'kiem-ke-ksnb.ksnb', code: 'KSNB01', name: 'Tổng quan kiểm soát nội bộ', i18nKey: 'kiem-ke-ksnb:menu.tong_quan', kind: 'report', area: 'kho', section: 'Kiểm soát nội bộ', order: 5200, zone: 'reports', module: 'kiem-ke-ksnb', path: '/app/kiem-ke-ksnb/ksnb', status: 'active',
       actions: {

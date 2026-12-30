@@ -1,8 +1,8 @@
 # Kiểm kê điện thoại và kiểm soát nội bộ (`kiem-ke-ksnb`) — KK01–KK07, KSNB01–05
 
-<!-- [2026-12-19 11:45 AM kiennt] NT-KHO-018 — README module (đóng góp) -->
+<!-- [2026-12-19 11:45 AM kiennt] NT-KHO-020 — README module (đóng góp) -->
 
-Phiếu nghiệm thu: [NT-KHO-018](../../docs/nghiem-thu/kho/NT-KHO-018-kiem-ke-dien-thoai-ksnb.md). Hướng dẫn: [kiem-ke-ksnb](../../docs/huong-dan/kiem-ke-ksnb.md).
+Phiếu nghiệm thu: [NT-KHO-020](../../docs/nghiem-thu/kho/NT-KHO-020-kiem-ke-dien-thoai-ksnb.md). Hướng dẫn: [kiem-ke-ksnb](../../docs/huong-dan/kiem-ke-ksnb.md).
 
 Kế toán lập nhiệm vụ kiểm kê theo SKU và giao người đếm → người đếm quét / đếm trên điện thoại (đếm mù, không thấy tồn sổ) → đối chiếu,
 đếm lần hai cho dòng vượt ngưỡng → chốt → biên bản (nguyên nhân, hướng xử lý) → lập phiếu kiểm kê kho KHO02 (`POST /api/v1/kho/kiem-ke`)
@@ -34,4 +34,4 @@ Người có vai trò gán theo chi nhánh: lệnh đọc màn Đếm nhận `br
 ## Kiểm thử
 
 - `test/rules.test.ts` — luật thuần.
-- `apps/api/test/nt-kho-018-kiem-ke-ksnb.test.ts` — tích hợp ca 1–17.
+- `apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts` — tích hợp ca 1–17.
