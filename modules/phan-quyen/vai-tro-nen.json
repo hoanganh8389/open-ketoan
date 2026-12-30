@@ -628,7 +628,8 @@
     "mua-hang:supplier-invoice-export",
     "quy:customer-receipt-read",
     "quy:fund-transfer-read",
-    "quy:supplier-payment-read"
+    "quy:supplier-payment-read",
+    "phieu-ban:read"
    ]
   },
   {
