@@ -35,8 +35,8 @@ describe('S047-46 — nút tiện ích qua ActionDef của lõi, DOM như MH11',
   it('Làm mới · Nhập Excel · In · Hướng dẫn vẫn là nút biểu tượng cũ, đúng thứ tự, đúng lớp', () => {
     const h = ve(<ThanhDanhSach lamMoi={khong} nhapExcel={khong} huongDan="mua-hang" />);
     expect(h).toContain('<button type="button" class="btn btn-sm btn-icon nut-co-chu btn-nap" aria-label="Làm mới">');
-    expect(h).toContain('<button type="button" class="btn btn-sm btn-icon nut-co-chu" aria-label="Nhập từ Excel">');
-    const vt = ['Làm mới', 'Nhập từ Excel', 'In', 'Hướng dẫn'].map((ten) => h.indexOf(`aria-label="${ten}"`));
+    expect(h).toContain('<button type="button" class="btn btn-sm btn-icon nut-co-chu nut-co-mui" data-view-ok="true" aria-expanded="false" aria-label="Nhập">');
+    const vt = ['Làm mới', 'Nhập', 'In', 'Hướng dẫn'].map((ten) => h.indexOf(`aria-label="${ten}"`));
     expect(vt.every((v) => v > 0)).toBe(true);
     expect([...vt].sort((a, b) => a - b)).toEqual(vt);
   });
@@ -46,7 +46,7 @@ describe('S047-46 — nút tiện ích qua ActionDef của lõi, DOM như MH11',
   });
   it('không khai thì không có nút; inDs={false} bỏ nút In', () => {
     const h = ve(<ThanhDanhSach inDs={false} />);
-    for (const ten of ['Làm mới', 'Nhập từ Excel', 'In', 'Hướng dẫn']) expect(h, ten).not.toContain(`aria-label="${ten}"`);
+    for (const ten of ['Làm mới', 'Nhập', 'In', 'Hướng dẫn']) expect(h, ten).not.toContain(`aria-label="${ten}"`);
   });
 });
 
@@ -177,9 +177,9 @@ describe('S047-46 Đợt 2 — menu dòng (ChucNangDong) là RowActionMenu của
 describe('S047-46 Đợt 2 — thanh "Đã chọn" là BulkActionBar của lõi', () => {
   it('S047-46 Đã chọn N · Bỏ chọn (lk) · việc trên dòng, cùng lớp ct-toolbar uxc-chon-bar', () => {
     const h = ve(<ThanhDanhSach lamMoi={khong} chon={{ so: 2, boChon: khong, thaoTac: <button type="button">VIỆC-DÒNG</button> }} />);
-    expect(h).toContain('class="bz-bulkbar ct-toolbar uxc-chon-bar thay-dau-trang"');
+    expect(h).toContain('class="bz-bulkbar uxc-chon-bar ct-chon-nhom"'); // [2026-12-30 09:39 AM Nguyễn Văn Thủy] VFER-D1 — nhóm trong thanh, không thay thanh (đóng góp)
     expect(h).toMatch(/<div class="bz-bulkbar-row" role="toolbar"[^>]*><b>Đã chọn \(2\)<\/b><button type="button" class="lk">Bỏ chọn<\/button><button type="button">VIỆC-DÒNG<\/button><\/div>/);
-    expect(h).not.toContain('aria-label="Làm mới"');
+    expect(h).toContain('aria-label="Làm mới"');
   });
   it('S047-46 hàng của BulkActionBar không đổi bố cục: display contents trong khung.css', () => {
     const css = readFileSync(fileURLToPath(new URL('./khung.css', import.meta.url)), 'utf8');

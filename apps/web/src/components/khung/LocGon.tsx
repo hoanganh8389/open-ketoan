@@ -8,6 +8,7 @@ import './khung.css';
 import { Filter, X } from 'lucide-react';
 import { useT } from '@bizcity/web-shell/i18n';
 import { NgayInput } from '@/components/NgayInput';
+import { PERIOD_PRESETS, presetOf } from '@/lib/format';
 
 /** Hộp nổi dưới một nút: bấm ra ngoài / Esc thì đóng (bỏ qua hộp chọn nổi của các ô bên trong). */
 function useHopNoi() {
@@ -42,6 +43,11 @@ export function OKyGon({ from, to, onChange, chiDen }: { from: string; to: strin
   const { t } = useT();
   return (
     <span className="ct-ky-hai">
+      {/* [2026-12-30 09:32 AM Nguyễn Văn Thủy] VFER-D1 — thêm ô Kỳ chọn nhanh (tháng này, quý này, năm nay…) cạnh hai ô ngày; hai ô ngày vẫn là chính (đóng góp) */}
+      {!chiDen && <select className="select input ct-ky-nhanh" aria-label={t('period.label')} value={presetOf(from, to) ?? ''} onChange={(e) => { const p = PERIOD_PRESETS.find((x) => x.key === e.target.value); if (p) onChange(...p.range()); }}>
+        <option value="">{t('period.custom')}</option>
+        {PERIOD_PRESETS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+      </select>}
       {!chiDen && <><span className="muted">{t('period.from')}</span><NgayInput className="input" value={from} onValueChange={(v) => onChange(v, to)} aria-label={t('period.from')} /></>}
       <span className="muted">{t('period.to')}</span><NgayInput className="input" value={to} onValueChange={(v) => onChange(chiDen ? '' : from, v)} aria-label={t('period.to')} />
     </span>

@@ -603,8 +603,15 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
         const searchBox = <input className="input" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm: số phiếu, NCC, MST, SĐT, địa chỉ, số HĐ, ghi chú" />;
         // [2026-12-02 11:06 AM kiennt] NT-MH-039 — MH11 gọn: MỘT thanh nút — ô tìm · kỳ (chữ bấm được) ‖ Làm mới · Nhập Excel · Xuất Excel · Cột · Bộ lọc (phễu) · Kiểu xem · Hướng dẫn · Thêm ▾ (đóng góp)
         // [2026-12-02 07:08 PM kiennt] NT-MH-039 — thanh nút danh sách dùng thành phần chung ThanhDanhSach (bố cục, thứ tự nút ở một chỗ) (đóng góp)
+        // [2026-12-30 09:54 AM Nguyễn Văn Thủy] VFER-D1 — tích dòng dùng nhóm Đã chọn chung của ThanhDanhSach (thanh nút giữ nguyên, bảng không giật); bỏ dòng chữ "đang phát triển" gây nhiễu (đóng góp)
+        const daChon = chonDs();
         const thanhNutGon = gon ? (
           <ThanhDanhSach huongDan="mua-hang-chung-tu"
+            chon={{ so: daChon.length, boChon: () => setChon(new Set()), thaoTac: <>
+              {quyen.duyet && <button type="button" className="btn btn-sm" disabled={dangLam} title="Ghi sổ các phiếu nháp đã chọn (đơn đặt: duyệt). Đã ghi sổ thì mở từng phiếu để Lập điều chỉnh hoặc Huỷ"
+                onClick={() => void lamHangLoat('ghi sổ', daChon.filter((d) => d.status === 'draft' || d.status === 'pending_approval'), (d) => purchaseApi.approve(d.id))}>Ghi sổ</button>}
+              {dangLam && <span className="muted">Đang làm…</span>}
+            </> }}
             chiNhanh={{ value: branchCodes, onChange: setBranchCodes, kho: { value: whCodes, onChange: setWhCodes } }}
             ky={view !== 'nhom' ? { from, to, onChange: (a, b) => { setFrom(a); setTo(b); } } : undefined}
             them={tt.create ? (() => {
@@ -638,18 +645,6 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
                 <label className="checkbox"><input type="checkbox" checked={hienXoa} onChange={(e) => setHienXoa(e.target.checked)} /> Hiện cả phiếu đã xoá</label>
               </>)} />
         ) : null;
-        const daChon = chonDs();
-        const thanhChon = (
-          <div className="row thanh-nut uxc-chon-bar" style={{ padding: '6px 12px', flexWrap: 'wrap' }}>
-            <span>Đã chọn <b>{daChon.length}</b></span>
-            <button type="button" className="lk" onClick={() => setChon(new Set())}>Bỏ chọn</button>
-            {quyen.duyet && <button type="button" className="btn btn-sm" disabled={dangLam} title="Ghi sổ các phiếu nháp đã chọn (đơn đặt: duyệt)"
-              onClick={() => void lamHangLoat('ghi sổ', daChon.filter((d) => d.status === 'draft' || d.status === 'pending_approval'), (d) => purchaseApi.approve(d.id))}>Ghi sổ</button>}
-            {/* [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — hàng loạt chỉ Ghi sổ; điều chỉnh / huỷ làm từng phiếu (đóng góp) */}
-            <span className="muted" title="Theo quy định: chứng từ đã ghi sổ không bỏ ghi sổ, không xoá — mở từng phiếu để Lập điều chỉnh hoặc Huỷ">Lập điều chỉnh / Huỷ hàng loạt: đang phát triển theo nghiệp vụ</span>
-            {dangLam && <span className="muted">Đang làm…</span>}
-          </div>
-        );
         const body = (
           <div className={embedded ? 'uxc' : 'card uxc'}>
         {/* [2026-12-02 06:00 PM kiennt] NT-MH-039 — giữ thẻ Hợp đồng trong MH11 như trước (người dùng: "màn hợp đồng đâu rồi") (đóng góp) */}
@@ -670,7 +665,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
               {!embedded && outside && <button className="btn btn-sm" onClick={() => setOutside('')} title="Bỏ lọc">{outside === 'cho' ? 'Nhập ngoài đơn — chờ rà soát' : outside === 'lech' ? 'Phiếu nhập lệch đơn đặt' : 'Chỉ phiếu nhập ngoài đơn'} ✕</button>}
               {onlyErr && <button className="btn btn-sm" onClick={() => setOnlyErr(false)} title="Bỏ lọc">Chỉ phiếu còn lỗi ✕</button>}
             </div>}
-        {gon ? (chon.size > 0 ? thanhChon : thanhNutGon) : <div className="row thanh-nut" style={{ gap: 6, padding: '6px 12px', flexWrap: 'wrap' }}>
+        {gon ? thanhNutGon : <div className="row thanh-nut" style={{ gap: 6, padding: '6px 12px', flexWrap: 'wrap' }}>
           {/* [2026-11-20 Nguyễn Văn Thủy] UX MUA HÀNG GỌN — đang ở thẻ nào thì có sẵn nút lập đúng loại của thẻ; loại khác chọn ở hộp bên cạnh (đóng góp) */}
           {/* [2026-12-07 Nguyễn Văn Thủy] VD — nút tạo chung NutTao: loại của thẻ đang mở là nút chính, loại khác ở mũi tên liền nút (thay hộp chọn) (đóng góp) */}
           {report !== 'bao-cao' && tt.create && (() => {

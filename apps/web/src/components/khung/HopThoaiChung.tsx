@@ -16,6 +16,8 @@ import { useRef, type ReactNode } from 'react';
 import { FileSpreadsheet, Search, Settings } from 'lucide-react';
 import { Modal, type useViewAgain } from '@/components/ui';
 import { useInXuatMan } from '@/lib/auth';
+import { useT } from '@bizcity/web-shell/i18n';
+import { NutMenu } from './NutMenu';
 import './khung.css';
 
 // [2026-12-02 08:42 PM kiennt] NT-MH-039 — toanMan: hộp phiếu phủ toàn màn hình như phiếu MH11 (đóng góp)
@@ -62,9 +64,11 @@ export function useNutBang() {
 
 /** Nút Xuất Excel + Thiết lập cột của một bảng chung (thường đặt cuối thanh nút, trong `ct-toolbar-phai`). */
 export function NutBang({ b, xuat = true, cot = true }: { b: ReturnType<typeof useNutBang>; /** Ẩn nút Xuất Excel. */ xuat?: boolean; /** Ẩn nút Thiết lập cột. */ cot?: boolean }) {
+  const { t } = useT();
   const { khoaXuat } = useInXuatMan(); // [2026-12-26 03:28 PM Nguyễn Văn Thủy] PHAN-QUYEN — nút theo mã print / export của màn đang mở (useInXuatMan) (đóng góp)
   return <>
-    {xuat && <NutBieuTuong ten="Xuất Excel" disabled={!!khoaXuat} title={khoaXuat} onClick={() => b.xuat.current?.()}><FileSpreadsheet size={16} /></NutBieuTuong>}
-    {cot && <NutBieuTuong ten="Thiết lập cột" cot onClick={() => b.cot.current?.()}><Settings size={16} /></NutBieuTuong>}
+    {/* [2026-12-30 09:42 AM Nguyễn Văn Thủy] VFER-D1 — chữ ngắn cho thoáng: Xuất ▾ (danh sách cách xuất, hiện có Excel) · Cột (đóng góp) */}
+    {xuat && <NutMenu chu nhan={t('ketoan:action.export')} icon={<FileSpreadsheet size={16} />} khoa={khoaXuat} muc={[{ key: 'excel', label: t('grid.export'), onClick: () => b.xuat.current?.() }]} />}
+    {cot && <NutBieuTuong ten={t('grid.columns')} cot onClick={() => b.cot.current?.()}><Settings size={16} /></NutBieuTuong>}
   </>;
 }

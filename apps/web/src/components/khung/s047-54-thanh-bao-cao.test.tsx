@@ -28,7 +28,7 @@ function thuTu(h: string): string[] {
   const ds: string[] = [];
   for (const m of phai.matchAll(/aria-label="([^"]+)"|rp-bo-ts-nut|data-o="bo-loc-cua-toi"|rp-xem/g)) {
     const x = m[1] ?? m[0];
-    const ten = x === 'rp-bo-ts-nut' || x === 'data-o="bo-loc-cua-toi"' ? 'boLocCuaToi' : x === 'rp-xem' ? 'dau' : x === 'Làm mới' ? 'lamMoi' : x === 'Xuất Excel' ? 'xuat' : /^In/.test(x) ? 'inDs' : x === 'Bộ lọc' ? 'boLoc' : x === 'Thiết lập cột' ? 'cot' : x === 'Hướng dẫn' ? 'huongDan' : null;
+    const ten = x === 'rp-bo-ts-nut' || x === 'data-o="bo-loc-cua-toi"' ? 'boLocCuaToi' : x === 'rp-xem' ? 'dau' : x === 'Làm mới' ? 'lamMoi' : (x === 'Xuất Excel' || x === 'Xuất') ? 'xuat' : /^In/.test(x) ? 'inDs' : x === 'Bộ lọc' ? 'boLoc' : (x === 'Thiết lập cột' || x === 'Cột') ? 'cot' : x === 'Hướng dẫn' ? 'huongDan' : null;
     if (ten && ds.at(-1) !== ten) ds.push(ten);
   }
   return ds;
@@ -95,12 +95,12 @@ describe('S047-54 — báo cáo chạy khi bấm, Xuất / Cột luôn hiện', 
   });
   it('chưa có số liệu: Xuất Excel và Thiết lập cột vẫn hiện, khoá, có lý do', () => {
     const h = ve(<BaoCao />);
-    expect(h).toMatch(/aria-label="Xuất Excel" disabled="" title="Chưa có số liệu/);
-    expect(h).toMatch(/aria-label="Thiết lập cột" disabled="" title="Chưa có số liệu/);
+    expect(h).toMatch(/aria-label="Xuất" disabled="" title="Chưa có số liệu/);
+    expect(h).toMatch(/aria-label="Cột" disabled="" title="Chưa có số liệu/);
   });
   it('Xuất riêng của báo cáo đang khoá (`xuat.disabled`): nút vẫn hiện, khoá, có lý do', () => {
     const h = ve(<FilterLayout filters={loc} xuat={{ onClick: khong, disabled: true }}>X</FilterLayout>);
-    expect(h).toMatch(/aria-label="Xuất Excel" disabled="" title="Chưa có số liệu/);
+    expect(h).toMatch(/aria-label="Xuất" disabled="" title="Chưa có số liệu/);
   });
 });
 

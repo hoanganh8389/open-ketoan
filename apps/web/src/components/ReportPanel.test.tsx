@@ -53,9 +53,9 @@ describe('FilterLayout `bang` — lưới gọn của báo cáo (rà soát MH11 
   it('có `bang`: thanh có Xuất Excel trước In, Thiết lập cột sau Bộ lọc; lưới không còn hàng Xuất / Cột riêng', () => {
     const h = ve(<Man coBang />);
     const ds = nut(h);
-    expect(ds.indexOf('Xuất Excel')).toBeGreaterThan(ds.indexOf('Làm mới'));
-    expect(ds.indexOf('Xuất Excel')).toBeLessThan(ds.indexOf('In'));
-    expect(ds.indexOf('Thiết lập cột')).toBeGreaterThan(ds.indexOf('Bộ lọc'));
+    expect(ds.indexOf('Xuất')).toBeGreaterThan(ds.indexOf('Làm mới'));
+    expect(ds.indexOf('Xuất')).toBeLessThan(ds.indexOf('In'));
+    expect(ds.indexOf('Cột')).toBeGreaterThan(ds.indexOf('Bộ lọc'));
     // [2026-12-19 09:26 AM Võ Hoàng] PHASE-047 — S047-45 đợt 3: lưới lõi là mặc định — lưới gọn là `bz-grid-slim`, không có hàng công cụ `bz-grid-tools` (đóng góp)
     expect(h).toContain('class="bz-grid bz-grid-slim"');
     expect(h.replace(/<style[\s\S]*?<\/style>/g, '')).not.toContain('bz-grid-tools');
@@ -63,7 +63,7 @@ describe('FilterLayout `bang` — lưới gọn của báo cáo (rà soát MH11 
   // [2026-12-22 09:05 PM Võ Hoàng] S047-54 — Xuất / Cột luôn hiện như MH11: lưới chưa nối lên thanh thì nút khoá, nói vì sao (đóng góp)
   it('không `bang`: lưới không gọn; thanh vẫn có Thiết lập cột nhưng khoá, có lý do', () => {
     const h = ve(<Man coBang={false} />);
-    expect(h).toMatch(/aria-label="Thiết lập cột" disabled="" title="Chưa có số liệu/);
+    expect(h).toMatch(/aria-label="Cột" disabled="" title="Chưa có số liệu/);
     expect(h.replace(/<style[\s\S]*?<\/style>/g, '')).not.toContain('bz-grid-slim');
     expect(h).toContain('bz-grid-tools');
   });

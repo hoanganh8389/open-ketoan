@@ -19,6 +19,7 @@ import { api } from '@/lib/api';
 import { useLocation } from 'react-router-dom';
 import { FileSpreadsheet, Filter, HelpCircle, Printer, RefreshCw, Search, Settings, X } from 'lucide-react';
 import { NutBang, NutBieuTuong, type useNutBang } from './khung/HopThoaiChung';
+import { NutMenu } from './khung/NutMenu';
 import { useBangCuaThanh, useBangRieng } from './khung/BangChinh';
 import { useT } from '@bizcity/web-shell/i18n';
 import { useBranches } from './filters';
@@ -221,18 +222,19 @@ export function ReportSideLayout({ panel, children, boThamSo, cotTrai, tenCotTra
         ...oTraiBaoCao(loc),
         dau: xemBaoCao && <button type="button" className="btn btn-sm btn-primary rp-xem" title={t('khung:bao_cao.xem_tip')} onClick={timDung}>{t('khung:bao_cao.xem')}</button>,
         lamMoi: <NutBieuTuong ten={t('ui.refresh')} className="btn-nap rp-tim-ngoai" onClick={timDung}><RefreshCw size={16} /></NutBieuTuong>,
+        // [2026-12-30 09:48 AM Nguyễn Văn Thủy] VFER-D1 — chữ ngắn như thanh danh sách: Xuất ▾ · Cột (đóng góp)
         // Bảng lọc có nút Xuất riêng (mẫu báo cáo có đầu trang, chữ ký) thì dùng nút đó; không thì Xuất của lưới. Chưa có số liệu: nút khoá, nói vì sao.
-        xuat: !xuatDuoc ? <NutBieuTuong ten={t('grid.export')} disabled title={khoaXuat} onClick={() => undefined}><FileSpreadsheet size={16} /></NutBieuTuong> : bang ? <NutBang b={bang} cot={false} />
-          : xuatDung ? <NutBieuTuong ten={t('grid.export')} disabled={xuatDung.disabled} title={chuaCoSo} onClick={xuatDung.onClick}><FileSpreadsheet size={16} /></NutBieuTuong>
+        xuat: !xuatDuoc ? <NutBieuTuong ten={t('ketoan:action.export')} disabled title={khoaXuat} onClick={() => undefined}><FileSpreadsheet size={16} /></NutBieuTuong> : bang ? <NutBang b={bang} cot={false} />
+          : xuatDung ? <NutMenu chu nhan={t('ketoan:action.export')} icon={<FileSpreadsheet size={16} />} khoa={xuatDung.disabled ? chuaCoSo : undefined} muc={[{ key: 'excel', label: t('grid.export'), onClick: xuatDung.onClick }]} />
           : nb ? <NutBang b={nb} cot={false} />
-          : <NutBieuTuong ten={t('grid.export')} disabled title={chuaCoSo} onClick={() => undefined}><FileSpreadsheet size={16} /></NutBieuTuong>,
+          : <NutBieuTuong ten={t('ketoan:action.export')} disabled title={chuaCoSo} onClick={() => undefined}><FileSpreadsheet size={16} /></NutBieuTuong>,
         inDs: <NutBieuTuong ten={t('ui.print')} className="nut-in-thanh" disabled={!inDuoc} title={khoaIn} onClick={inNgoai}><Printer size={16} /></NutBieuTuong>,
         // [2026-12-22 11:04 PM Võ Hoàng] S047-54 — chữ nút ★ như MH11: "★ Bộ lọc ▾" / "★ Filters ▾" (SavedViews của lõi có phần dùng chung) (đóng góp)
         boLocCuaToi: khoiBo && <NutBoThamSo nhan={`${t('views.button_shared')} \u25BE`}>{khoiBo}</NutBoThamSo>,
         boLoc: <button type="button" className={`btn btn-sm btn-icon ct-pheu rp-mo-loc${ttLoc.length ? ' on' : ''}`} onClick={() => setMo(true)} aria-expanded={mo} aria-label={t('filter.show')}
           data-tip={[t('filter.show'), ...(tt.length ? ['', ...tt] : [])].join('\n')}>
           <Filter size={16} />{ttLoc.length > 0 && <span className="ct-pheu-so">{ttLoc.length}</span>}</button>,
-        cot: nb ? <NutBang b={nb} xuat={false} /> : <NutBieuTuong ten={t('khung:bao_cao.thiet_lap_cot')} cot disabled title={chuaCoSo} onClick={() => undefined}><Settings size={16} /></NutBieuTuong>,
+        cot: nb ? <NutBang b={nb} xuat={false} /> : <NutBieuTuong ten={t('grid.columns')} cot disabled title={chuaCoSo} onClick={() => undefined}><Settings size={16} /></NutBieuTuong>,
         huongDan: coHd && <NutBieuTuong ten={t('ui.help')} onClick={() => timHd()?.click()}><HelpCircle size={16} /></NutBieuTuong>,
       }} />
       {mo && <div className="rp-keo-mask" onMouseDown={() => setMo(false)} />}

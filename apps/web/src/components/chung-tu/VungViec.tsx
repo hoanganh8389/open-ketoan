@@ -46,7 +46,7 @@ export function VungViec({ docRef }: { docRef: string | null | undefined }) {
     // [2026-12-30 08:27 AM Nguyễn Văn Thủy] VFER-D1 — vùng việc thu gọn một dòng (mặc định đóng, chỉ tự mở khi có lời nhắn): đầu phiếu không phơi danh sách người làm được,
     //   không nhiễu thông tin; nút trên phiếu đã mờ + lý do khi thiếu quyền (đóng góp)
     <details className="kcc-vv" open={d.traoDoi.length > 0}>
-      <summary>{t('chungtu:vv_tom_tat', { n: d.traoDoi.length })}</summary>
+      <summary>{t('chungtu:vv_buoc_tiep')} · {t('chungtu:vv_trao_doi')} ({d.traoDoi.length})</summary>
       <div className="kcc-vv-buoc" data-buoc={b?.viec ?? ''}>
         {b ? <>
           <b>{t('chungtu:vv_buoc_tiep')}:</b> <span className="kcc-vv-viec">{b.ten}</span>

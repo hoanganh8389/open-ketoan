@@ -65,7 +65,8 @@ function nghePhimDongMenu() {
 // [2026-12-02 02:58 PM kiennt] NT-MH-039 — nút gom các cách lấy hàng của bảng hàng thành một menu (Lấy từ hợp đồng, Điền mặt hàng của NCC, Chép từ phiếu…, Quà ngoài chương trình) (đóng góp)
 export interface MucMenu { key: string; label: string; title?: string; onClick: (nut?: DOMRect) => void }
 // [2026-12-02 03:04 PM kiennt] NT-MH-039 — icon: nút chỉ có biểu tượng (tên hiện khi rê chuột, data-tip), canh phải; mục menu nhận vị trí nút (đóng góp)
-export function NutMenu({ nhan, muc, icon }: { nhan: string; muc: MucMenu[]; icon?: ReactNode }) {
+// [2026-12-30 09:42 AM Nguyễn Văn Thủy] VFER-D1 — chu: nút thanh có biểu tượng + chữ ngắn + mũi tên nhỏ (Nhập ▾, Xuất ▾); khoa: khoá kèm lý do (đóng góp)
+export function NutMenu({ nhan, muc, icon, chu, khoa }: { nhan: string; muc: MucMenu[]; icon?: ReactNode; chu?: boolean; khoa?: string }) {
   const [mo, setMo] = useState(false);
   const [at, setAt] = useState<{ top: number; left?: number; right?: number }>({ top: 0, left: 0 });
   const ref = useRef<HTMLButtonElement>(null);
@@ -87,9 +88,9 @@ export function NutMenu({ nhan, muc, icon }: { nhan: string; muc: MucMenu[]; ico
   if (!muc.length) return null;
   return (
     <>
-      <button ref={ref} type="button" className={`btn btn-sm${icon ? ' btn-icon nut-icon' : ''}`} data-view-ok aria-expanded={mo} aria-label={nhan} data-tip={icon ? nhan : undefined}
-        onClick={() => { const r = ref.current?.getBoundingClientRect(); if (r) setAt(icon ? { top: r.bottom + 4, right: window.innerWidth - r.right } : { top: r.bottom + 4, left: r.left }); setMo((v) => !v); }}>
-        {icon ?? <>{nhan} <ChevronDown size={13} /></>}
+      <button ref={ref} type="button" className={chu ? 'btn btn-sm btn-icon nut-co-chu nut-co-mui' : `btn btn-sm${icon ? ' btn-icon nut-icon' : ''}`} data-view-ok aria-expanded={mo} aria-label={nhan} data-tip={icon && !chu ? nhan : undefined} disabled={!!khoa} title={khoa}
+        onClick={() => { const r = ref.current?.getBoundingClientRect(); if (r) setAt(icon && !chu ? { top: r.bottom + 4, right: window.innerWidth - r.right } : { top: r.bottom + 4, left: r.left }); setMo((v) => !v); }}>
+        {chu ? <>{icon}<span className="nut-chu">{nhan}</span><ChevronDown size={12} className="nut-mui" /></> : icon ?? <>{nhan} <ChevronDown size={13} /></>}
       </button>
       {mo && createPortal(
         <div ref={menuRef} className="pbtn-menu" role="menu" style={at}>
