@@ -21,6 +21,8 @@ import { Errors } from '../../core/errors.js';
 import { perm } from '../../modules/access/permissions.js';
 import { dangKyBuocRieng } from '../../modules/khung-chung-tu/khung-chung-tu.routes.js';
 import { TASKS } from '../../modules/access/desks.js';
+import { aiLamDuoc } from '../../modules/access/document-people.js';
+import { accessFor } from '../../modules/access/permission-routes.js';
 
 /** Quyền duyệt xuất — khai `operation: "approve"` ở modules/phan-quyen/permissions/kho.json nên hạn mức của lần gán có tác dụng. */
 export const QUYEN_DUYET_XUAT = () => perm('kho:transfer-approve-issue');
@@ -198,12 +200,21 @@ export async function thamQuyenPhieu(trx: Db, auth: AuthContext, p: PhieuXuat & 
 //   BL-04 và người duyệt được của BL-16); người làm được theo đúng luật duyệt xuất (người lập / người sửa cuối không tự duyệt, phạm vi tới kho, hạn mức),
 //   không theo danh sách quyền chung. Phiếu đã xuất trở đi dùng bảng việc chung.
 const VIEC_DUYET_XUAT = TASKS.find((t) => t.key === 'kho.transfer-pending');
+const VIEC_NHAN = TASKS.find((t) => t.key === 'kho.transfer-in-transit');
 dangKyBuocRieng('kho.transfer', async (auth, docRef) => {
   const id = /^kho\.transfer:(\d{1,18})$/.exec(docRef)?.[1];
   if (!id) return null;
-  const p = (await sql<PhieuXuat & { shipped_actor: string | null }>`
-    SELECT id::text, doc_no, doc_date::text, status, from_branch_code, from_warehouse, created_actor, edited_actor, lines, shipped_actor
+  const p = (await sql<PhieuXuat & { shipped_actor: string | null; to_branch_code: string }>`
+    SELECT id::text, doc_no, doc_date::text, status, from_branch_code, to_branch_code, from_warehouse, created_actor, edited_actor, lines, shipped_actor
       FROM stock_transfer_docs WHERE tenant_id = ${auth.tenantId} AND id = ${id}::bigint`.execute(db)).rows[0];
+  // [2026-12-30 09:42 PM Nguyễn Văn Thủy] VFER-V6 — phiếu đã xuất, chờ nhận: bước Nhận ở chi nhánh NHẬN (bảng việc chung lấy chi nhánh của phiếu = chi nhánh xuất → liệt kê người bên xuất, người nhận thấy 'không làm được') (đóng góp)
+  if (p && (p.status === 'shipped' || p.status === 'receiving')) {
+    const q = perm('kho:transfer-receive');
+    const nguoi = await aiLamDuoc(auth, q, p.to_branch_code, accessFor);
+    const toi = auth.actor.startsWith('user:') ? auth.actor.slice(5) : null;
+    return { viec: 'kho.transfer-in-transit', ten: VIEC_NHAN?.label ?? 'Hàng đang đi đường, chờ nhận', quyen: q, chiNhanh: p.to_branch_code,
+      nguoiLamDuoc: nguoi.map((u) => ({ userId: u.userId, ten: u.name })), toiLamDuoc: !!toi && nguoi.some((u) => u.userId === toi) && auth.permissions.has(q) };
+  }
   if (!p || p.status !== 'draft') return null;
   const tq = await thamQuyenPhieu(db, auth, p);
   const tuLap = [p.created_actor, p.edited_actor].includes(auth.actor);
