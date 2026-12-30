@@ -49,14 +49,16 @@ describe('DM-09 nhập Excel mặt hàng', () => {
     expect(full.units?.[0]).toMatchObject({ unit: 'Hộp', ratio: 1 });
   });
 
-  it('mã đã có: cập nhật phần có ghi, ô trống giữ nguyên; đổi ĐVT bị báo lỗi', async () => {
+  // [2026-12-30 02:50 PM Võ Hoàng] NGHIEM-THU — NT-DM-034: mã chưa có nhập xuất đổi được ĐVT chính qua Excel; mã đã có nhập xuất xem nt-dm-034-excel-doi-dvt.test.ts (đóng góp)
+  it('mã đã có: cập nhật phần có ghi, ô trống giữ nguyên; mã chưa có nhập xuất đổi được ĐVT chính', async () => {
     const o: Out = (await call(ctx, 'POST', URL, { dryRun: false, rows: [
       { row: 2, sku: '777015002', note: 'ghi chú mới' },
       { row: 3, sku: '777015003', unit: 'Thùng' },
     ] })).body.data;
-    expect(o).toMatchObject({ created: 0, updated: 1, failed: 1 });
+    expect(o).toMatchObject({ created: 0, updated: 2, failed: 0 });
     expect(o.rows[0]).toMatchObject({ action: 'update', values: { note: 'ghi chú mới', name: '' }, before: { name: 'Mặt hàng nhập 2', unit: 'Hộp', brandCode: 'NH-IMP — Nhãn nhập thử' } });
-    expect(o.rows[1]!.errors[0]).toContain('ĐVT');
+    expect(o.rows[1]).toMatchObject({ action: 'update', values: { unit: 'Thùng' }, before: { unit: 'Hộp' } });
+    expect((await call(ctx, 'GET', '/api/v1/catalog/products/777015003')).body.data).toMatchObject({ unit: 'Thùng' });
     const p = (await call(ctx, 'GET', '/api/v1/catalog/products/777015002')).body.data;
     expect(p).toMatchObject({ name: 'Mặt hàng nhập 2', note: 'ghi chú mới', unit: 'Hộp' });
   });
