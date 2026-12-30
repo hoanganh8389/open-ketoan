@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SupplierProduct } from '@bizcity/mua-hang-domain';
 import type { StoredDoc } from '@/phan-he/mua-hang/du-lieu';
-import { dienDong, dongCoSan, hienNo, khoangKy, khoangThang, kiemNhap, noTheoHan, noTheoNgay, phieuCuaCn, suaDuocTrenDt, thangGanDay, thanNhap, themDong, tongNhap, tuPhieu, type DauPhieu, type DongNhap, type MatHangDm } from './nhapMua';
+import { dienDong, doiDong, dongCoSan, hangCanLo, hienNo, khoangKy, khoangThang, kiemGui, kiemNhap, noTheoHan, noTheoNgay, phieuCuaCn, suaDuocTrenDt, thangGanDay, thanHoiLo, thanNhap, themDong, thieuLo, tongNhap, tuPhieu, type DauPhieu, type DongNhap, type MatHangDm } from './nhapMua';
 
 const mh = (sku: string, x: Partial<MatHangDm> = {}): MatHangDm => ({ sku, name: `Sữa ${sku}`, unit: 'Lon', taxInCode: '8', ...x });
 const gia = (sku: string, x: Partial<SupplierProduct> = {}): SupplierProduct => ({ sku, unit: 'Thùng', price: 1_080_000, priceIncludesVat: true, warnPct: 0, isActive: true, partnerCode: 'NCC1', ...x });
@@ -121,5 +121,47 @@ describe('NT-HT-007 — Nhập mua: thanh toán, kỳ', () => {
   it('kỳ 3 tháng gần đây qua năm; kỳ một tháng', () => {
     expect(khoangKy('3t', '2027-01-15')).toEqual({ from: '2026-11-01', to: '2027-01-31' });
     expect(khoangKy('2026-12', '2027-01-15')).toEqual({ from: '2026-12-01', to: '2026-12-31' });
+  });
+});
+
+// [2026-12-30 04:38 PM kiennt] NT-HT-007 — sát bản vẽ đợt 2: quét liên tục, sửa nháp cũ, điều kiện gửi duyệt (đóng góp)
+describe('NT-HT-007 — Nhập mua: quét liên tục không mất phần đang gõ', () => {
+  it('đang gõ lô ở một dòng rồi quét tiếp: dòng cũ giữ nguyên lô, hạn, đơn giá; mã khác thêm dòng, mã đã ghi lô thành dòng mới', () => {
+    let ds = themDong([], dong('A'));
+    ds = doiDong(ds, 'A', { lotNo: 'L1', expDate: '2027-06-30', price: 12_345, qty: 5 });
+    ds = themDong(ds, dong('B'));
+    ds = themDong(ds, dong('A', { lineKey: 'A2' }));
+    ds = themDong(ds, dong('A', { lineKey: 'A3' }));
+    expect(ds.map((l) => [l.lineKey, l.qty, l.lotNo, l.expDate, l.price])).toEqual([['A', 5, 'L1', '2027-06-30', 12_345], ['B', 1, undefined, undefined, 10_000], ['A2', 2, undefined, undefined, 10_000]]);
+  });
+  it('sửa nháp cũ, quét thêm mã: dòng cũ giữ ghi chú, chiết khấu; phiếu giữ đơn đặt, hợp đồng, hoá đơn, điều khoản', () => {
+    const g = { id: '9', revision: 2, kind: 'receipt', status: 'draft', docNo: 'PN009', docDate: '2026-12-24', branchCode: '07001', warehouseCode: '07001-KHH', partnerCode: 'NCC1', priceIncludesVat: true,
+      refIds: ['77'], contractCode: 'HD1', invoice: { no: '12', serial: '1C26TAA', date: '2026-12-24', total: 5 }, invoicePlan: { mode: 'with_goods' }, term: noTheoNgay('15'),
+      lines: [{ lineKey: 'cu', sku: 'A', name: 'A', unit: 'Lon', qty: 1, price: 10_000, taxCode: '8', lineType: 'buy', lotNo: 'L1', expDate: '2027-06-30', lineNote: 'giữ', discountPct: 5 }] } as unknown as StoredDoc;
+    const { dau: d, lines } = tuPhieu(g);
+    const than = thanNhap(d, themDong(lines, dong('A', { lineKey: 'moi' })), g) as unknown as { lines: unknown[] };
+    expect(than).toMatchObject({ refIds: ['77'], contractCode: 'HD1', invoice: { no: '12', serial: '1C26TAA', total: 5 }, term: { days: 15 } });
+    expect(than.lines).toEqual([expect.objectContaining({ lineKey: 'cu', lotNo: 'L1', expDate: '2027-06-30', lineNote: 'giữ', discountPct: 5 }), expect.objectContaining({ lineKey: 'moi', qty: 1 })]);
+  });
+});
+
+describe('NT-HT-007 — Nhập mua: điều kiện Gửi duyệt', () => {
+  const o = { nhanSau: false, nhieuHd: false, canLo: new Set<string>() };
+  const hd = { no: '0001234', serial: '1C26TAA', date: '2026-12-24' };
+  it('không tích Nhận sau ⇒ đủ ký hiệu, số, ngày; tích Nhận sau hoặc phiếu nhiều hoá đơn ⇒ không đòi', () => {
+    for (const invoice of [undefined, { ...hd, serial: ' ' }, { ...hd, no: '' }, { ...hd, date: '' }]) expect(kiemGui(dau({ invoice }), [dong('A')], o)).toEqual(['hd_bat_buoc']);
+    expect(kiemGui(dau({ invoice: hd }), [dong('A')], o)).toEqual([]);
+    expect(kiemGui(dau(), [dong('A')], { ...o, nhanSau: true })).toEqual([]);
+    expect(kiemGui(dau({ invoice: { ...hd, serial: '' } }), [dong('A')], { ...o, nhieuHd: true })).toEqual([]);
+  });
+  it('lô, hạn dùng chỉ đòi ở mặt hàng máy chủ báo theo dõi lô; Ghi nháp không bị chặn', () => {
+    const lines = [dong('a', { lineKey: '1' }), dong('B', { lineKey: '2' }), dong('A', { lineKey: '3', lotNo: 'L1', expDate: '2027-06-30' })];
+    const than = thanHoiLo(dau(), lines);
+    expect(than.lines.map((l) => [l.lineKey, l.lotNo, l.expDate])).toEqual([['1', undefined, undefined], ['2', undefined, undefined]]);
+    const canLo = hangCanLo(than, [{ code: 'lot_missing', lineKey: '1' }, { code: 'price_last', lineKey: '2' }]);
+    expect(lines.map((l) => thieuLo(l, canLo))).toEqual([true, false, false]);
+    expect(thieuLo({ ...lines[2]!, expDate: undefined }, canLo)).toBe(true);
+    expect(kiemGui(dau(), lines, { ...o, nhanSau: true, canLo })).toEqual(['thieu_lo']);
+    expect(kiemNhap(dau(), lines).loi).toEqual([]);
   });
 });

@@ -48,7 +48,7 @@ Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ3 (g�
 | 3 | Trang chủ | — | chỉ các ô có quyền; không có quyền sửa giá thì không có ô Giá bán |
 | 4 | Xem tồn | quét / gõ 110011001 | tồn tại chi nhánh đang làm, tồn chi nhánh khác, "Đang chuyển đến" — cùng số với ACC83 / ACC83N cùng ngày |
 | 5 | Nhập mua | NCC Tân Bảo Minh, quét 2 mã, Ghi nháp | phiếu nháp hiện ở MH11 với đúng NCC, kho, dòng, số lượng, đơn giá |
-| 6 | Nhập mua | Ghi sổ (có quyền duyệt) | phiếu đã duyệt ở MH11; bút toán và tồn như ghi sổ từ MH11 |
+| 6 | Nhập mua | Gửi duyệt, rồi Ghi sổ ở phiếu chờ duyệt (có quyền duyệt) | phiếu đã duyệt ở MH11; bút toán và tồn như ghi sổ từ MH11 |
 | 7 | Điều chuyển | phiếu chờ nhận vào 07001, nhận thiếu 1 dòng + ghi chú | trạng thái "Nhận thiếu", tồn tăng đúng số thực nhận — như hộp Nhận hàng KHO01 |
 | 8 | Giá bán | BG Bắc Giang, 110011001 → giá mới | DM14 thấy giá mới ngay; máy bán chi nhánh dùng bảng giá này áp giá mới |
 | 9 | CTKM | Mua X tặng Y, 4 bước, Gửi duyệt | BH18 thấy chương trình "chờ duyệt" đủ các ô đã nhập |
@@ -75,6 +75,10 @@ Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ3 (g�
 | 10 | Chuyển hàng đi, không có quyền duyệt xuất | không có nút Xuất kho, chỉ Ghi nháp; gọi thẳng API xuất bị máy chủ chặn như KHO01 |
 | 11 | Xin hàng về: nơi xin không chuyển được về chi nhánh đang làm | báo ngay dưới ô "Xin hàng từ", khoá Gửi đề nghị |
 | 12 | Nơi khác lập phiếu nháp chuyển tới chi nhánh đang làm | không hiện ở tab Phiếu chuyển cho tới khi xuất kho |
+| 13 | Phiếu nhập không tích Nhận sau, thiếu ký hiệu / số / ngày hoá đơn | khoá Gửi duyệt, nêu lý do; Ghi nháp vẫn được |
+| 14 | Hàng theo chính sách theo dõi lô chưa có số lô hoặc hạn dùng | dòng tô màu, khoá Gửi duyệt; hàng khác không đòi |
+| 15 | Đang nhập dở mà bấm nút về, vuốt lùi | hỏi Ghi nháp / Bỏ / Ở lại; Ở lại rồi vuốt lần nữa vẫn hỏi; chưa sửa gì thì thoát thẳng |
+| 16 | Ghi nháp từ tấm hỏi mà máy chủ báo lỗi | ở lại màn, hiện lỗi, giữ nguyên phần đang nhập |
 
 ## 7. Kết quả chạy
 | | |
@@ -193,6 +197,19 @@ Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ3 (g�
 | Xin hàng về | đề nghị có bên xuất là nơi xin | DNDC-CH03-2612-0001 từ CH03 về CH02, 7 Quả, chờ duyệt | 0 | |
 | Nhận thiếu tại CH03 | bắt ghi chú, rồi thành đang nhận | nhận 1/2: khoá nút tới khi có ghi chú; ghi xong "Đang nhận · thiếu 1 Quả", trang chủ CH02 tăng từ 2 lên 3 phiếu lệch | 0 | |
 
+<!-- [2026-12-30 04:41 PM kiennt] NT-HT-007 — kết quả chạy sát bản vẽ đợt 2 (đóng góp) -->
+**Sát bản vẽ — đợt 2: Nhập mua, hỏi trước khi thoát** — chạy 30/12/2026 trên máy, máy chủ và CSDL thử riêng, nhánh feat/nt-ht-007-sat-thiet-ke. Test tự động 124/124 ở apps/web/src/features/di-dong. Bấm trên trình duyệt máy tính khổ 390px bằng tài khoản chủ đơn vị; **chưa thử trên điện thoại thật, camera và cử chỉ vuốt lùi thật** (vuốt lùi thử bằng lệnh lùi của trình duyệt).
+
+| Mục | Mong đợi | Phần mềm | Chênh | Giải thích |
+|---|---|---|---|---|
+| Một màn cuộn | nhà cung cấp, chứng từ, hoá đơn, hàng, thanh toán, giá, diễn giải trên một màn | đủ, theo thứ tự bản vẽ | 0 | |
+| Quét tiếp khi đang gõ lô | không mất lô đang gõ | gõ lô L2612A, thêm TRUNG rồi thêm lại 110011002: dòng cũ giữ lô, mã lặp thành dòng mới | 0 | dòng chưa ghi lô thì cộng 1 |
+| Bắt buộc lô | chỉ hàng có chính sách | chính sách cho 110011002: dòng này có dấu * và khoá Gửi duyệt, TRUNG không đòi | 0 | |
+| Gửi duyệt rồi Ghi sổ | phiếu chờ duyệt, rồi đã ghi sổ | NM26120001: 280.635 + 22.365 = 303.000, chờ duyệt, ghi sổ được | 0 | bút toán, tồn chưa đối chiếu riêng, cùng lệnh của MH11 |
+| Chi tiết phiếu | thuế % từng dòng, giờ lập | "thuế 5%", "thuế 8%", "Quản trị · 30/12/2026 16:40" | 0 | |
+| Thoát phiếu nhập | hỏi, không mất phần đang nhập | vuốt lùi hỏi, Ở lại rồi vuốt lại vẫn hỏi, Ghi nháp ra NM26120002Z; Bỏ thì phiếu cũ giữ nguyên 2 Quả | 0 | |
+| Thoát CTKM, phiếu điều chuyển | như trên; đề nghị chỉ Bỏ / Ở lại | đúng, kể cả khi đang mở bảng cách tính của CTKM; phiếu chuyển Ghi nháp ra CK2600001 | 0 | |
+
 Chưa làm so với bản vẽ, ngoài hai đợt sát bản vẽ ở mục 3: phiếu nhập — đơn đặt hàng, hợp đồng, chi phí mua hàng, thanh toán ngay, chiết khấu, bộ phận, khoản mục; CTKM — nhóm khách hàng; voucher — cửa hàng / chi nhánh áp dụng ngay trên màn mã giảm giá, "Giảm giá cho cả combo"; giữ phiếu đang nhập khi mất mạng rồi thoát app. <!-- [2026-12-30 04:30 PM kiennt] NT-HT-007 — ghi đủ các chỗ thiếu sau khi so mã với 31 bảng vẽ (đóng góp) -->
 
 Lưu ý: cài ra màn hình chính chỉ được khi chạy https (bản thật ketoan.otchuong.com); máy local http mở được /m nhưng không cài.
@@ -220,3 +237,4 @@ Lưu ý: cài ra màn hình chính chỉ được khi chạy https (bản thật
 | 24/12/2026 | Sửa theo bản vẽ mới vào dev (#2654): chọn hồ sơ, trang chủ Chờ bạn xử lý, tổng quan tồn kho, đề nghị chuyển hàng từ nhiều nơi, CTKM một màn; sửa lỗi máy quét bắn mã nhanh và nút Từ chối CTKM; chờ thử trên điện thoại thật |
 | 30/12/2026 | Thêm hai đợt sửa cho sát bản vẽ: đợt 1 Điều chuyển, đợt 2 Nhập mua và hỏi trước khi thoát; ghi đủ các chỗ chưa làm so với bản vẽ |
 | 30/12/2026 | Làm xong đợt 1 sát bản vẽ (Điều chuyển): lập phiếu, danh sách 2 tab, báo nhận lệch cho bên gửi; chờ vào dev |
+| 30/12/2026 | Làm xong đợt 2 sát bản vẽ (Nhập mua một màn cuộn, điều kiện gửi duyệt, hỏi trước khi thoát); chờ vào dev |
