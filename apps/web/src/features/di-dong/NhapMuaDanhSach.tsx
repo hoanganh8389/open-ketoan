@@ -12,7 +12,8 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { date, money, num, today } from '@/lib/format';
+import { TAX_RATE } from '@bizcity/mua-hang-domain';
+import { date, dateTime, money, num, today } from '@/lib/format';
 import { P, purchaseApi, useNames, type StoredDoc } from '@/phan-he/mua-hang/du-lieu';
 import { GOC_DI_DONG, quyenCua, useChuDiDong } from './khung';
 import { BangTin, DauMan, ManCho, useCauLoi, useTenCn } from './KhungMan';
@@ -135,7 +136,7 @@ export function NhapMuaChiTiet() {
             [t('didong:nm.hoa_don'), hds.length ? hds.map((h) => [h.serial, h.no, date(h.date)].filter(Boolean).join(' · ')).join('; ') : d.invoicePlan?.mode === 'none' ? t('didong:nm.khong_hd') : <b className="dd-cam">{t('didong:nm.chua_co_hd')}</b>],
             [t('didong:nm.thanh_toan'), [tra, d.dueDate && t('didong:nm.han_tt', { ngay: date(d.dueDate) })].filter(Boolean).join(' · ')],
             [t('didong:nm.nguoi_giao'), d.nguoiGiao],
-            [t('didong:dc.nguoi_lap'), d.createdByName],
+            [t('didong:dc.nguoi_lap'), [d.createdByName, d.createdAt && dateTime(d.createdAt)].filter(Boolean).join(' · ')],
             [t('didong:dc.nguoi_duyet'), d.approvedBy],
             [t('didong:nm.dien_giai'), d.note],
           ]} />
@@ -147,7 +148,7 @@ export function NhapMuaChiTiet() {
               <span className="dd-ten">
                 <b>{l.name || l.sku}</b>
                 <span>{l.sku} · {num(l.qty)} {l.unit} × {money(l.price)}</span>
-                {(l.lotNo || l.expDate || l.lineType !== 'buy') && <span>{[l.lotNo && t('didong:nm.lo', { lo: l.lotNo }), l.expDate && t('didong:nm.han', { han: date(l.expDate) }), l.lineType !== 'buy' && t('didong:nm.hang_tang')].filter(Boolean).join(' · ')}</span>}
+                <span>{[l.lotNo && t('didong:nm.lo', { lo: l.lotNo }), l.expDate && t('didong:nm.han', { han: date(l.expDate) }), l.lineType !== 'buy' ? t('didong:nm.hang_tang') : l.taxCode ? TAX_RATE[l.taxCode] !== undefined && t('didong:nm.thue_dong', { pt: TAX_RATE[l.taxCode]! }) : t('didong:nm.chua_thue')].filter(Boolean).join(' · ')}</span>
               </span>
               <b>{money(tien.get(l.lineKey) ?? Math.round(l.qty * l.price))}</b>
             </div>

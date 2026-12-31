@@ -14,7 +14,7 @@
  * ============================================================================================================================
  */
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -26,6 +26,7 @@ import { dnApi } from '@/phan-he/kho/de-nghi/api';
 import { GOC_DI_DONG, quyenCua, useChuDiDong } from './khung';
 import { DauMan, laKhongQuyen, useCauLoi, useTenCn } from './KhungMan';
 import { TimHang } from './TimHang';
+import { HoiRoiMan, useRoiMan } from './roiMan';
 import { kiemLapPhieu, loiDongLap, thanPhieuChuyen, thanXinHang, themMaDeNghi, type DongDeNghi, type KieuLap } from './dieuChuyen';
 
 const GOC = `${GOC_DI_DONG}/dieu-chuyen`;
@@ -42,7 +43,6 @@ function useQuyenLap() {
 
 export function LapPhieuDiDong() {
   const t = useChuDiDong();
-  const nav = useNavigate();
   const qc = useQueryClient();
   const cauLoi = useCauLoi();
   const { cn, tenCn } = useTenCn();
@@ -99,6 +99,10 @@ export function LapPhieuDiDong() {
   const lyDo = chanNoi || (loi ? t(loi === 'chua_chon_noi' ? `didong:lp.loi_chua_chon_noi_${kieu}` : `didong:lp.loi_${loi}`) : '');
   const khoa = !!lyDo || dangTai;
 
+  // chỉ đổi chiều chưa tính là nhập; mã, nơi mang từ Xem tồn sang cũng không
+  const anh = JSON.stringify([noi, ngay, ghiChu.trim(), dong.map((x) => [x.sku, x.qty])]);
+  const [dauTien, setDauTien] = useState(anh);
+  const roi = useRoiMan(anh !== dauTien, `${GOC}${di ? '' : '?tab=de-nghi'}`);
   const m = useMutation({
     mutationFn: async (mode: 'draft' | 'ship' | 'de-nghi') => {
       if (mode === 'de-nghi') return { mode, so: (await dnApi.save(thanXinHang(cn, noi, ghiChu, dongDu))).docNo };
@@ -107,11 +111,12 @@ export function LapPhieuDiDong() {
     onSuccess: ({ mode, so }) => {
       void qc.invalidateQueries({ queryKey: mode === 'de-nghi' ? ['dd-dn'] : ['dd-ck'] });
       const bao = mode === 'de-nghi' ? t('didong:dc.da_gui_de_nghi', { so }) : t(mode === 'ship' ? 'didong:lp.da_xuat' : 'didong:lp.da_ghi_nhap', { so });
-      nav(`${GOC}?${mode === 'de-nghi' ? 'tab=de-nghi&' : ''}ok=${encodeURIComponent(bao)}`, { replace: true });
+      roi.di(`${GOC}?${mode === 'de-nghi' ? 'tab=de-nghi&' : ''}ok=${encodeURIComponent(bao)}`);
     },
+    onError: () => { if (roi.dangHoi) roi.oLai(); },
   });
 
-  const doiKieu = (k: KieuLap) => { if (k === kieu) return; setKieu(k); setNoi(''); m.reset(); };
+  const doiKieu = (k: KieuLap) => { if (k === kieu) return; setKieu(k); setNoi(''); m.reset(); if (anh === dauTien) setDauTien(JSON.stringify(['', ngay, ghiChu.trim(), dong.map((x) => [x.sku, x.qty])])); };
   const doiSo = (sku: string, s: string) => { setGo((g) => ({ ...g, [sku]: s })); const n = soNhap(s); setDong((d) => d.map((y) => (y.sku === sku ? { ...y, qty: Number.isNaN(n) ? 0 : n } : y))); };
   const buoc = (sku: string, n: number) => { setGo((g) => { const { [sku]: _bo, ...con } = g; return con; }); setDong((d) => d.map((y) => (y.sku === sku ? { ...y, qty: tron(Math.max(0, n)) } : y))); };
   const them = (ma: string) => { setGo((g) => { const { [ma]: _bo, ...con } = g; return con; }); setDong((d) => themMaDeNghi(d, ma)); };
@@ -129,7 +134,7 @@ export function LapPhieuDiDong() {
   const noiLa = noi && !dsNoi.some((b) => b.code === noi) ? [{ code: noi, name: noi }] : []; // nơi mang từ Xem tồn mà không nằm trong danh sách: vẫn hiện để báo
   return (
     <div className="dd-trang">
-      <DauMan tieuDe={t(di ? 'didong:lp.tieu_de_di' : 'didong:lp.tieu_de_ve')} phu={t(di ? 'didong:lp.phu_di' : 'didong:lp.phu_ve')} ve={`${GOC}${di ? '' : '?tab=de-nghi'}`} />
+      <DauMan tieuDe={t(di ? 'didong:lp.tieu_de_di' : 'didong:lp.tieu_de_ve')} phu={t(di ? 'didong:lp.phu_di' : 'didong:lp.phu_ve')} onVe={roi.onVe} />
       <main className="dd-than">
         {chieuCo.length > 1 && (
           <div className="dd-pham-vi dd-chieu" role="group" aria-label={t('didong:lp.chieu')}>
@@ -154,7 +159,7 @@ export function LapPhieuDiDong() {
           </div>
         </section>
         <h2 className="dd-muc">{t('didong:lp.hang_chuyen', { n: dong.length })} <span className="dd-sao">*</span></h2>
-        <TimHang goiY={t('didong:lp.tim')} onMa={them} />
+        <TimHang goiY={t('didong:lp.tim')} tamDung={roi.dangHoi} onMa={them} />
         <ul className="dd-ds">
           {dongDu.map((x) => {
             const e = loiDongLap(x, !khongCo.includes(x.sku));
@@ -195,6 +200,7 @@ export function LapPhieuDiDong() {
         </div>
         {di && !quyen.xuat && lyDo && <span className="dd-mo dd-lp-loi">{lyDo}</span>}
       </footer>
+      <HoiRoiMan roi={roi} dangGhi={m.isPending} nhap={di ? { khoa: m.isPending ? undefined : lyDo || (dangTai ? t('didong:dang_tai') : undefined), luu: () => m.mutate('draft') } : undefined} />
     </div>
   );
 }
