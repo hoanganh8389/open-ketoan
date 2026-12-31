@@ -102,17 +102,19 @@ export type LineRow = {
   id: string; sku: string; name: string; base_unit: string; outer_unit: string; outer_ratio: string; group_code: string; risk: 'A' | 'B' | 'C'; reason: string;
   book_qty: string | null; book_at: Date | null; unit_cost: string; c1: string | null; c1_by: string | null; c1_at: Date | null;
   c2: string | null; c2_by: string | null; c2_at: Date | null; over: boolean; not_found: boolean; photos: number; note: string;
+  area_by: string[];
 };
 export function toLine(r: LineRow) {
   return {
     sku: r.sku, name: r.name, baseUnit: r.base_unit, outerUnit: r.outer_unit, outerRatio: Number(r.outer_ratio) || 1, group: r.group_code, risk: r.risk,
     reason: r.reason, book: n(r.book_qty), bookAt: iso(r.book_at), cost: Number(r.unit_cost), c1: n(r.c1), c1By: r.c1_by, c1At: iso(r.c1_at),
-    c2: n(r.c2), c2By: r.c2_by, c2At: iso(r.c2_at), over: r.over, notFound: r.not_found, photos: r.photos, note: r.note,
+    c2: n(r.c2), c2By: r.c2_by, c2At: iso(r.c2_at), over: r.over, notFound: r.not_found, photos: r.photos, note: r.note, areaBy: r.area_by ?? [],
   };
 }
 export type Line = ReturnType<typeof toLine>;
 const LINE_COLS = sql`id::text, sku, name, base_unit, outer_unit, outer_ratio::text, group_code, risk, reason, book_qty::text, book_at, unit_cost::text,
-  c1::text, c1_by, c1_at, c2::text, c2_by, c2_at, over, not_found, photos, note`;
+  c1::text, c1_by, c1_at, c2::text, c2_by, c2_at, over, not_found, photos, note,
+  ARRAY(SELECT DISTINCT x FROM mod_kiem_ke_ksnb.count_areas a, unnest(a.counters) x WHERE a.task_id = count_lines.task_id AND a.sku = count_lines.sku) AS area_by`;
 export async function linesOf(tx: Tx, taskId: string): Promise<LineRow[]> {
   // [2026-12-22 04:31 PM kiennt] NT-KHO-020 — sắp theo id số của bảng, không theo cột id::text (chữ: '100' đứng trước '98') (đóng góp)
   return (await sql<LineRow>`SELECT ${LINE_COLS} FROM mod_kiem_ke_ksnb.count_lines WHERE task_id = ${taskId}::bigint ORDER BY count_lines.id`.execute(tx)).rows;
@@ -134,6 +136,35 @@ export async function replaceLines(tx: Tx, tenantId: string, taskId: string, lin
 export async function setLine(tx: Tx, id: string, set: Record<string, unknown>): Promise<void> {
   const parts = Object.entries(set).map(([k, v]) => sql`${sql.ref(k)} = ${v === 'now()' ? sql`now()` : v}`);
   await sql`UPDATE mod_kiem_ke_ksnb.count_lines SET ${sql.join(parts)} WHERE id = ${id}::bigint`.execute(tx);
+}
+
+// ------------------------------------------------------------------ số đếm theo khu vực
+
+// [2026-12-31 11:05 AM kiennt] NT-HT-007 — đếm theo khu vực: mỗi mã một số ở mỗi khu vực, tổng nằm ở count_lines.c1 (đóng góp)
+export type AreaRow = { area: string; sku: string; qty: number; byId: string; byName: string; at: string };
+export async function areasOf(tx: Tx, taskId: string): Promise<AreaRow[]> {
+  return (await sql<{ area: string; sku: string; qty: string; by_id: string; by_name: string; at: Date }>`SELECT area, sku, qty::text, by_id, by_name, at
+    FROM mod_kiem_ke_ksnb.count_areas WHERE task_id = ${taskId}::bigint ORDER BY count_areas.id`.execute(tx)).rows
+    .map((r) => ({ area: r.area, sku: r.sku, qty: Number(r.qty), byId: r.by_id, byName: r.by_name, at: iso(r.at)! }));
+}
+/** Tên khu vực đã dùng trong nhiệm vụ, không phân biệt hoa thường: "quầy sữa" và "Quầy sữa" là một. */
+export async function areaName(tx: Tx, taskId: string, name: string): Promise<string> {
+  const r = (await sql<{ area: string }>`SELECT area FROM mod_kiem_ke_ksnb.count_areas WHERE task_id = ${taskId}::bigint AND lower(area) = lower(${name}) ORDER BY id LIMIT 1`.execute(tx)).rows[0];
+  return r?.area ?? name;
+}
+export async function areaOf(tx: Tx, taskId: string, sku: string, area: string): Promise<{ qty: number; byId: string } | null> {
+  const r = (await sql<{ qty: string; by_id: string }>`SELECT qty::text, by_id FROM mod_kiem_ke_ksnb.count_areas WHERE task_id = ${taskId}::bigint AND sku = ${sku} AND area = ${area}`.execute(tx)).rows[0];
+  return r ? { qty: Number(r.qty), byId: r.by_id } : null;
+}
+/** `add`: cộng thêm vào số người khác đã đếm nên giữ tên họ trong `counters`; không thì số cũ bị thay, chỉ còn người vừa đếm. */
+export async function setArea(tx: Tx, tenantId: string, taskId: string, sku: string, area: string, qty: number, who: Person, add: boolean): Promise<void> {
+  await sql`INSERT INTO mod_kiem_ke_ksnb.count_areas AS a (tenant_id, task_id, area, sku, qty, by_id, by_name, counters)
+    VALUES (${tenantId}, ${taskId}::bigint, ${area}, ${sku}, ${qty}, ${who.id}, ${who.name}, ${[who.id]}::text[])
+    ON CONFLICT (task_id, sku, area) DO UPDATE SET qty = EXCLUDED.qty, by_id = EXCLUDED.by_id, by_name = EXCLUDED.by_name, at = now(),
+      counters = ${add ? sql`(SELECT array_agg(DISTINCT x) FROM unnest(a.counters || EXCLUDED.counters) x)` : sql`EXCLUDED.counters`}`.execute(tx);
+}
+export async function clearAreas(tx: Tx, taskId: string, sku: string): Promise<void> {
+  await sql`DELETE FROM mod_kiem_ke_ksnb.count_areas WHERE task_id = ${taskId}::bigint AND sku = ${sku}`.execute(tx);
 }
 
 // ------------------------------------------------------------------ nhật ký, ảnh, hàng ngoài
@@ -241,6 +272,19 @@ export async function findSku(tx: Tx, code: string): Promise<string | null> {
      WHERE ic.kind IN ('barcode', 'alias', 'sku') AND ic.code = ${c} AND (ic.valid_to IS NULL OR ic.valid_to > current_date)
     LIMIT 1`.execute(tx)).rows[0];
   return r?.sku ?? null;
+}
+// [2026-12-31 11:05 AM kiennt] NT-HT-007 — mã vạch theo mã hàng, để màn đếm tra được mã vạch và 6 số cuối cả khi mất mạng (đóng góp)
+export async function barcodesOf(tx: Tx, skus: readonly string[]): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  if (!skus.length) return out;
+  const list = sql.join([...new Set(skus)]);
+  const rows = (await sql<{ sku: string; code: string }>`
+    SELECT sku, unnest(string_to_array(replace(barcode, ' ', ''), '/')) AS code FROM bizcity_read.products WHERE barcode IS NOT NULL AND sku IN (${list})
+    UNION
+    SELECT p.sku, ic.code FROM bizcity_read.item_codes ic JOIN bizcity_read.products p ON p.item_id = ic.item_id
+     WHERE p.sku IN (${list}) AND ic.kind IN ('barcode', 'alias') AND (ic.valid_to IS NULL OR ic.valid_to > current_date)`.execute(tx)).rows;
+  for (const r of rows) if (r.code && r.code !== r.sku) out.set(r.sku, [...(out.get(r.sku) ?? []), r.code]);
+  return out;
 }
 // [2026-12-22 04:31 PM kiennt] NT-KHO-020 — so tỉ lệ theo số, không theo cột ratio::text (chữ: '6' lớn hơn '24' → lấy nhầm quy cách nhỏ) (đóng góp)
 /** ĐVT quy cách lớn nhất (đếm thùng + lẻ) của từng mã — theo bảng giá chi nhánh (có đủ ĐVT × tỉ lệ). */

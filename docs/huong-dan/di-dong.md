@@ -19,7 +19,7 @@ App cửa hàng là giao diện điện thoại của phần mềm kế toán, m
 ## Trang chủ
 <!-- [2026-12-24 05:13 PM kiennt] NT-HT-007 — theo thiết kế mới (đóng góp) -->
 - Chạm **tên chi nhánh** ở đầu màn để đổi chi nhánh ngay tại chỗ.
-- **Nghiệp vụ** có tối đa 5 ô, hiện theo quyền của bạn tại chi nhánh đang làm, giống nút trên màn máy tính:
+- **Nghiệp vụ** có tối đa 6 ô, hiện theo quyền của bạn tại chi nhánh đang làm, giống nút trên màn máy tính:
 
 | Ô | Hiện khi có quyền |
 |---|---|
@@ -28,12 +28,14 @@ App cửa hàng là giao diện điện thoại của phần mềm kế toán, m
 | Điều chuyển | Nhận hàng ở KHO01 Chuyển kho |
 | Giá bán | Thêm / sửa ở DM14 Bảng giá bán |
 | Khuyến mại | Xem ở BH18 Chương trình khuyến mại |
+| Kiểm kê | Đếm ở KK03 Đếm kiểm kê |
 
 - Ẩn ô chỉ để màn gọn: máy chủ vẫn kiểm quyền từng lệnh. Đường dẫn khác dưới /m báo "Màn này dùng trên máy tính".
 - **Chờ bạn xử lý** chỉ hiện dòng có việc, chạm để mở đúng danh sách:
 
 | Dòng | Đếm gì |
 |---|---|
+| Phiếu kiểm kê cần đếm | Nhiệm vụ đếm giao cho bạn hoặc giao chung cho cửa hàng, kèm hạn gần nhất |
 | Phiếu nhập chờ ghi sổ | Phiếu nhập chờ duyệt, 3 tháng gần đây |
 | Đã ghi sổ, thiếu hoá đơn | Phiếu đã ghi sổ chưa có số hoá đơn (trừ phiếu khai không hoá đơn), 3 tháng gần đây |
 | Phiếu chuyển nhận lệch | Phiếu mới nhận một phần, kèm số còn thiếu |
@@ -127,6 +129,22 @@ App cửa hàng là giao diện điện thoại của phần mềm kế toán, m
 
 - **Ghi nháp** hoặc **Gửi duyệt** mà còn thiếu thì màn cuộn tới đúng phần thiếu và nêu lỗi. Đã ghi nháp thì không đổi mã.
 
+## Kiểm kê
+<!-- [2026-12-31 11:25 AM kiennt] NT-HT-007 — đếm kiểm kê theo khu vực (đóng góp) -->
+Màn không hiện tồn sổ. Nhiệm vụ do kế toán lập ở KK01; cách đối chiếu, chốt xem [Kiểm kê trên điện thoại và kiểm soát nội bộ](kiem-ke-ksnb.md).
+
+1. Chạm ô **Kiểm kê**, chọn nhiệm vụ, bấm **Bắt đầu đếm**.
+2. Chọn khu vực (Quầy sữa, Kho sau… hoặc gõ tên khác), bấm **Bắt đầu đếm**. Một mặt hàng nằm ở nhiều khu vực thì đếm ở từng khu vực, máy cộng lại.
+3. Quét mã vạch, hoặc nhập mã hàng / 6 số cuối. Nhập số thùng và số lẻ, bấm **Lưu và quét tiếp**.
+4. Quét lại mặt hàng đã đếm ở khu vực đó thì máy hỏi **Cộng thêm số mới** hay **Đếm lại, thay số cũ**. Đếm lại chỉ thay số của khu vực đang đứng.
+5. Mặt hàng có trên kệ nhưng không thuộc nhiệm vụ: **Hàng ngoài danh sách**. Mã lạ thì phải chụp ảnh. Việc này cần có mạng.
+6. Xong một khu vực thì bấm **Lưu khu vực** rồi chọn khu vực khác. Khu vực đã lưu mở lại đếm tiếp được.
+7. Đếm hết thì bấm **Nộp kết quả**. Còn mặt hàng chưa đếm thì máy liệt kê ra: đếm nốt, hoặc bấm **Không tìm thấy** (ghi số 0). Nộp rồi thì không sửa được.
+
+- **Nhiều người cùng đếm một nhiệm vụ:** chia nhau theo khu vực. Hai người cùng đếm một mặt hàng ở cùng khu vực thì máy chỉ nhận người gửi trước và báo người sau số nào chưa được ghi.
+- **Đếm lần hai:** mặt hàng lệch nhiều do người khác đếm lại, không chia khu vực, bắt buộc chụp ảnh vị trí hàng trên kệ.
+- **Mất mạng** vẫn đếm được. Số đếm nằm trên máy, góc trên ghi còn bao nhiêu lần chờ gửi, có mạng thì tự gửi. Phải gửi hết mới nộp được. Mở lại app từ đầu lúc đang mất mạng thì chưa thấy nhiệm vụ, nhưng số đã đếm vẫn còn.
+
 ## Cài ra màn hình chính
 - Android (Chrome): bấm **Cài** trên thẻ "Cài app ra màn hình chính".
 <!-- [2026-12-24 03:39 PM kiennt] NT-HT-007 — các bước trên iPhone theo bản iOS (đóng góp) -->
@@ -143,7 +161,7 @@ App cửa hàng là giao diện điện thoại của phần mềm kế toán, m
 - Tấm hỏi đang mở mà vuốt lùi thêm lần nữa là thoát, không lưu.
 
 ## Mất mạng
-- Đầu màn hiện "Mất mạng". App không giữ số liệu (tồn, giá, phiếu) trên máy: có mạng lại mới thấy số. Máy chỉ lưu phần vỏ giao diện để mở nhanh.
+- Đầu màn hiện "Mất mạng". App không giữ số liệu (tồn, giá, phiếu) trên máy: có mạng lại mới thấy số. Máy chỉ lưu phần vỏ giao diện để mở nhanh. Riêng số đếm kiểm kê chưa gửi thì giữ trên máy tới khi có mạng.
 
 ## Đăng xuất
 - Bấm **Đăng xuất** ở màn **Tôi**. Máy không giữ dữ liệu của người vừa đăng xuất.

@@ -3,8 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { O_TRANG_CHU, duongDanMayTinh, maManGoc, oDuocThay, quyenCua } from './khung';
-import { CHU_DI_DONG } from './messages';
+import { CHU, O_TRANG_CHU, duongDanMayTinh, maManGoc, oDuocThay, quyenCua } from './khung';
 import { laIos } from './caiApp';
 
 const PUBLIC_M = path.resolve(__dirname, '../../../public/m');
@@ -36,9 +35,14 @@ describe('NT-HT-007 — ô trang chủ /m theo quyền của màn máy tính g�
     expect(duongDanMayTinh(o[0]!, coQuyen(q))).toBe('/bao-cao/ton-nhieu-kho');
   });
 
-  it('thứ tự ô theo thiết kế: Nhập mua, Tồn kho, Điều chuyển, Giá bán, Khuyến mại; mỗi ô có mã màn gốc', () => {
-    expect(O_TRANG_CHU.map((o) => o.ma)).toEqual(['nhap-mua', 'xem-ton', 'dieu-chuyen', 'gia-ban', 'ctkm']);
-    expect(O_TRANG_CHU.map(maManGoc)).toEqual(['MH11', 'ACC83', 'KHO01', 'DM14', 'BH18']);
+  it('thứ tự ô theo thiết kế: Nhập mua, Tồn kho, Điều chuyển, Giá bán, Khuyến mại, Kiểm kê; mỗi ô có mã màn gốc', () => {
+    expect(O_TRANG_CHU.map((o) => o.ma)).toEqual(['nhap-mua', 'xem-ton', 'dieu-chuyen', 'gia-ban', 'ctkm', 'kiem-ke']);
+    expect(O_TRANG_CHU.map(maManGoc)).toEqual(['MH11', 'ACC83', 'KHO01', 'DM14', 'BH18', 'KK03']);
+  });
+
+  it('chỉ có quyền đếm ⇒ chỉ ô Kiểm kê; quyền xem nhiệm vụ kiểm kê (kế toán) thì không có ô', () => {
+    expect(oDuocThay(coQuyen(quyenCua('kiem-ke-ksnb.dem', 'create')!)).map((o) => o.ma)).toEqual(['kiem-ke']);
+    expect(oDuocThay(coQuyen(quyenCua('kiem-ke-ksnb.ke-hoach', 'read')!))).toEqual([]);
   });
 
   it('người chỉ duyệt phiếu nhập cũng thấy ô Nhập mua để ghi sổ', () => {
@@ -89,15 +93,15 @@ describe('NT-HT-007 — manifest cài app', () => {
 
 describe('NT-HT-007 — chữ vùng didong', () => {
   it('bản en có đúng bộ khoá và tham số của bản vi', () => {
-    expect(Object.keys(CHU_DI_DONG.en).sort()).toEqual(Object.keys(CHU_DI_DONG.vi).sort());
-    for (const [k, v] of Object.entries(CHU_DI_DONG.vi)) {
+    expect(Object.keys(CHU.en).sort()).toEqual(Object.keys(CHU.vi).sort());
+    for (const [k, v] of Object.entries(CHU.vi)) {
       const ts = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
-      expect(ts(CHU_DI_DONG.en[k as keyof typeof CHU_DI_DONG.en]), k).toEqual(ts(v));
+      expect(ts(CHU.en[k as keyof typeof CHU.en]), k).toEqual(ts(v));
     }
   });
   it('ô trang chủ dùng khoá có trong bộ chữ', () => {
     for (const o of O_TRANG_CHU) {
-      expect(CHU_DI_DONG.vi).toHaveProperty([o.ten]);
+      expect(CHU.vi).toHaveProperty([o.ten]);
     }
   });
   it('nhận ra iPhone để hướng dẫn thêm vào màn hình chính', () => {

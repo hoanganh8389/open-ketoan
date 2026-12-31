@@ -53,6 +53,8 @@ Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ3 (g�
 | 7 | Điều chuyển | phiếu chờ nhận vào 07001, nhận thiếu 1 dòng + ghi chú | trạng thái "Nhận thiếu", tồn tăng đúng số thực nhận — như hộp Nhận hàng KHO01 |
 | 8 | Giá bán | BG Bắc Giang, 110011001 → giá mới | DM14 thấy giá mới ngay; máy bán chi nhánh dùng bảng giá này áp giá mới |
 | 9 | CTKM | Mua X tặng Y, 4 bước, Gửi duyệt | BH18 thấy chương trình "chờ duyệt" đủ các ô đã nhập |
+| 10 | Kiểm kê lần đầu | nhiệm vụ giao cho cửa hàng, đếm một mặt hàng ở Quầy sữa rồi ở Kho sau, đếm hết, Nộp kết quả | số đếm ở KK06 bằng tổng các khu vực; màn đếm không hiện tồn sổ |
+| 11 | Kiểm kê lần hai | người khác đếm mặt hàng lệch, chụp ảnh, nộp | KK06 có số lần hai và ảnh |
 
 ## 5. Kết quả mong đợi
 **Trên chứng từ / màn hình:** mọi phiếu, giá, chương trình lập từ điện thoại giống hệt lập ở màn máy tính tương ứng (cùng API, cùng kiểm tra, cùng lời báo lỗi).
@@ -82,6 +84,11 @@ Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ3 (g�
 | 16 | Ghi nháp từ tấm hỏi mà máy chủ báo lỗi | ở lại màn, hiện lỗi, giữ nguyên phần đang nhập |
 | 17 | Phiếu nhập đã gửi duyệt, đơn vị bật khâu nhận hàng, kiểm hoá đơn | chưa tới khâu cuối: nút Ghi sổ khoá, ghi rõ đang chờ khâu nào; tới khâu cuối mới bấm được; phiếu vẫn nằm trong lọc Chờ duyệt |
 | 18 | Nhập mua, tài khoản thiếu quyền lập, sửa, gửi duyệt hoặc ghi sổ | nút vẫn hiện nhưng khoá, trên màn ghi quyền còn thiếu |
+| 19 | Kiểm kê: hai người đếm cùng mặt hàng, cùng khu vực | nhận người gửi trước; người sau thấy "Có số đếm chưa được ghi" kèm tên hàng và số |
+| 20 | Kiểm kê: đếm khi mất mạng rồi tắt app | mở lại có mạng thì số tự gửi, không mất, không ghi hai lần |
+| 21 | Kiểm kê: còn mặt hàng chưa đếm mà bấm Nộp kết quả | hiện danh sách còn thiếu, không nộp được |
+| 22 | Kiểm kê lần hai chưa chụp ảnh | nút ghi "Chụp ảnh để lưu" và khoá |
+| 23 | Kiểm kê: Đếm lại ở một khu vực | chỉ thay số của khu vực đó, khu vực khác giữ nguyên |
 
 ## 7. Kết quả chạy
 | | |
@@ -219,6 +226,22 @@ Lưu ý: cài ra màn hình chính chỉ được khi chạy https (bản thật
 
 <!-- [2026-12-31 08:50 AM kiennt] NT-HT-007 — phần chưa thử của hai đợt sát bản vẽ (đóng góp) -->
 Hai đợt sát bản vẽ còn phải thử khi nghiệm thu: điện thoại thật, camera, cử chỉ vuốt lùi thật, tài khoản bị giới hạn quyền (mới chạy bằng tài khoản chủ đơn vị). Nút khoá theo quyền và nút Ghi sổ theo khâu duyệt mới có test tự động, chưa bấm trên trình duyệt. Duyệt từng khâu phiếu nhập ngay trên điện thoại chưa có, làm ở máy tính.
+
+<!-- [2026-12-31 11:30 AM kiennt] NT-HT-007 — kết quả chạy phần Đếm kiểm kê có chia khu vực (đóng góp) -->
+**Đếm kiểm kê có chia khu vực** — chạy 31/12/2026 trên máy, máy chủ và CSDL thử riêng, nhánh feat/nt-ht-007-kiem-ke. Test tự động: 140/140 ở apps/web/src/features/di-dong, 37/37 ở ba tệp test API kiểm kê. Bấm trên trình duyệt khổ 390px: lần đầu bằng tài khoản nhân viên bán hàng của một cửa hàng, lần hai bằng tài khoản chủ đơn vị.
+
+| Mục | Mong đợi | Phần mềm | Chênh | Giải thích |
+|---|---|---|---|---|
+| Nhập thùng và lẻ | quy ra đơn vị nhỏ | 2 Thùng × 24 + 3 = 51 Lon | 0 | |
+| Cộng thêm ở cùng khu vực | cộng vào số cũ | 51 + 5 = 56 Lon | 0 | |
+| Một mặt hàng ở hai khu vực, hai người đếm | cộng lại | Kho sau 5 + Quầy sữa 9 = 14 Gói | 0 | |
+| Đếm trùng cùng khu vực | giữ số người gửi trước, báo người sau | máy chủ giữ 30, máy sau báo 7 Lon chưa được ghi | 0 | |
+| Mất mạng, tắt app, mở lại | tự gửi | số chờ gửi lên máy chủ đúng một lần | 0 | |
+| Hàng ngoài danh sách | ghi riêng, kèm khu vực | Yakult 6, ghi chú Quầy sữa | 0 | |
+| Nộp lần đầu | lệch nhiều thì có lần hai | đủ 4/4, ba mặt hàng lệch chuyển lần hai | 0 | |
+| Nộp lần hai | bắt buộc ảnh | chưa có ảnh thì khoá; 3/3 có ảnh, nộp được | 0 | |
+
+Đếm kiểm kê còn phải thử khi nghiệm thu: quét mã thật bằng camera trên điện thoại (Android và iPhone), chụp ảnh thật, xem số ở KK06 trên màn máy tính, nhiệm vụ bị trả lại đếm lại.
 
 ## 8. Biên bản nghiệm thu
 | Ngày | Bộ phận | Kết quả | Ghi chú |
