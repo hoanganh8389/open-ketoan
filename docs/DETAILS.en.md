@@ -4,6 +4,20 @@
 
 Main page: [README](../README.en.md).
 
+## For developers
+
+**A Dual Trust framework for business software, not only ERP.**
+
+With AI, building a sales, inventory or customer-care app is now fast. The hard part is keeping the money, stock and debts in it correct. open-ketoan takes care of that part: you build accounting software with AI, or any business app, and write only what is specific to your business; the books are already there and checked against accounting rules.
+
+We want you to start with 90% done.
+
+Open-Kế Toán is the accounting part of [Open Backend](https://github.com/hoanganh8389/open-silk). Open Backend handles the technical side: sign-in, permissions, safe data, upgrades. Open-Kế Toán handles the business side: documents, books, stock, cost of goods, debts, period close and the basis for tax reports under Vietnamese accounting rules. Whether you write the code yourself or let AI write it, the business figures are still recorded by accounting rules.
+
+**For retail chains:** open-ketoan is the ledger end of **order-to-ledger**. It is built for **retail accounting automation**: sales, returns, stock moves and payments from POS, marketplaces and other apps post to one set of correct books. It is **open source retail accounting** you host and own, made in Vietnam; the ecosystem aims for 100,000 orders per day, a target that is not measured yet.
+
+> **Architecture direction:** a stable Accounting Core, open modules, clear contracts, data controlled by the user.
+
 ## Dual Trust — the biggest difference
 
 AI can build a sales app very fast. But an app that runs is not necessarily correct about stock, debt, cost of goods and profit.
