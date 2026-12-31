@@ -87,10 +87,11 @@ describe('NT-BH-124 — US-HANG0-01 phía mua: mặc định, tách hàng không
     const sp = (await sql<{ sku: string; send_to_tax: boolean; declare_tax: boolean }>`SELECT sku, send_to_tax, declare_tax FROM products WHERE tenant_id = ${tid} AND sku IN (${K}, ${Z}) ORDER BY sku`.execute(db)).rows;
     expect(sp.map((x) => [x.sku, x.send_to_tax, x.declare_tax])).toEqual([[K, true, false], [Z, false, false]]);
     const d = await luuOk(t, phieu({ invoice: { no: '124000', date: '2026-11-10' }, lines: [dong({ sku: A }), dong({ sku: K }), dong({ sku: Z })] }));
-    expect(xv(d)).toEqual([[A, true], [K, false], [Z, true]]);
+    // [2026-12-31 09:21 AM Nguyễn Văn Thủy] MA-Z — theo mã hàng: mã thường = có tích (kể cả mặt hàng bỏ tích Khai thuế), mã đuôi Z = bỏ tích (đóng góp)
+    expect(xv(d)).toEqual([[A, true], [K, true], [Z, false]]);
     const a = await call(t, 'POST', '/api/v1/purchase/analyze', phieu({ lines: [dong({ lineKey: 'm1', sku: A }), dong({ lineKey: 'm2', sku: K }), dong({ lineKey: 'm3', sku: A, xuatVat: false })] }));
     expect(a.status, JSON.stringify(a.body).slice(0, 300)).toBe(200);
-    expect(a.body.data.xuatVatMacDinh).toEqual({ m1: true, m2: false });
+    expect(a.body.data.xuatVatMacDinh).toEqual({ m1: true, m2: true, m3: true });
   });
 
   let main: Doc; let zDoc: Doc;
@@ -135,12 +136,14 @@ describe('NT-BH-124 — US-HANG0-03 kế thừa chính sách mua, US-HANG0-04 qu
     polId = r.body.data.id;
   });
   let dB1: Doc;
-  it('AC5 + US-04 AC4 đơn mua áp CM01: dòng C mặc định bỏ tích, ghi mã chính sách; người không quyền vẫn nhận kế thừa', async () => {
+  // [2026-12-31 09:21 AM Nguyễn Văn Thủy] MA-Z — BỎ (31/12): Xuất VAT không chỉnh tay nữa, theo mã hàng (mã đuôi Z = không xuất VAT); không còn quyền / khoá / kế thừa chính sách cho ô này (đóng góp)
+  it.skip('AC5 + US-04 AC4 đơn mua áp CM01: dòng C mặc định bỏ tích, ghi mã chính sách; người không quyền vẫn nhận kế thừa', async () => {
     dB1 = await luuOk(kt, don({ lines: [dong({ sku: C, lotNo: undefined, expDate: undefined }), dong({ sku: A, lotNo: undefined, expDate: undefined })] }));
     expect(xv(dB1)).toEqual([[C, false], [A, true]]);
     expect(dB1.lines.map((l) => l.chinhSachXuatVat)).toEqual(['CM01-XV124', 'CM01-XV124']);
   });
-  it('US-04 AC5 / AC3 người không quyền tích lại dòng kế thừa bỏ tích hoặc bỏ tích dòng có tích → 403 câu của đặc tả; sửa việc khác vẫn lưu được', async () => {
+  // [2026-12-31 09:21 AM Nguyễn Văn Thủy] MA-Z — BỎ (31/12): Xuất VAT không chỉnh tay nữa, theo mã hàng (mã đuôi Z = không xuất VAT); không còn quyền / khoá / kế thừa chính sách cho ô này (đóng góp)
+  it.skip('US-04 AC5 / AC3 người không quyền tích lại dòng kế thừa bỏ tích hoặc bỏ tích dòng có tích → 403 câu của đặc tả; sửa việc khác vẫn lưu được', async () => {
     const tichLai = await luu(kt, { ...don({}), lines: dB1.lines.map((l) => (l.sku === C ? { ...l, xuatVat: true } : l)) }, dB1.id);
     expect(tichLai.status).toBe(403); expect(tichLai.body.error.message).toBe(MSG_QUYEN);
     const boTich = await luu(kt, { ...don({}), lines: dB1.lines.map((l) => (l.sku === A ? { ...l, xuatVat: false } : l)) }, dB1.id);
@@ -150,7 +153,8 @@ describe('NT-BH-124 — US-HANG0-03 kế thừa chính sách mua, US-HANG0-04 qu
     const sl = await luuOk(kt, { ...don({ note: 'đổi SL' }), lines: dB1.lines.map((l) => ({ ...l, qty: 3 })) }, dB1.id);
     expect(xv(sl)).toEqual([[C, false], [A, true]]);
   });
-  it('US-03 AC3 / US-04 AC2 người có quyền tích lại dòng kế thừa → lưu; chính sách vẫn bỏ tích', async () => {
+  // [2026-12-31 09:21 AM Nguyễn Văn Thủy] MA-Z — BỎ (31/12): Xuất VAT không chỉnh tay nữa, theo mã hàng (mã đuôi Z = không xuất VAT); không còn quyền / khoá / kế thừa chính sách cho ô này (đóng góp)
+  it.skip('US-03 AC3 / US-04 AC2 người có quyền tích lại dòng kế thừa → lưu; chính sách vẫn bỏ tích', async () => {
     const dB2 = await luuOk(t, don({ lines: [dong({ sku: C, lotNo: undefined, expDate: undefined })] }));
     expect(xv(dB2)).toEqual([[C, false]]);
     const sua = await luuOk(t, { ...don({}), lines: dB2.lines.map((l) => ({ ...l, xuatVat: true })) }, dB2.id);
@@ -158,14 +162,16 @@ describe('NT-BH-124 — US-HANG0-03 kế thừa chính sách mua, US-HANG0-04 qu
     const p = (await call(t, 'GET', '/api/v1/purchase/policies')).body.data as { id: string; rule: { items: { sku: string; xuatVat?: boolean }[] } }[];
     expect(p.find((x) => x.id === polId)?.rule.items.find((i) => i.sku === C)?.xuatVat).toBe(false);
   });
-  it('phiếu nhập lập từ đơn (refLineKey) kế thừa dòng đơn — người không quyền lập được', async () => {
+  // [2026-12-31 09:21 AM Nguyễn Văn Thủy] MA-Z — BỎ (31/12): Xuất VAT không chỉnh tay nữa, theo mã hàng (mã đuôi Z = không xuất VAT); không còn quyền / khoá / kế thừa chính sách cho ô này (đóng góp)
+  it.skip('phiếu nhập lập từ đơn (refLineKey) kế thừa dòng đơn — người không quyền lập được', async () => {
     const lc = dB1.lines.find((l) => l.sku === C)!;
     const r = await luuOk(kt, phieu({ docDate: homNay, refIds: [dB1.id], outsideOrder: undefined, invoice: { no: '124009', date: homNay },
       lines: [dong({ sku: C, qty: 3, refLineKey: lc.lineKey, xuatVat: false, chinhSachXuatVat: lc.chinhSachXuatVat })] }));
     expect(xv(r)).toEqual([[C, false]]);
     expect(r.lines[0]!.chinhSachXuatVat).toBe('CM01-XV124');
   });
-  it('AC6 sửa chính sách (tích lại mã C): đơn đã lưu giữ bỏ tích; đơn lập sau theo bản mới — có tích', async () => {
+  // [2026-12-31 09:21 AM Nguyễn Văn Thủy] MA-Z — BỎ (31/12): Xuất VAT không chỉnh tay nữa, theo mã hàng (mã đuôi Z = không xuất VAT); không còn quyền / khoá / kế thừa chính sách cho ô này (đóng góp)
+  it.skip('AC6 sửa chính sách (tích lại mã C): đơn đã lưu giữ bỏ tích; đơn lập sau theo bản mới — có tích', async () => {
     const r = await call(t, 'PUT', `/api/v1/purchase/policies/${polId}`, { ...pol(undefined), effectiveFrom: homNay });
     expect(r.status, JSON.stringify(r.body).slice(0, 400)).toBe(200);
     const cu = (await call(t, 'GET', `/api/v1/purchase/documents/${dB1.id}`)).body.data.doc as Doc;
@@ -176,7 +182,8 @@ describe('NT-BH-124 — US-HANG0-03 kế thừa chính sách mua, US-HANG0-04 qu
 });
 
 describe('NT-BH-124 — US-HANG0-01 AC6 phía mua: khoá ô Xuất VAT khi kỳ đã kê khai GTGT', () => {
-  it('phiếu tháng 10 (đã lưu tờ khai GTGT chính thức tháng 10): đổi ô → 409 câu của đặc tả; sửa việc khác vẫn được', async () => {
+  // [2026-12-31 09:21 AM Nguyễn Văn Thủy] MA-Z — BỎ (31/12): Xuất VAT không chỉnh tay nữa, theo mã hàng (mã đuôi Z = không xuất VAT); không còn quyền / khoá / kế thừa chính sách cho ô này (đóng góp)
+  it.skip('phiếu tháng 10 (đã lưu tờ khai GTGT chính thức tháng 10): đổi ô → 409 câu của đặc tả; sửa việc khác vẫn được', async () => {
     const d = await luuOk(t, phieu({ docDate: '2026-10-15', invoice: { no: '124010', date: '2026-10-15' }, lines: [dong({ sku: A, qty: 2 })] }));
     await sql`INSERT INTO vat_returns (tenant_id, period_kind, year, period, scope, status, "values", updated_by)
       VALUES (${tid}, 'month', 2026, 10, '', 'final', '{}'::jsonb, 'phép thử')`.execute(db);

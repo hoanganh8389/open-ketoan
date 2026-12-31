@@ -37,7 +37,7 @@ import { ThemBoPhanNhanh, ThemDanhMucNhanh, ThemKhoNhanh } from '@/components/ph
 import { useKiemLoi } from '@/components/useKiemLoi';
 import { bangDan, soDan } from '@/lib/danExcel';
 import { readTable, phieuNhapZ, REBATE_AS_TEXT, khongGanHang, laCkTrenPhieu, type RebateAs } from '@bizcity/mua-hang-domain';
-import { XuatVatO, useQuyenXuatVat, MSG_XUAT_VAT_KHONG_QUYEN } from '@/components/XuatVatO';
+import { XuatVatO } from '@/components/XuatVatO';
 import { Link } from 'react-router-dom';
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { gridNav } from '@/lib/gridNav';
@@ -46,7 +46,7 @@ import { useDockWindow } from '@/layout/WindowDock';
 import { ChungTuChan, ChungTuFieldGroup, ChungTuHeader, ChungTuNutDau, ChungTuTabs, ChungTuThan, ChungTuTong, KhungChungTuVo } from '@/components/chung-tu/KhungChungTu';
 import { VungViec } from '@/components/chung-tu/VungViec'; // [2026-12-27 11:00 PM Johnny Chu - Chu Hoàng Anh] BL-27 — lát 3: vùng việc của MH11 (docRef mua-hang.document:<id>, 0158)
 import { ChuoiChungTu } from '../thanh-phan/ChuoiChungTu';
-import { refOf } from '@ketoan/contracts';
+import { refOf, laMaZ } from '@ketoan/contracts';
 import {
   COST_TYPES, TAX_RATE, amountTax, donQuaChinhSach, daysBetween, termBaseDate, ctkmCuaDong, autoLineType, baseUnitOf, brandMix, ckttFor, computeDoc, defaultUnitFor, invoiceFixTolerance, deliveryBranchOf, deliveryBranches, invoiceKey, invoicePlanText, invoicesOf, orderProgress, orderProgressByBranch, orderReconcile, priceFor, promoBoard, ratioOf, receiptFromOrder, skuInfo, syncGifts, termFromRule, termText,
   type DocInvoice, type InvoicePlan, type LineType, type PDoc, type PLine, type ProductUnit, type PromoRow, type SupplierProduct,
@@ -350,7 +350,8 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   const dcMoi = v.id.startsWith('new-') && Boolean(dcTruoc);
   // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT đang hiện của dòng — đã chọn thì theo dòng; chưa chọn thì mặc định máy chủ tính (kế thừa
   //   đơn đặt / chính sách mua / ô Khai thuế của mặt hàng), chưa có thì có tích. Phiếu Z (ô Hoá đơn = Z) mọi dòng bỏ tích (đóng góp)
-  const xuatVatCua = (l: PLine): boolean => (v.kind === 'receipt' && v.invoicePlan?.mode === 'none' ? false : l.xuatVat ?? a?.xuatVatMacDinh?.[l.lineKey] ?? true);
+  // [2026-12-31 09:14 AM Nguyễn Văn Thủy] MA-Z — Xuất VAT không chỉnh tay: theo mã hàng (mã đuôi Z = không xuất VAT, mã thường = xuất VAT); phiếu thường có mã Z thì tách phiếu Z (đóng góp)
+  const xuatVatCua = (l: PLine): boolean => (v.kind === 'receipt' && v.invoicePlan?.mode === 'none' ? false : !laMaZ(l.sku ?? ''));
   useEffect(() => {
     if (!viewing || frozen) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'F2') { e.preventDefault(); setViewing(false); } };
@@ -1450,10 +1451,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   //   phiếu số + "Z"; đơn đặt: phiếu nhập lập từ đơn kế thừa). Phiếu Z (ô Hoá đơn = Z) mọi dòng bỏ tích, khoá. Đổi ô cần quyền thue:vat-flag-clear (đóng góp)
   const coCotXuatVat = v.kind === 'receipt' || v.kind === 'order';
   const phieuZ = v.kind === 'receipt' && (v.invoicePlan?.mode ?? 'with_goods') === 'none';
-  const quyenXuatVat = useQuyenXuatVat();
-  const khoaXuatVat = Boolean(stored?.adjust) && (v.invoices?.length ?? 0) + (v.invoice?.no ? 1 : 0) > 0 ? 'Không thể thay đổi Xuất VAT do chứng từ đã xuất hóa đơn/kê khai thuế.' : undefined;
   const dongCoMa = v.lines.filter((l) => l.sku);
-  const soDongBoTich = coCotXuatVat && !phieuZ ? dongCoMa.filter((l) => xuatVatCua(l) === false).length : 0;
   const coKmDong = isGoods && !isGiftDoc;
   const COT_TUY: [string, string, boolean][] = [
     ['loai', 'Loại hàng', !isGiftDoc], ['cn', 'Chi nhánh nhận', isOrder], ['kho', isOrder ? 'Giao tại kho' : 'Kho', coKhoDong], ['tonkho', 'Tồn kho (có HĐ / Z)', coKhoDong], ['km', 'Khoản mục', coKmDong], ['ton', 'Phân tích tồn', isOrder], ['conlai', 'Còn phải nhập theo đơn (chi nhánh này)', v.kind === 'receipt' && Boolean(donGoc)], ['theohd', 'SL theo hoá đơn', v.kind === 'receipt' && invs.length > 0],
@@ -2469,7 +2467,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                     <thead><tr>{xepCot([
                       ['#', <th data-minw="56">#</th>],
                       ['chieu', v.kind === 'exchange' && <th>Chiều</th>],
-                      ['xuatvat', coCotXuatVat && <th className="center" style={{ width: 52 }} title={t('ketoan:vat.purchase_col_tip')}>{t('ketoan:vat.export')}{phieuZ ? <input type="checkbox" style={{ display: 'block', margin: '2px auto 0' }} checked={false} disabled title={t('ketoan:vat.z_doc_all')} /> : !readOnly && !khoaXuatVat && dongCoMa.length > 0 && <input type="checkbox" style={{ display: 'block', margin: '2px auto 0' }} title={t('ketoan:vat.toggle_all')} checked={soDongBoTich === 0} onChange={(e) => { if (!quyenXuatVat) { window.alert(MSG_XUAT_VAT_KHONG_QUYEN); return; } set({ lines: v.lines.map((l) => ({ ...l, xuatVat: e.target.checked })) }); }} />}</th>],
+                      ['xuatvat', coCotXuatVat && <th className="center" style={{ width: 52 }} title={t('ketoan:vat.purchase_col_tip')}>{t('ketoan:vat.export')}{phieuZ ? <input type="checkbox" style={{ display: 'block', margin: '2px auto 0' }} checked={false} disabled title={t('ketoan:vat.z_doc_all')} /> : null}</th>],
                       ['loai', co('loai') && <th title="Tự nhận theo mã hàng (quy tắc mã hàng) và đơn giá: giá 0 = hàng tặng">Loại hàng</th>],
                       ['ma', <th title="Mã hàng bên mình — hàng NCC chưa ghép mã phải ghép (huấn luyện) mới ghi sổ được; Ghi nháp thì thoải mái">Mã hàng</th>],
                       ['ten', <th>{v.tenHienThi === 'ncc' ? 'Tên hàng (theo hoá đơn NCC)' : 'Tên hàng'}</th>],
@@ -2535,7 +2533,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                           ['chieu', <>
                           {v.kind === 'exchange' && <td><select className="select input" value={l.dir ?? 'in'} onChange={(e) => setLine(l.lineKey, { dir: e.target.value as 'in' | 'out' })}><option value="out">Trả đi</option><option value="in">Nhận về</option></select></td>}
                           </>],
-                          ['xuatvat', coCotXuatVat && <td className="center" title={phieuZ ? t('ketoan:vat.z_line_fixed') : xuatVatCua(l) ? t('ketoan:vat.line_declared') : v.kind === 'receipt' ? t('ketoan:vat.line_no_vat_receipt') : t('ketoan:vat.line_no_vat_order')}><XuatVatO value={!phieuZ && xuatVatCua(l)} khoa={readOnly || phieuZ || !l.sku || Boolean(khoaXuatVat)} lyDoKhoa={phieuZ ? t('ketoan:vat.z_doc_all') : readOnly ? t('ketoan:vat.viewing_locked') : khoaXuatVat ?? (!l.sku ? t('ketoan:vat.pick_item_first') : undefined)} onChange={(c) => setLine(l.lineKey, { xuatVat: c })} /></td>],
+                          ['xuatvat', coCotXuatVat && <td className="center" title={phieuZ ? t('ketoan:vat.z_line_fixed') : xuatVatCua(l) ? t('ketoan:vat.line_declared') : v.kind === 'receipt' ? t('ketoan:vat.line_no_vat_receipt') : t('ketoan:vat.line_no_vat_order')}><XuatVatO value={!phieuZ && xuatVatCua(l)} khoa lyDoKhoa={phieuZ ? t('ketoan:vat.z_doc_all') : !l.sku ? t('ketoan:vat.pick_item_first') : laMaZ(l.sku) ? t('ketoan:vat.z_item_locked') : t('ketoan:vat.item_code_locked')} onChange={() => undefined} /></td>],
                           ['loai', <>
                           {co('loai') && <td style={{ width: 150 }}>{(() => {
                             const info = skuInfo(l.sku);

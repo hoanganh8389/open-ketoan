@@ -17,8 +17,8 @@ import { kiemMaZ, laMaZ } from '@ketoan/contracts'; // [2026-12-30 06:40 PM Nguy
 import { ngayCTBan } from './domain/doc.js';
 // [2026-12-15 12:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT trên dòng (thay cột Z) — kế thừa chính sách / Khai thuế, quyền, khoá (đóng góp)
 import {
-  MSG_KHONG_CO_HANG_XUAT_HD, MSG_XUAT_VAT_DA_KHOA, MSG_XUAT_VAT_KHONG_QUYEN, XUAT_VAT_PERMISSION, apXuatVat, coXuatVat, daXuatHoaDon, khongCoHangXuatHd,
-  khongVatCuaChinhSach, macDinhXuatVat, tatCaKhongVat, type ChinhSachKhongVat,
+  MSG_KHONG_CO_HANG_XUAT_HD, coXuatVat, daXuatHoaDon, khongCoHangXuatHd,
+  khongVatCuaChinhSach, tatCaKhongVat, type ChinhSachKhongVat,
 } from './domain/xuat-vat.js';
 import { computeDoc, docKeyOf, lockReturnLines, returnableByLine, returnableBySku, stockShortByWarehouse, stockShortOf, toLedgerDoc, withGiftWarehouse, type Body, type DocInput, type Kind } from './domain/doc.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-026: voucher TGS / hãng (đóng góp)
@@ -379,24 +379,16 @@ export async function chinhSachKhongVatOf(ctx: ActionContext, date: string, keys
 export type XuatVatOpts = { chinhSach: ReadonlyMap<string, ChinhSachKhongVat>; kiemQuyen: boolean };
 
 /**
- * Điền ô Xuất VAT cho dòng phiếu bán / đơn đặt hàng rồi kiểm: dòng đổi so với giá trị đáng lẽ (đã lưu / kế thừa) mà chứng từ đã xuất hoá đơn →
- * MSG_XUAT_VAT_DA_KHOA (409, BR-07); không có quyền thue:vat-flag-clear → MSG_XUAT_VAT_KHONG_QUYEN (403, BR-06). Phiếu số đuôi Z: mọi dòng
- * bỏ tích (phiếu không hoá đơn).
+ * Điền ô Xuất VAT cho dòng phiếu bán / đơn đặt hàng theo mã hàng (31/12): mã đuôi Z = không xuất VAT, mã thường = xuất VAT; người dùng
+ * không chỉnh tay, giá trị gửi lên bị bỏ qua. Phiếu số đuôi Z: mọi dòng bỏ tích (phiếu không hoá đơn).
  */
 export async function xuatVatLines<L extends DocInput['lines'][number]>(tx: Tx, ctx: ActionContext, d: {
   lines: readonly L[]; truoc: readonly { lineKey: string; sku: string; xuatVat?: boolean | null; policyRef?: { key: string } | null }[] | null; policyRefs?: readonly { key: string }[] | undefined;
   khoa: boolean; laZ?: boolean; opts?: XuatVatOpts | undefined;
 }): Promise<L[]> {
   if (d.laZ) return tatCaKhongVat(d.lines);
-  const khaiThue = new Map([...(await catalogFor(tx, d.lines.map((l) => l.sku)))].map(([k, v]) => [k, v.declareTax !== false] as const));
-  const chinhSach = d.opts?.chinhSach ?? new Map<string, ChinhSachKhongVat>();
-  const maChungTu = (d.policyRefs ?? []).map((r) => r.key);
-  const ap = apXuatVat(d.lines, d.truoc, (l) => macDinhXuatVat(l, { chinhSach, maChungTu, khaiThue }));
-  if (d.opts?.kiemQuyen && ap.doi.length) {
-    if (d.khoa) throw Errors.conflict(MSG_XUAT_VAT_DA_KHOA, { field: 'xuatVat', items: ap.doi.map((l) => l.lineKey) });
-    if (!ctx.can(XUAT_VAT_PERMISSION)) throw Errors.forbidden(MSG_XUAT_VAT_KHONG_QUYEN);
-  }
-  return ap.lines;
+  // [2026-12-31 09:11 AM Nguyễn Văn Thủy] MA-Z — Xuất VAT không chỉnh tay nữa: theo mã hàng (mã đuôi Z = không xuất VAT, mã thường = xuất VAT); phiếu thường có mã Z thì tách phiếu / bill Z (đóng góp)
+  return d.lines.map((l) => { const { xuatVat: _x, ...rest } = l; return (laMaZ(l.sku) ? { ...rest, xuatVat: false } : rest) as L; });
 }
 
 /**

@@ -430,6 +430,7 @@ export const CHU_KETOAN = {
     'vat.split_done': 'Phiếu {main} (có hoá đơn) và phiếu {z} (hàng không xuất VAT, không hoá đơn), cùng khách, cùng trạng thái.',
     'vat.split_later_note': 'Để sau thì phiếu chưa duyệt được cho tới khi tách.',
     'vat.z_doc_locked': 'Phiếu số đuôi Z — phiếu không hoá đơn, mọi dòng không xuất VAT (cố định)',
+    'vat.item_code_locked': 'Theo mã hàng: mã thường = xuất VAT, mã đuôi Z = không xuất VAT (không chỉnh tay)', // [2026-12-31 09:14 AM Nguyễn Văn Thủy] MA-Z (đóng góp)
     'vat.z_item_locked': 'Mã đuôi Z — hàng không hoá đơn, không xuất VAT (cố định)', // [2026-12-30 09:12 PM Nguyễn Văn Thủy] MA-Z (đóng góp)
     'vat.split_approve_ask': 'Dòng bỏ tích Xuất VAT (không hoá đơn) sẽ sang phiếu {z}, rồi duyệt cả hai phiếu cùng lúc.',
     'vat.approve_z_too': 'Phiếu {z} (hàng không xuất VAT, tách từ phiếu này) đang nháp — duyệt luôn để kho, doanh thu, công nợ đủ cả hai phiếu?',
@@ -1193,6 +1194,7 @@ export const CHU_KETOAN = {
     'vat.split_done': 'Slip {main} (with invoice) and slip {z} (goods without VAT invoice, no invoice), same customer, same status.',
     'vat.split_later_note': 'If postponed, the slip cannot be approved until it is split.',
     'vat.z_doc_locked': 'Z-suffixed slip — no invoice, every line without VAT invoice (fixed)',
+    'vat.item_code_locked': 'By item code: normal code = VAT invoice, Z-suffixed code = no VAT invoice (not editable)', // [2026-12-31 09:14 AM Nguyễn Văn Thủy] MA-Z (đóng góp)
     'vat.z_item_locked': 'Z-suffixed item — no invoice, no VAT invoice (fixed)', // [2026-12-30 09:12 PM Nguyễn Văn Thủy] MA-Z (đóng góp)
     'vat.split_approve_ask': 'Lines unticked for VAT invoice (no invoice) will move to slip {z}, then both slips are approved together.',
     'vat.approve_z_too': 'Slip {z} (goods without VAT invoice, split from this slip) is still a draft — approve it too so stock, revenue and receivables cover both slips?',

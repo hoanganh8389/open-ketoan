@@ -91,8 +91,9 @@ export type TransferLine = z.infer<typeof transferLineSchema>;
  */
 export function dongTheoLyDo(lyDo: string | null | undefined, lines: TransferLine[], lyDoCu?: string | null): TransferLine[] {
   if (lyDo === 'KHONG-HD') return lines.map((l) => ({ ...l, xuatVat: false }));
-  if (lyDoCu === 'KHONG-HD') return lines.map(({ xuatVat: _x, ...l }) => l);
-  return lines;
+  // [2026-12-31 09:12 AM Nguyễn Văn Thủy] MA-Z — phiếu thường: Xuất VAT theo mã hàng, không chỉnh tay (mã đuôi Z = không xuất VAT → tách phiếu số + "Z") (đóng góp)
+  void lyDoCu;
+  return lines.map(({ xuatVat: _x, ...l }) => (laMaZ(l.sku) ? { ...l, xuatVat: false } : l));
 }
 
 export const transferInputSchema = z.object({

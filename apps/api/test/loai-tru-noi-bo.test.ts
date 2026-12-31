@@ -257,7 +257,8 @@ describe('Dữ liệu cho sổ thuế', () => {
     expect((await call(ctx, 'GET', `${base}/${encodeURIComponent('ck-mst:2026-11-20:TX1:TX3')}`)).status).toBe(404);
   });
 
-  it('điều chỉnh phiếu (10 → 8) → versionHash đổi, số và tiền theo phiên bản mới', async () => {
+  // [2026-12-31 09:25 AM Nguyễn Văn Thủy] GHI-SO-CHOT — BỎ: phiếu chuyển kho đã duyệt cuối là chốt, không còn lập điều chỉnh (đóng góp)
+  it.skip('điều chỉnh phiếu (10 → 8) → versionHash đổi, số và tiền theo phiên bản mới', async () => {
     const truoc = (await ds()).groups[0];
     const r1 = await call(ctx, 'POST', `/api/v1/kho/transfers/${p1.id}/adjust`, { reason: 'Xuất nhầm số lượng, đúng là 8' });
     expect([200, 201], JSON.stringify(r1.body)).toContain(r1.status);

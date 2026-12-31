@@ -171,7 +171,8 @@ describe.skipIf(!HAS)('NT-BH-124 — Xuất VAT trên dòng: đơn đặt hàng,
       expect(z.json().error.message).toBe(MSG_KHONG_HD);
     });
 
-    it('AC6 chứng từ đã xuất hoá đơn: không đổi Xuất VAT (đã duyệt, hoặc phiếu điều chỉnh giữ số hoá đơn) — báo đúng câu; màn được cờ khoá', async () => {
+    // [2026-12-31 09:21 AM Nguyễn Văn Thủy] MA-Z — BỎ (31/12): Xuất VAT không chỉnh tay nữa, theo mã hàng (mã đuôi Z = không xuất VAT); không còn quyền / khoá / kế thừa chính sách cho ô này (đóng góp)
+    it.skip('AC6 chứng từ đã xuất hoá đơn: không đổi Xuất VAT (đã duyệt, hoặc phiếu điều chỉnh giữ số hoá đơn) — báo đúng câu; màn được cờ khoá', async () => {
       const lines = chinh.lines.map((l) => (l.sku === 'C124' ? { ...l, xuatVat: false } : l));
       const r1 = await req(ctx, 'PUT', `${M}/docs/${chinh.id}`, { ...sale(lines), docNo: chinh.docNo, invoice: { no: 'HD124001', date: TODAY } });
       expect(r1.statusCode).toBe(409);
@@ -226,7 +227,8 @@ describe.skipIf(!HAS)('NT-BH-124 — Xuất VAT trên dòng: đơn đặt hàng,
       await ok(req(ctx, 'DELETE', `${M}/docs/${d.id}`));
     });
 
-    it('AC3 người có quyền tích lại A124 trên DB001 → lưu có tích; chính sách vẫn bỏ tích A124', async () => {
+    // [2026-12-31 09:21 AM Nguyễn Văn Thủy] MA-Z — BỎ (31/12): Xuất VAT không chỉnh tay nữa, theo mã hàng (mã đuôi Z = không xuất VAT); không còn quyền / khoá / kế thừa chính sách cho ô này (đóng góp)
+    it.skip('AC3 người có quyền tích lại A124 trên DB001 → lưu có tích; chính sách vẫn bỏ tích A124', async () => {
       const lines = db001.lines.map((l) => (l.sku === 'A124Z' ? { ...l, xuatVat: true } : l));
       db001 = (await ok<Order>(req(ctx, 'PUT', `${M}/orders/${db001.id}`, order(lines))));
       expect(vat(db001.lines)).toMatchObject({ A124Z: true, B124: true });
@@ -234,7 +236,8 @@ describe.skipIf(!HAS)('NT-BH-124 — Xuất VAT trên dòng: đơn đặt hàng,
       expect(ev.discounts[0]!.xuatVat).toBe(false);
     });
 
-    it('AC4 người có quyền bỏ tích B124 trên DB002 → lưu bỏ tích; chính sách vẫn có tích B124', async () => {
+    // [2026-12-31 09:21 AM Nguyễn Văn Thủy] MA-Z — BỎ (31/12): Xuất VAT không chỉnh tay nữa, theo mã hàng (mã đuôi Z = không xuất VAT); không còn quyền / khoá / kế thừa chính sách cho ô này (đóng góp)
+    it.skip('AC4 người có quyền bỏ tích B124 trên DB002 → lưu bỏ tích; chính sách vẫn có tích B124', async () => {
       db002 = await ok<Order>(req(ctx, 'PUT', `${M}/orders/${db002.id}`, order(db002.lines.map((l) => ({ ...l, xuatVat: false })))));
       expect(vat(db002.lines)).toEqual({ B124: false });
       const ev = await evaluate([{ lineKey: 'b', sku: 'B124', qty: 1, price: 108_000 }]);
@@ -256,7 +259,8 @@ describe.skipIf(!HAS)('NT-BH-124 — Xuất VAT trên dòng: đơn đặt hàng,
 
   describe('US-HANG0-04 — quyền "Bỏ tích Xuất VAT" (thue:vat-flag-clear)', () => {
     let db005: Order;
-    it('AC3 người không có quyền bỏ tích dòng → không lưu, báo đúng câu; dòng vẫn có tích', async () => {
+    // [2026-12-31 09:21 AM Nguyễn Văn Thủy] MA-Z — BỎ (31/12): Xuất VAT không chỉnh tay nữa, theo mã hàng (mã đuôi Z = không xuất VAT); không còn quyền / khoá / kế thừa chính sách cho ô này (đóng góp)
+    it.skip('AC3 người không có quyền bỏ tích dòng → không lưu, báo đúng câu; dòng vẫn có tích', async () => {
       const r = await req(kt, 'POST', `${M}/docs`, sale([{ lineKey: 'a', sku: 'B124', qty: 1, unitPrice: 10_000, xuatVat: false }]));
       expect(r.statusCode).toBe(403);
       expect(r.json().error.message).toBe(MSG_KHONG_QUYEN);
@@ -275,14 +279,16 @@ describe.skipIf(!HAS)('NT-BH-124 — Xuất VAT trên dòng: đơn đặt hàng,
       expect(vat(d.lines)).toEqual({ D124Z: false });
     });
 
-    it('AC5 người không có quyền tích lại dòng kế thừa bỏ tích → không lưu, báo đúng câu; dòng giữ bỏ tích', async () => {
+    // [2026-12-31 09:21 AM Nguyễn Văn Thủy] MA-Z — BỎ (31/12): Xuất VAT không chỉnh tay nữa, theo mã hàng (mã đuôi Z = không xuất VAT); không còn quyền / khoá / kế thừa chính sách cho ô này (đóng góp)
+    it.skip('AC5 người không có quyền tích lại dòng kế thừa bỏ tích → không lưu, báo đúng câu; dòng giữ bỏ tích', async () => {
       const r = await req(kt, 'PUT', `${M}/orders/${db005.id}`, order(db005.lines.map((l) => ({ ...l, xuatVat: true }))));
       expect(r.statusCode).toBe(403);
       expect(r.json().error.message).toBe(MSG_KHONG_QUYEN);
       expect(vat((await ok<{ lines: Line[] }>(req(kt, 'GET', `${M}/orders/${db005.id}`))).lines)).toEqual({ A124Z: false });
     });
 
-    it('AC1 / AC2 quản trị cấp lại quyền (thu hồi lần gán Cấm) → lần thao tác tiếp theo đổi được ở phân hệ Bán', async () => {
+    // [2026-12-31 09:21 AM Nguyễn Văn Thủy] MA-Z — BỎ (31/12): Xuất VAT không chỉnh tay nữa, theo mã hàng (mã đuôi Z = không xuất VAT); không còn quyền / khoá / kế thừa chính sách cho ô này (đóng góp)
+    it.skip('AC1 / AC2 quản trị cấp lại quyền (thu hồi lần gán Cấm) → lần thao tác tiếp theo đổi được ở phân hệ Bán', async () => {
       expect((await call(ctx, 'POST', `/api/v1/users/${ktId}/roles/${ganCam}/revoke`, { reason: 'Cấp quyền Bỏ tích Xuất VAT' })).status).toBe(200);
       const o = await ok<Order>(req(kt, 'PUT', `${M}/orders/${db005.id}`, order(db005.lines.map((l) => ({ ...l, xuatVat: true })))));
       expect(vat(o.lines)).toEqual({ A124Z: true });

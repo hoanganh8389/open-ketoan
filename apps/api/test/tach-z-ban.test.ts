@@ -83,8 +83,10 @@ describe.skipIf(!HAS)('Phiếu bán — dòng bỏ tích Xuất VAT tách sang p
     await datCaiDat('bizcity.pos.bill_z_mode', 'gift_only');
     await datCaiDat('bizcity.phieu_ban.block_negative_stock', false);
     // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — dòng bỏ tích Xuất VAT mà mã thường → chặn, nhắc mã đuôi Z (đóng góp)
-    const sai = await req('POST', `${M}/docs`, sale([{ lineKey: 'a0', sku: SKU, qty: 1, unitPrice: 100_000, xuatVat: false }]));
-    expect(sai.statusCode).toBe(400); expect(sai.json().error.message).toMatch(/chỉ được chứa mã hàng đuôi Z/);
+    // [2026-12-31 09:21 AM Nguyễn Văn Thủy] MA-Z — Xuất VAT không chỉnh tay: mã thường gửi xuatVat:false bị bỏ qua, dòng vẫn xuất VAT (đóng góp)
+    const thuong = await luu(sale([{ lineKey: 'a0', sku: SKU, qty: 1, unitPrice: 100_000, xuatVat: false }]));
+    expect(thuong.lines[0]!.xuatVat).not.toBe(false);
+    expect((await req('DELETE', `${M}/docs/${thuong.id}`)).statusCode).toBeLessThan(300);
     const d = await luu(sale([{ lineKey: 'a', sku: SKUZ, qty: 1, unitPrice: 100_000, xuatVat: false }]));
     expect(d.lines[0]!.xuatVat).toBe(false);
     expect((await req('DELETE', `${M}/docs/${d.id}`)).statusCode).toBeLessThan(300);
