@@ -13,7 +13,7 @@ import { apDung, type DongDem } from './kiemKe';
 export interface NhiemVuDem { code: string; branchCode: string; branchName: string; dueAt: string; status: TaskStatus; mode: 1 | 2; total: number; done: number; note: string; late: boolean; returned: Returned[] }
 export interface HangNgoai { code: string; name: string; qty: number | null; note: string; photos: number; by: string; at: string }
 export interface ChiTietDem {
-  code: string; branchCode: string; mode: 1 | 2; status: TaskStatus; note: string; me: Person; lines: DongDem[]; areas: { name: string; by: string[]; at: string }[];
+  code: string; branchCode: string; mode: 1 | 2; status: TaskStatus; note: string; me: Person; lines: DongDem[];
   outside: HangNgoai[]; returned: Returned[];
 }
 interface KetQuaGhi { results: { clientId: string; sku: string; ok: boolean; error?: string }[] }
@@ -39,7 +39,23 @@ export function useNhiemVuDem(bat = true) {
   return { ...q, ds, noiKhac: (q.data?.items.length ?? 0) - ds.length };
 }
 
-export type LanDem = Pick<QueuedCount, 'sku' | 'how' | 'outer' | 'loose' | 'photos' | 'note'> & { area?: string };
+// [2026-12-31 02:29 PM kiennt] NT-HT-007 — phiếu đã nộp, chỉ xem (đóng góp)
+export interface PhieuDaNop { code: string; branchCode: string; status: TaskStatus; total: number; counted: number; submittedAt: string; submittedBy: string }
+export interface ChiTietDaNop {
+  code: string; status: TaskStatus; submittedAt: string; submittedBy: string; first: string[]; second: string[];
+  lines: { sku: string; name: string; baseUnit: string; counted: number | null; notFound: boolean }[]; outside: HangNgoai[];
+}
+/** Phiếu đã nộp ở chi nhánh đang làm, mới trước. Khoá nằm dưới danh sách nhiệm vụ nên nộp xong là tải lại cả hai. */
+export function useDaNop() {
+  const { cn } = useTenCn();
+  return useQuery({ queryKey: ['dd-kk', cn, 'ds', 'da-nop'], enabled: !!cn, queryFn: () => api.get<{ items: PhieuDaNop[]; days: number }>(`${M}/dem-da-nop`, { branchCodes: cn }) });
+}
+export function useChiTietDaNop(ma: string) {
+  const { cn } = useTenCn();
+  return useQuery({ queryKey: ['dd-kk', cn, 'da-nop', ma], enabled: !!cn && !!ma, queryFn: () => api.get<ChiTietDaNop>(`${M}/dem-da-nop/${encodeURIComponent(ma)}`, { branchCode: cn }) });
+}
+
+export type LanDem = Pick<QueuedCount, 'sku' | 'how' | 'outer' | 'loose' | 'photos' | 'note'>;
 
 export function useNhiemVu(ma: string) {
   const { cn } = useTenCn();

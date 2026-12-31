@@ -130,19 +130,26 @@ App cửa hàng là giao diện điện thoại của phần mềm kế toán, m
 - **Ghi nháp** hoặc **Gửi duyệt** mà còn thiếu thì màn cuộn tới đúng phần thiếu và nêu lỗi. Đã ghi nháp thì không đổi mã.
 
 ## Kiểm kê
-<!-- [2026-12-31 11:25 AM kiennt] NT-HT-007 — đếm kiểm kê theo khu vực (đóng góp) -->
+<!-- [2026-12-31 02:39 PM kiennt] NT-HT-007 — bỏ chia khu vực, thêm phiếu đã kiểm (đóng góp) -->
 Màn không hiện tồn sổ. Nhiệm vụ do kế toán lập ở KK01; cách đối chiếu, chốt xem [Kiểm kê trên điện thoại và kiểm soát nội bộ](kiem-ke-ksnb.md).
 
-1. Chạm ô **Kiểm kê**, chọn nhiệm vụ, bấm **Bắt đầu đếm**.
-2. Chọn khu vực (Quầy sữa, Kho sau… hoặc gõ tên khác), bấm **Bắt đầu đếm**. Một mặt hàng nằm ở nhiều khu vực thì đếm ở từng khu vực, máy cộng lại.
-3. Quét mã vạch, hoặc nhập mã hàng / 6 số cuối. Nhập số thùng và số lẻ, bấm **Lưu và quét tiếp**.
-4. Quét lại mặt hàng đã đếm ở khu vực đó thì máy hỏi **Cộng thêm số mới** hay **Đếm lại, thay số cũ**. Đếm lại chỉ thay số của khu vực đang đứng.
+1. Chạm ô **Kiểm kê**, chọn nhiệm vụ, bấm **Bắt đầu đếm**. Máy mở danh sách mặt hàng, thẻ **Chưa đếm** và **Đã đếm**.
+2. Tìm theo tên hoặc mã rồi bấm **Đếm**, hoặc bấm **Quét** ở ô tìm để quét mã vạch. Không quét được thì nhập mã hàng / 6 số cuối.
+3. Nhập số thùng và số lẻ. **Lưu** thì về danh sách, **Lưu và quét tiếp** thì mở lại camera.
+4. Mặt hàng đã đếm (quét lại, hoặc chạm ở thẻ Đã đếm) thì máy hỏi **Cộng thêm số mới** (hàng bày ở nhiều chỗ) hay **Đếm lại, thay số cũ**.
 5. Mặt hàng có trên kệ nhưng không thuộc nhiệm vụ: **Hàng ngoài danh sách**. Mã lạ thì phải chụp ảnh. Việc này cần có mạng.
-6. Xong một khu vực thì bấm **Lưu khu vực** rồi chọn khu vực khác. Khu vực đã lưu mở lại đếm tiếp được.
-7. Đếm hết thì bấm **Nộp kết quả**. Còn mặt hàng chưa đếm thì máy liệt kê ra: đếm nốt, hoặc bấm **Không tìm thấy** (ghi số 0). Nộp rồi thì không sửa được.
+6. Đếm hết thì bấm **Nộp kết quả**. Còn mặt hàng chưa đếm thì máy liệt kê ra: đếm nốt, hoặc bấm **Không tìm thấy** (ghi số 0). Nộp rồi thì không sửa được.
 
-- **Nhiều người cùng đếm một nhiệm vụ:** chia nhau theo khu vực. Hai người cùng đếm một mặt hàng ở cùng khu vực thì máy chỉ nhận người gửi trước và báo người sau số nào chưa được ghi.
-- **Đếm lần hai:** mặt hàng lệch nhiều do người khác đếm lại, không chia khu vực, bắt buộc chụp ảnh vị trí hàng trên kệ.
+- **Xem lại phiếu đã nộp:** thẻ **Đã kiểm** ở màn Kiểm kê, gồm phiếu nộp trong 90 ngày gần nhất, mới trước. Chạm một phiếu để xem số đã đếm, người đếm, giờ nộp. Phiếu đang chờ đếm lần hai chỉ người đếm lần đầu xem được.
+
+| Trạng thái ở Đã kiểm | Trạng thái ở KK01 |
+|---|---|
+| Chờ đếm lần hai | Chờ đếm lần hai |
+| Chờ duyệt | Chờ chốt |
+| Đã duyệt | Đã chốt, Đã lập biên bản, Hoàn thành |
+
+- **Nhiều người cùng đếm một nhiệm vụ:** chia nhau mặt hàng. Hai người cùng đếm một mặt hàng thì máy chỉ nhận người gửi trước và báo người sau số nào chưa được ghi; muốn góp thêm thì chọn **Cộng thêm số mới**.
+- **Đếm lần hai:** mặt hàng lệch nhiều do người khác đếm lại (ai đã góp số lần đầu thì không đếm được), bắt buộc chụp ảnh vị trí hàng trên kệ.
 - **Mất mạng** vẫn đếm được. Số đếm nằm trên máy, góc trên ghi còn bao nhiêu lần chờ gửi, có mạng thì tự gửi. Phải gửi hết mới nộp được. Mở lại app từ đầu lúc đang mất mạng thì chưa thấy nhiệm vụ, nhưng số đã đếm vẫn còn.
 
 ## Cài ra màn hình chính
