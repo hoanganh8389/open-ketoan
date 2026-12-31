@@ -7,7 +7,7 @@
 | Màn hình | Mới: /m (đăng nhập, chọn chi nhánh, trang chủ) và 5 màn điện thoại. Lấy theo: ACC83 / ACC83N / KHO05 (xem tồn), MH11 (nhập mua), KHO01 / KHO04 (điều chuyển), DM14 (giá bán), BH18 (CTKM) |
 | Bộ phận yêu cầu | Vận hành cửa hàng: nhân viên cửa hàng, thủ kho, quản lý cửa hàng |
 | Ngày tạo | 24/12/2026 |
-| Trạng thái | Chờ nghiệm thu — GĐ1 (#2572), GĐ2 (#2578), GĐ3 gộp GĐ3–7 (#2593), sửa nút Gửi duyệt CTKM (#2598), bổ sung trang chủ (#2607), danh sách và chi tiết phiếu (#2617), hướng dẫn cài trên iPhone (#2625), theo bản vẽ mới (#2654) đều vào dev, mã chưa lên main <!-- [2026-12-24 05:29 PM kiennt] NT-HT-007 — sửa theo bản vẽ mới vào dev (đóng góp) --> <!-- [2026-12-24 03:48 PM kiennt] NT-HT-007 — hướng dẫn cài trên iPhone vào dev (đóng góp) --> <!-- [2026-12-24 03:13 PM kiennt] NT-HT-007 — danh sách và chi tiết phiếu vào dev (đóng góp) --> <!-- [2026-12-24 02:19 PM kiennt] NT-HT-007 — bổ sung trang chủ vào dev (đóng góp) --> <!-- [2026-12-24 12:02 PM kiennt] NT-HT-007 — GĐ3 vào dev, hết giai đoạn (đóng góp) --> <!-- [2026-12-24 10:24 AM kiennt] NT-HT-007 — GĐ1 vào dev (đóng góp) --> <!-- [2026-12-24 10:05 AM kiennt] NT-HT-007 — bộ phận yêu cầu chốt phiếu (đóng góp) --> |
+| Trạng thái | Chờ nghiệm thu — GĐ1 (#2572), GĐ2 (#2578), GĐ3 gộp GĐ3–7 (#2593), sửa nút Gửi duyệt CTKM (#2598), bổ sung trang chủ (#2607), danh sách và chi tiết phiếu (#2617), hướng dẫn cài trên iPhone (#2625), theo bản vẽ mới (#2654), sát bản vẽ đợt 1 Điều chuyển (#2990), đợt 2 Nhập mua và hỏi trước khi thoát (#2991) đều vào dev, mã chưa lên main <!-- [2026-12-31 08:50 AM kiennt] NT-HT-007 — hai đợt sát bản vẽ vào dev (đóng góp) --> <!-- [2026-12-24 05:29 PM kiennt] NT-HT-007 — sửa theo bản vẽ mới vào dev (đóng góp) --> <!-- [2026-12-24 03:48 PM kiennt] NT-HT-007 — hướng dẫn cài trên iPhone vào dev (đóng góp) --> <!-- [2026-12-24 03:13 PM kiennt] NT-HT-007 — danh sách và chi tiết phiếu vào dev (đóng góp) --> <!-- [2026-12-24 02:19 PM kiennt] NT-HT-007 — bổ sung trang chủ vào dev (đóng góp) --> <!-- [2026-12-24 12:02 PM kiennt] NT-HT-007 — GĐ3 vào dev, hết giai đoạn (đóng góp) --> <!-- [2026-12-24 10:24 AM kiennt] NT-HT-007 — GĐ1 vào dev (đóng góp) --> <!-- [2026-12-24 10:05 AM kiennt] NT-HT-007 — bộ phận yêu cầu chốt phiếu (đóng góp) --> |
 | Trụ cột / tiêu chí | không |
 | Thiết kế | Canvas "PWA kho – mua – giá: 5 màn trên điện thoại": 19 bảng vẽ (đăng nhập, chọn chi nhánh, trang chủ, 5 màn, thông tin phiếu nhập mua, CTKM 4 bước × 8 loại) |
 
@@ -178,6 +178,9 @@ Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ3 (g�
 Chưa làm so với bản vẽ, ngoài hai đợt sát bản vẽ ở mục 3: phiếu nhập — đơn đặt hàng, hợp đồng, chi phí mua hàng, thanh toán ngay, chiết khấu, bộ phận, khoản mục; CTKM — nhóm khách hàng; voucher — cửa hàng / chi nhánh áp dụng ngay trên màn mã giảm giá, "Giảm giá cho cả combo"; giữ phiếu đang nhập khi mất mạng rồi thoát app. <!-- [2026-12-30 04:30 PM kiennt] NT-HT-007 — ghi đủ các chỗ thiếu sau khi so mã với 31 bảng vẽ (đóng góp) -->
 
 Lưu ý: cài ra màn hình chính chỉ được khi chạy https (bản thật ketoan.otchuong.com); máy local http mở được /m nhưng không cài.
+
+<!-- [2026-12-31 08:50 AM kiennt] NT-HT-007 — phần chưa thử của hai đợt sát bản vẽ (đóng góp) -->
+Hai đợt sát bản vẽ còn phải thử khi nghiệm thu: điện thoại thật, camera, cử chỉ vuốt lùi thật, tài khoản bị giới hạn quyền (mới chạy bằng tài khoản chủ đơn vị). Nút khoá theo quyền và nút Ghi sổ theo khâu duyệt mới có test tự động, chưa bấm trên trình duyệt. Duyệt từng khâu phiếu nhập ngay trên điện thoại chưa có, làm ở máy tính.
 
 ## 8. Biên bản nghiệm thu
 | Ngày | Bộ phận | Kết quả | Ghi chú |
