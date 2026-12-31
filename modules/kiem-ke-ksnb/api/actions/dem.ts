@@ -44,6 +44,8 @@ export const demGhi = defineAction({
       how: z.enum(['dem', 'cong', 'lai', 'khong-thay']).default('dem'),
       outer: z.coerce.number().finite().min(0, 'Số thùng phải ≥ 0').default(0), loose: z.coerce.number().finite().min(0, 'Số lẻ phải ≥ 0').default(0),
       photos: z.array(photo).max(3).default([]), note: z.string().trim().max(500).default(''),
+      // [2026-12-31 11:05 AM kiennt] NT-HT-007 — khu vực đang đếm; trống = không chia khu vực (đóng góp)
+      area: z.string().trim().max(60).transform((s) => s.replace(/\s+/g, ' ')).default(''),
       at: z.string().datetime({ offset: true }).optional(), device: z.string().trim().max(60).optional(),
     })).min(1).max(200),
   }),
