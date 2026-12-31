@@ -57,8 +57,6 @@ export interface RuleKey {
 export const RULE_KEYS: Record<string, RuleKey> = {
   receivable: { label: 'Phải thu khách hàng', range: ['131'], suggest: '1311', help: 'Bán chưa thu tiền, thu nợ khách, hàng bán trả lại trừ công nợ.' },
   payable: { label: 'Phải trả nhà cung cấp', range: ['331'], suggest: '3312', help: 'Nhập mua chưa trả tiền, trả hàng NCC, trả tiền NCC.' },
-  // [2026-12-31 06:00 PM Nguyễn Văn Thủy] HT — sổ TK tách phải trả hàng hoá (3312) / tài sản, chi phí (3311): khoá riêng cho chứng từ mua không nhập kho (đóng góp)
-  payable_expense: { label: 'Phải trả nhà cung cấp tài sản, chi phí', range: ['331'], suggest: '33111', help: 'Mua dịch vụ, chi phí, CCDC, TSCĐ, chi phí trả trước (mục đích mua không nhập kho). Trống = như Phải trả nhà cung cấp.' },
   revenue: { label: 'Doanh thu bán hàng', range: ['511'], suggest: '51111', help: 'Tiền hàng trước thuế của phiếu bán.' },
   sales_return: { label: 'Hàng bán bị trả lại', range: ['521'], suggest: '52131', help: 'Giảm trừ doanh thu khi khách trả hàng.' },
   cogs: { label: 'Giá vốn hàng bán', range: ['632'], suggest: '6321', help: 'Giá vốn hàng bán, ghi khi tính giá vốn cuối tháng.' },
@@ -359,3 +357,6 @@ export const PURCHASE_RANGE = ['15', '211', '213', '241', '242', '62', '63', '64
 export function inRange(code: string, range: string[]): boolean {
   return range.some((p) => code.startsWith(p));
 }
+
+// [2026-12-31 06:00 PM Nguyễn Văn Thủy] HT — sổ TK tách phải trả hàng hoá (3312) / tài sản, chi phí (3311): khoá riêng cho chứng từ mua không nhập kho; khai sau bảng để không xê dịch dòng có sẵn (đóng góp)
+RULE_KEYS.payable_expense = { label: 'Phải trả nhà cung cấp tài sản, chi phí', range: ['331'], suggest: '33111', help: 'Mua dịch vụ, chi phí, CCDC, TSCĐ, chi phí trả trước (mục đích mua không nhập kho). Trống = như Phải trả nhà cung cấp.' };

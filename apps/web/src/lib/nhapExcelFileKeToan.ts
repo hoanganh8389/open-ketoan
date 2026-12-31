@@ -198,7 +198,7 @@ export const BAN_FILE_KE_TOAN: NhapLoaiChan = {
           try { doc = await api.post<{ id: string; docNo: string }>('/api/v1/m/phieu-ban/docs', p.body, { idempotencyKey: `mau2-ban-${p.so}-${bam(JSON.stringify(p.body))}` }); } catch (e) {
             if (!daCo(e)) throw e;
             // [2026-12-31 12:35 PM Nguyễn Văn Thủy] MAU-2 — nhập lại: phiếu đã có mà chưa duyệt cuối (lần trước dừng giữa chừng) → lưu lại thân theo file rồi đi tiếp trình duyệt / duyệt (đóng góp)
-            const cu = (await api.get<{ id: string; docNo: string; status: string }[]>('/api/v1/m/phieu-ban/docs', { search: p.so }).catch(() => [])).find((x) => x.docNo === p.so);
+            const cu = (await api.get<{ id: string; docNo: string; status: string }[]>('/api/v1/m/phieu-ban/docs', { search: p.so }).catch(() => [])).find((x) => x.docNo === p.so); // nuot-loi: không tra được phiếu cũ thì coi như đã có, báo "(đã có)" ở dòng kết quả
             if (!cu || cu.status !== 'draft' || p.tach) { kq.set(p.so, { docNo: `${p.so} (đã có)` }); return; }
             await api.put(`/api/v1/m/phieu-ban/docs/${cu.id}`, p.body, { idempotencyKey: `mau2-ban-sua-${cu.id}-${Date.now()}` });
             doc = cu;
