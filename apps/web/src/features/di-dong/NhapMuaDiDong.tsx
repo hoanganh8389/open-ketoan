@@ -154,9 +154,9 @@ function PhieuNhap({ goc: goc0, tenNcc, mst }: { goc?: StoredDoc; tenNcc?: strin
   });
   const loiChan = loiChanCua(ghi.error);
   const duocGhi = goc ? quyen.sua : quyen.tao;
-  const lyDo = !duocGhi ? t('didong:chung.khong_quyen') : ghi.isPending ? t('didong:chung.dang_ghi') : tra ? t('didong:dang_tai') : kiem.loi[0] ? t(`didong:nm.loi_${kiem.loi[0]}`) : undefined;
+  const lyDo = !duocGhi ? quyen.lyDo(goc ? 'update' : 'create') : ghi.isPending ? t('didong:chung.dang_ghi') : tra ? t('didong:dang_tai') : kiem.loi[0] ? t(`didong:nm.loi_${kiem.loi[0]}`) : undefined;
   const thieuGui = kiemGui(d, lines, { nhanSau, nhieuHd, canLo })[0];
-  const lyDoGui = lyDo ?? (thieuGui ? t(`didong:nm.loi_${thieuGui}`) : hoiLo.isFetching ? t('didong:dang_tai') : undefined);
+  const lyDoGui = lyDo ?? quyen.lyDo('submit') ?? (thieuGui ? t(`didong:nm.loi_${thieuGui}`) : hoiLo.isFetching ? t('didong:dang_tai') : undefined);
   const dongSua = lines.find((l) => l.lineKey === sua);
   const doiDau = (p: Partial<DauPhieu>) => setDau((x) => ({ ...x, ...p }));
   // dòng vừa quét lên đầu, còn lại mới thêm trước
@@ -253,7 +253,7 @@ function PhieuNhap({ goc: goc0, tenNcc, mst }: { goc?: StoredDoc; tenNcc?: strin
         <div className="dd-chan-tong"><span className="dd-lp-bat-buoc">{SAO} {t('didong:lp.bat_buoc')}</span>{lyDoGui && <span className="dd-lp-loi">{lyDoGui}</span>}</div>
         <div className="dd-chan-ngang">
           <button type="button" className="dd-nut dd-nut-phu" disabled={!!lyDo} title={lyDo} onClick={() => ghi.mutate('nhap')}>{t('didong:nm.ghi_nhap')}</button>
-          {quyen.gui && <button type="button" className="dd-nut" disabled={!!lyDoGui} title={lyDoGui} onClick={() => ghi.mutate('gui')}>{t('didong:nm.gui_duyet')}</button>}
+          <button type="button" className="dd-nut" disabled={!!lyDoGui} title={lyDoGui} onClick={() => ghi.mutate('gui')}>{t('didong:nm.gui_duyet')}</button>
         </div>
       </footer>
       <HoiRoiMan roi={roi} dangGhi={ghi.isPending} nhap={{ khoa: ghi.isPending ? undefined : lyDo, luu: () => ghi.mutate('nhap-roi') }} />

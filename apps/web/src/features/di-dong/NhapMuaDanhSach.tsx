@@ -6,17 +6,17 @@
  * Danh sách: GET /api/v1/purchase/documents?kind=receipt theo tháng; máy chủ không lọc chi nhánh nên lọc chi nhánh đang làm ở đây.
  * Chi tiết: GET …/documents/:id, tiền từng dòng lấy số máy chủ tính (analysis.calc). Phiếu nháp thường có nút Sửa tiếp; phiếu chờ
  * duyệt: người có nút Ghi sổ của MH11 ghi sổ ngay tại đây, máy chủ kiểm chính sách như bản máy tính. Đơn vị bật khâu duyệt trước
- * ghi sổ (Nhận hàng, Kiểm hoá đơn) thì nút Ghi sổ chỉ hiện ở khâu cuối, trước đó màn ghi rõ đang chờ khâu nào.
+ * ghi sổ (Nhận hàng, Kiểm hoá đơn) thì nút Ghi sổ khoá tới khâu cuối, màn ghi rõ đang chờ khâu nào. Thiếu quyền: nút vẫn hiện, khoá kèm lý do.
  * ============================================================================================================================
  */
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useQuyenMan } from '@/lib/auth';
 import { TAX_RATE } from '@bizcity/mua-hang-domain';
 import { date, dateTime, money, num, today } from '@/lib/format';
 import { P, purchaseApi, useNames, type StoredDoc } from '@/phan-he/mua-hang/du-lieu';
-import { GOC_DI_DONG, quyenCua, useChuDiDong } from './khung';
+import { GOC_DI_DONG, useChuDiDong } from './khung';
 import { BangTin, DauMan, ManCho, useCauLoi, useTenCn } from './KhungMan';
 import { buocGhiSo, dangDuyet, KY_3_THANG, khoangKy, phieuCuaCn, suaDuocTrenDt, thangGanDay, type KhauTiep, type TrangThaiPhieu } from './nhapMua';
 import { thieuHoaDon } from './trangChu';
@@ -25,11 +25,11 @@ export const GOC_NHAP = `${GOC_DI_DONG}/nhap-mua`;
 const MAU: Record<string, string> = { draft: '', pending_approval: 'dd-tt-cam', received: 'dd-tt-cam', invoice_checked: 'dd-tt-cam', approved: 'dd-tt-xanh', cancelled: 'dd-tt-do' };
 const nhanThang = (m: string) => `${m.slice(5, 7)}/${m.slice(0, 4)}`;
 
-/** Quyền theo nút của MH11. */
+// [2026-12-31 08:46 AM kiennt] NT-HT-007 — thiếu quyền thì nút vẫn hiện, khoá và nêu lý do ngay trên màn (điện thoại không rê chuột) (đóng góp)
+/** Quyền theo nút của MH11; `lyDo(nút)` = câu khoá chung khi thiếu quyền. */
 export function useQuyenNhap() {
-  const { can } = useAuth();
-  const co = (nut: string) => { const q = quyenCua('mua-hang.chung-tu', nut); return !!q && can(q); };
-  return { tao: co('create'), sua: co('update'), gui: co('submit'), ghiSo: co('approve') };
+  const { co, lyDo } = useQuyenMan('mua-hang.chung-tu');
+  return { tao: co('create'), sua: co('update'), gui: co('submit'), ghiSo: co('approve'), lyDo };
 }
 
 // [2026-12-24 05:12 PM kiennt] NT-HT-007 — phiếu nhập của chi nhánh theo kỳ, dùng chung cho danh sách và trang chủ; lọc phiếu thiếu hoá đơn (đóng góp)
@@ -64,7 +64,8 @@ export function NhapMuaDanhSach() {
   const dem = (k: LocPhieu) => (k === 'approved' || k === 'cancelled' ? 0 : tatCa.filter((d) => khop(d, k)).length);
   return (
     <div className="dd-trang">
-      <DauMan tieuDe={t('didong:o.nhap_mua')} phai={quyen.tao && <Link className="dd-vien-nut dd-vien-chinh" to={`${GOC_NHAP}/moi`}>{t('didong:nm.phieu_moi')}</Link>}>
+      <DauMan tieuDe={t('didong:o.nhap_mua')} phai={quyen.tao ? <Link className="dd-vien-nut dd-vien-chinh" to={`${GOC_NHAP}/moi`}>{t('didong:nm.phieu_moi')}</Link>
+        : <button type="button" className="dd-vien-nut dd-vien-chinh" disabled title={quyen.lyDo('create')}>{t('didong:nm.phieu_moi')}</button>}>
         <div className="dd-loc" role="group" aria-label={t('didong:nm.loc_tt')}>
           <button type="button" aria-pressed={!loc} onClick={() => dat({ tt: null })}>{t('didong:nm.tat_ca')}</button>
           {LOC.map((k) => (
@@ -73,6 +74,7 @@ export function NhapMuaDanhSach() {
         </div>
       </DauMan>
       <main className="dd-than">
+        {!quyen.tao && <p className="dd-mo">{quyen.lyDo('create')}</p>}
         <div className="dd-ky">
           <span>{ky === KY_3_THANG ? t('didong:nm.ky_3_thang', { n: ds.length }) : t('didong:nm.thang', { thang: nhanThang(ky), n: ds.length })}</span>
           <label>{t('didong:nm.doi_ky')}
@@ -125,6 +127,7 @@ export function NhapMuaChiTiet() {
   const cho = dangDuyet(k);
   const tiep = (q.data as { duyet?: { tiep?: KhauTiep | null } }).duyet?.tiep;
   const buoc = buocGhiSo(tiep, can);
+  const lyDoGhi = buoc === 'cho_khau' ? t('didong:nm.cho_khau', { ten: tiep?.ten ?? '' }) : buoc === 'thieu_quyen' ? t('didong:nm.khau_thieu_quyen', { ten: tiep?.ten ?? '' }) : quyen.lyDo('approve');
   const dangGhi = ghi.isPending ? t('didong:chung.dang_ghi') : undefined;
   const suaDuoc = suaDuocTrenDt(d);
   return (
@@ -162,20 +165,31 @@ export function NhapMuaChiTiet() {
         {ghi.isError && <div className="dd-bao dd-bao-loi" role="alert">{loiChan.length ? <ul>{loiChan.map((c, i) => <li key={i}>{c.text}</li>)}</ul> : cauLoi(ghi.error)}</div>}
         {(k === 'draft' || cho) && !suaDuoc && quyen.sua && <p className="dd-mo">{t('didong:nm.sua_may_tinh')}</p>}
       </main>
-      {k === 'draft' && suaDuoc && quyen.sua && <footer className="dd-chan"><Link className="dd-nut" to={`${GOC_NHAP}/${d.id}/sua`}>{t('didong:chung.sua_tiep')}</Link></footer>}
+      {k === 'draft' && suaDuoc && (
+        <footer className="dd-chan">
+          {!quyen.sua && <span className="dd-mo">{quyen.lyDo('update')}</span>}
+          <NutSua id={d.id} khoa={quyen.lyDo('update')}>{t('didong:chung.sua_tiep')}</NutSua>
+        </footer>
+      )}
       {cho && (
         <footer className="dd-chan">
           <TongTien truoc={d.totals.beforeTax} thue={d.totals.tax} tong={d.totals.total} />
-          {buoc === 'ghi' ? quyen.ghiSo && <span className="dd-mo">{t('didong:nm.ghi_so_tang', { kho: d.warehouseCode ?? '' }).trim()}</span>
-            : <span className="dd-mo">{t(buoc === 'cho_khau' ? 'didong:nm.cho_khau' : 'didong:nm.khau_thieu_quyen', { ten: tiep?.ten ?? '' })}</span>}
+          <span className="dd-mo">{lyDoGhi ?? t('didong:nm.ghi_so_tang', { kho: d.warehouseCode ?? '' }).trim()}</span>
+          {suaDuoc && !quyen.sua && <span className="dd-mo">{quyen.lyDo('update')}</span>}
           <div className="dd-chan-ngang">
-            {suaDuoc && quyen.sua && <Link className="dd-nut dd-nut-phu" to={`${GOC_NHAP}/${d.id}/sua`}>{t('didong:nm.sua_phieu')}</Link>}
-            {quyen.ghiSo && buoc === 'ghi' && <button type="button" className="dd-nut" disabled={!!dangGhi} title={dangGhi} onClick={() => ghi.mutate()}>{t('didong:nm.ghi_so')}</button>}
+            {suaDuoc && <NutSua id={d.id} khoa={quyen.lyDo('update')} phu>{t('didong:nm.sua_phieu')}</NutSua>}
+            <button type="button" className="dd-nut" disabled={!!(dangGhi ?? lyDoGhi)} title={dangGhi ?? lyDoGhi} onClick={() => ghi.mutate()}>{t('didong:nm.ghi_so')}</button>
           </div>
         </footer>
       )}
     </div>
   );
+}
+
+/** Nút mở phiếu để sửa; thiếu quyền thì khoá. */
+function NutSua({ id, khoa, phu, children }: { id: string; khoa?: string; phu?: boolean; children: string }) {
+  const lop = phu ? 'dd-nut dd-nut-phu' : 'dd-nut';
+  return khoa ? <button type="button" className={lop} disabled title={khoa}>{children}</button> : <Link className={lop} to={`${GOC_NHAP}/${id}/sua`}>{children}</Link>;
 }
 
 /** Các điều máy chủ chặn khi ghi sổ (409 kèm danh sách kiểm). */

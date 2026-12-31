@@ -43,6 +43,7 @@
 .dd-dau-phai { margin-right: 8px; flex: none; }
 .dd-vien-nut { height: 36px; border-radius: 18px; border: 1px solid var(--dd-vien); background: #fff; font: inherit; font-size: 13px; font-weight: 600; padding: 0 12px; color: var(--dd-chu); display: inline-flex; align-items: center; cursor: pointer; white-space: nowrap; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
 a.dd-vien-nut:hover { color: var(--dd-chu); }
+.dd-vien-nut:disabled { opacity: .55; cursor: default; }
 .dd-vien-nut.dd-vien-chinh, a.dd-vien-chinh:hover { border: 0; background: var(--dd-chinh); color: #fff; padding: 0 14px; }
 
 /* ---- ô tìm có nút quét */
