@@ -7,6 +7,7 @@
  *   - cuộn trong khung, tiêu đề đứng yên, hiện 200 dòng mỗi lần (bấm "Hiện thêm") — nhẹ cả khi có hàng nghìn mã.
  * Một mã nhiều dòng (khác SL tối thiểu) = bậc chiết khấu theo số lượng của riêng mã đó.
  */
+import { laMaZ } from '@ketoan/contracts';
 import { docThuTu, priorityOf, thuTuOf } from './thuTu';
 import { useT } from '@bizcity/web-shell/i18n';
 import { useMemo, useRef, useState } from 'react';
@@ -141,7 +142,7 @@ export function BangChietKhauMa({ items, onChange: onChange0, prefer, brands, on
                     title={allExclusive || it.apply === 'exclusive' ? 'Thứ tự áp của dòng khi tranh áp riêng (1 = áp trước). Trống = theo chính sách' : 'Tích Áp riêng ở dòng này mới đặt được thứ tự áp của dòng'}
                     onChange={(e) => set(idx, { priority: int(e.target.value) })} /></> },
             // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: cột Xuất VAT của mã (mặc định tích) — đơn đặt / phiếu mua áp chính sách này kế thừa; bỏ tích thì được để trống % / giảm tiền (đóng góp)
-            { key: 'vat', ten: t('ketoan:vat.export'), title: t('ketoan:vat.policy_item_tip'), rong: 60, o: ({ it, idx }) => <><XuatVatO value={it.xuatVat !== false} onChange={(c) => set(idx, { xuatVat: c ? undefined : false })} /></> },
+            { key: 'vat', ten: t('ketoan:vat.export'), title: t('ketoan:vat.policy_item_tip'), rong: 60, o: ({ it }) => <><XuatVatO value={!laMaZ(it.sku)} khoa lyDoKhoa={t(laMaZ(it.sku) ? 'ketoan:vat.z_item_locked' : 'ketoan:vat.item_code_locked')} onChange={() => undefined} /></> }, // [2026-12-31 09:27 AM Nguyễn Văn Thủy] MA-Z — Xuất VAT theo mã hàng (mã đuôi Z = không xuất VAT), không chỉnh tay (đóng góp)
             { key: 'bo', ten: '', rong: 40, o: ({ idx }) => <><button type="button" className="btn btn-xs" title="Bỏ dòng" onClick={() => onChange(items.filter((_, j) => j !== idx))}>×</button></> },
           ]}
         />

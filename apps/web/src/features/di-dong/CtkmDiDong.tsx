@@ -12,6 +12,7 @@
  * ============================================================================================================================
  */
 // [2026-12-29 10:31 PM Nguyễn Văn Thủy] O-NGAY — ô gốc ngày / giờ → NgayInput / GioInput (dd/mm/yyyy, 24 giờ) theo rào o-ngay-goc (đóng góp)
+import { laMaZ } from '@ketoan/contracts';
 import { GioInput, NgayInput } from '@/components/NgayInput';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useParams } from 'react-router-dom';
@@ -20,7 +21,7 @@ import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { num, today } from '@/lib/format';
 import { useMyBranches } from '@/components/ChiNhanhLamViec';
-import { HSD_MODES, KHACH_FIELDS, KHACH_FIELD_LABEL, MSG_XUAT_VAT_KHONG_QUYEN, XUAT_VAT_PERMISSION, type HsdCols, type HsdMode } from '../../../../../modules/pos/web/screens/khuyen-mai/old-types';
+import { HSD_MODES, KHACH_FIELDS, KHACH_FIELD_LABEL, type HsdCols, type HsdMode } from '../../../../../modules/pos/web/screens/khuyen-mai/old-types';
 import { list } from '../../../../../modules/pos/web/screens/khuyen-mai/model';
 import { useChuDiDong } from './khung';
 import { DauMan, ManCho, TamDuoi, laKhongQuyen, useCauLoi, useTenChiNhanh, useTenCn } from './KhungMan';
@@ -366,7 +367,6 @@ function BuocCachTinh({ f, setF, set, veBuoc2 }: { f: OldForm; setF: (g: (x: Old
   const ten = useTenHang(skus);
   const dv = useQuery({ queryKey: ['dd-km', 'dvt', skus.join(',')], enabled: skus.length > 0, staleTime: 60_000, placeholderData: (x: Record<string, Dvt[]> | undefined) => x, queryFn: () => api.get<Record<string, Dvt[]>>('/api/v1/purchase/units', { skus: skus.join(',') }) });
   const nhomQ = useQuery({ queryKey: ['dd-km', 'nhom'], enabled: f.scopeMode === 'group', staleTime: 300_000, queryFn: () => api.get<{ code: string; name: string; isActive: boolean }[]>('/api/v1/item-classes/group') });
-  const duocVat = can(XUAT_VAT_PERMISSION);
 
   const them = async (cho: Cho, x: string) => {
     setBao('');
@@ -394,7 +394,7 @@ function BuocCachTinh({ f, setF, set, veBuoc2 }: { f: OldForm; setF: (g: (x: Old
     );
   };
   const vat = (r: DongBang, doi: (p: Partial<DongBang>) => void) => (
-    <label className="dd-chon-o dd-chon-vat"><input type="checkbox" checked={r.xuatVat !== false} disabled={!duocVat} title={duocVat ? undefined : MSG_XUAT_VAT_KHONG_QUYEN} onChange={(e) => doi({ xuatVat: e.target.checked })} /><span>{t('didong:ct.xuat_vat')}</span></label>
+    <label className="dd-chon-o dd-chon-vat"><input type="checkbox" checked={!laMaZ(r.sku.trim())} disabled title={t(laMaZ(r.sku.trim()) ? 'ketoan:vat.z_item_locked' : 'ketoan:vat.item_code_locked')} /><span>{t('didong:ct.xuat_vat')}</span></label>
   );
   const dau = (r: DongBang, bo: () => void) => (
     <div className="dd-km-dau"><span className="dd-ten"><b>{ten.get(r.sku)?.name ?? r.sku}</b><span>{r.sku}</span></span><button type="button" className="dd-bo" aria-label={t('didong:ct.bo_dong', { ma: r.sku })} title={t('didong:ct.bo_dong', { ma: r.sku })} onClick={bo}>×</button></div>
@@ -423,7 +423,7 @@ function BuocCachTinh({ f, setF, set, veBuoc2 }: { f: OldForm; setF: (g: (x: Old
             {!r.hsdMode && moLoc !== o && <button type="button" className="dd-nut-loc" onClick={() => setMoLoc(o)}>{t('didong:ct.loc_hsd')}</button>}
           </div>
           {(r.hsdMode || moLoc === o) && <LocHsd r={r} on={doi} />}
-          {r.xuatVat === false && vat(r, doi)}
+          {laMaZ(r.sku.trim()) && vat(r, doi)}
         </>
       );
     } else if (f.type === 'ck') than = (
