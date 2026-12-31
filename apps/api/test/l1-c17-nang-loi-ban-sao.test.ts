@@ -3,8 +3,8 @@
  * L1-C17 "Nâng trên bản sao: sổ cân, số dòng sổ trước và sau bằng nhau, khôi phục lại được".
  *   1. Ghi sổ thật qua API (3 phiếu bán, định khoản ngay) trên CSDL thử.
  *   2. Sao lưu CSDL thử bằng pg_dump (bản chụp nhất quán) → dựng BẢN SAO bằng pg_restore. Mọi bước sau chỉ chạm bản sao.
- *   3. Đưa bản sao về "trước khi nâng": lõi đang ghim (0.9.16) chỉ thêm đúng một migration lõi so với bản trước — 0036 (SSO-HAN, chỉ
- *      thêm cột IF NOT EXISTS, chạy lại vô hại). Gỡ dấu đã áp của 0036 ⇒ bản sao có đúng một migration lõi đang chờ, như CSDL đang ở lõi trước.
+ *   3. Đưa bản sao về "trước khi nâng": lõi 0.9.18 thêm 0037 (hạn khoá API, chỉ thêm cột) và 0038, 0039 (định nghĩa lại hàm RLS) so với
+ *      0.9.17; cả ba chạy lại vô hại. Gỡ dấu đã áp ⇒ bản sao có đúng ba migration lõi đang chờ, như CSDL đang ở lõi trước.
  *      [2026-12-27 03:53 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.16 — mốc 0035 (0.9.15) → 0036 (0.9.16)
  *   4. Nâng: chạy bộ migration THẬT của app trong tiến trình con (như `npm run db:migrate`) trỏ vào bản sao.
  *   5. So: số bút toán, số dòng sổ, md5 toàn bộ dòng sổ của đơn vị, tổng Nợ = tổng Có — trước và sau bằng nhau; 0036 đã ghi sổ migration.
@@ -30,7 +30,8 @@ const testDb = new URL(env.DATABASE_URL).pathname.slice(1);
 const COPY = `${testDb}_l1c17_ban_sao`;
 const BACK = `${testDb}_l1c17_khoi_phuc`;
 // [2026-12-27 03:53 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.16 — migration lõi mới của bản đang ghim
-const LOI_MOI = '0036_platform_han_ho_phien.sql';
+// [2026-12-28 11:03 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — 0.9.18 thêm ba migration lõi so với 0.9.17
+const LOI_MOI = ['0037_platform_han_khoa_api.sql', '0038_platform_pham_vi_he_thong.sql', '0039_platform_dong_khi_thieu_don_vi.sql'];
 const CONTAINER = process.env.KETOAN_DB_CONTAINER ?? '';
 const urlOf = (name: string) => { const u = new URL(env.DATABASE_URL); u.pathname = `/${name}`; return u.toString(); };
 
@@ -83,7 +84,7 @@ async function taoCsdlNhuGoc(name: string): Promise<void> {
   await q('postgres', `CREATE DATABASE ${name}`);
   await q('postgres', `ALTER DATABASE ${name} SET TimeZone = '${tz!.tz.replace(/'/g, "''")}'`);
 }
-const daAp = async (database: string) => (await q<{ n: number }>(database, 'SELECT count(*)::int AS n FROM schema_migrations WHERE name = $1', [LOI_MOI]))[0]!.n;
+const daAp = async (database: string) => (await q<{ n: number }>(database, 'SELECT count(*)::int AS n FROM schema_migrations WHERE name = ANY($1)', [LOI_MOI]))[0]!.n;
 
 let ctx: TestCtx;
 let tenant: string;
@@ -113,7 +114,7 @@ afterAll(async () => {
 describe('L1-C17 nâng lõi trên bản sao CSDL có sổ thật', () => {
   it('L1-C17 nâng trên bản sao: sổ cân, số dòng sổ trước và sau bằng nhau, khôi phục lại được', async (t) => {
     if (!coCongCu) { t.skip(); return; } // thiếu pg_dump / pg_restore (đặt KETOAN_DB_CONTAINER hoặc cài công cụ): chưa chạy
-    expect(existsSync(path.join(PLATFORM_MIGRATIONS_DIR, LOI_MOI)), 'lõi đang ghim có 0036').toBe(true);
+    for (const f of LOI_MOI) expect(existsSync(path.join(PLATFORM_MIGRATIONS_DIR, f)), `lõi đang ghim có ${f}`).toBe(true);
 
     // 1–2. Sổ thật trên CSDL thử → sao lưu → bản sao
     const goc = await moc(testDb, tenant);
@@ -125,8 +126,8 @@ describe('L1-C17 nâng lõi trên bản sao CSDL có sổ thật', () => {
     await congCu.restore(urlOf(COPY), file);
     expect(await moc(COPY, tenant)).toEqual(goc);
 
-    // 3. Bản sao về "trước khi nâng": đúng một migration lõi chờ (0036)
-    await q(COPY, 'DELETE FROM schema_migrations WHERE name = $1', [LOI_MOI]);
+    // 3. Bản sao về "trước khi nâng": đúng các migration lõi mới đang chờ
+    await q(COPY, 'DELETE FROM schema_migrations WHERE name = ANY($1)', [LOI_MOI]);
     expect(await daAp(COPY)).toBe(0);
     truoc = await moc(COPY, tenant);
     const soMigTruoc = (await q<{ n: number }>(COPY, 'SELECT count(*)::int AS n FROM schema_migrations'))[0]!.n;
@@ -135,14 +136,14 @@ describe('L1-C17 nâng lõi trên bản sao CSDL có sổ thật', () => {
 
     // 4. Nâng: bộ migration thật của app, tiến trình con, trỏ vào bản sao
     const out = execSync('npx tsx --conditions=development src/db/migrate.ts', { cwd: API_DIR, env: { ...process.env, DATABASE_URL: urlOf(COPY) }, stdio: 'pipe', encoding: 'utf8' });
-    expect(out).toMatch(/Đã áp 1 migration/);
-    expect(await daAp(COPY)).toBe(1);
+    expect(out).toMatch(new RegExp(`Đã áp ${LOI_MOI.length} migration`));
+    expect(await daAp(COPY)).toBe(LOI_MOI.length);
 
     // 5. Sổ trước và sau nâng bằng nhau, sổ cân
     const sau = await moc(COPY, tenant);
     expect(sau).toEqual(truoc);
     expect(sau.no).toBe(sau.co);
-    expect((await q<{ n: number }>(COPY, 'SELECT count(*)::int AS n FROM schema_migrations'))[0]!.n).toBe(soMigTruoc + 1);
+    expect((await q<{ n: number }>(COPY, 'SELECT count(*)::int AS n FROM schema_migrations'))[0]!.n).toBe(soMigTruoc + LOI_MOI.length);
 
     // 6. Khôi phục bản sao lưu trước khi nâng vào CSDL mới: sổ khớp mốc trước, lược đồ như trước khi nâng
     await taoCsdlNhuGoc(BACK);

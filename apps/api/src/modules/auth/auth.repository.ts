@@ -7,6 +7,12 @@
 import type { Db } from '../../db/client.js';
 
 export const authRepository = {
+  // [2026-12-28 10:57 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — bảng tenants không có RLS nên tra được trước; các câu đọc users sau đó chạy trong đơn vị này
+  async findTenantIdByCode(db: Db, tenantCode: string): Promise<string | null> {
+    const t = await db.selectFrom('tenants').select('id').where('code', '=', tenantCode).executeTakeFirst();
+    return t ? String(t.id) : null;
+  },
+
   findUserForLogin(db: Db, tenantCode: string, email: string) {
     return db
       .selectFrom('users as u')
