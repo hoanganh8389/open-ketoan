@@ -65,6 +65,9 @@ Plugin chỉ cần ba hợp đồng:
 | Gửi sự việc (đẩy) | [bizcity_ledger_intake@1](../contracts/BIZCITY-LEDGER-INTAKE-v1.md) | `POST /api/v1/documents/batch`, `POST /api/v1/documents/cancel` |
 | Cho lõi kéo | [bizcity_connector@1](../contracts/BIZCITY-CONNECTOR-v1.md) | Plugin dựng `GET <url>?from&to&cursor` + `POST <url>` báo nhận |
 
+<!-- [2026-12-31 04:26 PM Johnny Chu - Chu Hoàng Anh] NGUON-BAN-HANG — trỏ tới đề xuất hợp đồng nguồn bán hàng -->
+Ứng dụng **bán hàng** (POS, Kiot, web, CRM) cần thêm quầy, ca, chốt ngày: xem đề xuất [06 · Nguồn bán hàng](06-NGUON-BAN-HANG.md).
+
 Quy ước cho plugin WordPress BizCity:
 
 | Mục | Chuẩn |
