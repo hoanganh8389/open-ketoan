@@ -112,7 +112,7 @@ Cửa nạp đã lưu nguyên `extra`, nên bước này **không đổi khuôn 
 - `origin` là đơn gốc ở ứng dụng khác, ví dụ `{ "app": "crm", "ref": "crm.order:123" }`.
 - Trường thiếu hoặc sai không làm hỏng việc ghi sổ. Đơn vẫn được nhận, hiện "Chưa rõ quầy / ca" và chặn đóng ngày.
 
-### 4.2. Dữ liệu không ghi sổ: `POST /api/v1/retail/facts`
+### 4.2. Dữ liệu không ghi sổ: `POST /api/v1/retail/facts` (đề xuất, chưa có trong mã)
 
 Một cửa cho ba loại. Khoá chống trùng là `factKey` + `version`, gửi lại an toàn.
 
