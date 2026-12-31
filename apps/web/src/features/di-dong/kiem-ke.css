@@ -1,4 +1,4 @@
-/* [2026-12-31 11:45 AM kiennt] NT-HT-007 — màn Kiểm kê của app điện thoại, theo bản vẽ 10 đến 10k (đóng góp) */
+/* [2026-12-31 11:45 AM kiennt] NT-HT-007 — màn Kiểm kê của app điện thoại, theo bản vẽ 10 đến 10m (đóng góp) */
 /* Mọi luật mở đầu bằng .dd-app: di-dong.css có thể nạp sau tệp này, cùng độ ưu tiên thì sẽ đè lại. */
 .dd-app .dd-kk-tien { height: 6px; margin: 0 8px; border-radius: 3px; background: var(--dd-vien-dau); overflow: hidden; }
 .dd-app .dd-kk-tien > span { display: block; height: 6px; background: var(--dd-chinh); }
@@ -6,19 +6,34 @@
 .dd-app .dd-kk-the2 { margin: 0 8px; background: var(--dd-nen); border-radius: 12px; padding: 3px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; }
 .dd-app .dd-kk-the2 button { height: 44px; border: 0; border-radius: 9px; background: transparent; color: #334155; font: inherit; font-weight: 600; cursor: pointer; padding: 0 4px; }
 .dd-app .dd-kk-the2 button[aria-pressed='true'] { background: var(--dd-chinh); color: #fff; }
+.dd-app .dd-kk-the3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dd-app .dd-kk-the3 button { font-size: 13px; padding: 0; white-space: nowrap; letter-spacing: -.1px; }
+.dd-app .dd-kk-xong { flex-direction: row; align-items: center; gap: 10px; padding: 14px; color: var(--dd-chu); text-decoration: none; }
+.dd-app .dd-kk-xong > .dd-ten { flex: 1; gap: 6px; }
+.dd-app .dd-kk-xong .dd-muc-hang > b { font-size: 15px; font-weight: 700; color: var(--dd-chu); min-width: 0; overflow-wrap: anywhere; }
+.dd-app .dd-kk-xong .dd-ten > b { font-size: 13px; }
+.dd-app .dd-kk-xong > svg { flex: none; color: var(--dd-phu); }
+.dd-app .dd-kk-ct { margin: 0; gap: 8px; }
+.dd-app .dd-kk-ct > div { display: flex; justify-content: space-between; gap: 12px; }
+.dd-app .dd-kk-ct dt { color: var(--dd-phu); flex: none; }
+.dd-app .dd-kk-ct dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.dd-app .dd-kk-tim { position: relative; }
+.dd-app .dd-kk-tim .dd-o-lon input { height: 50px; border-radius: 12px; }
+.dd-app .dd-kk-tim:has(> .dd-nut) .dd-o-lon input { padding-right: 104px; }
+.dd-app .dd-kk-tim > .dd-nut { position: absolute; right: 3px; bottom: 3px; width: auto; height: 44px; min-height: 44px; border-radius: 10px; padding: 0 14px; font-size: 14px; gap: 6px; }
+.dd-app .dd-kk-chan > .dd-kk-nut-ngoai, .dd-app .dd-kk-chan > .dd-nut-xam { font-size: 14px; padding: 0 4px; white-space: nowrap; }
+.dd-app .dd-kk-mang a { align-self: flex-start; min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--dd-chinh); }
+.dd-app .dd-kk-luu > .dd-nut { margin-top: 8px; }
 .dd-app .dd-kk-nv { gap: 8px; padding: 14px; }
 .dd-app .dd-kk-nv > .dd-muc-hang:first-child > b { font-size: 15px; min-width: 0; overflow-wrap: anywhere; }
 .dd-app .dd-kk-nv > p { font-size: 12px; line-height: 1.4; }
 .dd-app .dd-kk-ly-do { font-size: 13px; color: #a4520b; }
 .dd-app .dd-kk-so { font-size: 12px; color: var(--dd-phu); }
 .dd-app .dd-kk-so b { font-size: 13px; color: var(--dd-chu); }
-.dd-app .dd-kk-kv { display: flex; flex-direction: column; gap: 12px; }
-.dd-app .dd-kk-chip { min-height: 44px; border-radius: 22px; border: 1px solid var(--dd-vien); background: #fff; color: var(--dd-chu); font: inherit; font-weight: 600; padding: 0 14px; cursor: pointer; }
-.dd-app .dd-kk-chip[aria-pressed='true'] { border-color: var(--dd-chinh); background: var(--dd-chinh-nhat); color: var(--dd-chinh); }
 .dd-app .dd-kk-luu { gap: 0; }
 .dd-app .dd-kk-luu > h2 { margin-bottom: 8px; }
 .dd-app .dd-kk-luu > p { padding-top: 8px; font-size: 12px; }
-.dd-app .dd-kk-luu > button, .dd-app .dd-kk-ngoai-dong { all: unset; box-sizing: border-box; width: 100%; min-height: 56px; padding: 8px 0; border-top: 1px solid var(--dd-ke); display: flex; align-items: center; gap: 10px; }
+.dd-app .dd-kk-luu > button, .dd-app .dd-kk-dong { all: unset; box-sizing: border-box; width: 100%; min-height: 56px; padding: 8px 0; border-top: 1px solid var(--dd-ke); display: flex; align-items: center; gap: 10px; }
 .dd-app .dd-kk-luu > button { cursor: pointer; }
 .dd-app .dd-kk-luu > button:focus-visible { outline: 2px solid var(--dd-chinh); }
 .dd-app .dd-kk-luu > :first-child { border-top: 0; }

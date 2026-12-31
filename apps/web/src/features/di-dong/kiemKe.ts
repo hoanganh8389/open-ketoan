@@ -1,9 +1,9 @@
-// [2026-12-31 11:25 AM kiennt] NT-HT-007 — luật màn Kiểm kê của app điện thoại (hàm thuần): tra mã, số đếm gồm phần chờ gửi, khu vực (đóng góp)
+// [2026-12-31 11:25 AM kiennt] NT-HT-007 — luật màn Kiểm kê của app điện thoại (hàm thuần): tra mã, số đếm gồm phần chờ gửi (đóng góp)
 /**
  * ============================================================================================================================
  * KIỂM KÊ TRÊN ĐIỆN THOẠI — luật
  * ----------------------------------------------------------------------------------------------------------------------------
- * Số đếm của một mặt hàng = tổng số ở các khu vực + phần đếm không ghi khu vực (KK03 trên máy tính). Lần đếm chưa gửi nằm trong
+ * App không chia khu vực: mỗi mặt hàng một số. Số đã ghi theo khu vực từ bản app trước (`areas`) vẫn được cộng. Lần đếm chưa gửi nằm trong
  * hàng đợi trên máy (modules/kiem-ke-ksnb/web/queue.ts): apDung() tính số hiện trên màn theo đúng luật máy chủ dùng khi ghi.
  * Tra mã làm trên danh sách đã tải nên dùng được khi mất mạng: mã hàng, mã vạch, hoặc từ 4 số cuối của mã vạch / mã hàng.
  * ============================================================================================================================
@@ -12,9 +12,6 @@ import type { QueuedCount } from '../../../../../modules/kiem-ke-ksnb/web/queue'
 import { GOC_DI_DONG } from './khung';
 
 export const GOC_KK = `${GOC_DI_DONG}/kiem-ke`;
-
-/** Khu vực gợi ý; cửa hàng có khu vực khác thì gõ tên. */
-export const KHU_VUC_SAN = ['Quầy sữa', 'Quầy thực phẩm chức năng', 'Quầy gia vị', 'Kệ đồ uống', 'Kệ hoá phẩm', 'Thực phẩm khô', 'Kho sau'] as const;
 
 export interface SoKhuVuc { area: string; qty: number; by: string; mine: boolean }
 export interface DongDem {
@@ -71,28 +68,6 @@ export function locDong<T extends Pick<DongDem, 'sku' | 'name' | 'barcodes'>>(li
   return q ? lines.filter((l) => boDau(l.name).includes(q) || l.sku.toLowerCase().includes(q) || l.barcodes.some((b) => b.toLowerCase().includes(q))) : [...lines];
 }
 
-export interface KhuVuc { ten: string; soHang: number; ai: string[]; luc: string | null; cho: boolean }
-/** Khu vực đã có số đếm (kể cả phần chờ gửi); `cho` = còn lần đếm của khu vực đó trên máy. */
-export function dsKhuVuc(lines: readonly DongDem[], may: readonly { name: string; by: string[]; at: string }[], cho: readonly QueuedCount[]): KhuVuc[] {
-  const ra: KhuVuc[] = may.map((a) => ({ ten: a.name, soHang: 0, ai: a.by, luc: a.at, cho: false }));
-  for (const l of lines) for (const a of l.areas) {
-    let k = ra.find((x) => cungTen(x.ten, a.area));
-    if (!k) { k = { ten: a.area, soHang: 0, ai: [a.by], luc: null, cho: false }; ra.push(k); }
-    k.soHang += 1;
-  }
-  for (const k of ra) k.cho = cho.some((x) => !!x.area && cungTen(x.area, k.ten));
-  return ra.filter((k) => k.soHang > 0);
-}
-
-/** Số của mặt hàng ở khu vực đang đếm, và phần đã đếm ở nơi khác. */
-export function soOKhuVuc(l: DongDem, kv: string): { day: number | null; khac: number; noi: string[] } {
-  const o = l.areas.find((a) => cungTen(a.area, kv));
-  const noi = l.areas.filter((a) => a !== o);
-  const khac = tron((l.counted ?? 0) - (o?.qty ?? 0));
-  const conLai = tron(khac - noi.reduce((s, a) => s + a.qty, 0));
-  return { day: o?.qty ?? null, khac, noi: [...noi.map((a) => a.area), ...(conLai > 0 ? [''] : [])] };
-}
-
 export type ChanNop = 'mang' | 'dang_gui' | 'con_cho' | 'chua_dem' | null;
 /** Vì sao chưa nộp được. */
 export function chanNop(x: { online: boolean; cho: number; dangGui: boolean; chuaDem: number }): ChanNop {
@@ -100,4 +75,16 @@ export function chanNop(x: { online: boolean; cho: number; dangGui: boolean; chu
   if (x.dangGui) return 'dang_gui';
   if (x.cho) return 'con_cho';
   return x.chuaDem ? 'chua_dem' : null;
+}
+
+// [2026-12-31 02:29 PM kiennt] NT-HT-007 — thẻ Đã kiểm (đóng góp)
+/** Trạng thái phiếu đã nộp trên app: chờ người khác đếm lại, chờ cửa hàng trưởng / kế toán duyệt, đã duyệt (từ lúc chốt trở đi). */
+export function trangThaiNop(s: string): { nhan: string; mau: string } {
+  if (s === 'cho-dem-2') return { nhan: 'kk.cho_lan_2', mau: 'dd-tt-lam' };
+  return s === 'cho-chot' ? { nhan: 'kk.cho_duyet', mau: 'dd-tt-cam' } : { nhan: 'kk.da_duyet', mau: 'dd-tt-xanh' };
+}
+/** Giờ và ngày Việt Nam của một mốc: 16:20, 22/12/2026. */
+export function gioNgay(iso: string): { gio: string; ngay: string } {
+  const [ngay = '', gio = ''] = new Date(iso).toLocaleString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).split(' ');
+  return { gio: gio.slice(0, 5), ngay: ngay.split('-').reverse().join('/') };
 }

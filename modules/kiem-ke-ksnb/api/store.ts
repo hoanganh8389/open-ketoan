@@ -77,6 +77,28 @@ export async function tasksOfCounter(tx: Tx, actorId: string): Promise<TaskRow[]
     ORDER BY due_at, code LIMIT 200`.execute(tx)).rows;
 }
 
+// [2026-12-31 02:27 PM kiennt] NT-HT-007 — phiếu đã nộp của người đếm, cho thẻ Đã kiểm ở app /m (đóng góp)
+export const DA_NOP: TaskStatus[] = ['cho-dem-2', 'cho-chot', 'da-chot', 'da-lap-bb', 'hoan-thanh'];
+/** Nhiệm vụ đã nộp trong `days` ngày: giao đích danh, đếm lần hai, hoặc giao chung cho một trong các cửa hàng. */
+export async function submittedTasks(tx: Tx, actorId: string, branches: readonly string[], days: number, limit: number): Promise<TaskRow[]> {
+  return (await sql<TaskRow>`SELECT ${TASK_COLS} FROM mod_kiem_ke_ksnb.count_tasks
+    WHERE status IN (${sql.join(DA_NOP)}) AND submitted_at >= now() - make_interval(days => ${days}::int)
+      AND (counters @> ${JSON.stringify([{ id: actorId }])}::jsonb OR counter2->>'id' = ${actorId} ${branches.length ? sql`OR (counters = '[]'::jsonb AND branch_code IN (${sql.join([...branches])}))` : sql``})
+      ${branches.length ? sql`AND branch_code IN (${sql.join([...branches])})` : sql``}
+    ORDER BY greatest(submitted_at, submitted2_at) DESC, code DESC LIMIT ${limit}`.execute(tx)).rows;
+}
+/** Lần nộp gần nhất và tên những người đếm lần một, lần hai của mỗi nhiệm vụ. */
+export async function submitInfo(tx: Tx, taskIds: readonly string[]): Promise<Map<string, { at: string; by: string; first: string[]; second: string[] }>> {
+  if (!taskIds.length) return new Map();
+  const rows = (await sql<{ task_id: string; at: Date; by: string; first: string[] | null; second: string[] | null }>`
+    SELECT g.task_id::text, (array_agg(g.at ORDER BY g.id DESC) FILTER (WHERE g.action LIKE 'Nộp kết quả%'))[1] AS at,
+           (array_agg(g.actor_name ORDER BY g.id DESC) FILTER (WHERE g.action LIKE 'Nộp kết quả%'))[1] AS by,
+           array_agg(DISTINCT g.actor_name) FILTER (WHERE g.action IN (${sql.join(DEM_LAN_1)})) AS first,
+           array_agg(DISTINCT g.actor_name) FILTER (WHERE g.action LIKE 'Đếm lần hai — %') AS second
+      FROM mod_kiem_ke_ksnb.count_logs g WHERE g.task_id IN (${sql.join(taskIds.map((id) => sql`${id}::bigint`))}) GROUP BY g.task_id`.execute(tx)).rows;
+  return new Map(rows.filter((r) => r.at).map((r) => [r.task_id, { at: iso(r.at)!, by: r.by, first: r.first ?? [], second: r.second ?? [] }]));
+}
+
 export type TaskHeader = { branchCode: string; warehouseCode: string; kind: TaskKind; countDate: string; dueAt: string; note: string; counters: Person[] };
 export async function insertTask(tx: Tx, tenantId: string, code: string, h: TaskHeader, status: TaskStatus, actor: Person): Promise<string> {
   return (await sql<{ id: string }>`INSERT INTO mod_kiem_ke_ksnb.count_tasks (tenant_id, code, branch_code, warehouse_code, kind, count_date, due_at, note, counters, status,
@@ -102,19 +124,29 @@ export type LineRow = {
   id: string; sku: string; name: string; base_unit: string; outer_unit: string; outer_ratio: string; group_code: string; risk: 'A' | 'B' | 'C'; reason: string;
   book_qty: string | null; book_at: Date | null; unit_cost: string; c1: string | null; c1_by: string | null; c1_at: Date | null;
   c2: string | null; c2_by: string | null; c2_at: Date | null; over: boolean; not_found: boolean; photos: number; note: string;
-  area_by: string[];
+  area_by: string[]; add_by: string[];
 };
 export function toLine(r: LineRow) {
   return {
     sku: r.sku, name: r.name, baseUnit: r.base_unit, outerUnit: r.outer_unit, outerRatio: Number(r.outer_ratio) || 1, group: r.group_code, risk: r.risk,
     reason: r.reason, book: n(r.book_qty), bookAt: iso(r.book_at), cost: Number(r.unit_cost), c1: n(r.c1), c1By: r.c1_by, c1At: iso(r.c1_at),
-    c2: n(r.c2), c2By: r.c2_by, c2At: iso(r.c2_at), over: r.over, notFound: r.not_found, photos: r.photos, note: r.note, areaBy: r.area_by ?? [],
+    c2: n(r.c2), c2By: r.c2_by, c2At: iso(r.c2_at), over: r.over, notFound: r.not_found, photos: r.photos, note: r.note, areaBy: r.area_by ?? [], addBy: r.add_by ?? [],
   };
 }
 export type Line = ReturnType<typeof toLine>;
+// [2026-12-31 02:27 PM kiennt] NT-HT-007 — nhớ mọi người đã góp vào số lần một, kể cả khi người sau bấm Cộng thêm: họ không được đếm lần hai (đóng góp)
+/** Tên việc ghi ở nhật ký khi đếm lần một; `THAY_SO` là các việc thay số cũ, `Cộng thêm` thì giữ số người trước. */
+export const HOW_TEXT = { dem: 'Đếm', cong: 'Cộng thêm', lai: 'Đếm lại', 'khong-thay': 'Không tìm thấy hàng' } as const;
+const DEM_LAN_1 = Object.values(HOW_TEXT);
+const THAY_SO = [HOW_TEXT.dem, HOW_TEXT.lai, HOW_TEXT['khong-thay']];
+export const TRA_LAI = 'Trả lại đếm bổ sung';
+/** `add_by`: người góp vào số lần một hiện tại (từ lần thay số gần nhất), chỉ tính cho dòng phải đếm lần hai. */
 const LINE_COLS = sql`id::text, sku, name, base_unit, outer_unit, outer_ratio::text, group_code, risk, reason, book_qty::text, book_at, unit_cost::text,
   c1::text, c1_by, c1_at, c2::text, c2_by, c2_at, over, not_found, photos, note,
-  ARRAY(SELECT DISTINCT x FROM mod_kiem_ke_ksnb.count_areas a, unnest(a.counters) x WHERE a.task_id = count_lines.task_id AND a.sku = count_lines.sku) AS area_by`;
+  ARRAY(SELECT DISTINCT x FROM mod_kiem_ke_ksnb.count_areas a, unnest(a.counters) x WHERE a.task_id = count_lines.task_id AND a.sku = count_lines.sku) AS area_by,
+  CASE WHEN over THEN ARRAY(SELECT DISTINCT g.actor_id FROM mod_kiem_ke_ksnb.count_logs g WHERE g.task_id = count_lines.task_id AND g.sku = count_lines.sku AND g.action IN (${sql.join(DEM_LAN_1)})
+    AND g.id >= COALESCE((SELECT max(x.id) FROM mod_kiem_ke_ksnb.count_logs x WHERE x.task_id = count_lines.task_id AND x.sku = count_lines.sku AND x.action IN (${sql.join([...THAY_SO, TRA_LAI])})), 0))
+    ELSE '{}'::text[] END AS add_by`;
 export async function linesOf(tx: Tx, taskId: string): Promise<LineRow[]> {
   // [2026-12-22 04:31 PM kiennt] NT-KHO-020 — sắp theo id số của bảng, không theo cột id::text (chữ: '100' đứng trước '98') (đóng góp)
   return (await sql<LineRow>`SELECT ${LINE_COLS} FROM mod_kiem_ke_ksnb.count_lines WHERE task_id = ${taskId}::bigint ORDER BY count_lines.id`.execute(tx)).rows;
@@ -187,7 +219,6 @@ export async function logsOf(tx: Tx, taskId: string, sku?: string): Promise<LogR
     ${sku ? sql`AND (sku = ${sku} OR sku IS NULL)` : sql``} ORDER BY at, id LIMIT 3000`.execute(tx)).rows;
 }
 // [2026-12-23 09:26 AM kiennt] NT-KHO-020 — lý do trả lại cho người đếm: chỉ lấy lý do, không lấy số cũ (giữ kiểm kê mù) (đóng góp)
-export const TRA_LAI = 'Trả lại đếm bổ sung';
 const TRA_LAI_MOC = ' → (đếm lại) · ';
 export const traLaiValue = (before: string, reason: string) => `${before}${TRA_LAI_MOC}${reason}`;
 /** Các mã bị trả lại kể từ lần nộp gần nhất của mỗi nhiệm vụ — nộp lại là hết. */

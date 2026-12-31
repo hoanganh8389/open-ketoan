@@ -37,7 +37,7 @@ import { ToiDiDong, TrangChu } from './TrangChuDiDong';
 import { TonKhoDiDong } from './TonKhoDiDong';
 import { XinHangDiDong } from './XinHangDiDong';
 // [2026-12-31 11:25 AM kiennt] NT-HT-007 — đếm kiểm kê theo khu vực (đóng góp)
-import { KiemKeDanhSach, KiemKeNhiemVu } from './KiemKeDiDong';
+import { KiemKeDaKiem, KiemKeDanhSach, KiemKeNhiemVu } from './KiemKeDiDong';
 import { useChiNhanhCuaToi } from './KhungMan';
 import { HinhVe } from './HinhVe';
 import './di-dong.css';
@@ -68,7 +68,8 @@ function MatMang() {
     return () => { window.removeEventListener('online', doi); window.removeEventListener('offline', doi); };
   }, []);
   // Màn đếm kiểm kê vẫn làm việc khi mất mạng và có lời báo riêng.
-  const dangDem = useLocation().pathname.startsWith(`${GOC_DI_DONG}/kiem-ke/`);
+  const o = useLocation().pathname;
+  const dangDem = o.startsWith(`${GOC_DI_DONG}/kiem-ke/`) && !o.startsWith(`${GOC_DI_DONG}/kiem-ke/da-kiem/`);
   return mat && !dangDem ? <div className="dd-mat-mang" role="status">{t('didong:mang.mat')}</div> : null;
 }
 
@@ -110,6 +111,7 @@ function CanDangNhap() {
       <Route path="ctkm/nhap/:id" element={<CanChiNhanh><CanQuyenO ma="ctkm"><CtkmXemNhap /></CanQuyenO></CanChiNhanh>} />
       <Route path="ctkm/nhap/:id/sua" element={<CanChiNhanh><CanQuyenO ma="ctkm"><CtkmSua /></CanQuyenO></CanChiNhanh>} />
       <Route path="kiem-ke" element={<CanChiNhanh><CanQuyenO ma="kiem-ke"><KiemKeDanhSach /></CanQuyenO></CanChiNhanh>} />
+      <Route path="kiem-ke/da-kiem/:ma" element={<CanChiNhanh><CanQuyenO ma="kiem-ke"><KiemKeDaKiem /></CanQuyenO></CanChiNhanh>} />
       <Route path="kiem-ke/:ma/*" element={<CanChiNhanh><CanQuyenO ma="kiem-ke"><KiemKeNhiemVu /></CanQuyenO></CanChiNhanh>} />
       <Route path=":ma" element={<CanChiNhanh><ManDiDong /></CanChiNhanh>} />
       <Route path="*" element={<ManChiMayTinh />} />
