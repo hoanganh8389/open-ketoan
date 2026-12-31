@@ -232,57 +232,104 @@ export const tenantRoleService = {
     return { id: ruleId, removed: true };
   },
 
+  // [2026-12-31 06:54 PM Johnny Chu - Chu Hoàng Anh] VAI-TRO-NEN-DUYET — xem trước rồi mới áp dụng: đơn vị đang dùng không tự đổi quyền
+  /** Xem trước bản cập nhật vai trò nền: mỗi vai thêm / bớt quyền gì, ai bị ảnh hưởng. Không ghi gì. */
+  async xemTruocNen(auth: AuthContext) {
+    const kb = await khacBietVaiTroNen(db, auth.tenantId);
+    const nhan = new Map(tenantRoleService.catalog().map((p) => [p.key, p.label]));
+    const q = (p: string) => ({ key: p, label: nhan.get(p) ?? p, high: isHigh(p) });
+    return {
+      dau: dauXemTruoc(kb),
+      vaiTro: kb.map((k) => ({ code: k.code, label: k.label, tenCu: k.tenCu, moi: k.id === null, nguoiGiu: k.nguoiGiu, them: k.them.map(q), go: k.go.map(q) })),
+    };
+  },
+
   /**
-   * Đưa vai trò nền của đơn vị về đúng chuẩn: tạo vị trí còn thiếu (đang dùng, nền staff), tên theo chuẩn, luật Cho = quyền chuẩn
-   * (chỉ quyền có trong sổ quyền); gỡ luật Cho ngoài chuẩn. Luật Cấm giữ nguyên. Người bấm phải tự có mọi quyền sẽ cấp (chống leo thang).
+   * Áp dụng bản cập nhật vai trò nền đã xem trước. `dau` khác lúc xem ⇒ từ chối, xem lại. Người bấm phải tự có mọi quyền sẽ thêm
+   * (chống leo thang); có quyền rủi ro cao ⇒ nhập lại mật khẩu theo cài đặt đơn vị. Luật Cấm và vai trò biến thể giữ nguyên.
    */
-  async dongBoNenIn(trx: ActionTx, auth: AuthContext) {
-    assertHolds(auth, [...new Set(vaiTroNen().flatMap((v) => v.permissions.filter((p) => isKnownPermission(p as never))))], 'vai trò nền');
-    return dongBoVaiTroNen(trx, auth.tenantId, auth.actor);
+  async dongBoNenIn(trx: ActionTx, auth: AuthContext, input: { dau: string; reason: string; confirmPassword?: string }) {
+    const banCu = await khoaBanDaAp(trx, auth.tenantId);
+    const kb = await khacBietVaiTroNen(trx, auth.tenantId);
+    if (dauXemTruoc(kb) !== input.dau) throw Errors.conflict('Vai trò nền đã đổi sau lúc bạn xem — mở lại bản xem trước rồi áp dụng');
+    const them = [...new Set(kb.flatMap((k) => k.them))];
+    assertHolds(auth, them, 'Bản cập nhật vai trò nền');
+    if (them.some(isHigh)) await assertConfirmPassword(trx, auth, input.confirmPassword, 'Bản cập nhật có thêm quyền rủi ro cao');
+    const kq = await ghiVaiTroNen(trx, auth.tenantId, auth.actor, kb, { reason: input.reason, banCu, chiTiet: true });
+    await ghiBanDaAp(trx, auth.tenantId);
+    return kq;
   },
 };
 
-// [2026-12-26 02:56 PM Nguyễn Văn Thủy] HT12-CHUAN — lõi đồng bộ vai trò nền của một đơn vị (không kiểm người bấm): dùng ở nút HT12 và lúc API khởi động (đóng góp)
-/** Đưa vai trò nền của đơn vị về đúng vai-tro-nen.json. Chỉ ghi nhật ký khi có thay đổi. */
-export async function dongBoVaiTroNen(trx: ActionTx, tenantId: string, actor: string) {
-  {
-    const auth = { tenantId, actor };
-    const chuan = vaiTroNen();
-    const kq = { tao: 0, doiTen: 0, them: 0, go: 0, vaiTro: chuan.length };
-    for (const v of chuan) {
-      const { rows: co } = await sql<{ id: string; label: string }>`SELECT id::text, label FROM tenant_roles WHERE tenant_id = ${auth.tenantId} AND code = ${v.code} FOR UPDATE`.execute(trx);
-      let id = co[0]?.id;
-      if (!id) {
-        id = (await sql<{ id: string }>`INSERT INTO tenant_roles (tenant_id, code, label, kind, base_role, created_by)
-          VALUES (${auth.tenantId}, ${v.code}, ${v.label}, 'job', 'staff', ${auth.actor}) RETURNING id::text`.execute(trx)).rows[0]!.id;
-        kq.tao++;
-      } else if (co[0]!.label !== v.label) {
-        await sql`UPDATE tenant_roles SET label = ${v.label}, version = version + 1, updated_by = ${auth.actor}, updated_at = now() WHERE tenant_id = ${auth.tenantId} AND id = ${id}`.execute(trx);
-        kq.doiTen++;
-      }
-      const { rows: luat } = await sql<{ id: string; permission: string }>`
-        SELECT id::text, permission FROM tenant_role_rules WHERE tenant_id = ${auth.tenantId} AND tenant_role_id = ${id} AND effect = 'allow' AND removed_at IS NULL`.execute(trx);
-      const muon = new Set(v.permissions.filter((p) => isKnownPermission(p as never)));
-      const dang = new Set(luat.map((x) => x.permission));
-      // [2026-12-26 04:33 PM Nguyễn Văn Thủy] HT12-CHUAN — thêm / gỡ luật bằng MỘT lệnh mỗi vai (trước: một lệnh mỗi quyền, ~2.400 lệnh mỗi đơn vị mới) (đóng góp)
-      const them = [...muon].filter((p) => !dang.has(p));
-      if (them.length) {
-        await sql`INSERT INTO tenant_role_rules (tenant_id, tenant_role_id, permission, effect, note, created_by)
-          SELECT ${auth.tenantId}, ${id}, p, 'allow', 'Vai trò nền', ${auth.actor} FROM unnest(${them}::text[]) AS p`.execute(trx);
-        kq.them += them.length;
-      }
-      const go = luat.filter((x) => !muon.has(x.permission)).map((x) => x.id);
-      if (go.length) {
-        await sql`UPDATE tenant_role_rules SET removed_by = ${auth.actor}, removed_at = now(), remove_reason = ${LY_DO_NEN} WHERE tenant_id = ${auth.tenantId} AND id = ANY(${go}::bigint[])`.execute(trx);
-        kq.go += go.length;
-      }
+// [2026-12-31 06:54 PM Johnny Chu - Chu Hoàng Anh] VAI-TRO-NEN-DUYET — tách phần TÍNH khác biệt khỏi phần GHI: màn xem trước và lệnh áp dụng cùng dùng một kết quả
+/** Khác biệt của một vai trò nền giữa đơn vị và bản chuẩn đang chạy. */
+export interface KhacBietVaiNen { code: string; label: string; tenCu: string | null; id: string | null; them: string[]; go: string[]; luatGo: string[]; nguoiGiu: number }
+
+/** So vai trò nền của đơn vị với bản chuẩn; chỉ trả vai có khác. Không ghi gì. */
+export async function khacBietVaiTroNen(tx: ActionTx | Db, tenantId: string): Promise<KhacBietVaiNen[]> {
+  const chuan = vaiTroNen();
+  const { rows } = await sql<{ id: string; code: string; label: string; luat: { id: string; p: string }[]; nguoi_giu: number }>`
+    SELECT r.id::text, r.code, r.label,
+           coalesce((SELECT jsonb_agg(jsonb_build_object('id', x.id::text, 'p', x.permission) ORDER BY x.id) FROM tenant_role_rules x
+                      WHERE x.tenant_id = r.tenant_id AND x.tenant_role_id = r.id AND x.effect = 'allow' AND x.removed_at IS NULL), '[]'::jsonb) AS luat,
+           (SELECT count(DISTINCT a.user_id)::int FROM user_role_assignments a WHERE a.tenant_id = r.tenant_id AND a.tenant_role_id = r.id AND a.revoked_at IS NULL) AS nguoi_giu
+      FROM tenant_roles r WHERE r.tenant_id = ${tenantId} AND r.code = ANY(${chuan.map((v) => v.code)}::text[])`.execute(tx as Db);
+  const co = new Map(rows.map((r) => [r.code, r]));
+  return chuan.flatMap((v) => {
+    const r = co.get(v.code);
+    const muon = new Set(v.permissions.filter((p) => isKnownPermission(p as never)));
+    const dang = new Set((r?.luat ?? []).map((x) => x.p));
+    const them = [...muon].filter((p) => !dang.has(p)).sort();
+    const thua = (r?.luat ?? []).filter((x) => !muon.has(x.p));
+    if (r && r.label === v.label && !them.length && !thua.length) return [];
+    return [{ code: v.code, label: v.label, tenCu: r && r.label !== v.label ? r.label : null, id: r?.id ?? null, them, go: [...new Set(thua.map((x) => x.p))].sort(), luatGo: thua.map((x) => x.id), nguoiGiu: r?.nguoi_giu ?? 0 }];
+  });
+}
+
+/** Dấu của bản xem trước: đổi khi bản chuẩn đổi HOẶC vai trò của đơn vị đổi — áp dụng chỉ nhận đúng dấu người bấm đã xem. */
+const dauXemTruoc = (kb: readonly KhacBietVaiNen[]): string =>
+  createHash('sha256').update(JSON.stringify([bamNen(), kb.map((k) => [k.code, k.label, k.tenCu, k.id, k.them, k.luatGo])])).digest('hex').slice(0, 32);
+
+/** Khoá dòng đơn vị (hai tiến trình / hai người không cùng ghi) và đọc dấu bản chuẩn đã áp. */
+async function khoaBanDaAp(trx: ActionTx, tenantId: string): Promise<string | null> {
+  const { rows } = await sql<{ bam: string | null }>`SELECT settings->>'vaiTroNen' AS bam FROM tenants WHERE id = ${tenantId} FOR UPDATE`.execute(trx);
+  return rows[0]?.bam ?? null;
+}
+const ghiBanDaAp = (trx: ActionTx, tenantId: string) =>
+  sql`UPDATE tenants SET settings = coalesce(settings, '{}'::jsonb) || jsonb_build_object('vaiTroNen', ${bamNen()}::text) WHERE id = ${tenantId}`.execute(trx);
+
+/** Ghi các khác biệt vào đơn vị: tạo vai còn thiếu, tên theo chuẩn, thêm / gỡ luật Cho. Luật Cấm giữ nguyên. Chỉ ghi nhật ký khi có thay đổi. */
+async function ghiVaiTroNen(trx: ActionTx, tenantId: string, actor: string, kb: readonly KhacBietVaiNen[], nk: { reason: string; banCu: string | null; chiTiet: boolean }) {
+  const kq = { tao: 0, doiTen: 0, them: 0, go: 0, vaiTro: vaiTroNen().length };
+  for (const k of kb) {
+    let id = k.id;
+    if (!id) {
+      id = (await sql<{ id: string }>`INSERT INTO tenant_roles (tenant_id, code, label, kind, base_role, created_by)
+        VALUES (${tenantId}, ${k.code}, ${k.label}, 'job', 'staff', ${actor}) RETURNING id::text`.execute(trx)).rows[0]!.id;
+      kq.tao++;
+    } else if (k.tenCu !== null) {
+      await sql`UPDATE tenant_roles SET label = ${k.label}, version = version + 1, updated_by = ${actor}, updated_at = now() WHERE tenant_id = ${tenantId} AND id = ${id}`.execute(trx);
+      kq.doiTen++;
     }
-    if (kq.tao || kq.doiTen || kq.them || kq.go) {
-      await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'role.base_sync', objectType: 'tenant_role', objectId: 'vai-tro-nen', after: { ...kq, reason: LY_DO_NEN } });
-      forgetAllRoles();
+    // [2026-12-26 04:33 PM Nguyễn Văn Thủy] HT12-CHUAN — thêm / gỡ luật bằng MỘT lệnh mỗi vai (trước: một lệnh mỗi quyền, ~2.400 lệnh mỗi đơn vị mới) (đóng góp)
+    if (k.them.length) {
+      await sql`INSERT INTO tenant_role_rules (tenant_id, tenant_role_id, permission, effect, note, created_by)
+        SELECT ${tenantId}, ${id}, p, 'allow', 'Vai trò nền', ${actor} FROM unnest(${k.them}::text[]) AS p`.execute(trx);
+      kq.them += k.them.length;
     }
-    return kq;
+    if (k.luatGo.length) {
+      await sql`UPDATE tenant_role_rules SET removed_by = ${actor}, removed_at = now(), remove_reason = ${LY_DO_NEN} WHERE tenant_id = ${tenantId} AND id = ANY(${k.luatGo}::bigint[])`.execute(trx);
+      kq.go += k.luatGo.length;
+    }
   }
+  if (kb.length) {
+    await writeAudit(trx, { tenantId, actor, action: 'role.base_sync', objectType: 'tenant_role', objectId: 'vai-tro-nen', after: {
+      ...kq, reason: nk.reason, banCu: nk.banCu, banMoi: bamNen(),
+      ...(nk.chiTiet ? { chiTiet: kb.map((k) => ({ code: k.code, tenCu: k.tenCu, them: k.them, go: k.go })) } : {}),
+    } });
+    forgetAllRoles();
+  }
+  return kq;
 }
 
 // [2026-12-26 06:05 PM Nguyễn Văn Thủy] HT12-CHUAN — đơn vị tạo khi API đang chạy (seed) cũng có vai trò nền ngay: đảm bảo ở lần gọi API đầu của đơn vị, nhớ trong tiến trình; khởi động chỉ còn chạy nền (đóng góp)
@@ -297,24 +344,31 @@ type NhatKy = { warn: (o: object, m: string) => void; info: (o: object, m: strin
 /** Cho test: quên các đơn vị đã đồng bộ, như tiến trình mới khởi động. */
 export const resetVaiTroNen = (): void => { daDungNen.clear(); };
 
-/** Đồng bộ vai trò nền của một đơn vị rồi ghi dấu băm. Lỗi chỉ ghi nhật ký. */
+/** Đơn vị chưa có vai trò nền: tạo đủ rồi ghi dấu băm. Đơn vị đang dùng: khớp thì ghi dấu băm, khác thì để nguyên chờ áp dụng. Lỗi chỉ ghi nhật ký. */
 async function dongBoMotDonVi(id: string, log?: NhatKy): Promise<void> {
   try {
     const kq = await db.transaction().execute(async (trx) => {
       // [2026-12-28 10:29 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — chạy cả lúc khởi động (không có yêu cầu nào): gắn đúng đơn vị đang đồng bộ, vì RLS lõi đóng khi thiếu đơn vị (0039)
       await sql`SELECT set_config('bizcity.tenant_id', ${id}, true)`.execute(trx);
-      const r = await dongBoVaiTroNen(trx as unknown as ActionTx, id, 'system:vai-tro-nen');
-      await sql`UPDATE tenants SET settings = coalesce(settings, '{}'::jsonb) || jsonb_build_object('vaiTroNen', ${bamNen()}::text) WHERE id = ${id}`.execute(trx);
-      return r;
+      const tx = trx as unknown as ActionTx;
+      const banCu = await khoaBanDaAp(tx, id);
+      const kb = await khacBietVaiTroNen(tx, id);
+      // [2026-12-31 06:54 PM Johnny Chu - Chu Hoàng Anh] VAI-TRO-NEN-DUYET — chỉ đơn vị CHƯA có vai trò nền nào mới được tự tạo; đơn vị đang dùng không tự đổi quyền, chờ người có quyền xem trước rồi áp dụng ở HT12
+      const donViMoi = kb.length === vaiTroNen().length && kb.every((k) => k.id === null);
+      if (kb.length && !donViMoi) return { tao: 0, doiTen: 0, them: 0, go: 0, choDuyet: kb.length };
+      const r = await ghiVaiTroNen(tx, id, 'system:vai-tro-nen', kb, { reason: LY_DO_NEN, banCu, chiTiet: false });
+      await ghiBanDaAp(tx, id);
+      return { ...r, choDuyet: 0 };
     });
     daDungNen.add(id);
     if (kq.tao || kq.them || kq.go || kq.doiTen) log?.info({ tenantId: id, ...kq }, 'Đồng bộ vai trò nền');
+    if (kq.choDuyet) log?.info({ tenantId: id, vaiTro: kq.choDuyet }, 'Có bản cập nhật vai trò nền chờ áp dụng ở HT12');
   } catch (e) {
     log?.warn({ tenantId: id, err: e }, 'Không đồng bộ được vai trò nền');
   }
 }
 
-/** Đơn vị có đủ vai trò nền đúng tệp hiện tại chưa; chưa thì đồng bộ (một lần mỗi đơn vị mỗi tiến trình, các yêu cầu cùng lúc chờ chung). */
+/** Đơn vị đã có vai trò nền chưa; chưa thì tạo, đang dùng thì không tự đổi quyền (một lần mỗi đơn vị mỗi tiến trình, các yêu cầu cùng lúc chờ chung). */
 export async function damBaoVaiTroNen(tenantId: string, log?: NhatKy): Promise<void> {
   if (daDungNen.has(tenantId)) return;
   let p = dangDongBo.get(tenantId);
@@ -329,7 +383,7 @@ export async function damBaoVaiTroNen(tenantId: string, log?: NhatKy): Promise<v
   await p;
 }
 
-/** Lúc API khởi động: đồng bộ nền các đơn vị chưa đúng tệp hiện tại (không chặn khởi động); đơn vị nào gọi API trước thì được đảm bảo ngay ở lần gọi đó. `dung()` khi tắt app. */
+/** Lúc API khởi động: xét các đơn vị chưa đúng tệp hiện tại — đơn vị mới thì tạo, đơn vị đang dùng chỉ ghi nhận có bản chờ (không chặn khởi động); đơn vị nào gọi API trước thì được đảm bảo ngay ở lần gọi đó. `dung()` khi tắt app. */
 export async function dongBoNenMoiDonVi(log: NhatKy): Promise<{ nen: Promise<void>; dung: () => void }> {
   const { rows } = await sql<{ id: string }>`SELECT id::text FROM tenants WHERE coalesce(settings->>'vaiTroNen', '') <> ${bamNen()} ORDER BY id DESC`.execute(db);
   let dungLai = false;
