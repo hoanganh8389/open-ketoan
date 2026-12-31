@@ -355,7 +355,7 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
         }
         if (ngoai.length) {
           const hdv = invoice?.no ? { invoiceNo: invoice.no, invoiceSerial: invoice.serial || undefined, invoiceDate: invoice.date || d.docDate, invoicePartnerName: partner.name, invoicePartnerTaxCode: partner.taxCode } : {};
-          const lines = ngoai.filter((x) => phan[x.i]! > 0).map((x) => ({ debitAccount: x.m.tkDong(x.r.lines.find((l) => l.lineType === 'buy') ?? {})!, creditAccount: A.payable, amount: phan[x.i]!, taxCode: maThue, taxAmount: thuePhan[x.i]!, description: `${ghiChu} — ${x.r.docNo}`.slice(0, 500), ...hdv }));
+          const lines = ngoai.filter((x) => phan[x.i]! > 0).map((x) => ({ debitAccount: x.m.tkDong(x.r.lines.find((l) => l.lineType === 'buy') ?? {})!, creditAccount: A.payableExpense, ...(d.departmentCode ? { department: d.departmentCode } : {}), amount: phan[x.i]!, taxCode: maThue, taxAmount: thuePhan[x.i]!, description: `${ghiChu} — ${x.r.docNo}`.slice(0, 500), ...hdv }));
           if (lines.length) links.push(await voucher(trx, auth, { docType: 'manual', branchCode: d.branchCode, docDate: d.docDate, description: `Chi phí mua phân bổ — ${d.docNo}`, partnerCode: d.partnerCode, reference: d.docNo, purpose: 'ap_increase', ...(calc.dueDate ? { dueDate: calc.dueDate } : {}), lines }, 'Chi phí mua phân bổ', d.contractCode));
         }
         break;
@@ -423,7 +423,7 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
             ...(receiptDue(d, calc.dueDate) ? { dueDate: receiptDue(d, calc.dueDate) } : {}),
             // [2026-12-09 kiennt] NT-MH-053 — Chờ ghi tăng CCDC / chờ phân bổ: dòng Nợ 2411 mà thuế không phải thuế TSCĐ → giữ TK thuế đầu vào thường (sổ tự
             //   đẩy Nợ 241 sang thuế TSCĐ); TK thuế kế toán chọn trên dòng vẫn ưu tiên (đóng góp)
-            lines: dongNgoai.map((l) => ({ debitAccount: mdd.tkDong(l)!, creditAccount: l.accounts?.payable || A.payable, ...(l.accounts?.tax ? { taxAccount: l.accounts.tax } : mdd.choGhiTang && mdd.loaiThe !== 'fixed_asset' ? { taxAccount: A.vatIn } : {}), amount: Math.round(l.beforeTax), description: `${l.sku ? l.sku + ' ' : ''}${l.name ?? ''} — ${mdd.ten}`.slice(0, 500),
+            lines: dongNgoai.map((l) => ({ debitAccount: mdd.tkDong(l)!, creditAccount: l.accounts?.payable || A.payableExpense, ...(d.departmentCode ? { department: d.departmentCode } : {}), ...(l.sku ? { productSku: l.sku } : {}), ...(l.accounts?.tax ? { taxAccount: l.accounts.tax } : mdd.choGhiTang && mdd.loaiThe !== 'fixed_asset' ? { taxAccount: A.vatIn } : {}), amount: Math.round(l.beforeTax), description: `${l.sku ? l.sku + ' ' : ''}${l.name ?? ''} — ${mdd.ten}`.slice(0, 500),
               taxCode: l.taxCode, taxAmount: Math.round(l.tax), ...(d.costItem ? { costItem: d.costItem } : {}), ...hd })),
           }, `Mua — ${mdd.ten}`, d.contractCode));
         }

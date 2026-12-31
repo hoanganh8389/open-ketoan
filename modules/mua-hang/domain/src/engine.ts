@@ -1232,7 +1232,9 @@ export function rebateFor(p: Policy, sales: { total: number; byDay?: Record<numb
 
 export interface Entry { debit: string; credit: string; amount: number; text: string }
 /** Tài khoản mặc định; máy chủ truyền tài khoản thật của đơn vị (cấu hình hạch toán) qua opts.accounts. */
-export const ACC = { expense: '6427', stock: '1561', vatIn: '1331', payable: '3312', cash: '1111', bank: '1121', giftIncome: '711', giftExpense: '6418', finIncome: '515', otherIncome: '711',
+export const ACC = { expense: '6427', stock: '1561', vatIn: '1331', payable: '3312',
+  /** [2026-12-31 06:00 PM Nguyễn Văn Thủy] HT — phải trả NCC tài sản, chi phí (mục đích không nhập kho: dịch vụ, CCDC, TSCĐ, chờ phân bổ) — sổ TK tách 3311 / 3312 (đóng góp) */
+  payableExpense: '33111', cash: '1111', bank: '1121', giftIncome: '711', giftExpense: '6418', finIncome: '515', otherIncome: '711',
   // [2026-12-15 Nguyễn Văn Thủy] CSTM — hỗ trợ NCC theo nhóm KT: doanh thu dịch vụ (KT03), thuế GTGT đầu ra, giảm chi phí bán hàng (KT04) (đóng góp)
   serviceRevenue: '5113', vatOut: '33311', sellingExpense: '6418' };
 /**

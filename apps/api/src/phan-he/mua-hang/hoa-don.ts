@@ -418,8 +418,10 @@ async function checkSkus(trx: Db, tenantId: string, lines: InvoiceInput['lines']
   const skus = [...new Set(lines.map((l) => l.sku).filter(Boolean) as string[])];
   if (!skus.length) return;
   const units = await unitsOf(trx, tenantId, skus);
+  // [2026-12-31 05:10 PM Nguyễn Văn Thủy] MH22 — mã dịch vụ / chi phí không ĐVT (như phiếu mua): dòng hoá đơn ghép mã dịch vụ không bắt ĐVT (đóng góp)
+  const dv = await maDichVuTrong(trx, tenantId, skus);
   for (const [i, l] of lines.entries()) {
-    if (!l.sku) continue;
+    if (!l.sku || (dv.has(l.sku) && !l.unit)) continue;
     if (!l.unit) throw Errors.validation(`Dòng ${i + 1} (${l.nccName || l.nccSku}): chọn ĐVT bên mình tương ứng ĐVT "${l.nccUnit}" NCC ghi — mã ${l.sku} chưa có ĐVT này (hoặc khai thêm ĐVT cho mặt hàng ở DM10)`);
     if (!units[l.sku]?.length) throw Errors.validation(`Dòng ${i + 1} (${l.nccName || l.nccSku}): mã ${l.sku} chưa có trong danh mục mặt hàng`);
     if (l.unit && !units[l.sku]!.some((u) => u.unit === l.unit)) throw Errors.validation(`Dòng ${i + 1}: ĐVT "${l.unit}" chưa khai cho mã ${l.sku} (có: ${units[l.sku]!.map((u) => u.unit).join(', ')})`);

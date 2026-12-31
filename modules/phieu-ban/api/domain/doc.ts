@@ -67,6 +67,9 @@ export const docInput = z.object({
   partner: z.object({ code: z.string().trim().max(64), name: z.string().trim().max(255).optional(), taxCode: z.string().trim().max(32).optional() }).passthrough().optional(),
   invoice: z.object({ no: z.string().trim().max(32), serial: optText(32), date: optDate }).passthrough().optional(),
   originalDocNo: z.string().trim().max(32).optional(),
+  // [2026-12-31 11:35 AM Nguyễn Văn Thủy] CHUYEN-DOI — nhập chuyển đổi từ file dữ liệu phần mềm đang dùng (mẫu 2): giữ y hệt chứng từ gốc để khớp tồn, sổ (đóng góp)
+  /** Nhập chuyển đổi (chỉ người có quyền Duyệt cuối phiếu bán): phiếu trả không bắt buộc phiếu gốc, phiếu số đuôi Z được lẫn mã thường như dữ liệu gốc. */
+  chuyenDoi: z.boolean().optional(),
   dueDate: optDate,
   // [2026-12-29 03:22 PM Johnny Chu - Chu Hoàng Anh] S047-49 — NT-BH-136 Q1 (chủ duyệt 29/12): ngày chứng từ tách khỏi ngày hạch toán như MH11
   /** Ngày chứng từ (ngày giao dịch thật): khuyến mại, chính sách, voucher áp theo ngày này. Trống = bằng ngày hạch toán (`docDate`). Không sau ngày hạch toán. */
@@ -156,6 +159,8 @@ export type Body = {
   warehouseCode?: string; partner?: { code: string; name: string; taxCode?: string }; invoice?: { no: string; serial?: string; date: string };
   /** NT-BH-136 Q1: ngày chứng từ khi khác ngày hạch toán (`docDate` quyết kỳ ghi sổ, số phiếu); vắng = bằng ngày hạch toán. */
   ngayChungTu?: string;
+  /** Nhập chuyển đổi (CHUYEN-DOI 31/12). */
+  chuyenDoi?: true;
   originalDocNo?: string; dueDate?: string; lines: Line[]; payments: { methodCode: string; amount: number; reference?: string }[];
   totals: { beforeTax: number; tax: number; total: number }; note?: string;
   policyRefs?: { key: string; version: number; hash: string }[];
@@ -260,7 +265,8 @@ export function computeDoc(input: DocInput, ctx: {
     const tien = tienDong(net, rate ?? 0, khongThue);
     const gomThue = khongThue && !isGift;
     const unitPrice = giuLe4(gomThue ? giaChuaThue * heSo : giaChuaThue);
-    const discount = roundMoney(gomThue ? ckChuaThue * heSo : ckChuaThue);
+    // [2026-12-31 12:32 PM Nguyễn Văn Thủy] CHUYEN-DOI — chiết khấu quy từ gồm thuế về chưa thuế giữ 4 số lẻ như đơn giá: làm tròn đồng sớm thì lúc duyệt tính lại hụt 1 đồng, tiền thu > tổng phiếu (đóng góp)
+    const discount = gomThue ? roundMoney(ckChuaThue * heSo) : l.giaGomThue ? giuLe4(ckChuaThue) : roundMoney(ckChuaThue);
     const policyRef = l.policyRef ? { key: l.policyRef.key, version: l.policyRef.version, line: l.policyRef.line ?? (isGift ? 'gift' as const : 'discount' as const) } : undefined;
     return {
       lineKey: l.lineKey, sku: l.sku, name: l.name || item?.name || '', unit: l.unit || item?.unit || '', qty: l.qty, unitPrice, discount,
@@ -310,6 +316,7 @@ export function computeDoc(input: DocInput, ctx: {
     ...(ctx.partner ? { partner: { code: ctx.partner.code, name: ctx.partner.name, ...(ctx.partner.taxCode ? { taxCode: ctx.partner.taxCode } : {}) } } : {}),
     ...(input.invoice?.no ? { invoice: { no: input.invoice.no, ...(input.invoice.serial ? { serial: input.invoice.serial } : {}), date: input.invoice.date || input.docDate } } : {}),
     ...(input.originalDocNo ? { originalDocNo: input.originalDocNo } : {}),
+    ...(input.chuyenDoi ? { chuyenDoi: true as const } : {}),
     ...(input.dueDate ? { dueDate: input.dueDate } : {}),
     ...(input.ngayChungTu && input.ngayChungTu !== input.docDate ? { ngayChungTu: input.ngayChungTu } : {}),
     lines, payments, totals: { beforeTax, tax, total },

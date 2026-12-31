@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Luồng hạch toán nội bộ – phân tích kỹ thuật</title>
+<style>
+  @page { size: A4; margin: 14mm 12mm 14mm 12mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 9.8pt; color: #1d2733; line-height: 1.42; }
+  h1 { font-size: 16pt; color: #0b4f8a; margin: 0 0 3px; }
+  .sub { color: #5a6775; font-size: 9pt; margin-bottom: 12px; }
+  h2 { font-size: 12.5pt; color: #0b4f8a; border-bottom: 2px solid #0b4f8a; padding-bottom: 2px; margin: 18px 0 7px; page-break-after: avoid; }
+  h3 { font-size: 10.5pt; margin: 12px 0 5px; page-break-after: avoid; }
+  p { margin: 3px 0 7px; }
+  ul { margin: 3px 0 8px 18px; padding: 0; } li { margin: 2px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 5px 0 11px; font-size: 8.7pt; }
+  tr { page-break-inside: avoid; } thead { display: table-header-group; }
+  th { background: #e8f0f8; color: #0b3c66; text-align: left; font-weight: 600; }
+  th, td { border: 1px solid #b9c6d3; padding: 3px 5px; vertical-align: top; }
+  code, .m { font-family: Consolas, monospace; font-size: 8.4pt; background: #f1f4f8; padding: 0 2px; border-radius: 2px; }
+  pre { font-family: Consolas, monospace; font-size: 8.2pt; background: #f6f9fc; border: 1px solid #d5dee8; padding: 7px 9px; white-space: pre-wrap; margin: 5px 0 10px; page-break-inside: avoid; }
+  .ok { color: #1c7a3a; font-weight: 600; } .sua { color: #b36b00; font-weight: 600; } .moi { color: #b3261e; font-weight: 600; }
+  .box { border-left: 4px solid #0b4f8a; background: #f6f9fc; padding: 6px 10px; margin: 6px 0 10px; }
+  .warn { border-left-color: #b3261e; background: #fdf3f2; }
+</style>
+</head>
+<body>
+
+<h1>Luồng hạch toán nội bộ – phân tích kỹ thuật để đạt mức HTsoft</h1>
+<div class="sub">Dành cho lập trình viên · 19/12/2026 · Repo <span class="m">bizcity-open-ketoan</span> nhánh <span class="m">dev-gop</span>, CSDL local (đơn vị <span class="m">tgs</span>), đối chiếu thủ tục định khoản HTsoft bản giải mã · Bản nghiệp vụ đi kèm: 61-luong-hach-toan-noi-bo.pdf</div>
+
+<div class="box"><b>Kết luận một dòng.</b> Khung sổ cái, bộ định khoản theo phần (part), luồng chuyển kho / chuyển tiền hai đầu đều <b>dùng lại được</b>. Thứ sai gốc là <b>một cột đang gánh hai nghĩa</b>: <span class="m">branches.accounting_unit_id</span> vừa là nhóm tính giá vốn, vừa là ranh giới nội bộ 136/336. HTsoft tách hai nghĩa này (<span class="m">SHOWROOM.SDTCID</span> định khoản nội bộ, <span class="m">SDTCID2</span> nhóm giá vốn). Tách ra rồi bổ sung 5 chỗ ghi thiếu là đạt.</div>
+
+<h2>1. Tổng hợp: dùng được / phải sửa / làm mới</h2>
+<table>
+<thead><tr><th style="width:22%">Thành phần</th><th style="width:36%">Hiện có (vị trí)</th><th style="width:9%">Kết luận</th><th>Việc cần làm</th></tr></thead>
+<tbody>
+<tr><td>Sổ cái chỉ thêm</td><td><span class="m">ledger_entries</span>, <span class="m">ledger_lines</span> (pair_no, part, partner, branch_uid, warehouse_uid, department_uid, tax_code, product_sku), đảo bằng <span class="m">reverses_entry_id</span></td><td class="ok">Dùng</td><td>Thêm cột chi nhánh đối ứng (mục 3.3)</td></tr>
+<tr><td>Một chứng từ → nhiều bút toán theo chi nhánh</td><td><span class="m">PostingPart.branchId</span> (rules/stock.rule.ts), posting.service ghi mỗi part một entry</td><td class="ok">Dùng</td><td>Là chỗ cắm bút toán bên mua XCN, phía công ty của QR</td></tr>
+<tr><td>Chuyển kho hai đầu</td><td>rules/stock.rule.ts: bên xuất ghi khi lập, bên nhận khi <span class="m">received</span>; phiếu một đầu (<span class="m">leg</span>)</td><td class="sua">Sửa</td><td>Bên nhận khác đơn vị: Có <span class="m">internal_payable_goods</span> thay vì 13681</td></tr>
+<tr><td>Chuyển tiền hai đầu</td><td>rules/cash.rule.ts <span class="m">buildCashTransferParts</span>: 11319 / 13681–33681</td><td class="ok">Dùng</td><td>Chỉ đổi điều kiện cùng/khác đơn vị</td></tr>
+<tr><td>Thu hộ / trả hộ</td><td>rules/cash.rule.ts (customer_payment / supplier_payment, <span class="m">ctx.refs</span>)</td><td class="ok">Dùng</td><td>—</td></tr>
+<tr><td>Điều kiện cùng / khác đơn vị</td><td>document.service.ts <span class="m">stockContext()</span>: so <span class="m">accounting_unit_id</span></td><td class="sua">Sửa</td><td>So <span class="m">legal_unit_id</span> (mục 3.1)</td></tr>
+<tr><td>Đối tượng nội bộ</td><td><span class="m">branchPartnerId()</span>: partner <span class="m">CN-&lt;mã shop&gt;</span>, kind internal</td><td class="sua">Sửa</td><td>Đối tượng trên 136/336 = đơn vị pháp lý <span class="m">DV-&lt;mã&gt;</span>; shop đối ứng xuống cột riêng</td></tr>
+<tr><td>Khoá tài khoản ngầm định</td><td><span class="m">posting_defaults</span> 34 khoá, phạm vi đầu số ở posting-config/scheme.ts</td><td class="sua">Sửa</td><td>Thêm 3 khoá (mục 3.4)</td></tr>
+<tr><td>Bán nội bộ XCN</td><td>rules/sale.rule.ts, cờ <span class="m">costAtSalePrice</span>: chỉ ghi bên bán</td><td class="moi">Mới</td><td>Part thứ hai cho bên mua (mục 4.2)</td></tr>
+<tr><td>QR / POS về NH công ty</td><td><span class="m">payment_methods.account_code = 13681</span>, <span class="m">partner_code = NC600000</span>: chỉ ghi phía shop</td><td class="moi">Mới</td><td>Part phía HO (mục 4.3)</td></tr>
+<tr><td>Lý do tắt ghi sổ</td><td><span class="m">posting_reasons.flags.postToLedger=false</span>: MCN, NCN, XCN3, XNB1, NNB1, NNB3, XNB3</td><td class="moi">Mới</td><td>Bật + luật (mục 4.4)</td></tr>
+<tr><td>PXKKVCNB</td><td><span class="m">stock_transfer_docs.einvoice</span> + <span class="m">PUT …/:id/einvoice</span> (phan-he/kho/phieu-chuyen-kho.ts): chỉ ghi số tay</td><td class="sua">Sửa</td><td>Sinh dòng <span class="m">tax_invoices</span> output, đẩy sổ thuế (mục 4.5)</td></tr>
+<tr><td>Sổ thuế</td><td><span class="m">BOOK_MODE=tax</span>, connection.service.ts chỉ nhận bán / hoàn có số HĐ</td><td class="sua">Sửa</td><td>Mở thêm PXKKVCNB, mua có HĐ (cần chốt phạm vi)</td></tr>
+<tr><td>Giá vốn theo nhóm</td><td>costing.service.ts nhóm theo <span class="m">accounting_unit_id</span> (+ loại kho)</td><td class="ok">Dùng</td><td><b>Giữ nguyên</b> — không được đổi cột này khi làm mục 3.1</td></tr>
+<tr><td>MST theo thời gian</td><td><span class="m">org_link_versions</span> scope <span class="m">unit_parent</span> (1.561 dòng), MST kế thừa theo <span class="m">unit_path</span></td><td class="ok">Dùng</td><td>Dùng để tính đơn vị pháp lý theo ngày chứng từ</td></tr>
+<tr><td>Báo cáo đối chiếu nội bộ</td><td>Không có</td><td class="moi">Mới</td><td>View + màn ma trận (mục 5)</td></tr>
+<tr><td>Cầu nối POS</td><td>tgs_accounting_bridge gửi sale, sale_return, customer_payment, transfer, cash_transfer, stock_adjustment</td><td class="sua">Sửa</td><td>XCN mang chi nhánh mua; hình thức QR tách TK CN / công ty</td></tr>
+</tbody>
+</table>
+
+<h2>2. Đối chiếu mô hình dữ liệu HTsoft ↔ ERP</h2>
+<h3>2.1. Cửa hàng (<span class="m">SHOWROOM</span>) ↔ đơn vị (<span class="m">branches</span>)</h3>
+<table>
+<thead><tr><th style="width:22%">HTsoft</th><th style="width:30%">Ý nghĩa</th><th style="width:26%">ERP</th><th>Trạng thái</th></tr></thead>
+<tbody>
+<tr><td><span class="m">SDTCID</span> → <span class="m">SDTC</span> (51)</td><td>Đơn vị hạch toán: quyết định 1579/11319 hay 13681/33681</td><td><span class="m">accounting_unit_id</span> (đang dùng chung)</td><td class="sua">Tách ra <span class="m">legal_unit_id</span></td></tr>
+<tr><td><span class="m">SDTCID2</span></td><td>Nhóm tính giá vốn bình quân</td><td><span class="m">accounting_unit_id</span> + <span class="m">own_cost_center</span></td><td class="ok">Giữ</td></tr>
+<tr><td><span class="m">SDTCID1</span>, <span class="m">SDTCID3</span></td><td>Nhóm báo cáo (miền, vùng)</td><td><span class="m">unit_path</span>, <span class="m">unit_parent_id</span></td><td class="ok">Có</td></tr>
+<tr><td><span class="m">TaxCode</span>, <span class="m">VATMAUHD</span>, <span class="m">VATSERI</span></td><td>MST, mẫu và ký hiệu HĐ theo cửa hàng</td><td><span class="m">tax_code</span> (kế thừa theo cây); mẫu / ký hiệu ở phân hệ HĐ</td><td class="sua">Dời MST lên nút tỉnh</td></tr>
+<tr><td><span class="m">SrAccount</span></td><td>TK quỹ riêng của cửa hàng</td><td>1111 + chiều <span class="m">branch_uid</span></td><td class="ok">Tốt hơn, giữ</td></tr>
+<tr><td><span class="m">NHID</span></td><td>Ngân hàng mặc định cửa hàng</td><td><span class="m">bank_accounts.branch_code</span></td><td class="ok">Có</td></tr>
+<tr><td><span class="m">BHDLDID</span>, <span class="m">MHDLDID</span>, <span class="m">PCKLDID</span>…</td><td>Lý do mặc định theo cửa hàng cho từng loại phiếu</td><td>Lý do mặc định toàn công ty (<span class="m">flags.default</span>)</td><td class="ok">Đủ (lý do không còn quyết định TK)</td></tr>
+</tbody>
+</table>
+
+<h3>2.2. Sổ cái</h3>
+<table>
+<thead><tr><th style="width:26%">HTsoft <span class="m">ACC_LedgerDetail_&lt;năm&gt;</span></th><th style="width:30%">ERP <span class="m">ledger_lines</span></th><th>Ghi chú</th></tr></thead>
+<tbody>
+<tr><td><span class="m">SRID</span> (thân) / <span class="m">SRIDTo</span> (dòng)</td><td><span class="m">branch_id</span>, <span class="m">branch_uid</span> / <b>chưa có</b></td><td>Thêm <span class="m">counter_branch_uid</span>, <span class="m">legal_unit_uid</span>, <span class="m">counter_legal_uid</span></td></tr>
+<tr><td><span class="m">ObjectID</span></td><td><span class="m">partner_id</span>, <span class="m">partner_uid</span></td><td>Trên 136/336: đối tượng = đơn vị pháp lý bên kia</td></tr>
+<tr><td><span class="m">RepType</span> 1–4</td><td><span class="m">part</span></td><td>Tương đương</td></tr>
+<tr><td><span class="m">LineTypeID</span> (khoản mục của lý do)</td><td><span class="m">dims</span>, <span class="m">department_uid</span></td><td>Khoản mục chi phí nằm ở dims</td></tr>
+<tr><td><span class="m">KHOID</span>, <span class="m">ProductID</span>, <span class="m">VATRAID/VATVAOID</span>, <span class="m">FlowCode</span></td><td><span class="m">warehouse_uid</span>, <span class="m">product_sku</span>, <span class="m">tax_code</span>, <span class="m">dims</span></td><td>Đủ</td></tr>
+<tr><td>Xoá + định khoản lại ban đêm</td><td>Đảo + ghi mới; giá vốn ghi đè dòng chờ (<span class="m">cost_fill</span>)</td><td>Giữ cách ERP</td></tr>
+</tbody>
+</table>
+
+<h3>2.3. Thứ tự chọn tài khoản</h3>
+<table>
+<thead><tr><th style="width:30%">HTsoft</th><th style="width:36%">ERP (account-resolver.ts)</th><th>Ghi chú</th></tr></thead>
+<tbody>
+<tr><td>1. Lý do dòng: <span class="m">MUACTHOADON.LINETYPEID → LYDO (ISLINETYPE=1).SOTAIKHOAN</span></td><td>TK chọn trên dòng: <span class="m">extra.lineAccounts</span> → <span class="m">chosenAccount()</span>; mục đích mua dòng</td><td class="ok">Tương đương</td></tr>
+<tr><td>2. Lý do phiếu: <span class="m">SOTAIKHOAN / AccDoanhThu / AccChiPhi</span></td><td>Khoá quy tắc <span class="m">posting_defaults</span>; lý do chỉ còn cờ</td><td class="ok">Đã chốt 15/11</td></tr>
+<tr><td>3. Mặt hàng: <span class="m">AccKho, AccGiaVon, AccDoanhThu…</span></td><td><span class="m">groupForSku()</span> → khoá ngầm định</td><td class="ok"></td></tr>
+<tr><td>4. <span class="m">KHO.Account</span> (khác 156)</td><td><span class="m">warehouseAccount()</span> theo loại kho</td><td class="ok"></td></tr>
+<tr><td>5. <span class="m">NGANHANG.Account</span>, <span class="m">HINHTHUCTT</span></td><td><span class="m">paymentAccount()</span>, <span class="m">bank_accounts</span></td><td class="sua">Thiếu chi nhánh sở hữu TK (mục 4.3)</td></tr>
+<tr><td>6. <span class="m">TUYCHON</span> (AccPhaiThuNB, AccPhaiTraNB, AccPhaiThuNBHH, AccPhaiTraNBHH, AccTienDangChuyen, AccHangGuiBan…)</td><td><span class="m">defaultAccount(key)</span></td><td class="sua">Thiếu <span class="m">internal_payable_goods</span></td></tr>
+</tbody>
+</table>
+
+<h2>3. Thay đổi cơ sở dữ liệu</h2>
+<div class="box warn"><b>Không đổi nghĩa <span class="m">accounting_unit_id</span>.</b> costing.service.ts (<span class="m">GRP</span>, <span class="m">CGRP</span>), lineage.service.ts, inventory.diagnostics.ts, inventory.routes.ts đều nhóm giá vốn theo cột này. Đổi nó sang cấp tỉnh sẽ tách nhóm giá vốn CN Nghệ An làm hai, sai công thức đã chốt.</div>
+
+<h3>3.1. Đơn vị pháp lý (ranh giới 136/336)</h3>
+<pre>-- migration 02xx_don_vi_phap_ly.sql
+ALTER TABLE branches
+  ADD COLUMN is_legal_unit boolean NOT NULL DEFAULT false,  -- nút tự mang MST (Công ty, tỉnh có MST phụ thuộc)
+  ADD COLUMN legal_unit_id bigint REFERENCES branches(id),  -- tự tính: chính nó nếu is_legal_unit, không thì tổ tiên gần nhất có cờ
+  ADD COLUMN legal_unit_uid text;
+
+-- hàm + trigger, viết theo khuôn bizcity_unit_ids (một hàm, một trigger tường minh)
+CREATE FUNCTION bizcity_legal_unit_of(p_tenant bigint, p_branch bigint, p_date date) RETURNS bigint ...
+  -- đi ngược unit_path; nếu có p_date thì dùng org_link_versions scope 'unit_parent' hiệu lực tại ngày
+CREATE TRIGGER branches_legal_unit AFTER INSERT OR UPDATE OF unit_parent_id, is_legal_unit ...
+  -- tính lại legal_unit_id cho cả cây con
+
+-- dữ liệu: bật cờ cho nút Công ty và 35 nút tỉnh có MST phụ thuộc;
+-- dời MST từ shop lên tỉnh (shop có MST trùng tỉnh thì để trống, lấy theo kế thừa)
+UPDATE branches t SET tax_code = s.tax_code, is_legal_unit = true FROM (... MST phổ biến nhất của shop con ...) s ...;</pre>
+<p>Dùng <span class="m">is_legal_unit</span> thay vì suy ra từ "có MST", vì hiện 670 shop đang tự khai MST.</p>
+
+<h3>3.2. Đối tượng nội bộ</h3>
+<pre>-- mỗi đơn vị pháp lý một đối tượng kind='internal', mã DV-&lt;mã đơn vị&gt;, liên kết ngược
+ALTER TABLE partners ADD COLUMN legal_unit_uid text;   -- partners.kind = 'internal'
+-- branchPartnerId() đổi: trả đối tượng của legal unit, không phải CN-&lt;mã shop&gt;
+-- CN-&lt;mã shop&gt; cũ: giữ để không gãy bút toán đã ghi, không dùng cho chứng từ mới</pre>
+
+<h3>3.3. Chi nhánh đối ứng trên dòng sổ</h3>
+<pre>ALTER TABLE ledger_lines
+  ADD COLUMN legal_unit_uid    text,   -- đơn vị pháp lý của dòng (tra nhanh BCĐPS theo MST)
+  ADD COLUMN counter_branch_uid text,  -- = SRIDTo: shop bên kia (chuyển kho, chuyển tiền, thu hộ)
+  ADD COLUMN counter_legal_uid  text;  -- đơn vị pháp lý bên kia
+CREATE INDEX ledger_lines_internal_idx ON ledger_lines (tenant_id, legal_unit_uid, counter_legal_uid, account_code)
+  WHERE counter_legal_uid IS NOT NULL;
+-- ghi bởi EntryBuilder (DraftLine thêm counterBranchUid); legal_unit_uid điền trong ledgerService theo branch_id + posting_date</pre>
+<p>Sổ cái là bảng chỉ thêm: thêm cột cho phép NULL, không backfill bút toán cũ (hoặc backfill bằng <span class="m">session_replication_role=replica</span> nếu cần đủ số từ 01/09/2026).</p>
+
+<h3>3.4. Khoá tài khoản ngầm định</h3>
+<table>
+<thead><tr><th>Khoá mới</th><th>Phạm vi</th><th>Gợi ý</th><th>Dùng ở</th></tr></thead>
+<tbody>
+<tr><td><span class="m">internal_payable_goods</span></td><td>336, 338</td><td>33681</td><td>Bên nhận chuyển kho khác đơn vị; bên mua XCN</td></tr>
+<tr><td><span class="m">internal_receivable_other</span></td><td>136, 138</td><td>13688</td><td>Xuất CCDC / TS cho đơn vị khác (XNB1)</td></tr>
+<tr><td><span class="m">internal_payable_other</span></td><td>336, 338</td><td>33688</td><td>Nhận CCDC / TS (NNB1)</td></tr>
+</tbody>
+</table>
+<p>Thêm vào <span class="m">RULE_KEYS</span> + SCHEME (posting-config/scheme.ts), migration chèn mặc định cho mọi tenant, màn ACC41 tự hiện.</p>
+
+<h3>3.5. Hình thức thanh toán</h3>
+<pre>ALTER TABLE payment_methods ADD COLUMN holder_branch_code text;  -- đơn vị sở hữu TK ngân hàng (HOTGS cho QR/POS công ty)
+-- dữ liệu: QR-*-CT, POS-*-CT, VIETQR-*-CT: account_code 13681 → TK 112 thật của công ty, holder_branch_code = HOTGS
+-- shop side tự dùng internal_receivable (đối tượng = DV-HOTGS), không còn nhét 13681 vào account_code</pre>
+
+<h3>3.6. Hoá đơn / PXKKVCNB</h3>
+<pre>-- tax_invoices đã có (direction, doc_type, invoice_no/serial/form/date, branch_uid, partner_uid)
+-- doc_type mới 'internal_transfer'; partner = đối tượng DV-&lt;đơn vị nhận&gt;; total_before_tax = giá vốn, total_tax = 0
+-- khoá ngoại mềm: stock_transfer_docs.einvoice → tax_invoices.id (thêm einvoice_tax_id bigint)</pre>
+
+<h2>4. Thay đổi luồng / code</h2>
+
+<h3>4.1. Điều kiện nội bộ</h3>
+<table>
+<thead><tr><th style="width:34%">Vị trí</th><th>Đổi</th></tr></thead>
+<tbody>
+<tr><td>document.service.ts <span class="m">findBranch()</span></td><td>Chọn thêm <span class="m">legal_unit_id</span></td></tr>
+<tr><td>document.service.ts <span class="m">stockContext()</span></td><td><span class="m">sameAccountingUnit</span> → <span class="m">sameLegalUnit = legal_unit_id(from) === legal_unit_id(to)</span> tại <span class="m">docDate</span>. Đổi tên field trong <span class="m">StockContext</span> để không ai dùng nhầm</td></tr>
+<tr><td>rules/stock.rule.ts, rules/cash.rule.ts</td><td>Đọc <span class="m">sameLegalUnit</span>; ghi <span class="m">counterBranchUid</span> lên dòng trung gian</td></tr>
+<tr><td>inventory (giá vốn)</td><td>Không đổi: chuyển kho cùng nhóm giá vốn vẫn không đổi giá, kể cả khi khác đơn vị pháp lý</td></tr>
+</tbody>
+</table>
+
+<h3>4.2. Chuyển kho khác đơn vị và bán nội bộ</h3>
+<pre>stock.rule.ts  buildTransfer…  (khác đơn vị pháp lý)
+  out (ghi khi duyệt xuất) : Nợ internal_receivable_goods (13681, ĐT = DV bên nhận) / Có TK kho     [part goods]
+  in  (ghi khi received)   : Nợ TK kho / Có internal_payable_goods (33681, ĐT = DV bên gửi)          ← đang là 13681
+
+sale.rule.ts  buildSaleParts  (reason.flags.costAtSalePrice = XCN)
+  part[0] bên bán (đã có) : Nợ 13681 / Có 51116 ; Nợ 13681 / Có 33311 ; Nợ 6326 / Có 1561 (giá bán)
+  part[1] bên mua  (MỚI)  : branchId = chi nhánh mua
+                            Nợ TK kho (theo warehouseCode nhận) / Có internal_payable_goods   = tiền hàng
+                            Nợ tax_input (1331)                / Có internal_payable_goods   = thuế
+  + inventory movement nhập cho bên mua, đơn giá = giá bán chưa thuế (đầu vào giá vốn nhóm bên mua)
+  + tax_invoices: output ở bên bán (đã có), input ở bên mua (mới)</pre>
+<p><b>Thiếu dữ liệu đầu vào:</b> chứng từ <span class="m">sale</span> chưa có chi nhánh mua; <span class="m">needsBranchContext()</span> không áp cho sale. Cần thêm <span class="m">toBranchCode</span> (+ <span class="m">toWarehouseCode</span>) vào hợp đồng SaleDocument khi lý do có <span class="m">costAtSalePrice</span>, hoặc suy từ đối tượng khách là đối tượng nội bộ <span class="m">DV-*</span>. Cầu nối POS phải gửi trường này. Sau đó tắt hẳn MCN / NCN (không để bên mua tự lập phiếu nhập trùng).</p>
+
+<h3>4.3. Tiền QR / POS về tài khoản công ty</h3>
+<pre>sale.rule.ts  vòng doc.payments  (method.holder_branch_code ≠ chi nhánh bán, khác đơn vị pháp lý)
+  part shop (đã có, đổi TK) : Nợ internal_receivable (13681, ĐT DV-HOTGS) / Có receivable (1311, khách)
+  part HO   (MỚI)           : branchId = HOTGS
+                              Nợ 112 TK công ty (method.account_code)  / Có internal_payable (33681, ĐT DV bán)
+  cùng đơn vị pháp lý (QR CN về TK CN): giữ một bút toán Nợ 112 / Có 1311 như hiện tại
+Áp tương tự cho customer_payment (cash.rule.ts) khi khoản thu dùng hình thức có holder.</pre>
+<p>HTsoft làm việc này bằng phiếu báo có sinh hàng loạt trong data thuế (Nợ 112 / Có 33681, ~1,06 triệu dòng năm 2026). ERP sinh ngay trong cùng chứng từ, không cần lô.</p>
+
+<h3>4.4. Lý do đang tắt ghi sổ</h3>
+<table>
+<thead><tr><th>Lý do</th><th>Nghiệp vụ</th><th>Cách làm</th></tr></thead>
+<tbody>
+<tr><td>MCN, NCN</td><td>Nhập hàng từ CN khác</td><td>Giữ tắt — thay bằng part bên mua của XCN (4.2)</td></tr>
+<tr><td>XCN3</td><td>Trả lại hàng nội bộ</td><td>docType <span class="m">sale_return</span> + cờ nội bộ: ảnh ngược 4.2, cả hai part</td></tr>
+<tr><td>XNB1 / NNB1</td><td>Điều chuyển CCDC, TS cho CN khác</td><td>Chuyển kho loại kho 153/242: Nợ <span class="m">internal_receivable_other</span> / Có TK kho; nhận Nợ TK kho / Có <span class="m">internal_payable_other</span>; TS cố định qua phân hệ Tài sản (ghi giảm / ghi tăng nội bộ)</td></tr>
+<tr><td>XNB3 / NNB3</td><td>Trả lại CCDC</td><td>Ảnh ngược XNB1 / NNB1</td></tr>
+<tr><td>CPCT, TPCT</td><td>Phiếu chi / thu chuyển tiền</td><td>Giữ tắt — đã thay bằng <span class="m">cash_transfer</span></td></tr>
+</tbody>
+</table>
+
+<h3>4.5. PXKKVCNB và sổ thuế</h3>
+<ul>
+<li>phieu-chuyen-kho.ts: khi duyệt xuất phiếu khác đơn vị pháp lý → bắt buộc có PXKKVCNB (số tay như hiện tại, hoặc phát hành qua tích hợp HĐĐT sau). <span class="m">setEInvoice()</span> tạo dòng <span class="m">tax_invoices</span> <span class="m">internal_transfer</span>.</li>
+<li>Phiếu cùng đơn vị pháp lý: không cần PXKKVCNB, không lên sổ thuế.</li>
+<li>connection.service.ts (<span class="m">BOOK_MODE=tax</span>): hiện chỉ nhận bán / hoàn có số HĐ. Mở thêm: chuyển kho có PXKKVCNB, bán nội bộ có HĐ. Mua có HĐ đầu vào, phiếu tiền: <b>cần chốt</b> sổ thuế nhận tự động hay kế toán thuế tự lập (HTsoft: chỉ đồng bộ tự động chứng từ bán có số HĐ + phiếu thu đi kèm, phần còn lại nhập ở data thuế).</li>
+</ul>
+
+<h2>5. Báo cáo đối chiếu nội bộ</h2>
+<pre>CREATE VIEW v_internal_balances AS
+SELECT tenant_id, legal_unit_uid, counter_legal_uid, account_code,
+       sum(debit - credit) AS balance, max(posting_date) AS last_date
+FROM ledger_lines
+WHERE account_code ~ '^(136|336|1579|11319)' AND counter_legal_uid IS NOT NULL
+GROUP BY 1,2,3,4;
+-- kiểm cặp: balance(A,B,'1368%') + balance(B,A,'3368%') = 0  → lệch thì liệt kê chứng từ theo ledger_links
+-- treo: 1579 / 11319 theo counter_branch_uid, tuổi = now() - ngày phiếu xuất chưa received</pre>
+<p>Màn: ma trận đơn vị gửi × đơn vị nhận (ô = chênh lệch), bấm xuống danh sách chứng từ. Cùng dữ liệu là đầu vào bút toán loại trừ khi lập báo cáo toàn công ty.</p>
+
+<h2>6. Luồng đầu – cuối sau khi sửa</h2>
+<pre>A. Hàng: NCC → HO (kho logistic CN Nghệ An, MST -014) → shop Hà Tĩnh (MST -020)
+   1 purchase     @CN-NA kho logistic : Nợ 1561 / Có 3312 ; Nợ 1331 / Có 3312
+   2 transfer out @CN-NA              : Nợ 13681 (DV-HTH) / Có 1561            + PXKKVCNB → tax_invoices output -014
+   3 transfer in  @shop HT (received) : Nợ 1561 / Có 33681 (DV-NAN)
+   4 giá vốn: cùng nhóm giá vốn CN-NA → đơn giá không đổi; dòng giá trị ghi đè cuối tháng
+   5 đối chiếu: 13681(NAN→HTH) + 33681(HTH→NAN) = 0
+
+B. Tiền: shop HT bán QR về TK công ty, nộp tiền mặt về tỉnh, tỉnh nộp HO
+   1 sale @shop HT : Nợ 1311 / Có 51111, 33311 ; Nợ 6321 / Có 1561
+   2 QR    @shop HT: Nợ 13681 (DV-HOTGS) / Có 1311      @HOTGS: Nợ 112 CT / Có 33681 (DV-HTH)
+   3 TM    @shop HT: Nợ 1111 / Có 1311
+   4 cash_transfer shop HT → quỹ tỉnh HT (cùng MST): Nợ 11319 / Có 1111 ; nhận: Nợ 1111 / Có 11319
+   5 cash_transfer tỉnh HT → HO (khác MST): Nợ 13681 (DV-HOTGS) / Có 112 HT ; nhận: Nợ 112 CT / Có 33681 (DV-HTH)
+     (hoặc lý do "trả nợ nội bộ": Nợ 33681 / Có 112 — tất toán khoản QR ở bước 2)</pre>
+
+<h2>7. Kế hoạch thực hiện</h2>
+<table>
+<thead><tr><th style="width:4%">#</th><th style="width:34%">Việc</th><th>Đụng tới</th><th style="width:22%">Kiểm</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Đơn vị pháp lý: cột, hàm, trigger, dời MST lên tỉnh</td><td>migration, DM16 (cờ "Đơn vị có MST" trên form), document.service</td><td>NA↔HT ra 13681/33681; NA↔NA ra 1579; giá vốn không đổi</td></tr>
+<tr><td>2</td><td>Khoá mới + bên nhận chuyển kho Có 33681</td><td>scheme.ts, stock.rule.ts, migration khoá</td><td>Test luật chuyển kho 3 trường hợp</td></tr>
+<tr><td>3</td><td>Cột đối ứng trên sổ, đối tượng DV-*</td><td>ledger_lines, EntryBuilder, branchPartnerId</td><td>selfcheck sổ chỉ thêm</td></tr>
+<tr><td>4</td><td>QR / POS công ty hai phía</td><td>payment_methods, sale.rule, cash.rule</td><td>112 CT = tổng 33681 theo DV</td></tr>
+<tr><td>5</td><td>XCN bên mua, XCN3, XNB/NNB</td><td>contracts SaleDocument, sale.rule, sale-return.rule, stock.rule, cầu nối</td><td>13681 bên bán = 33681 bên mua</td></tr>
+<tr><td>6</td><td>PXKKVCNB → tax_invoices, sổ thuế nhận</td><td>phieu-chuyen-kho.ts, connection.service</td><td>Bảng kê ra có PXKKVCNB</td></tr>
+<tr><td>7</td><td>View + màn đối chiếu nội bộ</td><td>báo cáo mới</td><td>Ma trận về 0 trên bộ test</td></tr>
+<tr><td>8</td><td>Nạp T9/2026 NA + HT (đầu kỳ, phát sinh) và đối chiếu với HTsoft</td><td>công cụ nạp</td><td>BCĐPS theo MST khớp HTsoft ± lệch đã giải thích</td></tr>
+</tbody>
+</table>
+<p>Mỗi việc: test luật trong <span class="m">tests/</span> chạy vào DB thử riêng (không chạy vào DB local 5434), <span class="m">node tests/conformance/selfcheck.mjs</span>, <span class="m">scripts/kiem-chuan.sh</span>, <span class="m">npm run typecheck</span>, <span class="m">npm test</span>. Không đụng <span class="m">packages/*</span> ngoài kernel/posting, documents, posting-config đã nêu.</p>
+
+<h2>8. Rủi ro và điểm cần chốt</h2>
+<table>
+<thead><tr><th style="width:30%">Điểm</th><th>Ghi chú</th></tr></thead>
+<tbody>
+<tr><td>Bút toán đã ghi trước khi đổi đơn vị pháp lý</td><td>Sổ chỉ thêm: không định khoản lại. Áp từ ngày hiệu lực (01/09/2026 cho bộ thử NA–HT) qua <span class="m">org_link_versions</span>; số cũ trên 1579/11319 giữa hai MST xử lý bằng phiếu điều chỉnh kế toán.</td></tr>
+<tr><td>Cây có 2 gốc "Công ty", HO (<span class="m">HOTGS</span>) nằm ngoài</td><td>Dọn trước việc 1, nếu không legal unit của HO tính sai.</td></tr>
+<tr><td>HO mua tập trung giao thẳng shop khác MST</td><td>Đề xuất: HO nhập kho rồi chuyển kho + PXKKVCNB theo giá vốn. Chờ kế toán duyệt (bản nghiệp vụ mục 7).</td></tr>
+<tr><td>Cặp 13681 / 33681 giữa HO và tỉnh</td><td>Giữ như HTsoft, không dùng 1361. Chờ duyệt.</td></tr>
+<tr><td>Phạm vi sổ thuế</td><td>Chứng từ nào tự sang sổ thuế, chứng từ nào kế toán thuế tự lập — cần chốt trước việc 6.</td></tr>
+<tr><td>Hiệu năng</td><td>~750 shop, ~4,9 triệu HĐ / năm trong HTsoft: bút toán QR hai phía nhân đôi số entry phần thu tiền → cân nhắc gộp phía HO theo ngày × hình thức × đơn vị bán.</td></tr>
+</tbody>
+</table>
+
+</body>
+</html>
