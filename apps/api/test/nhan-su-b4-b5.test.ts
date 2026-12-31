@@ -186,21 +186,6 @@ describe.skipIf(!HAS)('PHASE-044 B4–B5 — duyệt, ghi sổ, chi lương', ()
     expect(kpcdPartner.map((x) => x.code)).toEqual([REMIT.union]);
   });
 
-  // [2026-12-31 09:24 AM Nguyễn Văn Thủy] GHI-SO-CHOT — BỎ: không còn bỏ ghi sổ (ghi sổ là chốt) (đóng góp)
-  it.skip('bỏ ghi sổ khi chưa chi: đảo bút toán, bảng về nháp; duyệt lại rồi ghi sổ lại là phiên bản 2', async () => {
-    expect((await act(kt, 'bo-ghi-so', { reason: 'Sửa công' })).statusCode).toBe(403);
-    run = ok(await act(ctx, 'bo-ghi-so', { reason: 'Sửa công' }));
-    expect([run.status, run.ledgerStatus]).toEqual(['draft', 'cancelled']);
-    expect(await balance(PAYABLE, 'NV202')).toBe(0);
-    expect(await balance(PAYABLE, 'NV201')).toBe(2_000_000);
-    run = ok(await act(kt, 'gui-duyet'));
-    run = ok(await act(ctx, 'duyet'));
-    run = ok(await act(kt3, 'duyet'));
-    run = ok(await act(kt2, 'ghi-so'));
-    expect([run.status, run.ledgerVersion]).toEqual(['posted', 2]);
-    expect(await balance(PAYABLE, 'NV202')).toBe(-lineOf(await reload(), 'NV202').result.net);
-  });
-
   // [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02: chi lương chỉ qua lệnh chi duyệt hai cấp (kế toán lập, KTT duyệt cấp 1, chủ duyệt cấp 2) (đóng góp)
   const lc = (o: Record<string, any>, verb: string, who: TestCtx, extra: Record<string, unknown> = {}) =>
     req(who, 'POST', `${M}/lenh-chi/${o.id}/${verb}`, { version: o.version, ...extra });
@@ -263,13 +248,6 @@ describe.skipIf(!HAS)('PHASE-044 B4–B5 — duyệt, ghi sổ, chi lương', ()
     expect(dc.matched).toBe(true);
     expect(dc.ledger.NV201).toBe(0);
     expect((await reload()).status).toBe('posted');
-  });
-
-  // [2026-12-31 09:24 AM Nguyễn Văn Thủy] GHI-SO-CHOT — BỎ: không còn bỏ ghi sổ (đóng góp)
-  it.skip('bảng đã có phiếu chi thì không bỏ ghi sổ (NS_BL_HAS_PAYMENTS)', async () => {
-    const r = await act(ctx, 'bo-ghi-so', { reason: 'Thử' });
-    expect(r.statusCode).toBe(409);
-    expect(findings(r)).toEqual(['NS_BL_HAS_PAYMENTS']);
   });
 
   it('nộp BHXH một phần, nộp vượt bị chặn; nộp thuế TNCN đủ; phiếu nộp mang đối tượng cơ quan', async () => {

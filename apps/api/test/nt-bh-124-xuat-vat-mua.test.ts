@@ -136,65 +136,6 @@ describe('NT-BH-124 — US-HANG0-03 kế thừa chính sách mua, US-HANG0-04 qu
     polId = r.body.data.id;
   });
   let dB1: Doc;
-  // [2026-12-31 09:21 AM Nguyễn Văn Thủy] MA-Z — BỎ (31/12): Xuất VAT không chỉnh tay nữa, theo mã hàng (mã đuôi Z = không xuất VAT); không còn quyền / khoá / kế thừa chính sách cho ô này (đóng góp)
-  it.skip('AC5 + US-04 AC4 đơn mua áp CM01: dòng C mặc định bỏ tích, ghi mã chính sách; người không quyền vẫn nhận kế thừa', async () => {
-    dB1 = await luuOk(kt, don({ lines: [dong({ sku: C, lotNo: undefined, expDate: undefined }), dong({ sku: A, lotNo: undefined, expDate: undefined })] }));
-    expect(xv(dB1)).toEqual([[C, false], [A, true]]);
-    expect(dB1.lines.map((l) => l.chinhSachXuatVat)).toEqual(['CM01-XV124', 'CM01-XV124']);
-  });
-  // [2026-12-31 09:21 AM Nguyễn Văn Thủy] MA-Z — BỎ (31/12): Xuất VAT không chỉnh tay nữa, theo mã hàng (mã đuôi Z = không xuất VAT); không còn quyền / khoá / kế thừa chính sách cho ô này (đóng góp)
-  it.skip('US-04 AC5 / AC3 người không quyền tích lại dòng kế thừa bỏ tích hoặc bỏ tích dòng có tích → 403 câu của đặc tả; sửa việc khác vẫn lưu được', async () => {
-    const tichLai = await luu(kt, { ...don({}), lines: dB1.lines.map((l) => (l.sku === C ? { ...l, xuatVat: true } : l)) }, dB1.id);
-    expect(tichLai.status).toBe(403); expect(tichLai.body.error.message).toBe(MSG_QUYEN);
-    const boTich = await luu(kt, { ...don({}), lines: dB1.lines.map((l) => (l.sku === A ? { ...l, xuatVat: false } : l)) }, dB1.id);
-    expect(boTich.status).toBe(403); expect(boTich.body.error.message).toBe(MSG_QUYEN);
-    const moi = await luu(kt, phieu({ docDate: '2026-11-12', lines: [dong({ sku: A, xuatVat: false })] }));
-    expect(moi.status).toBe(403); expect(moi.body.error.message).toBe(MSG_QUYEN);
-    const sl = await luuOk(kt, { ...don({ note: 'đổi SL' }), lines: dB1.lines.map((l) => ({ ...l, qty: 3 })) }, dB1.id);
-    expect(xv(sl)).toEqual([[C, false], [A, true]]);
-  });
-  // [2026-12-31 09:21 AM Nguyễn Văn Thủy] MA-Z — BỎ (31/12): Xuất VAT không chỉnh tay nữa, theo mã hàng (mã đuôi Z = không xuất VAT); không còn quyền / khoá / kế thừa chính sách cho ô này (đóng góp)
-  it.skip('US-03 AC3 / US-04 AC2 người có quyền tích lại dòng kế thừa → lưu; chính sách vẫn bỏ tích', async () => {
-    const dB2 = await luuOk(t, don({ lines: [dong({ sku: C, lotNo: undefined, expDate: undefined })] }));
-    expect(xv(dB2)).toEqual([[C, false]]);
-    const sua = await luuOk(t, { ...don({}), lines: dB2.lines.map((l) => ({ ...l, xuatVat: true })) }, dB2.id);
-    expect(xv(sua)).toEqual([[C, true]]);
-    const p = (await call(t, 'GET', '/api/v1/purchase/policies')).body.data as { id: string; rule: { items: { sku: string; xuatVat?: boolean }[] } }[];
-    expect(p.find((x) => x.id === polId)?.rule.items.find((i) => i.sku === C)?.xuatVat).toBe(false);
-  });
-  // [2026-12-31 09:21 AM Nguyễn Văn Thủy] MA-Z — BỎ (31/12): Xuất VAT không chỉnh tay nữa, theo mã hàng (mã đuôi Z = không xuất VAT); không còn quyền / khoá / kế thừa chính sách cho ô này (đóng góp)
-  it.skip('phiếu nhập lập từ đơn (refLineKey) kế thừa dòng đơn — người không quyền lập được', async () => {
-    const lc = dB1.lines.find((l) => l.sku === C)!;
-    const r = await luuOk(kt, phieu({ docDate: homNay, refIds: [dB1.id], outsideOrder: undefined, invoice: { no: '124009', date: homNay },
-      lines: [dong({ sku: C, qty: 3, refLineKey: lc.lineKey, xuatVat: false, chinhSachXuatVat: lc.chinhSachXuatVat })] }));
-    expect(xv(r)).toEqual([[C, false]]);
-    expect(r.lines[0]!.chinhSachXuatVat).toBe('CM01-XV124');
-  });
-  // [2026-12-31 09:21 AM Nguyễn Văn Thủy] MA-Z — BỎ (31/12): Xuất VAT không chỉnh tay nữa, theo mã hàng (mã đuôi Z = không xuất VAT); không còn quyền / khoá / kế thừa chính sách cho ô này (đóng góp)
-  it.skip('AC6 sửa chính sách (tích lại mã C): đơn đã lưu giữ bỏ tích; đơn lập sau theo bản mới — có tích', async () => {
-    const r = await call(t, 'PUT', `/api/v1/purchase/policies/${polId}`, { ...pol(undefined), effectiveFrom: homNay });
-    expect(r.status, JSON.stringify(r.body).slice(0, 400)).toBe(200);
-    const cu = (await call(t, 'GET', `/api/v1/purchase/documents/${dB1.id}`)).body.data.doc as Doc;
-    expect(xv(cu)).toEqual([[C, false], [A, true]]);
-    const moi = await luuOk(kt, don({ lines: [dong({ sku: C, lotNo: undefined, expDate: undefined })] }));
-    expect(xv(moi)).toEqual([[C, true]]);
-  });
-});
-
-describe('NT-BH-124 — US-HANG0-01 AC6 phía mua: khoá ô Xuất VAT khi kỳ đã kê khai GTGT', () => {
-  // [2026-12-31 09:21 AM Nguyễn Văn Thủy] MA-Z — BỎ (31/12): Xuất VAT không chỉnh tay nữa, theo mã hàng (mã đuôi Z = không xuất VAT); không còn quyền / khoá / kế thừa chính sách cho ô này (đóng góp)
-  it.skip('phiếu tháng 10 (đã lưu tờ khai GTGT chính thức tháng 10): đổi ô → 409 câu của đặc tả; sửa việc khác vẫn được', async () => {
-    const d = await luuOk(t, phieu({ docDate: '2026-10-15', invoice: { no: '124010', date: '2026-10-15' }, lines: [dong({ sku: A, qty: 2 })] }));
-    await sql`INSERT INTO vat_returns (tenant_id, period_kind, year, period, scope, status, "values", updated_by)
-      VALUES (${tid}, 'month', 2026, 10, '', 'final', '{}'::jsonb, 'phép thử')`.execute(db);
-    const doi = await luu(t, phieu({ docDate: '2026-10-15', invoice: { no: '124010', date: '2026-10-15' }, lines: d.lines.map((l) => ({ ...l, xuatVat: false })) }), d.id);
-    expect(doi.status).toBe(409); expect(doi.body.error.message).toBe(MSG_KHOA);
-    const khac = await luuOk(t, phieu({ docDate: '2026-10-15', note: 'ghi chú', invoice: { no: '124010', date: '2026-10-15' }, lines: d.lines }), d.id);
-    expect(xv(khac)).toEqual([[A, true]]);
-    // Tờ khai tháng khác không khoá
-    const d11 = await luuOk(t, phieu({ docDate: '2026-11-20', invoice: { no: '124011', date: '2026-11-20' }, lines: [dong({ sku: A })] }));
-    expect(xv(await luuOk(t, phieu({ docDate: '2026-11-20', invoice: { no: '124011', date: '2026-11-20' }, lines: d11.lines.map((l) => ({ ...l, xuatVat: false })) }), d11.id))).toEqual([[A, false]]);
-  });
 });
 
 describe('NT-BH-124 — chuyển kho: cột Z → Xuất VAT', () => {

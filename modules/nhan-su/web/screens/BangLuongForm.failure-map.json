@@ -204,7 +204,8 @@
       "level": "block",
       "when": "Ghi sổ khi bảng có khoản trừ mà chưa khai lý do (NS_SO_REASON_MISSING)",
       "target": {
-        "kind": "flow", "step": "khai-ly-do-ghi-so"
+        "kind": "flow",
+        "step": "khai-ly-do-ghi-so"
       },
       "catchAt": [
         "module"
@@ -220,7 +221,8 @@
       "level": "block",
       "when": "Ghi sổ bảng chưa duyệt / tính lại bảng đã gửi duyệt",
       "target": {
-        "kind": "flow", "step": "duyet-bang-luong"
+        "kind": "flow",
+        "step": "duyet-bang-luong"
       },
       "catchAt": [
         "ui",
@@ -228,22 +230,6 @@
       ],
       "hint": "Gửi duyệt và duyệt trước; muốn sửa thì trả lại về nháp",
       "test": "apps/api/test/nhan-su-b4-b5.test.ts#ghi-so",
-      "basis": "Q-CHUNG-02"
-    },
-    {
-      "id": "NSU04-14",
-      "action": "bo-duyet",
-      "code": "CONFLICT",
-      "level": "block",
-      "when": "Bỏ ghi sổ khi bảng đã có phiếu chi / nộp (NS_BL_HAS_PAYMENTS)",
-      "target": {
-        "kind": "state"
-      },
-      "catchAt": [
-        "module"
-      ],
-      "hint": "Huỷ các phiếu ở NSU05 trước, hoặc điều chỉnh ở kỳ sau",
-      "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_BL_HAS_PAYMENTS",
       "basis": "Q-CHUNG-02"
     },
     {

@@ -257,22 +257,6 @@ describe('Dữ liệu cho sổ thuế', () => {
     expect((await call(ctx, 'GET', `${base}/${encodeURIComponent('ck-mst:2026-11-20:TX1:TX3')}`)).status).toBe(404);
   });
 
-  // [2026-12-31 09:25 AM Nguyễn Văn Thủy] GHI-SO-CHOT — BỎ: phiếu chuyển kho đã duyệt cuối là chốt, không còn lập điều chỉnh (đóng góp)
-  it.skip('điều chỉnh phiếu (10 → 8) → versionHash đổi, số và tiền theo phiên bản mới', async () => {
-    const truoc = (await ds()).groups[0];
-    const r1 = await call(ctx, 'POST', `/api/v1/kho/transfers/${p1.id}/adjust`, { reason: 'Xuất nhầm số lượng, đúng là 8' });
-    expect([200, 201], JSON.stringify(r1.body)).toContain(r1.status);
-    const r2 = await call(ctx, 'PUT', `/api/v1/kho/transfers/${p1.id}`, { docDate: '2026-11-20', fromBranchCode: 'TX1', toBranchCode: 'TX2', lines: [{ lineKey: 'a', sku: 'TXA', name: 'Hàng thuế A', unit: 'Hộp', qty: 8 }] });
-    expect([200, 201], JSON.stringify(r2.body)).toContain(r2.status);
-    const r3 = await call(ctx, 'POST', `/api/v1/kho/transfers/${p1.id}/adjust-approve`, {});
-    expect([200, 201], JSON.stringify(r3.body)).toContain(r3.status);
-    const sau = (await ds()).groups[0];
-    expect(sau.key).toBe(truoc.key);
-    expect(sau.versionHash).not.toBe(truoc.versionHash);
-    expect(sau).toMatchObject({ totalQty: 13, totalAmount: 650_000 });
-    expect(sau.docs.find((x: any) => x.docNo === p1.docNo).version).toBeGreaterThan(truoc.docs.find((x: any) => x.docNo === p1.docNo).version);
-  });
-
   it('thiếu quyền → 403', async () => {
     const nv = await nguoiViTri(ctx, 'staff');
     expect((await call(nv, 'GET', `${base}?from=2026-11-20&to=2026-11-20`)).status).toBe(403);
