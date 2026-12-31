@@ -14,3 +14,39 @@ node ../bizcity-platform/tools/silk.mjs find "điều chuyển hàng" --repo .
 node ../bizcity-platform/tools/silk.mjs stale --repo .
 node ../bizcity-platform/tools/silk.mjs check --repo .
 ```
+
+<!-- [2026-12-31 11:56 PM Johnny Chu - Chu Hoàng Anh] README-OWNER-FIRST — khối số liệu Silk chuyển từ README gốc sang đây -->
+
+<!-- bizcity:silk-value:start -->
+## Nghiệp vụ và Silk Thread
+
+Tri thức nghiệp vụ của repo được lập chỉ mục theo Silk ID: quy tắc, mã, test, bằng chứng.
+
+| Chỉ số | Số |
+|---|---:|
+| Silk ID đã lập chỉ mục | 28 |
+| Đã hiện thực (khai theo nguồn) | 7 |
+| Hiện thực một phần | 19 |
+| Mới có đặc tả | 2 |
+| Có báo cáo kiểm thử (tài liệu ghi) | 9 |
+| Kiểm chứng bằng run_id | 2 |
+| Đã nghiệm thu | 0 |
+| Đã giải quyết (kiểm chứng + nghiệm thu) | 0 |
+
+| Nhóm | Số |
+|---|---:|
+| accounting | 5 |
+| cash | 2 |
+| catalog | 2 |
+| hr | 1 |
+| inventory | 8 |
+| loyalty | 1 |
+| pricing | 1 |
+| purchasing | 1 |
+| sales | 6 |
+| trust | 1 |
+
+[Danh mục đầy đủ](README.md) · [Index cho máy](index.json)
+
+**Hiệu quả:** chưa đo. Không suy ra tiết kiệm token hay chi phí từ số sợi.
+<!-- bizcity:silk-value:end -->
