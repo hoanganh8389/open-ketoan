@@ -190,7 +190,7 @@ describe.skipIf(!HAS)('NT-BH-019 — máy bán POS: bill Z và khách mới đi 
     // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — bill Z chỉ chứa mã đuôi Z: quà mã thường (cùng mã lon sữa) không chuyển sang bill Z được; đơn giữ phiên bản 1, sổ không đổi (đóng góp)
     const m = await post(`/orders/${ID3}/lines/l2/move-to-z`, {});
     expect(m.statusCode).toBe(409);
-    expect(m.json().error.details).toMatchObject({ reason: 'POS_BILLZ_MA_Z', lineId: 'l2' });
+    expect(m.json().error.details).toMatchObject({ lineId: 'l2' }); expect(m.json().error.message).toContain('chỉ được chứa mã hàng đuôi Z');
     const row = (await sql<{ version: number }>`SELECT version FROM mod_pos.orders WHERE tenant_id = ${tenantId} AND order_id = ${ID3}`.execute(db)).rows[0]!;
     expect(row.version).toBe(1);
     expect(await byAccount(`pos:CN01:sale:${ID3}`)).toEqual(ledgerBefore);

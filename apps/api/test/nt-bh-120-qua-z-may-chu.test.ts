@@ -121,7 +121,7 @@ describe.skipIf(!HAS)('NT-BH-121 phần 2 + NT-BH-120 — quà Z ở máy chủ 
     // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — quà mã thường không chuyển sang bill Z được (POS_BILLZ_MA_Z); quà mã đuôi Z thì chuyển được (đóng góp)
     const thuong = await sell('CT120-THUONG');
     const sai = await post(`/orders/${thuong.id}/lines/l2/move-to-z`, {});
-    expect(sai.statusCode).toBe(409); expect(sai.body).toContain('POS_BILLZ_MA_Z');
+    expect(sai.statusCode).toBe(409); expect(sai.body).toContain('chỉ được chứa mã hàng đuôi Z');
     expect(await hoaDon(thuong.id)).toEqual(['co_hoa_don', 'co_hoa_don']);
     // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — quà mã đuôi Z vào bill Z ngay lúc bán (sổ kho khong_hoa_don); chuyển lại là không làm gì, chứng từ giữ phiên bản 1 (đóng góp)
     const { id, order } = await sell('CT120-QZ', newId(), {}, BINHZ);
@@ -142,7 +142,7 @@ describe.skipIf(!HAS)('NT-BH-121 phần 2 + NT-BH-120 — quà Z ở máy chủ 
     const { id } = await sell('CT120-THUONG');
     await sql`UPDATE mod_pos.orders SET sale_doc = NULL WHERE tenant_id = ${tenantId} AND order_id = ${id}`.execute(db);
     const m = await post(`/orders/${id}/lines/l2/move-to-z`, {});
-    expect(m.statusCode).toBe(409); expect(m.body).toContain('POS_BILLZ_MA_Z');
+    expect(m.statusCode).toBe(409); expect(m.body).toContain('chỉ được chứa mã hàng đuôi Z');
     expect(await hoaDon(id)).toEqual(['co_hoa_don', 'co_hoa_don']);
   });
 });
