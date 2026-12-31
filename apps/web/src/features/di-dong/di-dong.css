@@ -43,6 +43,7 @@
 .dd-dau-phai { margin-right: 8px; flex: none; }
 .dd-vien-nut { height: 36px; border-radius: 18px; border: 1px solid var(--dd-vien); background: #fff; font: inherit; font-size: 13px; font-weight: 600; padding: 0 12px; color: var(--dd-chu); display: inline-flex; align-items: center; cursor: pointer; white-space: nowrap; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
 a.dd-vien-nut:hover { color: var(--dd-chu); }
+.dd-vien-nut:disabled { opacity: .55; cursor: default; }
 .dd-vien-nut.dd-vien-chinh, a.dd-vien-chinh:hover { border: 0; background: var(--dd-chinh); color: #fff; padding: 0 14px; }
 
 /* ---- ô tìm có nút quét */
@@ -532,3 +533,16 @@ button.dd-the-hang:disabled { cursor: default; }
 .dd-lp-bat-buoc { font-size: 12px; }
 /* nút chính bị khoá: nền xám, chữ là lý do khoá (bản vẽ 3a) */
 .dd-nut.dd-lp-chinh:disabled { background: #e2e8f0; color: #334155; opacity: 1; }
+
+/* [2026-12-30 04:38 PM kiennt] NT-HT-007 — phiếu nhập một màn cuộn, tấm hỏi trước khi thoát (đóng góp) */
+.dd-nm-ba { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.1fr); gap: 8px; }
+.dd-nm-ba.dd-nm-ngay { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1.12fr) minmax(0, 1fr); }
+.dd-app .dd-nm-mo .dd-sao, .dd-app .dd-chan-tong .dd-sao { color: #b4233f; }
+.dd-nm-ba > .dd-o { align-self: end; }
+.dd-nm-ba > .dd-o > span { white-space: nowrap; }
+.dd-app .dd-nm-ba .dd-o :is(input, select) { padding-left: 6px; font-size: 13px; }
+.dd-nm-hd { border-top: 1px solid var(--dd-ke); padding-top: 4px; }
+.dd-nm-hd h3 { margin: 0; font-size: 13px; font-weight: 600; }
+.dd-chan-tong span.dd-lp-loi { color: #c2410c; font-size: 12px; text-align: right; }
+.dd-chan-ngang.dd-roi > .dd-nut { flex: 1; }
+.dd-app .dd-roi-bo { color: #b4233f; }

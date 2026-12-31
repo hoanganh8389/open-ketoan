@@ -14,7 +14,7 @@
 // [2026-12-29 10:31 PM Nguyễn Văn Thủy] O-NGAY — ô gốc ngày / giờ → NgayInput / GioInput (dd/mm/yyyy, 24 giờ) theo rào o-ngay-goc (đóng góp)
 import { GioInput, NgayInput } from '@/components/NgayInput';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -26,6 +26,7 @@ import { useChuDiDong } from './khung';
 import { DauMan, ManCho, TamDuoi, laKhongQuyen, useCauLoi, useTenChiNhanh, useTenCn } from './KhungMan';
 import { HinhVe } from './HinhVe';
 import { TimHang } from './TimHang';
+import { HoiRoiMan, useRoiMan } from './roiMan';
 import { GOC_KM, M_KM, THU, tienO, useTenHang } from './CtkmDanhSach';
 import { OLD_TYPES, bangCua, boDong, docHanMuc, dongBang, emptyOld, ghepHanMuc, loiBuoc, maTrongForm, nextPolicyCode, suaDong, suaDuocNhap, thanCtkm, themMaBang, tuNhap, type BanNhap, type Buoc, type Cho, type DongBang, type HanMuc, type OldForm, type OldType } from './ctkm';
 
@@ -55,7 +56,6 @@ export function CtkmSua() {
 
 function FormCtkm({ dau, idNhap, limits }: { dau: OldForm; idNhap?: string; limits?: Parameters<typeof ghepHanMuc>[0] }) {
   const t = useChuDiDong();
-  const nav = useNavigate();
   const qc = useQueryClient();
   const { can } = useAuth();
   const cauLoi = useCauLoi();
@@ -80,6 +80,9 @@ function FormCtkm({ dau, idNhap, limits }: { dau: OldForm; idNhap?: string; limi
   const fx: OldForm = { ...f, key };
   const loi = loiBuoc(fx, hm);
   const duocGhi = can('settings:write');
+  const anh = JSON.stringify([f, hm]);
+  const [dauTien] = useState(anh);
+  const roi = useRoiMan(anh !== dauTien, idNhap ? `${GOC_KM}/nhap/${idNhap}` : GOC_KM);
 
   const ghi = useMutation({
     mutationFn: async (viec: 'nhap' | 'gui') => {
@@ -93,8 +96,9 @@ function FormCtkm({ dau, idNhap, limits }: { dau: OldForm; idNhap?: string; limi
     onSettled: () => void qc.invalidateQueries({ queryKey: ['dd-km'] }),
     onSuccess: ({ viec, draft }) => {
       const ok = encodeURIComponent(t(viec === 'gui' ? 'didong:ct.da_gui' : 'didong:ct.da_ghi', { ma: key }));
-      nav(viec === 'gui' ? `${GOC_KM}/nhap/${draft.id}?ok=${ok}` : `${GOC_KM}?tt=nhap&ok=${ok}`, { replace: true });
+      roi.di(viec === 'gui' ? `${GOC_KM}/nhap/${draft.id}?ok=${ok}` : `${GOC_KM}?tt=nhap&ok=${ok}`);
     },
+    onError: () => { if (roi.dangHoi) roi.oLai(); },
   });
 
   // mỗi phần một mốc để cuộn tới chỗ còn thiếu; mở bảng cách tính rồi quay lại thì về đúng chỗ đang đứng
@@ -118,16 +122,19 @@ function FormCtkm({ dau, idNhap, limits }: { dau: OldForm; idNhap?: string; limi
   const bao = (b: Buoc) => soat && loi[b].length > 0 && <div className="dd-bao dd-bao-loi" role="alert"><ul>{loi[b].map((x) => <li key={x}>{b < 4 || x === 'moi_khach' || x === 'han_muc' ? t(`didong:ct.loi_${x}`) : x}</li>)}</ul></div>;
   const daKhai = tomTatTinh(t, fx);
 
+  const hoiRoi = <HoiRoiMan roi={roi} dangGhi={ghi.isPending} nhap={{ khoa: !duocGhi ? t('didong:ct.khong_quyen_ghi') : !ghi.isPending && BUOC.some((b) => loi[b].length) ? t('didong:roi.con_thieu') : undefined, luu: () => ghi.mutate('nhap') }} />;
+
   if (moTinh) return (
     <div className="dd-trang">
       <DauMan tieuDe={t(`didong:ct.b4_${f.type}`)} phu={`${t(`didong:ct.loai_${f.type}`)} · ${id ? key : t('didong:ct.tt_draft')}`} onVe={() => dongTinh()} />
       <main className="dd-than"><BuocCachTinh f={fx} setF={setF} set={set} veBuoc2={() => dongTinh(2)} /></main>
       <footer className="dd-chan"><button type="button" className="dd-nut" onClick={() => dongTinh()}>{t('didong:nm.xong')}</button></footer>
+      {hoiRoi}
     </div>
   );
   return (
     <div className="dd-trang">
-      <DauMan tieuDe={t(idNhap ? 'didong:ct.sua_ten' : 'didong:ct.b1_ten')} phu={`${t('didong:ct.man_goc')} · ${id ? key : t('didong:ct.tt_draft')}`} ve={idNhap ? `${GOC_KM}/nhap/${idNhap}` : GOC_KM} />
+      <DauMan tieuDe={t(idNhap ? 'didong:ct.sua_ten' : 'didong:ct.b1_ten')} phu={`${t('didong:ct.man_goc')} · ${id ? key : t('didong:ct.tt_draft')}`} onVe={roi.onVe} />
       <main className="dd-than dd-km-form">
         {!duocGhi && <div className="dd-bao dd-bao-loi">{t('didong:ct.khong_quyen_ghi')}</div>}
         <div ref={o1}>{bao(1)}<BuocLoai f={f} ma={key} khoaMa={!!id} set={set} onMa={(v) => { setGoMa(true); set({ key: v }); }} onLoai={(ty) => setF((x) => ({ ...x, type: ty }))} /></div>
@@ -148,6 +155,7 @@ function FormCtkm({ dau, idNhap, limits }: { dau: OldForm; idNhap?: string; limi
           <button type="button" className="dd-nut" disabled={!!chanGhi} title={chanGhi} onClick={() => bamGhi('gui')}>{t('didong:nm.gui_duyet')}</button>
         </div>
       </footer>
+      {hoiRoi}
     </div>
   );
 }
