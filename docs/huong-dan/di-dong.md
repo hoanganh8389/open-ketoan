@@ -78,12 +78,17 @@ App cửa hàng là giao diện điện thoại của phần mềm kế toán, m
 - Đường dẫn có mã đang xem (/m/xem-ton?ma=…): gửi link cho đồng nghiệp là mở đúng mã.
 
 ## Điều chuyển
-- Thẻ **Chờ nhận**: phiếu chuyển kho (KHO01) đã xuất tới chi nhánh đang làm, chưa nhận đủ. Chạm phiếu để nhận hàng.
+<!-- [2026-12-30 04:31 PM kiennt] NT-HT-007 — sát bản vẽ đợt 1: hai thẻ Phiếu chuyển, Đề nghị; lập phiếu trên điện thoại (đóng góp) -->
+- Thẻ **Phiếu chuyển**: phiếu chuyển kho (KHO01) chi nhánh đang làm gửi đi và nhận về trong 3 tháng gần đây, cộng mọi phiếu chưa nhận xong dù cũ hơn. Phiếu **Chờ nhận** và **Đang nhận** tới chi nhánh này xếp trên cùng, chạm để nhận hàng. Phiếu nhận thiếu ghi rõ thiếu bao nhiêu.
+- Phiếu khác chạm để xem từng dòng: xuất, đã nhận, còn chờ, các lần nhận. Phiếu **Nháp** chỉ xem, duyệt xuất ở KHO01 trên máy tính.
 <!-- [2026-12-24 05:13 PM kiennt] NT-HT-007 — theo thiết kế mới (đóng góp) -->
 - Nhận hàng: quét hoặc gõ mã để đánh dấu đã kiểm từng dòng, sửa số thực nhận. Dòng đã kiểm lên đầu, phần còn lại nằm ở **Chưa kiểm**; đếm đủ rồi thì bấm **Đánh dấu đủ** cho cả phần đó. Còn dòng chưa kiểm thì nút ở chân màn đưa tới đúng chỗ. Nhận thiếu / thừa phải ghi chú. Ngày nhận không trước ngày xuất. **Ghi nhận hàng** là cùng lệnh Nhận hàng của KHO01.
 <!-- [2026-12-24 02:59 PM kiennt] NT-HT-007 — danh sách, chi tiết, sửa tiếp phiếu nháp; form khuyến mại đủ ô (đóng góp) -->
-- Thẻ **Đã xuất**: phiếu chi nhánh này đã chuyển đi mà bên nhận chưa nhận đủ. Chạm phiếu để xem từng dòng: xuất, đã nhận, còn chờ, các lần nhận.
-- Thẻ **Đề nghị**: đề nghị chuyển kho (KHO04) 60 ngày gần nhất, chạm để xem hàng đề nghị và phiếu chuyển đã lập. Nút **+ Đề nghị**: chọn chi nhánh nhận, quét mã, nhập số lượng (không quá tồn tại shop), gửi đề nghị.
+- Thẻ **Đề nghị**: đề nghị chuyển kho (KHO04) 60 ngày gần nhất, chạm để xem hàng đề nghị và phiếu chuyển đã lập.
+- **+ Tạo phiếu**, chọn chiều ở đầu màn:
+  - **Chuyển hàng đi**: phiếu chuyển kho từ kho mặc định của chi nhánh đang làm. Chọn **Nơi nhận**, ngày xuất, tìm hoặc quét mã, nhập số lượng (không quá tồn kho xuất). **Ghi nháp** chưa trừ tồn; **Xuất kho** trừ tồn ngay, chỉ hiện với người có quyền duyệt xuất.
+  - **Xin hàng về**: đề nghị (KHO04) nơi khác chuyển hàng về chi nhánh đang làm. Chọn **Xin hàng từ**, nhập số lượng (không quá tồn nơi đó), **Gửi đề nghị**. Đề nghị không có nháp, được duyệt mới lập phiếu chuyển.
+- Trang chủ báo **Phiếu chuyển nhận lệch** cho cả nơi gửi và nơi nhận.
 
 ## Giá bán
 - Mặc định mở bảng giá gắn chi nhánh đang làm, không có thì bảng giá công ty. Đổi bảng ở ô **Bảng giá**.

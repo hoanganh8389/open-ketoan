@@ -9,9 +9,11 @@
  * Thêm riêng điện thoại: mỗi dòng phải được "kiểm" (quét mã / chạm / Nhận đủ) trước khi ghi — để không ghi nhận mà chưa xem.
  * Đề nghị chuyển kho (KHO04): chi nhánh đề nghị là bên XUẤT hàng = shop đang làm (máy chủ kiểm tồn kho mặc định của shop);
  * chi nhánh nhận chọn trong danh sách được phép (cùng cấp / cấp trên theo cơ cấu — API danh-muc).
+ * Lập phiếu (màn 3a): Chuyển hàng đi = phiếu chuyển kho KHO01 (không vượt tồn kho xuất); Xin hàng về = đề nghị KHO04 có bên xuất là nơi xin.
  * ============================================================================================================================
  */
 import { conCho, type CkDoc } from '@/phan-he/kho/chuyen-kho/api';
+import { soThieu } from './trangChu';
 
 type PhieuCk = Pick<CkDoc, 'id' | 'docNo' | 'docDate' | 'status' | 'fromBranchCode' | 'toBranchCode' | 'lines' | 'receipts'>;
 const dangDi = (d: Pick<CkDoc, 'status'>) => d.status === 'shipped' || d.status === 'receiving';
@@ -34,6 +36,32 @@ export function daNhanTheoDong(d: Pick<CkDoc, 'receipts' | 'status' | 'lines'>):
   const m: Record<string, number> = {};
   for (const r of d.receipts ?? []) if (r.kind === 'receipt') for (const l of r.lines) m[l.lineKey] = tron((m[l.lineKey] ?? 0) + l.qty);
   return m;
+}
+
+// [2026-12-30 04:28 PM kiennt] NT-HT-007 — sát bản vẽ đợt 1: tab Phiếu chuyển gồm cả phiếu đi và phiếu đến, số thiếu trên thẻ (đóng góp)
+/** Phiếu đang chờ chi nhánh `cn` nhận (mở màn kiểm hàng). */
+export const choCnNhan = (d: Pick<CkDoc, 'status' | 'toBranchCode'>, cn: string): boolean => dangDi(d) && d.toBranchCode === cn;
+
+/** Tab Phiếu chuyển: phiếu đi và phiếu đến của `cn`, bỏ trùng giữa hai lần gọi; phiếu chờ mình nhận trước (cũ trước), còn lại mới trước. Nháp của nơi khác chưa phải hàng đang đến nên không hiện. */
+export function phieuCuaChiNhanh<T extends PhieuCk>(docs: readonly T[], cn: string): T[] {
+  const ds = [...new Map(docs.map((d) => [d.id, d])).values()].filter((d) => d.fromBranchCode === cn || (d.toBranchCode === cn && d.status !== 'draft'));
+  const conLai = ds.filter((d) => !choCnNhan(d, cn)).sort((a, b) => b.docDate.localeCompare(a.docDate) || b.docNo.localeCompare(a.docNo));
+  return [...phieuChoNhan(ds, cn), ...conLai];
+}
+
+/** Phiếu nhận lệch của `cn` (đã nhận một phần, còn thiếu), cả bên nhận lẫn bên gửi; phiếu mình nhận trước. */
+export function phieuNhanLech<T extends PhieuCk>(docs: readonly T[], cn: string): T[] {
+  return [...phieuChoNhan(docs, cn), ...phieuDaXuat(docs, cn).filter((d) => d.toBranchCode !== cn)].filter((d) => d.status === 'receiving');
+}
+
+/** Số nhận thiếu hiện trên thẻ: đang nhận = phần còn chờ; đã nhận xong = xuất − thực nhận. Trạng thái khác = 0. */
+export function thieuCua(d: Pick<CkDoc, 'status' | 'lines' | 'receipts'>): { n: number; dvt: string } {
+  if (d.status === 'receiving') return soThieu(d);
+  if (d.status !== 'received') return { n: 0, dvt: '' };
+  const nhan = daNhanTheoDong(d);
+  const con = d.lines.map((l) => ({ n: Math.max(0, tron(l.qty - (nhan[l.lineKey] ?? 0))), dvt: l.unit })).filter((x) => x.n > 0);
+  const dvt = new Set(con.map((x) => x.dvt));
+  return { n: tron(con.reduce((a, x) => a + x.n, 0)), dvt: dvt.size === 1 ? con[0]!.dvt : '' };
 }
 
 /** Ngày nhận sớm nhất được chọn: lần nhận trước, chưa nhận lần nào thì ngày xuất. */
@@ -80,22 +108,50 @@ export function dongCuaMa(d: Pick<CkDoc, 'lines' | 'receipts'>, ma: string, daKi
 /* ------------------------------------------------------------------ đề nghị chuyển kho */
 
 export interface DongDeNghi { sku: string; name: string; unit: string; qty: number; ton: number | null }
-export type LoiDeNghi = 'chua_chon_ben_nhan' | 'chua_co_dong' | 'so_luong' | 'vuot_ton';
-
-/** Kiểm đề nghị như KHO04 (có chi nhánh nhận, có dòng, số > 0, tổng từng mã không vượt tồn kho xuất của shop); null = gửi được. */
-export function kiemDeNghi(benNhan: string, dong: readonly DongDeNghi[]): LoiDeNghi | null {
-  if (!benNhan) return 'chua_chon_ben_nhan';
-  if (!dong.length) return 'chua_co_dong';
-  if (dong.some((x) => !(x.qty > 0))) return 'so_luong';
-  const can = new Map<string, number>();
-  for (const x of dong) can.set(x.sku, (can.get(x.sku) ?? 0) + x.qty);
-  if (dong.some((x) => x.ton !== null && (can.get(x.sku) ?? 0) > x.ton + 1e-9)) return 'vuot_ton';
-  return null;
-}
-
 /** Quét / gõ thêm mã vào đề nghị: đã có thì cộng 1, chưa có thì thêm dòng số lượng 1. */
 export function themMaDeNghi(dong: readonly DongDeNghi[], ma: string): DongDeNghi[] {
   const i = dong.findIndex((x) => cungMa(x.sku, ma));
   if (i >= 0) return dong.map((x, k) => (k === i ? { ...x, qty: tron(x.qty + 1) } : x));
   return [...dong, { sku: ma, name: '', unit: '', qty: 1, ton: null }];
+}
+
+/* ------------------------------------------------------------------ lập phiếu (màn 3a) */
+// [2026-12-30 03:40 PM kiennt] NT-HT-007 — màn 3a lập phiếu: Chuyển hàng đi = phiếu chuyển kho KHO01, Xin hàng về = đề nghị KHO04 nhận về chi nhánh đang làm (đóng góp)
+
+/** di = Chuyển hàng đi (phiếu chuyển kho KHO01); ve = Xin hàng về (đề nghị KHO04, bên xuất là nơi xin, bên nhận là chi nhánh đang làm). */
+export type KieuLap = 'di' | 've';
+export type LoiDongLap = 'khong_co_ma' | 'so_luong' | 'vuot_ton';
+export type LoiLap = 'chua_co_dong' | 'khong_co_ma' | 'vuot_ton' | 'so_luong' | 'chua_chon_noi' | 'ngay';
+
+/** Lỗi của một dòng hàng: mã không có, số ≤ 0, vượt tồn (tồn chưa biết thì không kiểm). Mỗi mã một dòng (themMaDeNghi gộp) nên so từng dòng là so theo mã. */
+export function loiDongLap(x: Pick<DongDeNghi, 'qty' | 'ton'>, coMa: boolean): LoiDongLap | null {
+  if (!coMa) return 'khong_co_ma';
+  if (!(x.qty > 0)) return 'so_luong';
+  if (x.ton !== null && x.qty > x.ton + 1e-9) return 'vuot_ton';
+  return null;
+}
+
+/** Kiểm trước khi Ghi nháp / Xuất kho / Gửi đề nghị; null = gửi được. Thứ tự như nút chân màn của bản vẽ: chưa có hàng → vượt tồn → thiếu số lượng, rồi nơi và ngày. */
+export function kiemLapPhieu(noi: string, ngay: string, dong: readonly DongDeNghi[], khongCo: readonly string[]): LoiLap | null {
+  if (!dong.length) return 'chua_co_dong';
+  const loi = dong.map((x) => loiDongLap(x, !khongCo.some((m) => cungMa(m, x.sku))));
+  if (loi.includes('khong_co_ma')) return 'khong_co_ma';
+  if (loi.includes('vuot_ton')) return 'vuot_ton';
+  if (loi.includes('so_luong')) return 'so_luong';
+  if (!noi) return 'chua_chon_noi';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ngay)) return 'ngay';
+  return null;
+}
+
+/** Thân lệnh lập phiếu chuyển kho như KHO01: kho xuất / kho nhập để trống = kho mặc định của chi nhánh (máy chủ tự lấy), số phiếu máy chủ cấp, lô máy chủ tự lấy khi xuất. */
+export function thanPhieuChuyen(cn: string, noi: string, ngay: string, ghiChu: string, dong: readonly DongDeNghi[], mode: 'draft' | 'ship') {
+  return {
+    docNo: '', docDate: ngay, fromBranchCode: cn, fromWarehouse: '', toBranchCode: noi, toWarehouse: '', note: ghiChu.trim(), mode,
+    lines: dong.map((x, i) => ({ lineKey: String(i + 1), sku: x.sku, name: x.name || x.sku, unit: x.unit, qty: x.qty })),
+  };
+}
+
+/** Thân lệnh đề nghị xin hàng về: bên đề nghị (bên xuất) là nơi xin, bên nhận là chi nhánh đang làm — như "Đề nghị điều chuyển" từ Xem tồn. */
+export function thanXinHang(cn: string, noi: string, ghiChu: string, dong: readonly DongDeNghi[]) {
+  return { branchCode: noi, toBranchCode: cn, note: ghiChu.trim() || undefined, source: 'ketoan' as const, lines: dong.map((x) => ({ sku: x.sku, name: x.name || x.sku, unit: x.unit, qty: x.qty })) };
 }

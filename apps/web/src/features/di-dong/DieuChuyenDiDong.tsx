@@ -3,10 +3,11 @@
  * ============================================================================================================================
  * ĐIỀU CHUYỂN (/m/dieu-chuyen) — theo bản vẽ "Điều chuyển: nhận hàng"
  * ----------------------------------------------------------------------------------------------------------------------------
+ * Hai tab Phiếu chuyển · Đề nghị. Phiếu chuyển gồm cả phiếu đi và phiếu đến, 3 tháng gần đây cộng mọi phiếu chưa nhận xong; phiếu chờ mình nhận xếp trước.
  * Chờ nhận: phiếu KHO01 đã xuất tới shop → mở, kiểm từng dòng (quét mã / chạm / Đánh dấu đủ các dòng chưa kiểm), sửa số thực nhận, Ghi nhận hàng
  *           = POST /api/v1/kho/transfers/:id/receive y như hộp Nhận hàng của KHO01 (luật ở dieuChuyen.ts).
- * Đã xuất:  phiếu shop đã xuất đi, bên nhận chưa nhận đủ; chạm để xem chi tiết và các lần nhận (chỉ xem).
- * Đề nghị:  đề nghị chuyển kho KHO04 của shop; "+ Đề nghị" lập mới (shop là bên xuất) = POST /api/v1/m/de-nghi-dieu-chuyen/phieu.
+ * Phiếu khác: chạm để xem chi tiết và các lần nhận (chỉ xem); phiếu nháp duyệt xuất ở KHO01 trên máy tính.
+ * Đề nghị:  đề nghị chuyển kho KHO04 của shop. "+ Tạo phiếu" mở màn 3a (LapPhieuDiDong): Chuyển hàng đi / Xin hàng về.
  * Quyền như bản máy tính: nhận hàng theo nút receive của KHO01; xem / lập đề nghị theo nút read / create của KHO04.
  * ============================================================================================================================
  */
@@ -17,23 +18,29 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/lib/auth';
 import { date, num, today } from '@/lib/format';
-import { ckApi, conCho, STATUS_TEXT, type CkDoc } from '@/phan-he/kho/chuyen-kho/api';
+import { ckApi, conCho, type CkDoc } from '@/phan-he/kho/chuyen-kho/api';
 import { dnApi, DN_STATUS, type DnStatus } from '@/phan-he/kho/de-nghi/api';
 import { GOC_DI_DONG, quyenCua, useChuDiDong } from './khung';
-import { BangTin, DauMan, ManCho, Tuyen, laKhongQuyen, useCauLoi, useTenChiNhanh, useTenCn } from './KhungMan';
+import { BangTin, DauMan, ManCho, Tuyen, useCauLoi, useTenChiNhanh, useTenCn } from './KhungMan';
 import { HinhVe } from './HinhVe';
 import { QuetCamera } from './QuetCamera';
-import { daNhanTheoDong, dongCuaMa, kiemDeNghi, kiemNhan, ngayNhanMacDinh, ngayNhanSomNhat, phieuChoNhan, phieuDaXuat, thanNhan, themMaDeNghi, type DongDeNghi } from './dieuChuyen';
+import { choCnNhan, daNhanTheoDong, dongCuaMa, kiemNhan, ngayNhanMacDinh, ngayNhanSomNhat, phieuCuaChiNhanh, thanNhan, thieuCua } from './dieuChuyen';
+import { KY_3_THANG, khoangKy } from './nhapMua';
 
 const GOC = `${GOC_DI_DONG}/dieu-chuyen`;
 const soNhap = (s: string) => { const n = Number(s.replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) ? n : NaN; };
 const truNgay = (iso: string, n: number) => { const d = new Date(`${iso}T00:00:00`); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
-type Tab = 'cho' | 'xuat' | 'de-nghi';
+type Tab = 'phieu' | 'de-nghi';
 // [2026-12-24 02:41 PM kiennt] NT-HT-007 — Điều chuyển đúng bản vẽ: tab nằm trong đầu màn, thẻ phiếu, kiểm hàng từng thẻ; xem chi tiết phiếu đã xuất và đề nghị (đóng góp)
 const MAU_CK: Record<CkDoc['status'], string> = { draft: '', shipped: 'dd-tt-cam', receiving: 'dd-tt-cam', received: 'dd-tt-xanh', rejected: 'dd-tt-do', cancelled: 'dd-tt-do' };
 const MAU_DN: Record<DnStatus, string> = { pending: 'dd-tt-cam', approved: 'dd-tt-lam', converted: 'dd-tt-xanh', rejected: 'dd-tt-do', cancelled: '' };
 const Nhan = ({ mau, children }: { mau: string; children: string }) => <span className={`dd-nhan-tt ${mau}`}>{children}</span>;
+/** Trạng thái phiếu chuyển, chữ ngắn vừa thẻ điện thoại; phiếu đã xuất: nơi nhận thấy "Chờ nhận", nơi gửi thấy "Đã xuất". */
+function NhanCk({ d, cn }: { d: Pick<CkDoc, 'status' | 'toBranchCode' | 'adjust'>; cn: string }) {
+  const t = useChuDiDong();
+  return <Nhan mau={d.adjust ? 'dd-tt-cam' : MAU_CK[d.status]}>{t(d.adjust ? 'didong:dc.tt_adjust' : d.status === 'shipped' && d.toBranchCode === cn ? 'didong:dc.tt_cho_nhan' : `didong:dc.tt_${d.status}`)}</Nhan>;
+}
 
 /** Quyền xem / lập đề nghị chuyển kho như KHO04. */
 function useQuyenDn() {
@@ -53,39 +60,48 @@ export function DieuChuyenDiDong() {
   const { cn } = useTenCn();
   const tenCua = useTenChiNhanh();
   const [tham, setTham] = useSearchParams();
-  const tab = (tham.get('tab') as Tab) || 'cho';
   const quyen = useQuyenDn();
-  const q = useQuery({ queryKey: ['dd-ck', 'pending', cn], enabled: !!cn && tab !== 'de-nghi', queryFn: () => ckApi.list({ status: 'pending', branchCodes: cn }) });
-  const qDn = useDeNghi(tab === 'de-nghi' && quyen.xem);
+  const tab: Tab = tham.get('tab') === 'de-nghi' && quyen.xem ? 'de-nghi' : 'phieu';
+  // [2026-12-30 04:28 PM kiennt] NT-HT-007 — "+ Tạo phiếu" mở màn 3a (thay "+ Đề nghị" lập ngược chiều): hiện khi lập được phiếu chuyển kho hoặc đề nghị (đóng góp)
+  const { can } = useAuth();
+  const ckTao = quyenCua('kho.chuyen-kho', 'create');
+  const coTao = quyen.lap || (!!ckTao && can(ckTao));
+  // [2026-12-30 04:28 PM kiennt] NT-HT-007 — sát bản vẽ đợt 1: hai tab Phiếu chuyển · Đề nghị; phiếu 3 tháng gần đây cộng mọi phiếu chưa nhận xong dù cũ hơn (đóng góp)
+  const tu = khoangKy(KY_3_THANG, today()).from;
+  const qCho = useQuery({ queryKey: ['dd-ck', 'pending', cn], enabled: !!cn && tab === 'phieu', queryFn: () => ckApi.list({ status: 'pending', branchCodes: cn }) });
+  const qGan = useQuery({ queryKey: ['dd-ck', 'gan-day', cn, tu], enabled: !!cn && tab === 'phieu', queryFn: () => ckApi.list({ from: tu, branchCodes: cn }) });
+  const qDn = useDeNghi(tab === 'de-nghi');
   const cauLoi = useCauLoi();
-  const ds = tab === 'cho' ? phieuChoNhan(q.data ?? [], cn) : phieuDaXuat(q.data ?? [], cn);
+  const loi = qCho.error ?? qGan.error;
+  const ds = phieuCuaChiNhanh([...(qGan.data ?? []), ...(qCho.data ?? [])], cn);
   const thongBao = tham.get('ok');
 
   return (
     <div className="dd-trang">
-      <DauMan tieuDe={t('didong:dc.tieu_de')} phai={quyen.lap && <Link className="dd-vien-nut dd-vien-chinh" to={`${GOC}/de-nghi-moi`}>{t('didong:dc.de_nghi_moi')}</Link>}>
+      <DauMan tieuDe={t('didong:dc.tieu_de')} phai={coTao && <Link className="dd-vien-nut dd-vien-chinh" to={`${GOC}/tao${tab === 'de-nghi' ? '?kieu=ve' : ''}`}>{t('didong:dc.tao_phieu')}</Link>}>
         <div className="dd-tab" role="tablist">
-          {(['cho', 'xuat', ...(quyen.xem ? ['de-nghi'] : [])] as Tab[]).map((k) => (
-            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTham({ tab: k })}>{t(`didong:dc.tab_${k.replace('-', '_')}`)}</button>
+          {(['phieu', ...(quyen.xem ? ['de-nghi'] : [])] as Tab[]).map((k) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTham(k === 'phieu' ? {} : { tab: k })}>{t(`didong:dc.tab_${k.replace('-', '_')}`)}</button>
           ))}
         </div>
       </DauMan>
       <main className="dd-than">
         {thongBao && <div className="dd-bao dd-bao-tot" role="status">{thongBao}</div>}
-        {tab !== 'de-nghi' ? (
+        {tab === 'phieu' ? (
           <>
-            {q.isLoading && <div className="dd-tai">{t('didong:dang_tai')}</div>}
-            {q.isError && <div className="dd-bao dd-bao-loi">{cauLoi(q.error)}</div>}
-            {q.isSuccess && !ds.length && <p className="dd-mo">{t(tab === 'cho' ? 'didong:dc.cho_rong' : 'didong:dc.xuat_rong')}</p>}
+            {(qCho.isLoading || qGan.isLoading) && <div className="dd-tai">{t('didong:dang_tai')}</div>}
+            {!!loi && <div className="dd-bao dd-bao-loi">{cauLoi(loi)}</div>}
+            {qCho.isSuccess && qGan.isSuccess && !ds.length && <p className="dd-mo">{t('didong:dc.phieu_rong')}</p>}
             <ul className="dd-ds">
               {ds.map((d) => {
-                const cho = conCho(d);
+                const den = d.toBranchCode === cn;
+                const thieu = thieuCua(d);
                 return (
                   <li key={d.id}>
-                    <Link className="dd-the-phieu" to={`${GOC}/${tab === 'cho' ? 'nhan' : 'xuat'}/${d.id}`}>
-                      <div><b>{d.docNo}</b><Nhan mau={MAU_CK[d.status]}>{STATUS_TEXT[d.status]}</Nhan></div>
-                      <Tuyen tu={tenCua(d.fromBranchCode)} den={tenCua(d.toBranchCode)} />
-                      <span className="dd-dong-phu">{t('didong:dc.xuat_ngay', { ngay: date(d.docDate), n: d.lines.filter((l) => (cho[l.lineKey] ?? 0) > 0).length })}</span>
+                    <Link className="dd-the-phieu" to={`${GOC}/${choCnNhan(d, cn) ? 'nhan' : 'xuat'}/${d.id}`}>
+                      <div><b>{d.docNo}</b><NhanCk d={d} cn={cn} /></div>
+                      <span>{t(den ? 'didong:dc.tu_noi' : 'didong:dc.den_noi', { noi: tenCua(den ? d.fromBranchCode : d.toBranchCode) })}</span>
+                      <span className="dd-dong-phu">{date(d.docDate)} · {t('didong:dc.so_dong', { n: d.lines.length })}{thieu.n > 0 && <em> · {t('didong:dc.thieu_n', { n: num(thieu.n), dvt: thieu.dvt }).trim()}</em>}</span>
                     </Link>
                   </li>
                 );
@@ -102,7 +118,7 @@ export function DieuChuyenDiDong() {
                 <li key={p.id}>
                   <Link className="dd-the-phieu" to={`${GOC}/de-nghi/${p.id}`}>
                     <div><b>{p.docNo}</b><Nhan mau={MAU_DN[p.status]}>{DN_STATUS[p.status] ?? p.statusLabel}</Nhan></div>
-                    <Tuyen tu={tenCua(p.branchCode)} den={p.toBranchName || p.toBranchCode} />
+                    <span>{p.toBranchCode === cn ? t('didong:dc.tu_noi', { noi: tenCua(p.branchCode) }) : t('didong:dc.den_noi', { noi: p.toBranchName || p.toBranchCode })}</span>
                     <span className="dd-dong-phu">{date(p.docDate)} · {t('didong:dc.so_dong', { n: p.totalItems })}{p.transfer ? ` · ${p.transfer.docNo}` : ''}</span>
                   </Link>
                 </li>
@@ -117,11 +133,12 @@ export function DieuChuyenDiDong() {
 
 /* ------------------------------------------------------------------ xem chi tiết */
 
-/** Phiếu shop đã xuất: xuất / đã nhận / còn chờ từng dòng và các lần nhận. Chỉ xem. */
+/** Chi tiết một phiếu chuyển: xuất / đã nhận / còn chờ từng dòng và các lần nhận; phiếu chưa xuất hoặc đã bỏ chỉ có số lượng. Chỉ xem. */
 export function DaXuatDiDong() {
   const t = useChuDiDong();
   const { id = '' } = useParams<{ id: string }>();
-  const ve = `${GOC}?tab=xuat`;
+  const ve = GOC;
+  const { cn } = useTenCn();
   const tenCua = useTenChiNhanh();
   const cauLoi = useCauLoi();
   const q = useQuery({ queryKey: ['dd-ck', 'mot', id], queryFn: () => ckApi.get(id) });
@@ -130,14 +147,16 @@ export function DaXuatDiDong() {
   if (!d) return <ManCho tieuDe={t('didong:dc.tieu_de')} ve={ve} loi={q.isError ? cauLoi(q.error) : undefined} />;
   const cho = conCho(d);
   const nhan = daNhanTheoDong(d);
+  const coXuat = d.status === 'shipped' || d.status === 'receiving' || d.status === 'received';
   return (
     <div className="dd-trang">
-      <DauMan tieuDe={d.docNo} ve={ve} phai={<Nhan mau={MAU_CK[d.status]}>{STATUS_TEXT[d.status]}</Nhan>} />
+      <DauMan tieuDe={d.docNo} ve={ve} phai={<NhanCk d={d} cn={cn} />} />
       <main className="dd-than">
         <section className="dd-khoi">
           <Tuyen tu={tenCua(d.fromBranchCode)} den={tenCua(d.toBranchCode)} />
           <BangTin dong={[[t('didong:dc.ngay_xuat'), date(d.docDate)], [t('didong:dc.kho_xuat'), d.fromWarehouse], [t('didong:dc.kho_nhan'), d.toWarehouse], [t('didong:dc.theo_de_nghi'), deNghi?.docNo], [t('didong:dc.ghi_chu'), d.note]]} />
         </section>
+        {d.status === 'draft' && <div className="dd-bao">{t('didong:dc.nhap_may_tinh')}</div>}
         <h2 className="dd-muc">{t('didong:dc.hang_chuyen', { n: d.lines.length })}</h2>
         <ul className="dd-ds">
           {d.lines.map((l) => {
@@ -146,11 +165,11 @@ export function DaXuatDiDong() {
             return (
               <li key={l.lineKey} className="dd-the-hang dd-the-doc">
                 <span className="dd-ten"><b>{l.name || l.sku}</b><span>{[l.sku, l.unit, lo && t('didong:nm.lo', { lo })].filter(Boolean).join(' · ')}</span></span>
-                <span className="dd-ba">
+                {!coXuat ? <span className="dd-ba"><span>{t('didong:dc.so_luong')}<b>{num(l.qty)}</b></span></span> : <span className="dd-ba">
                   <span>{t('didong:dc.xuat')}<b>{num(l.qty)}</b></span>
                   <span>{t('didong:dc.da_nhan_so')}<b className="dd-xanh">{num(nhan[l.lineKey] ?? 0)}</b></span>
                   <span>{t('didong:dc.con_cho_so')}<b className={con ? 'dd-cam' : undefined}>{num(con)}</b></span>
-                </span>
+                </span>}
               </li>
             );
           })}
@@ -260,7 +279,7 @@ function NhanHangForm({ doc }: { doc: CkDoc }) {
       <DauMan tieuDe={t('didong:dc.nhan_tieu_de')} ve={GOC} />
       <main className="dd-than">
         <section className="dd-khoi">
-          <div className="dd-muc-hang"><b className="dd-so">{doc.docNo}</b><Nhan mau={MAU_CK[doc.status]}>{STATUS_TEXT[doc.status]}</Nhan></div>
+          <div className="dd-muc-hang"><b className="dd-so">{doc.docNo}</b><NhanCk d={doc} cn={doc.toBranchCode} /></div>
           <Tuyen tu={tenCua(doc.fromBranchCode)} den={`${tenCua(doc.toBranchCode)}${doc.toWarehouse ? ` · ${doc.toWarehouse}` : ''}`} />
           <p className="dd-mo">{t('didong:dc.xuat_ngay', { ngay: date(doc.docDate), n: dong.length })}</p>
         </section>
@@ -312,85 +331,6 @@ function NhanHangForm({ doc }: { doc: CkDoc }) {
         {!conDong && lyDo && <span className="dd-mo">{lyDo}</span>}
       </footer>
       {quetMo && <QuetCamera onDong={() => setQuetMo(false)} onMa={quet} />}
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ lập đề nghị */
-
-export function DeNghiMoiDiDong() {
-  const t = useChuDiDong();
-  const nav = useNavigate();
-  const qc = useQueryClient();
-  const cauLoi = useCauLoi();
-  const { cn } = useTenCn();
-  const dm = useQuery({ queryKey: ['dd-dn', 'danh-muc', cn], enabled: !!cn, queryFn: () => dnApi.danhMuc(cn) });
-  const [benNhan, setBenNhan] = useState('');
-  const [khoNhan, setKhoNhan] = useState('');
-  const [ghiChu, setGhiChu] = useState('');
-  const [dong, setDong] = useState<DongDeNghi[]>([]);
-  const [go, setGo] = useState<Record<string, string>>({});
-  const [quetMo, setQuetMo] = useState(false);
-  const skus = dong.map((x) => x.sku);
-  const hang = useQuery({ queryKey: ['dd-dn', 'hang', cn, skus.join(',')], enabled: !!cn && skus.length > 0, queryFn: () => dnApi.hang(cn, skus) });
-  const info = new Map((hang.data ?? []).map((h) => [h.sku.toUpperCase(), h]));
-  const dongDu = dong.map((x) => { const h = info.get(x.sku.toUpperCase()); return h ? { ...x, sku: h.sku, name: h.name, unit: h.unit, ton: h.stock } : x; });
-  const khongCo = hang.isSuccess ? dongDu.filter((x) => !info.has(x.sku.toUpperCase())).map((x) => x.sku) : [];
-  const loi = khongCo.length ? 'khong_co_ma' : kiemDeNghi(benNhan, dongDu);
-  const khoCuaBen = (dm.data?.receiveWarehouses ?? []).filter((w) => w.branchCode === benNhan);
-  const m = useMutation({
-    mutationFn: () => dnApi.save({ branchCode: cn, toBranchCode: benNhan, toWarehouseCode: khoNhan || undefined, note: ghiChu.trim() || undefined, source: 'ketoan', lines: dongDu.map((x) => ({ sku: x.sku, name: x.name, unit: x.unit, qty: x.qty })) }),
-    onSuccess: (p) => { void qc.invalidateQueries({ queryKey: ['dd-dn'] }); nav(`${GOC}?tab=de-nghi&ok=${encodeURIComponent(t('didong:dc.da_gui_de_nghi', { so: p.docNo }))}`, { replace: true }); },
-  });
-  return (
-    <div className="dd-trang">
-      <DauMan tieuDe={t('didong:dc.de_nghi_tieu_de')} ve={`${GOC}?tab=de-nghi`} />
-      <main className="dd-than">
-        {dm.isError && <div className="dd-bao dd-bao-loi">{laKhongQuyen(dm.error) ? t('didong:chung.khong_quyen') : cauLoi(dm.error)}</div>}
-        <section className="dd-khoi">
-          <label className="dd-o"><span>{t('didong:dc.chi_nhanh_nhan')} <span className="dd-sao">*</span></span>
-            <select value={benNhan} onChange={(e) => { const c = e.target.value; setBenNhan(c); const ws = (dm.data?.receiveWarehouses ?? []).filter((w) => w.branchCode === c); setKhoNhan(ws.find((w) => w.isDefault)?.code ?? (ws.length === 1 ? ws[0]!.code : '')); }}>
-              <option value="">{t('didong:dc.chon_chi_nhanh_nhan')}</option>
-              {(dm.data?.receiveBranches ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} · {b.name}</option>)}
-            </select>
-          </label>
-          {khoCuaBen.length > 1 && (
-            <label className="dd-o">{t('didong:dc.kho_nhap')}
-              <select value={khoNhan} onChange={(e) => setKhoNhan(e.target.value)}>
-                <option value="">{t('didong:dc.kho_mac_dinh')}</option>
-                {khoCuaBen.map((w) => <option key={w.code} value={w.code}>{w.code} · {w.name}</option>)}
-              </select>
-            </label>
-          )}
-          <label className="dd-o">{t('didong:dc.ghi_chu')}<input maxLength={500} value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} /></label>
-        </section>
-        <div className="dd-muc-hang">
-          <h2 className="dd-muc">{t('didong:dc.hang_de_nghi_n', { n: dong.length })}</h2>
-          <button type="button" className="dd-nut-nho dd-nut-kiem" onClick={() => setQuetMo(true)}><HinhVe k="quet" co={16} />{t('didong:chung.quet_them')}</button>
-        </div>
-        <ul className="dd-ds">
-          {dongDu.map((x, k) => {
-            const vuot = x.ton !== null && x.qty > x.ton;
-            const sai = khongCo.includes(x.sku);
-            return (
-              <li key={`${x.sku}-${k}`} className={`dd-the-hang${vuot || sai ? ' dd-lech' : ''}`}>
-                <span className="dd-ten"><b>{x.name || x.sku}</b><span>{x.sku}{x.ton !== null ? ` · ${t('didong:dc.ton_shop', { n: num(x.ton), dvt: x.unit })}` : ''}{sai ? ` · ${t('didong:dc.khong_co_ma')}` : ''}</span></span>
-                <label className="dd-thuc-nhan">
-                  <input inputMode="decimal" value={go[x.sku] ?? String(x.qty)} aria-label={t('didong:dc.so_luong')}
-                    onChange={(e) => { const s = e.target.value; setGo((g) => ({ ...g, [x.sku]: s })); const n = soNhap(s); setDong((d) => d.map((y) => (y.sku === x.sku ? { ...y, qty: Number.isNaN(n) ? 0 : n } : y))); }} />
-                </label>
-                <button type="button" className="dd-bo" aria-label={t('didong:chung.bo')} title={t('didong:chung.bo')} onClick={() => setDong((d) => d.filter((y) => y.sku !== x.sku))}>×</button>
-              </li>
-            );
-          })}
-        </ul>
-        {!dong.length && <button type="button" className="dd-trong" onClick={() => setQuetMo(true)}>{t('didong:chung.quet_hoac_go')}</button>}
-        {m.isError && <div className="dd-bao dd-bao-loi">{cauLoi(m.error)}</div>}
-      </main>
-      <footer className="dd-chan">
-        <button type="button" className="dd-nut" disabled={!!loi || m.isPending || hang.isFetching} title={m.isPending ? t('didong:chung.dang_ghi') : hang.isFetching ? t('didong:dang_tai') : loi ? t(`didong:dc.loi_dn_${loi}`) : undefined} onClick={() => m.mutate()}>{t('didong:dc.gui_de_nghi')}</button>
-      </footer>
-      {quetMo && <QuetCamera onDong={() => setQuetMo(false)} onMa={(x) => { setQuetMo(false); setGo((g) => { const { [x]: _bo, ...con } = g; return con; }); setDong((d) => themMaDeNghi(d, x)); }} />}
     </div>
   );
 }

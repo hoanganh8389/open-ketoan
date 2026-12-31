@@ -514,3 +514,21 @@ button.dd-the-hang:disabled { cursor: default; }
 .dd-app .dd-tc-chuong .bz-bell-pop li small { display: block; color: var(--dd-phu); }
 .dd-app .dd-tc-chuong .bz-bell-dot { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 4px; background: var(--dd-chinh); }
 .dd-app .dd-tc-chuong .bz-bell-dot.bz-off { background: transparent; }
+/* [2026-12-30 04:05 PM kiennt] NT-HT-007 — màn 3a lập phiếu điều chuyển (đóng góp) */
+.dd-app .dd-chieu button { height: 44px; font-size: 14px; }
+.dd-lp-cua-toi b { font-size: 14px; font-weight: 600; color: var(--dd-chu); }
+.dd-lp-cua-toi { order: 1; }
+.dd-lp-noi { order: 2; }
+.dd-lp-ngay { order: 4; }
+.dd-lp-ve .dd-lp-cua-toi { order: 3; }
+.dd-lp-loi { color: #c2410c; }
+.dd-lp-dong { gap: 6px; padding: 10px 14px 12px; }
+.dd-lp-dau { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dd-lp-dau .dd-bo { width: 44px; height: 44px; margin-right: -12px; }
+.dd-lp-so { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.dd-lp-goi-y { flex: 1; text-align: right; font-size: 12px; color: var(--dd-phu); }
+.dd-lp-goi-y.dd-lp-loi { color: #c2410c; }
+.dd-buoc-so.dd-buoc-loi { border-color: #c2410c; }
+.dd-lp-bat-buoc { font-size: 12px; }
+/* nút chính bị khoá: nền xám, chữ là lý do khoá (bản vẽ 3a) */
+.dd-nut.dd-lp-chinh:disabled { background: #e2e8f0; color: #334155; opacity: 1; }
