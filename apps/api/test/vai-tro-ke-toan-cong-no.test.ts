@@ -27,7 +27,7 @@ const phieu = (kind: 'order' | 'receipt', branchCode: string) => ({
   kind, docDate: '2026-12-10', branchCode, partnerCode: 'NCC-CN', priceIncludesVat: false, orderDiscount: {},
   lines: [{ lineKey: `l${++n}`, sku: 'CN-1', name: 'Hàng thử', unit: 'Lon', taxCode: 'V08', qty: 10, price: 100000, lineType: 'buy' }],
 });
-const quyTrinhDon = (on: boolean) => chu('PUT', '/api/v1/approval-flows/mua-hang.order', { type: 'mua-hang.order', on, levels: {}, reason: 'Phép thử vai trò' });
+const quyTrinh = (type: 'mua-hang.order' | 'mua-hang.receipt', on: boolean) => chu('PUT', `/api/v1/approval-flows/${type}`, { type, on, levels: {}, selfApprove: false, reason: 'Phép thử vai trò' });
 const dong = (docId: string) => db.selectFrom('purchase_documents').select(['status', 'created_by', 'data']).where('tenant_id', '=', tid).where('id', '=', docId).executeTakeFirstOrThrow();
 const suKien = async () => (await db.selectFrom('accounting_events').select('id').where('tenant_id', '=', tid).execute()).length;
 
@@ -99,6 +99,38 @@ describe('Kế toán công nợ — giữ nguyên', () => {
   });
 });
 
+// [2026-12-31 10:21 PM Johnny Chu - Chu Hoàng Anh] NGUOI-LAP-KHONG-DUYET — câu 7 đã chốt 31/12: ba ca hiện trạng "tự duyệt được" đổi thành luật chặn
+describe('Câu 7 đã chốt — người lập không tự duyệt', () => {
+  it('quy trình tắt: người kiêm Mua hàng + Công nợ lập đơn rồi tự duyệt thì bị chặn', async () => {
+    data(await quyTrinh('mua-hang.order', false));
+    const u = `${bang}/${data(await as('kiem', 'POST', bang, phieu('order', 'CN01'))).id}`;
+    data(await as('kiem', 'POST', `${u}/submit`));
+    const r = await as('kiem', 'POST', `${u}/approve`);
+    expect(r.status).toBe(403);
+    expect(JSON.stringify(r.body)).toContain('người lập');
+    expect((await dong(u.split('/').pop()!)).status).toBe('pending_approval');
+  });
+
+  it('quy trình bật: người lập không tự kiểm cấp 1', async () => {
+    data(await quyTrinh('mua-hang.order', true));
+    const u = `${bang}/${data(await as('kiem', 'POST', bang, phieu('order', 'CN01'))).id}`;
+    data(await as('kiem', 'POST', `${u}/submit`));
+    const r = await as('kiem', 'POST', `${u}/step`, { action: 'check' });
+    expect(r.status).toBe(403);
+    expect(JSON.stringify(r.body)).toContain('người lập');
+  });
+
+  it('Kế toán trưởng lập phiếu nhập rồi tự duyệt: bị chặn, không ghi sổ', async () => {
+    data(await quyTrinh('mua-hang.receipt', false));
+    const truoc = await suKien();
+    const u = `${bang}/${data(await as('truong', 'POST', bang, phieu('receipt', 'CN01'))).id}`;
+    data(await as('truong', 'POST', `${u}/submit`));
+    expect((await as('truong', 'POST', `${u}/approve`)).status).toBe(403);
+    expect((await dong(u.split('/').pop()!)).status).toBe('pending_approval');
+    expect(await suKien()).toBe(truoc);
+  });
+});
+
 describe('Hiện trạng chờ BA quyết — không phải mong đợi đã duyệt', () => {
   it('câu 1: giữ vai trò toàn đơn vị thì thêm, đổi tên được chi nhánh; ở một chi nhánh thì không', async () => {
     expect((await as('congNoToan', 'POST', '/api/v1/branches', { code: 'CN09', name: 'Chi nhánh 09' })).status).toBe(201);
@@ -126,37 +158,6 @@ describe('Hiện trạng chờ BA quyết — không phải mong đợi đã duy
     const yc = await as('congNoA', 'POST', '/api/v1/payment-requests', { requestDate: '2026-12-10', branchCode: 'CN01', partnerCode: 'NCC-CN', amount: 1_000_000 });
     expect(yc.status).toBe(403);
     expect(JSON.stringify(yc.body)).toContain('documents:write');
-  });
-
-  it('câu 7, 9: quy trình tắt, người kiêm Mua hàng + Công nợ tự lập, tự duyệt được đơn', async () => {
-    data(await quyTrinhDon(false));
-    const u = `${bang}/${data(await as('kiem', 'POST', bang, phieu('order', 'CN01'))).id}`;
-    data(await as('kiem', 'POST', `${u}/submit`));
-    data(await as('kiem', 'POST', `${u}/approve`));
-    const d = await dong(u.split('/').pop()!);
-    expect(d.status).toBe('approved');
-    expect((d.data as { approvedActor?: string }).approvedActor).toBe(d.created_by);
-  });
-
-  it('câu 7, 8: quy trình bật, người lập tự kiểm được cấp 1; bước Duyệt đơn chặn vì thiếu quyền', async () => {
-    data(await quyTrinhDon(true));
-    const u = `${bang}/${data(await as('kiem', 'POST', bang, phieu('order', 'CN01'))).id}`;
-    data(await as('kiem', 'POST', `${u}/submit`));
-    data(await as('kiem', 'POST', `${u}/step`, { action: 'check' }));
-    const r = await as('kiem', 'POST', `${u}/approve`);
-    expect(r.status).toBe(403);
-    expect(JSON.stringify(r.body)).toContain('chưa được giao');
-  });
-
-  it('câu 7: quy trình phiếu nhập tắt, Kế toán trưởng tự lập, tự duyệt được và phiếu ghi sổ', async () => {
-    const truoc = await suKien();
-    const u = `${bang}/${data(await as('truong', 'POST', bang, phieu('receipt', 'CN01'))).id}`;
-    data(await as('truong', 'POST', `${u}/submit`));
-    data(await as('truong', 'POST', `${u}/approve`));
-    const d = await dong(u.split('/').pop()!);
-    expect(d.status).toBe('approved');
-    expect((d.data as { approvedActor?: string }).approvedActor).toBe(d.created_by);
-    expect(await suKien()).toBeGreaterThan(truoc);
   });
 
   it('câu 10: Kế toán tổng hợp có quyền duyệt, xoá không khai trong vai trò (kéo theo documents:write)', async () => {
