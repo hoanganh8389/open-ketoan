@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db } from '../src/db/client.js';
 import { listActions } from '../src/core/actions.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { duyetMcp, call, setupTenant, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx;
 let tenantId = '';
@@ -57,6 +57,7 @@ describe('accounting.journal.post — phiếu kế toán nháp chờ duyệt', (
     expect(lines.reduce((s, l) => s + l.credit, 0)).toBe(150000);
     expect(await eventOf('manual:manual:PK-AI-01')).toBeUndefined();
 
+    await duyetMcp(ctx, p.structuredContent.data.confirm_token, 'accounting.journal.post', args);
     const done = await tool('accounting.journal.post', args, { confirm_token: p.structuredContent.data.confirm_token, client: 'claude' });
     expect(done.structuredContent).toMatchObject({ success: true, data: { status: 'done', result: { docNo: 'PK-AI-01', status: 'pending', entries: [] } } });
     const ev = await eventOf('manual:manual:PK-AI-01');
@@ -92,6 +93,7 @@ describe('accounting.journal.post — phiếu kế toán nháp chờ duyệt', (
   it('huỷ phiếu nháp: không đảo bút toán nào, duyệt sau đó bị từ chối', async () => {
     const args = { voucher: voucher({ docNo: 'PK-AI-03' }) };
     const p = await tool('accounting.journal.post', args);
+    await duyetMcp(ctx, p.structuredContent.data.confirm_token, 'accounting.journal.post', args);
     await tool('accounting.journal.post', args, { confirm_token: p.structuredContent.data.confirm_token });
     const ev = (await eventOf('manual:manual:PK-AI-03'))!;
     const c = await call(ctx, 'POST', '/api/v1/documents/cancel', { docKey: ev.doc_key, reason: 'Kế toán không đồng ý đề xuất' });

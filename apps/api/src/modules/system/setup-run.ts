@@ -22,6 +22,7 @@ import { defineAction, listActions, runAction, type AnyActionDef } from '@bizcit
 import { queryBool } from '@bizcity/platform/core/http';
 import { currentRequest, withRequestContext } from '@bizcity/platform/core/request-context';
 import { STANDARD } from '../../core/version.js';
+import { trongDonVi } from '../auth/trong-don-vi.js';
 import { tenantEmptiness } from './setup-status.js';
 
 export const STALE_MINUTES = 5;
@@ -436,9 +437,12 @@ export async function createSampleTenantOnDemand(auth: AuthContext, presetId: st
       const me = await sql<{ email: string; password_hash: string }>`SELECT email, password_hash FROM users WHERE id = ${userId} AND tenant_id = ${auth.tenantId}`.execute(conn);
       if (!me.rows[0]) throw Errors.notFound('người dùng đang đăng nhập');
       const r = await seedTenantFn!({ tenantCode: code, tenantName: 'Công ty Mẫu (dữ liệu hư cấu)', adminEmail: me.rows[0].email, adminPasswordHash: me.rows[0].password_hash, isSample: true });
-      const owner = await ownerAuth(r.tenantId, r.adminEmail);
-      const { run } = await startRun(owner, presetId, `sample-tenant:${r.tenantId}`);
-      return { tenantCode: code, auth: owner, run };
+      // [2026-12-28 11:18 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — đơn vị mẫu khác đơn vị của người bấm: làm việc trong đúng đơn vị mẫu (RLS đóng, 0039)
+      return trongDonVi(r.tenantId, async () => {
+        const owner = await ownerAuth(r.tenantId, r.adminEmail);
+        const { run } = await startRun(owner, presetId, `sample-tenant:${r.tenantId}`);
+        return { tenantCode: code, auth: owner, run };
+      });
     } finally {
       await sql`SELECT pg_advisory_unlock(hashtext('setup:sample-tenant'))`.execute(conn);
     }
@@ -453,7 +457,10 @@ export async function createSampleTenant(opts: { presetId: string; code: string;
     return { created: false, tenantId: String(had.rows[0].id), adminEmail: null, run: null };
   }
   const r = await seedTenant({ tenantCode: opts.code, tenantName: 'Công ty Mẫu (dữ liệu hư cấu)', adminPassword: opts.adminPassword, isSample: true });
-  const auth = await ownerAuth(r.tenantId, r.adminEmail);
-  const { run } = await startRun(auth, opts.presetId, `sample-tenant:${r.tenantId}`);
-  return { created: true, tenantId: r.tenantId, adminEmail: r.adminEmail, run: await executeRun(auth, run) };
+  // [2026-12-28 11:18 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — job cài chạy ngoài yêu cầu HTTP: gắn đơn vị mẫu cho cả việc nạp gói
+  return trongDonVi(r.tenantId, async () => {
+    const auth = await ownerAuth(r.tenantId, r.adminEmail);
+    const { run } = await startRun(auth, opts.presetId, `sample-tenant:${r.tenantId}`);
+    return { created: true, tenantId: r.tenantId, adminEmail: r.adminEmail, run: await executeRun(auth, run) };
+  });
 }
