@@ -11,7 +11,7 @@
 // [2026-12-22 03:45 PM Nguyễn Văn Thủy] HT12-CHUAN — Thêm phân quyền ngay trên bảng (Mã, Tên, không vai trò nền), Lưu ghi thẳng không hộp hỏi; nhóm báo cáo bấm +/− được, nút Mở rộng toàn bộ (đóng góp)
 // [2026-12-22 05:00 PM Nguyễn Văn Thủy] HT12-CHUAN — Thêm / Sửa / Xem cùng một khuôn (Mã, Tên ở đầu, sửa tên tại chỗ), tick sẵn khi Nhân bản / Dùng mẫu, ghi theo lô; XemQuyen cho quyền thực tế của một người (đóng góp)
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { ErrorBox, Loading, Modal, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { ErrorBox, Loading, Modal, errorText, useApi, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
 import { cellOf, FS, laVaiTroNen, needsPassword, fromCoreRole, roleLabel, rolePath, TENANT_KEY_RE, toTenantKey, type CoreRoleDetail, type MatrixData, type MatrixPermission } from '../lib/matrix';
 import { planGrid } from '../lib/grid';
 import { deniedByRole, planRestriction, sourceOf, type ManHinhDef } from '../lib/man-hinh-grid';
@@ -19,7 +19,7 @@ import { dungBangQuyen, khoaCot, khoaKhoi, trangThai, type Dong, type Khoi } fro
 import { suaNhom, taoNhom } from '../lib/luu-quyen';
 import { LoiSo, useDongSo } from '../lib/permission-rows';
 import { NutNhapExcel } from './BangKeQuyen';
-import type { KetQuaNhap } from '../lib/bang-ke-quyen';
+import { ngoaiTep, type KetQuaNhap } from '../lib/bang-ke-quyen';
 
 const BORDER = '1px solid rgba(100,116,139,.2)';
 const HEAD_BG = '#e6f4f1';
@@ -148,6 +148,7 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
   const api = useApi();
   const dsNhay = useNhayCam();
   const qc = useQueryClient();
+  const { t } = useT();
   const moi = roleId === MOI;
   const matrix = useQuery({ queryKey: ['phan-quyen', 'matrix'], queryFn: () => api.get<MatrixData>('/api/v1/roles/matrix') });
   const screens = useDongSo();
@@ -220,6 +221,7 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
     source: (k) => (moi || cam || want.has(k) ? null : sourceOf(m, role, detail.data, k)),
     mo: mk.mo, bat: mk.bat, datMo: mk.datMo, dinh,
   };
+  const ngoai = nhap ? ngoaiTep(m.permissions, nhap) : [];
   const plan = moi ? null : cam ? planRestriction(detail.data, want) : planGrid(m, role, detail.data, want);
   const doiTen = !moi && ten !== null && ten.trim() !== role.label && ten.trim().length > 0;
   const duocLuu = moi ? TENANT_KEY_RE.test(toTenantKey(maHien)) && tenHien.trim().length > 0 : !!plan?.ops.length || doiTen;
@@ -304,6 +306,13 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
       {cam ? <p style={{ marginTop: 8, fontSize: FS.body, background: CAM_BG, padding: '6px 10px', borderRadius: 6 }}>Vai trò <strong>Hạn chế</strong>: ô được tick là <strong>CẤM</strong> thao tác đó.</p> : null}
       {loi ? <ErrorBox error={loi} /> : null}
       {nhap ? <p className="muted" style={{ marginTop: 8, fontSize: FS.body }}>Đã điền theo cột <b>{nhap.cot}</b> của tệp — xem lại rồi bấm <b>Lưu</b>.{nhap.loi.length ? ` Bỏ qua ${nhap.loi.length} ô: ${nhap.loi.slice(0, 3).join('; ')}${nhap.loi.length > 3 ? '…' : ''}` : ''}</p> : null}
+      {/* [2026-12-30 10:51 PM Johnny Chu - Chu Hoàng Anh] HT12-NHAP-COT — quyền chung của lõi (khoá kỳ, đọc sổ cái, quản lý người dùng…) không có dòng trong tệp: nói rõ, tick giữ như trên màn */}
+      {ngoai.length ? (
+        <details className="alert alert-warn" style={{ marginTop: 8, fontSize: FS.body }}>
+          <summary>{t('phan-quyen:nhap.ngoai_tep', { so: ngoai.length, bat: ngoai.filter((p) => now(p.key)).length })}</summary>
+          <ul style={{ margin: '6px 0 0' }}>{ngoai.map((p) => <li key={p.key}>{p.label} <code>{p.key}</code> — {t(now(p.key) ? 'phan-quyen:nhap.dang_bat' : 'phan-quyen:nhap.dang_tat')}</li>)}</ul>
+        </details>
+      ) : null}
       <div style={{ marginTop: 14, paddingBottom: 14 }}>
         {bangNode}
       </div>
