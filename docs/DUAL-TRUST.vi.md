@@ -85,7 +85,7 @@ Hai loại con số, cả hai đều là **mục tiêu hoặc ước tính, chư
 
 **Chỉ số hiệu quả của canon** (mục tiêu cho giao thức đo, mốc nền chưa đo): LDT-K04 khởi động nguội Kernel mẫu tới sẵn sàng + smoke đạt, p50 ≤ 60 giây · LDT-K05 thời gian tới app Dual Trust đầu tiên, p50 ≤ 2 phút · LDT-K06 thời gian thiết lập trợ lý kế toán có bằng chứng trên dữ liệu mẫu, p50 ≤ 10 phút · LDT-K08 tính năng ngành làm xong không sửa kernel ≥ 95 % dài hạn. Mỗi chỉ số báo cả p95 và cỡ mẫu.
 
-**Ước tính công cho một ứng dụng quy mô vừa** (giả định, chưa đo dự án thật; đổi tham số bằng `node scripts/uoc-tinh-tiet-kiem.mjs --sensitivity`): tự xây 455 giờ, dùng Core 170 giờ, giải phóng 285 giờ — chi tiết từng nhóm ở [README](../README.md#dùng-open-ketoan-tiết-kiệm-được-gì).
+**Ước tính công cho một ứng dụng quy mô vừa** (giả định, chưa đo dự án thật; đổi tham số bằng `node scripts/uoc-tinh-tiet-kiem.mjs --sensitivity`): tự xây 455 giờ, dùng Core 170 giờ, giải phóng 285 giờ — chi tiết từng nhóm ở [README](GIOI-THIEU-CHI-TIET.md#dùng-open-ketoan-tiết-kiệm-được-gì).
 
 Luật đo (canon §8.1): ghi commit, phiên bản, fixture, phần cứng, mã lượt chạy; cùng đề bài, môi trường, model và ngân sách cho mọi nhánh; p50 / p95 kèm cỡ mẫu; giữ cả lượt lỗi, hết giờ và lượt người can thiệp; dữ liệu golden tài chính do người có chuyên môn rà, không chỉ do agent viết logic tự tạo.
 

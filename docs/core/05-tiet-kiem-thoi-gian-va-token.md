@@ -126,7 +126,7 @@ Bộ tài liệu tối thiểu một AI cần đọc để nối một app vào 
 | Sửa chứng từ đã ghi | Cùng `docKey`, `version + 1`: Core đảo và ghi lại |
 | Chế độ kế toán hiện hành (TT99/2025) | Gói định khoản của đơn vị, app không đọc thông tư |
 
-**Giới hạn:** Core không thay kế toán. Dev **vẫn phải hiểu sự việc kinh tế của chính app mình** (khi nào hàng đã đi, khi nào tiền đã đổi tay). Kế toán trưởng vẫn quyết chính sách, lý do, nhóm hạch toán, duyệt gói. Tài liệu này không phải tư vấn pháp lý, không phải chứng nhận tuân thủ ([README, mục Lộ trình](../../README.md#lộ-trình-và-trạng-thái-dự-án)).
+**Giới hạn:** Core không thay kế toán. Dev **vẫn phải hiểu sự việc kinh tế của chính app mình** (khi nào hàng đã đi, khi nào tiền đã đổi tay). Kế toán trưởng vẫn quyết chính sách, lý do, nhóm hạch toán, duyệt gói. Tài liệu này không phải tư vấn pháp lý, không phải chứng nhận tuân thủ ([README, mục Lộ trình](../GIOI-THIEU-CHI-TIET.md#lộ-trình-và-trạng-thái-dự-án)).
 
 ## 7. Bảng phân loại
 
