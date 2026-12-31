@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SupplierProduct } from '@bizcity/mua-hang-domain';
 import type { StoredDoc } from '@/phan-he/mua-hang/du-lieu';
-import { dienDong, doiDong, dongCoSan, hangCanLo, hienNo, khoangKy, khoangThang, kiemGui, kiemNhap, noTheoHan, noTheoNgay, phieuCuaCn, suaDuocTrenDt, thangGanDay, thanHoiLo, thanNhap, themDong, thieuLo, tongNhap, tuPhieu, type DauPhieu, type DongNhap, type MatHangDm } from './nhapMua';
+import { buocGhiSo, dangDuyet, dienDong, doiDong, dongCoSan, hangCanLo, hienNo, khoangKy, khoangThang, kiemGui, kiemNhap, noTheoHan, noTheoNgay, phieuCuaCn, suaDuocTrenDt, thangGanDay, thanHoiLo, thanNhap, themDong, thieuLo, tongNhap, tuPhieu, type DauPhieu, type DongNhap, type MatHangDm } from './nhapMua';
 
 const mh = (sku: string, x: Partial<MatHangDm> = {}): MatHangDm => ({ sku, name: `Sữa ${sku}`, unit: 'Lon', taxInCode: '8', ...x });
 const gia = (sku: string, x: Partial<SupplierProduct> = {}): SupplierProduct => ({ sku, unit: 'Thùng', price: 1_080_000, priceIncludesVat: true, warnPct: 0, isActive: true, partnerCode: 'NCC1', ...x });
@@ -163,5 +163,27 @@ describe('NT-HT-007 — Nhập mua: điều kiện Gửi duyệt', () => {
     expect(thieuLo({ ...lines[2]!, expDate: undefined }, canLo)).toBe(true);
     expect(kiemGui(dau(), lines, { ...o, nhanSau: true, canLo })).toEqual(['thieu_lo']);
     expect(kiemNhap(dau(), lines).loi).toEqual([]);
+  });
+});
+
+// [2026-12-31 08:30 AM kiennt] NT-HT-007 — phiếu nhập qua khâu Nhận hàng, Kiểm hoá đơn rồi mới ghi sổ (đóng góp)
+describe('NT-HT-007 — Nhập mua: khâu duyệt trước ghi sổ', () => {
+  const co = (...q: string[]) => (x: string) => q.includes(x);
+  it('không bật khâu nào ⇒ ghi sổ ngay ở phiếu chờ duyệt', () => {
+    expect(buocGhiSo(null, co())).toBe('ghi');
+    expect(buocGhiSo(undefined, co())).toBe('ghi');
+  });
+  it('còn khâu trước ⇒ chưa ghi sổ, kể cả người có mọi quyền', () => {
+    expect(buocGhiSo({ hanhDong: 'confirm', ten: 'Nhận hàng', quyen: 'a' }, () => true)).toBe('cho_khau');
+    expect(buocGhiSo({ hanhDong: 'invoice-check', ten: 'Kiểm hoá đơn', quyen: 'a' }, () => true)).toBe('cho_khau');
+    expect(buocGhiSo({ hanhDong: 'khau', ten: 'Khâu thêm', quyen: 'a' }, () => true)).toBe('cho_khau');
+  });
+  it('tới khâu cuối ⇒ cần đúng quyền của khâu', () => {
+    const cuoi = { hanhDong: 'approve', ten: 'Duyệt cuối, ghi sổ', quyen: 'mua-hang:receipt-post' };
+    expect(buocGhiSo(cuoi, co('mua-hang:receipt-post'))).toBe('ghi');
+    expect(buocGhiSo(cuoi, co('mua-hang:document-approve'))).toBe('thieu_quyen');
+  });
+  it('phiếu ở khâu giữa vẫn tính là chờ duyệt', () => {
+    expect(['draft', 'pending_approval', 'received', 'invoice_checked', 'approved', 'cancelled'].filter(dangDuyet)).toEqual(['pending_approval', 'received', 'invoice_checked']);
   });
 });

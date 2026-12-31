@@ -625,6 +625,11 @@ export const CHU_DI_DONG = {
     'nm.3_thang': '3 tháng gần đây',
     'nm.ky_3_thang': '3 tháng gần đây · {n} phiếu',
     'nm.ghi_so_tang': 'Ghi sổ sẽ tăng tồn kho {kho}.',
+    // [2026-12-31 08:30 AM kiennt] NT-HT-007 — khâu duyệt trước ghi sổ (đóng góp)
+    'nm.tt_received': 'Đã nhận hàng',
+    'nm.tt_invoice_checked': 'Đã kiểm hoá đơn',
+    'nm.cho_khau': 'Đang chờ khâu "{ten}", làm ở bản máy tính. Xong khâu đó mới ghi sổ được.',
+    'nm.khau_thieu_quyen': 'Đang chờ khâu "{ten}", bạn chưa được giao khâu này.',
     'nm.sua_phieu': 'Sửa phiếu',
     'nm.ngay_no': 'Số ngày nợ',
     'nm.han_thanh_toan': 'Hạn thanh toán',
@@ -1277,6 +1282,11 @@ export const CHU_DI_DONG = {
     'nm.3_thang': 'Last 3 months',
     'nm.ky_3_thang': 'Last 3 months · {n} documents',
     'nm.ghi_so_tang': 'Posting increases stock at {kho}.',
+    // [2026-12-31 08:30 AM kiennt] NT-HT-007 — khâu duyệt trước ghi sổ (đóng góp)
+    'nm.tt_received': 'Goods received',
+    'nm.tt_invoice_checked': 'Invoice checked',
+    'nm.cho_khau': 'Waiting for "{ten}", done on desktop. Posting is available after that step.',
+    'nm.khau_thieu_quyen': 'Waiting for "{ten}", which is not assigned to you.',
     'nm.sua_phieu': 'Edit',
     'nm.ngay_no': 'Credit days',
     'nm.han_thanh_toan': 'Due date',

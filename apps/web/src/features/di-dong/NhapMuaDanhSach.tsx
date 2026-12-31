@@ -5,7 +5,8 @@
  * ----------------------------------------------------------------------------------------------------------------------------
  * Danh sách: GET /api/v1/purchase/documents?kind=receipt theo tháng; máy chủ không lọc chi nhánh nên lọc chi nhánh đang làm ở đây.
  * Chi tiết: GET …/documents/:id, tiền từng dòng lấy số máy chủ tính (analysis.calc). Phiếu nháp thường có nút Sửa tiếp; phiếu chờ
- * duyệt: người có nút Ghi sổ của MH11 ghi sổ ngay tại đây, máy chủ kiểm chính sách như bản máy tính.
+ * duyệt: người có nút Ghi sổ của MH11 ghi sổ ngay tại đây, máy chủ kiểm chính sách như bản máy tính. Đơn vị bật khâu duyệt trước
+ * ghi sổ (Nhận hàng, Kiểm hoá đơn) thì nút Ghi sổ chỉ hiện ở khâu cuối, trước đó màn ghi rõ đang chờ khâu nào.
  * ============================================================================================================================
  */
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -17,11 +18,11 @@ import { date, dateTime, money, num, today } from '@/lib/format';
 import { P, purchaseApi, useNames, type StoredDoc } from '@/phan-he/mua-hang/du-lieu';
 import { GOC_DI_DONG, quyenCua, useChuDiDong } from './khung';
 import { BangTin, DauMan, ManCho, useCauLoi, useTenCn } from './KhungMan';
-import { KY_3_THANG, khoangKy, phieuCuaCn, suaDuocTrenDt, thangGanDay, type TrangThaiPhieu } from './nhapMua';
+import { buocGhiSo, dangDuyet, KY_3_THANG, khoangKy, phieuCuaCn, suaDuocTrenDt, thangGanDay, type KhauTiep, type TrangThaiPhieu } from './nhapMua';
 import { thieuHoaDon } from './trangChu';
 
 export const GOC_NHAP = `${GOC_DI_DONG}/nhap-mua`;
-const MAU: Record<TrangThaiPhieu, string> = { draft: '', pending_approval: 'dd-tt-cam', approved: 'dd-tt-xanh', cancelled: 'dd-tt-do' };
+const MAU: Record<string, string> = { draft: '', pending_approval: 'dd-tt-cam', received: 'dd-tt-cam', invoice_checked: 'dd-tt-cam', approved: 'dd-tt-xanh', cancelled: 'dd-tt-do' };
 const nhanThang = (m: string) => `${m.slice(5, 7)}/${m.slice(0, 4)}`;
 
 /** Quyền theo nút của MH11. */
@@ -40,7 +41,7 @@ export function usePhieuNhap(ky: string, bat = true) {
 }
 type LocPhieu = TrangThaiPhieu | 'thieu_hd';
 const LOC: readonly LocPhieu[] = ['draft', 'pending_approval', 'thieu_hd', 'approved', 'cancelled'];
-const khop = (d: StoredDoc, loc: LocPhieu) => (loc === 'thieu_hd' ? thieuHoaDon(d) : d.status === loc);
+const khop = (d: StoredDoc, loc: LocPhieu) => (loc === 'thieu_hd' ? thieuHoaDon(d) : loc === 'pending_approval' ? dangDuyet(d.status) : d.status === loc);
 
 export function NhapMuaDanhSach() {
   const t = useChuDiDong();
@@ -84,7 +85,7 @@ export function NhapMuaDanhSach() {
         <ul className="dd-ds">
           {ds.map((d) => {
             const hd = d.invoices?.[0]?.no ?? d.invoice?.no;
-            const k = d.status as TrangThaiPhieu;
+            const k: string = d.status;
             return (
               <li key={d.id}>
                 <Link className={k === 'cancelled' ? 'dd-the-phieu dd-the-huy' : 'dd-the-phieu'} to={`${GOC_NHAP}/${d.id}`}>
@@ -109,18 +110,21 @@ export function NhapMuaChiTiet() {
   const ten = useNames();
   const qc = useQueryClient();
   const quyen = useQuyenNhap();
+  const { can } = useAuth();
   const q = useQuery({ queryKey: ['dd-nm', 'mot', id], queryFn: () => purchaseApi.get(id) });
   const ghi = useMutation({ mutationFn: () => purchaseApi.approve(id), onSettled: () => qc.invalidateQueries({ queryKey: ['dd-nm'] }) });
   if (!q.data) return <ManCho tieuDe={t('didong:o.nhap_mua')} ve={GOC_NHAP} loi={q.isError ? cauLoi(q.error) : undefined} />;
   const { doc: d, analysis } = q.data;
-  const k = d.status as TrangThaiPhieu;
+  const k: string = d.status;
   const tien = new Map((analysis?.calc?.lines ?? []).map((l) => [l.lineKey, l.after]));
   const hds = d.invoices?.length ? d.invoices : d.invoice ? [d.invoice] : [];
   const mst = ten.partner(d.partnerCode)?.taxCode;
   const tra = d.debt?.owed ? (d.debt.owedPaid >= d.debt.owed ? t('didong:nm.da_tra') : d.debt.owedPaid ? t('didong:nm.da_tra_phan', { tien: money(d.debt.owedPaid) }) : t('didong:nm.chua_tra')) : '';
   const bao = ghi.isSuccess ? t('didong:nm.da_ghi_so', { so: d.docNo }) : tham.get('ok');
   const loiChan = loiChanCua(ghi.error);
-  const cho = k === 'pending_approval';
+  const cho = dangDuyet(k);
+  const tiep = (q.data as { duyet?: { tiep?: KhauTiep | null } }).duyet?.tiep;
+  const buoc = buocGhiSo(tiep, can);
   const dangGhi = ghi.isPending ? t('didong:chung.dang_ghi') : undefined;
   const suaDuoc = suaDuocTrenDt(d);
   return (
@@ -162,10 +166,11 @@ export function NhapMuaChiTiet() {
       {cho && (
         <footer className="dd-chan">
           <TongTien truoc={d.totals.beforeTax} thue={d.totals.tax} tong={d.totals.total} />
-          {quyen.ghiSo && <span className="dd-mo">{t('didong:nm.ghi_so_tang', { kho: d.warehouseCode ?? '' }).trim()}</span>}
+          {buoc === 'ghi' ? quyen.ghiSo && <span className="dd-mo">{t('didong:nm.ghi_so_tang', { kho: d.warehouseCode ?? '' }).trim()}</span>
+            : <span className="dd-mo">{t(buoc === 'cho_khau' ? 'didong:nm.cho_khau' : 'didong:nm.khau_thieu_quyen', { ten: tiep?.ten ?? '' })}</span>}
           <div className="dd-chan-ngang">
             {suaDuoc && quyen.sua && <Link className="dd-nut dd-nut-phu" to={`${GOC_NHAP}/${d.id}/sua`}>{t('didong:nm.sua_phieu')}</Link>}
-            {quyen.ghiSo && <button type="button" className="dd-nut" disabled={!!dangGhi} title={dangGhi} onClick={() => ghi.mutate()}>{t('didong:nm.ghi_so')}</button>}
+            {quyen.ghiSo && buoc === 'ghi' && <button type="button" className="dd-nut" disabled={!!dangGhi} title={dangGhi} onClick={() => ghi.mutate()}>{t('didong:nm.ghi_so')}</button>}
           </div>
         </footer>
       )}

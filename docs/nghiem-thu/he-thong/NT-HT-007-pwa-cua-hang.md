@@ -79,6 +79,7 @@ Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ3 (g�
 | 14 | Hàng theo chính sách theo dõi lô chưa có số lô hoặc hạn dùng | dòng tô màu, khoá Gửi duyệt; hàng khác không đòi |
 | 15 | Đang nhập dở mà bấm nút về, vuốt lùi | hỏi Ghi nháp / Bỏ / Ở lại; Ở lại rồi vuốt lần nữa vẫn hỏi; chưa sửa gì thì thoát thẳng |
 | 16 | Ghi nháp từ tấm hỏi mà máy chủ báo lỗi | ở lại màn, hiện lỗi, giữ nguyên phần đang nhập |
+| 17 | Phiếu nhập đã gửi duyệt, đơn vị bật khâu nhận hàng, kiểm hoá đơn | chưa tới khâu cuối: không có nút Ghi sổ, ghi rõ đang chờ khâu nào; tới khâu cuối mới có Ghi sổ; phiếu vẫn nằm trong lọc Chờ duyệt |
 
 ## 7. Kết quả chạy
 | | |
@@ -238,3 +239,4 @@ Lưu ý: cài ra màn hình chính chỉ được khi chạy https (bản thật
 | 30/12/2026 | Thêm hai đợt sửa cho sát bản vẽ: đợt 1 Điều chuyển, đợt 2 Nhập mua và hỏi trước khi thoát; ghi đủ các chỗ chưa làm so với bản vẽ |
 | 30/12/2026 | Làm xong đợt 1 sát bản vẽ (Điều chuyển): lập phiếu, danh sách 2 tab, báo nhận lệch cho bên gửi; chờ vào dev |
 | 30/12/2026 | Làm xong đợt 2 sát bản vẽ (Nhập mua một màn cuộn, điều kiện gửi duyệt, hỏi trước khi thoát); chờ vào dev |
+| 31/12/2026 | Nhập mua theo quy trình duyệt phiếu nhập nhiều khâu (dev bật sẵn): nút Ghi sổ chỉ hiện ở khâu cuối, tên trạng thái Đã nhận hàng, Đã kiểm hoá đơn; làm từng khâu ngay trên điện thoại chưa có, làm ở máy tính |
