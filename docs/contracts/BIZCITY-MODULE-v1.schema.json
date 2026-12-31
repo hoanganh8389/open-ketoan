@@ -203,10 +203,25 @@
           "id": { "type": "string", "pattern": "^(core|vn|authz|nghiep-vu|bao-cao|nhap|mau)\\.[a-z0-9][a-z0-9-]{1,48}$" },
           "fields": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*\\.[a-z0-9.-]+#[A-Za-z0-9_.\\[\\]-]+$" } },
           "at": { "enum": ["docDate", "today"] },
-          "required": { "type": "boolean" }
+          "required": { "type": "boolean" },
+          "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+          "contentHash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
         },
         "additionalProperties": false
       }
+    },
+    "ports": {
+      "type": "object",
+      "properties": {
+        "provides": { "type": "array", "items": { "type": "object", "required": ["name", "version"], "properties": { "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9-]+)*$" }, "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" } }, "additionalProperties": false } },
+        "requires": { "type": "array", "items": { "type": "object", "required": ["name", "version"], "properties": { "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9-]+)*$" }, "version": { "type": "string", "minLength": 1 } }, "additionalProperties": false } }
+      },
+      "additionalProperties": false
+    },
+    "degradation": {
+      "type": "object",
+      "propertyNames": { "type": "string", "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9-]+)*$" },
+      "additionalProperties": { "enum": ["block", "hide", "readonly"] }
     },
     "seed": {
       "type": "array", "maxItems": 500,
