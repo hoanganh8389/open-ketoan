@@ -15,7 +15,7 @@
 3. Hàng không có trong danh sách: **Hàng ngoài danh sách** (mã, tên, số lượng, ảnh).
 4. Mất mạng vẫn đếm được: số đếm nằm chờ trên máy và tự gửi khi có mạng.
 5. Không thấy hàng thì bấm **Không tìm thấy hàng**. Đếm xong bấm **Nộp kết quả**. Đếm lần hai bắt buộc chụp ảnh vị trí hàng trên kệ.
-6. Đếm theo từng khu vực (Quầy sữa, Kho sau…) thì dùng app điện thoại: ô **Kiểm kê** ở /m, xem [App cửa hàng trên điện thoại](di-dong.md). Số các khu vực cộng lại thành số đếm của mặt hàng. <!-- [2026-12-31 11:25 AM kiennt] NT-HT-007 — đếm theo khu vực trên app (đóng góp) -->
+6. Đếm bằng app điện thoại: ô **Kiểm kê** ở /m, xem [App cửa hàng trên điện thoại](di-dong.md). Phiếu đã nộp xem lại ở thẻ **Đã kiểm** của app. <!-- [2026-12-31 02:39 PM kiennt] NT-HT-007 — app không chia khu vực, thêm Đã kiểm (đóng góp) -->
 
 ## Kế toán: đối chiếu, chốt, biên bản (KK06, KK07)
 
