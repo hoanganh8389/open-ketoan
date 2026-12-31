@@ -32,6 +32,9 @@ import { PrintButton } from '@/components/print';
 // [2026-12-22 07:47 PM Võ Hoàng] S047-49 — khung chứng từ chung (bố cục MH11) + chân ChanChungTu + cột TK chỉ hiển thị (đóng góp)
 import { ChungTuDuoiLuoi, ChungTuFieldGroup, ChungTuHeader, ChungTuOptions, ChungTuSummary, ChungTuTabs, KhungChungTu, OTaiKhoan, TuyChon, TuyChonNhom, moTroLy, useHienTaiKhoan, type TheChungTu } from '@/components/chung-tu/KhungChungTu';
 import { ChanChungTu, trangThaiCua } from '@/components/chung-tu/ChanChungTu';
+import { NutTrinhDuyet, type NguonTrinhDuyet } from '@/components/khung/TrinhDuyet'; // [2026-12-30 01:55 PM Nguyễn Văn Thủy] VONG-DOI (đóng góp)
+import { thongBao } from '@/components/khung/HopXacNhan';
+import { laMaZ } from '@ketoan/contracts';
 import { Bot } from 'lucide-react';
 import { useTaiKhoanDong } from './taiKhoanDong';
 import { TRADE_TEMPLATES } from './printTemplates';
@@ -41,7 +44,7 @@ import { DocumentGateBanner, useDocumentGate } from '@/components/PostingGate';
 import { ChonPhieuGoc, returnSources, type PickedReturn } from './ChonPhieuGoc';
 import { NgayInput } from '@/components/NgayInput';
 // [2026-12-15 01:15 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: cột Xuất VAT trên dòng phiếu bán (thay cột Z) — ô dùng chung XuatVatO (đóng góp)
-import { XuatVatO, MSG_XUAT_VAT_DA_KHOA } from '@/components/XuatVatO';
+import { XuatVatO } from '@/components/XuatVatO';
 import { LichSuDieuChinhBan, nhanPhieuBan, type DocDc } from './LichSuDieuChinhBan';
 // [2026-12-17 11:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-130 P4: BH10 đủ như máy bán — nhân viên, người mua, ship, điểm, phát hành hoá đơn (đóng góp)
 import { KhungDiem, KhungNguoiMua, KhungShip, NhanVienBan, type BanThem } from './BanHangThem';
@@ -91,7 +94,7 @@ export function duLieuGuiPhieuBan(d: TradeDoc, voucherCodes: string[]): TradeDoc
 
 /** Phiếu hàng đang mở giữ qua tải lại trang (bản nháp ở máy). */
 export interface GiuPhieuHang { v: TradeDoc; viewing: boolean; startEdit?: boolean }
-export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose, printScreen, helpKey = 'phieu-hang', startEdit, khoiPhuc, giuKey, canApprove = false, approving = false, onApprove, onUnapprove, onLapDieuChinh, onHuy, onMoPhieu, dinhKhoanKey, banBuon = false }: {
+export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose, printScreen, helpKey = 'phieu-hang', startEdit, khoiPhuc, giuKey, canApprove = false, approving = false, onApprove, onUnapprove, onLapDieuChinh, onHuy, onMoPhieu, dinhKhoanKey, banBuon = false, trinhDuyet }: {
   khoiPhuc?: GiuPhieuHang;
   /** BAN-BUON: mở từ màn Bán buôn (BH32) — tiêu đề "Chứng từ bán buôn", ô Lý do (*), Loại bán cố định Bán buôn. */
   banBuon?: boolean;
@@ -111,6 +114,8 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   approving?: boolean;
   /** Duyệt (ghi sổ) từ chân phiếu — `dirty`: phiếu mới / đang sửa chưa ghi → trang Ghi trước rồi Duyệt. */
   onApprove?: (doc: TradeDoc, dirty: boolean) => void;
+  // [2026-12-30 01:55 PM Nguyễn Văn Thủy] VONG-DOI — chứng từ theo vòng đời chung: không Ghi sổ thẳng; nháp đã ghi → Trình duyệt · x/y, Duyệt cuối trong hộp (đóng góp)
+  trinhDuyet?: { nguon: NguonTrinhDuyet; trinh: () => Promise<unknown>; onDone: () => void };
   /** Bỏ duyệt từ chân phiếu (phiếu đã duyệt). */
   onUnapprove?: () => void;
   /** [2026-12-16 11:30 PM Nguyễn Văn Thủy] DIEUCHINH — phiếu bán: Lập điều chỉnh (phiếu đã ghi sổ), Huỷ (nháp / đã ghi sổ), mở phiếu khác trong chuỗi (đóng góp) */
@@ -132,7 +137,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   const ro = readOnly || viewing;
   /** Vì sao ô đang khoá + cách gỡ (R-BLOCK-1). */
   const dcV = v as DocDc;
-  const khoaTitle = !ro ? undefined : readOnly ? (value.status === 'cancelled' ? 'Phiếu đã huỷ / đã được điều chỉnh — chỉ xem' : onLapDieuChinh ? 'Phiếu đã ghi sổ — chỉ xem (bấm Lập điều chỉnh để sửa)' : 'Phiếu đã duyệt — chỉ xem (bấm Bỏ duyệt ở chân phiếu rồi mới sửa)') : 'Đang xem — bấm Sửa (F2) để thay đổi';
+  const khoaTitle = !ro ? undefined : readOnly ? (value.status === 'cancelled' ? 'Phiếu đã huỷ / đã được điều chỉnh — chỉ xem' : 'Phiếu đã duyệt cuối — chỉ xem') : 'Đang xem — bấm Sửa (F2) để thay đổi';
   const [headOpen, setHeadOpen] = useState(() => value.lines.filter((l) => l.sku).length < 4);
   const [tab, setTab] = useState<'hang' | 'thu' | 'hoa-don' | 'ship' | 'diem' | 'but-toan' | 'nhat-ky'>('hang');
   const set = (p: Partial<TradeDoc>) => setV((x) => recompute({ ...x, ...p }));
@@ -332,7 +337,9 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   // hiện theo ô Khai thuế của mặt hàng (máy chủ điền lúc Ghi, kể cả kế thừa chính sách). Chứng từ đã xuất hoá đơn: khoá ô (BR-07).
   const laPhieuKhongHd = /Z$/.test(v.docNo ?? '');
   const coCotXuatVat = isSale;
-  const xuatVatCua = (l: TradeLine) => !laPhieuKhongHd && (l.xuatVat ?? quotes[l.sku]?.declareTax ?? true) !== false;
+  // [2026-12-30 09:12 PM Nguyễn Văn Thủy] MA-Z — mã đuôi Z là hàng không hoá đơn: ô Xuất VAT luôn bỏ tích và khoá (máy chủ cũng lưu xuatVat=false) (đóng góp)
+  // [2026-12-31 09:14 AM Nguyễn Văn Thủy] MA-Z — Xuất VAT không chỉnh tay: theo mã hàng (mã đuôi Z = không xuất VAT); phiếu thường có mã Z thì tách bill Z (đóng góp)
+  const xuatVatCua = (l: TradeLine) => !laPhieuKhongHd && !laMaZ(l.sku);
   const khongHangXuatHd = coCotXuatVat && v.lines.some((l) => l.sku) && v.lines.filter((l) => l.sku).every((l) => !xuatVatCua(l));
   const tonLoai = (l: TradeLine) => { const q = quotes[l.sku]; if (!q) return 0; const z = q.stockZ ?? 0; return xuatVatCua(l) ? q.stock - z : z; };
   const [chonGoc, setChonGoc] = useState<string | null>(null);
@@ -542,13 +549,15 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
           inSlot={printScreen && TRADE_TEMPLATES[v.docType] && value.id ? <PrintButton screen={printScreen} templates={TRADE_TEMPLATES[v.docType]!} title="In phiếu theo nội dung đã ghi (sửa xong bấm Ghi rồi mới in)" getDocs={() => [value]} /> : undefined}
           onGhi={() => onSave(saleInput(v))}
           onSua={() => setViewing(false)}
-          {...(canApprove && onApprove && !readOnly && v.status !== 'approved' ? { onGhiSo: () => onApprove(saleInput(v), !value.id || (!viewing && v !== value)) } : {})}
+          /* [2026-12-30 08:14 PM Nguyễn Văn Thủy] VONG-DOI — phiếu mới có quy trình trình duyệt: không hiện Duyệt (ghi sổ) (máy chủ trả 409); Ghi nháp rồi Trình duyệt (đóng góp) */
+          {...(canApprove && onApprove && !readOnly && v.status !== 'approved' && !trinhDuyet ? { onGhiSo: () => onApprove(saleInput(v), !value.id || (!viewing && v !== value)) } : {})}
           nhanGhiSo={approving ? 'Đang duyệt…' : dcV.adjustOf ? t('chungtu:ghi_so_dc') : 'Duyệt (ghi sổ)'}
-          {...(onLapDieuChinh && readOnly && value.status === 'approved' ? { onLapDieuChinh } : {})}
-          {...(onHuy && value.id && value.status !== 'cancelled' ? { onHuy } : {})}
+          /* [2026-12-30 02:49 PM Nguyễn Văn Thủy] APPROVAL-FLOW — phiếu bán đã Duyệt cuối là chốt: không Lập điều chỉnh, chỉ Huỷ nháp (đóng góp) */
+          {...(onHuy && value.id && value.status === 'draft' ? { onHuy } : {})}
           {...(dcV.adjustOf && !value.id ? { onHuyThaoTac: onClose } : {})}
           onThoat={onClose}
-          phai={canApprove && onUnapprove && readOnly ? <button className="btn" disabled={approving} title="Huỷ chứng từ trong sổ (bút toán đảo), phiếu về Nháp để sửa" onClick={onUnapprove}>{approving ? 'Đang bỏ duyệt…' : 'Bỏ duyệt'}</button> : undefined} />
+          phai={trinhDuyet && value.id && value.status === 'draft' && viewing && !readOnly
+            ? <NutTrinhDuyet nguon={trinhDuyet.nguon} moi={false} nhap onTrinh={async () => { try { await trinhDuyet.trinh(); return true; } catch (e) { void thongBao({ tieuDe: 'Chưa trình duyệt được', noiDung: errorText(e) }); return false; } }} onDone={trinhDuyet.onDone} /> : undefined} />
       )}>
       <DocumentGateBanner advisories={gate.advisories} />
       {!headOpen && (
@@ -710,9 +719,9 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
                 // [2026-12-23 03:25 PM Nguyễn Văn Thủy] LOI-HDSD-#45 — nới cột Xuất VAT, Mã hàng (mã 9 số), Thành tiền gồm thuế; tiêu đề được xuống dòng, không cắt chữ (đóng góp)
                 k: 'xuatVat', w: 72, title: 'Xuất VAT — tích (mặc định): dòng có hoá đơn, kê khai GTGT. Bỏ tích: không hoá đơn — Ghi xong tách sang phiếu số + "Z" (cùng khách); vẫn ghi doanh thu, giá vốn, tồn kho',
                 th: <span style={{ display: 'block', textAlign: 'center' }}>{t('ketoan:vat.export')}</span>,
-                td: (l: TradeLine, i: number) => <XuatVatO value={xuatVatCua(l)} khoa={ro || laPhieuKhongHd || Boolean(v.xuatVatKhoa)}
-                  lyDoKhoa={laPhieuKhongHd ? t('ketoan:vat.z_doc_locked') : v.xuatVatKhoa ? MSG_XUAT_VAT_DA_KHOA : undefined}
-                  onChange={(x) => setLine(i, { xuatVat: x })} />,
+                td: (l: TradeLine, i: number) => <XuatVatO value={xuatVatCua(l)} khoa
+                  lyDoKhoa={laPhieuKhongHd ? t('ketoan:vat.z_doc_locked') : laMaZ(l.sku) ? t('ketoan:vat.z_item_locked') : t('ketoan:vat.item_code_locked')}
+                  onChange={() => undefined} />,
               }] : []),
               { k: 'stt', th: '#', w: 34, td: (_l, i) => <span style={{ display: 'block', textAlign: 'center' }}>{i + 1}</span> },
               { k: 'ma', th: 'Mã hàng', w: 140, td: (l, i) => (ro || isRet ? <span className="mono" title={l.originalLineKey ? 'Dòng lấy từ phiếu gốc' : undefined}>{l.sku}</span> : <ItemPicker value={l.sku} onChange={(c) => void pickItem(i, c)} hideName canAdd stockBranch={v.branchCode ?? ''} stockWarehouse={khoCodeOf(khoAll, v.branchCode, v.warehouseCode)} />) },

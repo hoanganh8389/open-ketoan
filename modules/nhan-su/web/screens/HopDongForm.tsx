@@ -8,7 +8,7 @@
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 // [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
-import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { ErrorBox, Field, Modal, errorText, useApi, useCan, useKhoaQuyen, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
 import { C_STATUS, KIND, LEVEL, M, P, fieldErrors, focusFirst, money, type Contract, type DanhMuc, type Employee, type Finding, type Kind } from '../lib';
 
 /** Giải thích dấu ? cạnh nhãn từng ô (mỗi ý một dòng). Chỉ ghi điều máy chủ / tài liệu NSU03 thật sự làm. */
@@ -84,14 +84,16 @@ const GT = {
 export function HopDongForm({ contract, dm, onClose, onSaved }: { contract: Contract | null; dm: DanhMuc | undefined; onClose: () => void; onSaved: (c: Contract, msg: string) => void }) {
   const api = useApi();
   const can = useCan();
+  const khoa = useKhoaQuyen(); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const isNew = !contract;
   const draft = isNew || contract.status === 'draft';
   const editable = draft && can(P.hdLap);
+  const { t } = useT();
   const [v, setV] = useState({
     employeeId: contract?.employeeId ?? '', contractNo: contract?.contractNo ?? '', kind: (contract?.kind ?? 'probation') as Kind,
     probationLevel: contract?.probationLevel ?? 'khac', startDate: contract?.startDate ?? dm?.today ?? '', endDate: contract?.endDate ?? '',
-    baseSalary: contract ? String(contract.baseSalary) : '', insAllowance: contract ? String(contract.insAllowance ?? 0) : '0', insured: contract?.insured ?? true, note: contract?.note ?? '',
+    baseSalary: contract ? String(contract.baseSalary) : '', insAllowance: contract ? String(contract.insAllowance ?? 0) : '0', insured: contract?.insured ?? (contract?.kind ?? 'probation') !== 'probation', note: contract?.note ?? '', // F1 (R35): form mới mặc định Thử việc → không đóng BH
     salaryType: (contract?.salaryType ?? 'gross') as 'gross' | 'net', insSalary: contract?.insSalary != null ? String(contract.insSalary) : '',
   });
   const [endedOn, setEndedOn] = useState(dm?.today ?? '');
@@ -120,6 +122,8 @@ export function HopDongForm({ contract, dm, onClose, onSaved }: { contract: Cont
     if (v.endDate && v.startDate && v.endDate < v.startDate) e.endDate = 'Ngày kết thúc trước ngày bắt đầu';
     if (!(Number(v.baseSalary) > 0)) e.baseSalary = 'Lương cơ bản phải lớn hơn 0';
     if (v.salaryType === 'net' && v.insured && !(Number(v.insSalary) > 0)) e.insSalary = 'Hợp đồng lương net có đóng BH phải nhập lương đóng BH';
+    // [2026-12-24 04:10 PM khanhtd] PHASE-044 — F1 (R35): hợp đồng thử việc riêng không đóng BH, khấu trừ 10% (đóng góp)
+    if (v.kind === 'probation' && v.insured) e.insured = t('nhan-su:hd.prob_insured');
     return e;
   }
   async function save() {
@@ -166,21 +170,21 @@ export function HopDongForm({ contract, dm, onClose, onSaved }: { contract: Cont
     } catch (e) { fail(e); } finally { setBusy(false); }
   }
 
-  const canEnd = !isNew && can(P.hdHuy) && (contract.status === 'draft' || contract.status === 'running');
+  const canEnd = !isNew && (contract.status === 'draft' || contract.status === 'running'); const khoaHuy = khoa(P.hdHuy); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — trạng thái quyết định nút hiện, quyền chỉ khoá kèm lý do (đóng góp)
   const title = isNew ? 'Lập hợp đồng lao động' : `Hợp đồng ${contract.contractNo} — ${contract.employeeCode} ${contract.employeeName} · ${C_STATUS[contract.status]}`;
   return (
     <Modal wide title={title} onClose={onClose} footer={<>
       {editable && <button type="button" className="btn btn-primary" disabled={busy} onClick={save} title="Lưu bản nháp (máy chủ kiểm luật lao động)">Lưu nháp</button>}
-      {!isNew && contract.status === 'draft' && can(P.hdDuyet) && <button type="button" className="btn btn-primary" disabled={busy} onClick={approve}
-        title="Kế toán trưởng duyệt — kiểm lại luật với tham số tại thời điểm duyệt">Duyệt</button>}
-      {canEnd && <button type="button" className="btn" disabled={busy} onClick={cancelOrEnd}
-        title={contract.status === 'draft' ? 'Huỷ bản nháp (giữ lại, không xoá)' : 'Chấm dứt hợp đồng đang hiệu lực'}>{contract.status === 'draft' ? 'Huỷ nháp' : 'Chấm dứt'}</button>}
+      {!isNew && contract.status === 'draft' && <button type="button" className="btn btn-primary" disabled={(busy) || !!khoa(P.hdDuyet)} onClick={approve}
+        title={khoa(P.hdDuyet) ?? "Kế toán trưởng duyệt — kiểm lại luật với tham số tại thời điểm duyệt"}>Duyệt</button>}
+      {canEnd && <button type="button" className="btn" disabled={(busy) || !!khoaHuy} onClick={cancelOrEnd}
+        title={khoaHuy ?? (contract.status === 'draft' ? 'Huỷ bản nháp (giữ lại, không xoá)' : 'Chấm dứt hợp đồng đang hiệu lực')}>{contract.status === 'draft' ? 'Huỷ nháp' : 'Chấm dứt'}</button>}
       <button type="button" className="btn" onClick={onClose}>Thoát</button>
     </>}>
       <div className="full" style={{ display: 'grid', gap: 10, minWidth: 0 }}>
         <ErrorBox error={error} />
         {warnings.length > 0 && <div className="alert alert-warn" role="status">{warnings.map((w) => <div key={w.code + (w.field ?? '')}>{w.title}</div>)}</div>}
-        {!isNew && contract.expiringSoon && <div className="alert alert-warn" role="status">Hợp đồng sắp hết hạn ({contract.endDate}) — chuẩn bị gia hạn hoặc lập hợp đồng mới.</div>}
+        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
         {!draft && <div className="alert" role="note">Hợp đồng đã duyệt không sửa được. Thay đổi điều khoản: lập hợp đồng mới.</div>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px 16px' }}>
           <div data-field="employeeId"><Field label="Nhân viên (bắt buộc)" hint={GT.employeeId}>
@@ -195,7 +199,7 @@ export function HopDongForm({ contract, dm, onClose, onSaved }: { contract: Cont
             <input className={`input${bad('contractNo')}`} name="contractNo" value={v.contractNo} disabled={!editable} onChange={(e) => set('contractNo', e.target.value)} title="Số hợp đồng — không trùng trong đơn vị" />
           </Field>{msg('contractNo')}</div>
           <div data-field="kind"><Field label="Loại hợp đồng" hint={GT.kind}>
-            <select className={`input${bad('kind')}`} name="kind" value={v.kind} disabled={!editable} onChange={(e) => set('kind', e.target.value as Kind)} title="Loại hợp đồng">
+            <select className={`input${bad('kind')}`} name="kind" value={v.kind} disabled={!editable} onChange={(e) => { const k = e.target.value as Kind; setV((s) => ({ ...s, kind: k, insured: k === 'probation' ? false : s.kind === 'probation' ? true : s.insured })); }} title="Loại hợp đồng">
               {(Object.keys(KIND) as Kind[]).map((k) => <option key={k} value={k}>{KIND[k]}</option>)}
             </select>
           </Field>{msg('kind')}</div>
@@ -225,9 +229,9 @@ export function HopDongForm({ contract, dm, onClose, onSaved }: { contract: Cont
           {v.salaryType !== 'net' && <div data-field="insAllowance"><Field label="Phụ cấp tính đóng BHXH" hint={Number(v.insAllowance) > 0 ? `${money(Number(v.insAllowance))} đ / tháng\n${GT.insAllowance}` : GT.insAllowance}>
             <input className={`input${bad('insAllowance')}`} inputMode="numeric" name="insAllowance" value={v.insAllowance} disabled={!editable} onChange={(e) => set('insAllowance', e.target.value.replace(/[^\d]/g, ''))} title="Phụ cấp tính đóng BHXH (đồng / tháng)" />
           </Field>{msg('insAllowance')}</div>}
-          <div><Field label="Tham gia bảo hiểm" hint={GT.insured}>
-            <label><input type="checkbox" checked={v.insured} disabled={!editable} onChange={(e) => set('insured', e.target.checked)} /> Đóng BHXH, BHYT, BHTN</label>
-          </Field></div>
+          <div data-field="insured"><Field label="Tham gia bảo hiểm" hint={GT.insured}>
+            <label><input type="checkbox" checked={v.insured} disabled={!editable || (v.kind === 'probation' && !v.insured)} onChange={(e) => set('insured', e.target.checked)} /> Đóng BHXH, BHYT, BHTN</label>
+          </Field>{v.kind === 'probation' && <div className="muted">{t('nhan-su:hd.prob_note')}</div>}{msg('insured')}</div>
           <div><Field label="Ghi chú" hint={GT.note}>
             <input className="input" name="note" value={v.note} disabled={!editable} onChange={(e) => set('note', e.target.value)} title="Ghi chú" />
           </Field></div>

@@ -159,14 +159,8 @@ describe.skipIf(!HAS)('PHASE-044 B4–B5 — duyệt, ghi sổ, chi lương', ()
     expect(findings(adv)).toEqual(['NS_CHI_RUN_LOCKED']);
   });
 
-  it('trả lại về nháp; người tính lại không được duyệt; hai cấp phải là hai người khác nhau (NS_BL_SOD)', async () => {
-    run = ok(await act(kt2, 'tra-lai', { reason: 'Kiểm lại công' }));
-    expect([run.status, run.returnedReason]).toEqual(['draft', 'Kiểm lại công']);
-    run = ok(await req(kt2, 'POST', `${M}/bang-luong/${run.id}/tinh`, { version: run.version, standardDays: 26, policy: POLICY, lines: [] }));
-    run = ok(await act(kt, 'gui-duyet'));
-    const own = await act(kt2, 'duyet');
-    expect(own.statusCode).toBe(403);
-    expect(own.body).toContain('NS_BL_SOD');
+  // [2026-12-31 09:24 AM Nguyễn Văn Thủy] GHI-SO-CHOT — quy trình trình duyệt chung: không còn "Trả lại" (đã duyệt cuối là chốt); giữ phần hai cấp hai người khác nhau (đóng góp)
+  it('hai cấp phải là hai người khác nhau (NS_BL_SOD)', async () => {
     run = ok(await act(ctx, 'duyet'));
     expect([run.status, run.approved1By !== null]).toEqual(['submitted', true]);
     const twice = await act(ctx, 'duyet');
@@ -190,20 +184,6 @@ describe.skipIf(!HAS)('PHASE-044 B4–B5 — duyệt, ghi sổ, chi lương', ()
     const kpcdPartner = await db.selectFrom('ledger_lines as l').innerJoin('partners as p', 'p.id', 'l.partner_id').select('p.code')
       .where('l.tenant_id', '=', tenantId).where('l.account_code', '=', '3382').distinct().execute();
     expect(kpcdPartner.map((x) => x.code)).toEqual([REMIT.union]);
-  });
-
-  it('bỏ ghi sổ khi chưa chi: đảo bút toán, bảng về nháp; duyệt lại rồi ghi sổ lại là phiên bản 2', async () => {
-    expect((await act(kt, 'bo-ghi-so', { reason: 'Sửa công' })).statusCode).toBe(403);
-    run = ok(await act(ctx, 'bo-ghi-so', { reason: 'Sửa công' }));
-    expect([run.status, run.ledgerStatus]).toEqual(['draft', 'cancelled']);
-    expect(await balance(PAYABLE, 'NV202')).toBe(0);
-    expect(await balance(PAYABLE, 'NV201')).toBe(2_000_000);
-    run = ok(await act(kt, 'gui-duyet'));
-    run = ok(await act(ctx, 'duyet'));
-    run = ok(await act(kt3, 'duyet'));
-    run = ok(await act(kt2, 'ghi-so'));
-    expect([run.status, run.ledgerVersion]).toEqual(['posted', 2]);
-    expect(await balance(PAYABLE, 'NV202')).toBe(-lineOf(await reload(), 'NV202').result.net);
   });
 
   // [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02: chi lương chỉ qua lệnh chi duyệt hai cấp (kế toán lập, KTT duyệt cấp 1, chủ duyệt cấp 2) (đóng góp)
@@ -243,7 +223,6 @@ describe.skipIf(!HAS)('PHASE-044 B4–B5 — duyệt, ghi sổ, chi lương', ()
     let o = ok(await req(kt, 'POST', `${M}/bang-luong/${run.id}/lenh-chi`, body));
     expect([o.status, o.total, o.lines[0].bankAccount]).toEqual(['draft', d201.due, '0000NV201']);
     expect(findings(await req(kt, 'POST', `${M}/bang-luong/${run.id}/lenh-chi`, body))).toEqual(['NS_LC_OPEN']);
-    expect(findings(await act(ctx, 'bo-ghi-so', { reason: 'Thử' }))).toEqual(['NS_LC_OPEN']);
     expect((await lc(o, 'da-chuyen', kt)).statusCode).toBe(409); // chưa duyệt
     o = ok(await lc(o, 'gui-duyet', kt));
     expect((await lc(o, 'duyet', kt)).statusCode).toBe(403); // kế toán không có quyền duyệt
@@ -269,12 +248,6 @@ describe.skipIf(!HAS)('PHASE-044 B4–B5 — duyệt, ghi sổ, chi lương', ()
     expect(dc.matched).toBe(true);
     expect(dc.ledger.NV201).toBe(0);
     expect((await reload()).status).toBe('posted');
-  });
-
-  it('bảng đã có phiếu chi thì không bỏ ghi sổ (NS_BL_HAS_PAYMENTS)', async () => {
-    const r = await act(ctx, 'bo-ghi-so', { reason: 'Thử' });
-    expect(r.statusCode).toBe(409);
-    expect(findings(r)).toEqual(['NS_BL_HAS_PAYMENTS']);
   });
 
   it('nộp BHXH một phần, nộp vượt bị chặn; nộp thuế TNCN đủ; phiếu nộp mang đối tượng cơ quan', async () => {

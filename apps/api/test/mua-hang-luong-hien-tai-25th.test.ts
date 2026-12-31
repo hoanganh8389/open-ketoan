@@ -83,9 +83,11 @@ describe('25 tình huống — luồng mua hiện tại', () => {
 
   it('TH20 quà TGS tự mua 50 bộ có VAT + 30 bộ không VAT trong một phiếu: 30 bộ tích Z → tách; tồn có HĐ 50 / Z 30', async () => {
     await call(t, 'PUT', '/api/v1/catalog/products/QT-BO-QUA?new=1', { name: 'Bộ quà tặng khách', unit: 'Bộ', taxInCode: 'V08', units: [{ unit: 'Bộ', ratio: 1, isDefault: true }] });
+    // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — 30 bộ không VAT dùng mã đuôi Z QT-BO-QUAZ (docs/nghiep-vu/72) (đóng góp)
+    await call(t, 'PUT', '/api/v1/catalog/products/QT-BO-QUAZ?new=1', { name: 'Bộ quà tặng khách (không hoá đơn)', unit: 'Bộ', taxInCode: 'V08', units: [{ unit: 'Bộ', ratio: 1, isDefault: true }] });
     const p = await luu({ kind: 'receipt', ...goc, partnerCode: NCC_Z, docDate: '2026-10-21', priceIncludesVat: false, orderDiscount: {}, invoice: { no: '5520', date: '2026-10-21' },
       lines: [dong({ sku: 'QT-BO-QUA', unit: 'Bộ', qty: 50, price: 100000, lotNo: undefined, expDate: undefined }),
-        dong({ sku: 'QT-BO-QUA', unit: 'Bộ', qty: 30, price: 90000, xuatVat: false, lotNo: undefined, expDate: undefined })] });
+        dong({ sku: 'QT-BO-QUAZ', unit: 'Bộ', qty: 30, price: 90000, xuatVat: false, lotNo: undefined, expDate: undefined })] });
     const r = await call(t, 'POST', `/api/v1/purchase/documents/${p.id}/split-z`);
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     const main = await duyet(r.body.data.main.id); const z = await duyet(r.body.data.z.id);

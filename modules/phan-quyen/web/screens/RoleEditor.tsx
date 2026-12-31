@@ -1,7 +1,7 @@
 /**
  * SỬA NHÓM QUYỀN — bảng kiểu ảnh 02 (HT12-KhoiDong) / Taxnet: mỗi phân hệ một khối gập được có công tắc "Toàn quyền"; dòng = chức năng
- * đã khai báo, cột = thao tác chuẩn (Xem · Thêm · Sửa · Xoá/Huỷ · Duyệt · In · Nhập · Xuất · Tất cả); ô chức năng không có thao tác đó để
- * trống; quyền riêng (Gửi yêu cầu, Duyệt xuất…) nằm ngay dưới dòng; báo cáo là một cây. Chọn nhanh (Toàn quyền, Tất cả, cột) tick đủ
+ * đã khai báo, cột = 7 thao tác chuẩn (Xem · Thêm · Sửa · Xoá · Duyệt · In · Xuất); ô chức năng không có thao tác đó để
+ * "·"; việc riêng (Duyệt cấp 1, Nhận hàng…) là dòng con ngay dưới, tick ở cột theo action; báo cáo là một cây. Chọn nhanh (Toàn quyền, cột) tick đủ
  * mọi quyền. Tick chỉ đổi trên màn; bấm Lưu mới ghi qua API vai trò sẵn có (chống leo thang do máy chủ kiểm).
  * Vai trò hệ thống chỉ xem. Khối và nhóm báo cáo mặc định thu gọn.
  */
@@ -15,9 +15,11 @@ import { ErrorBox, Loading, Modal, errorText, useApi, useQuery, useQueryClient }
 import { cellOf, FS, laVaiTroNen, needsPassword, fromCoreRole, roleLabel, rolePath, TENANT_KEY_RE, toTenantKey, type CoreRoleDetail, type MatrixData, type MatrixPermission } from '../lib/matrix';
 import { planGrid } from '../lib/grid';
 import { deniedByRole, planRestriction, sourceOf, type ManHinhDef } from '../lib/man-hinh-grid';
-import { dungBangQuyen, khoaCot, khoaDong, khoaKhoi, trangThai, type Dong, type Khoi } from '../lib/bang-quyen';
+import { dungBangQuyen, khoaCot, khoaKhoi, trangThai, type Dong, type Khoi } from '../lib/bang-quyen';
 import { suaNhom, taoNhom } from '../lib/luu-quyen';
 import { LoiSo, useDongSo } from '../lib/permission-rows';
+import { NutNhapExcel } from './BangKeQuyen';
+import type { KetQuaNhap } from '../lib/bang-ke-quyen';
 
 const BORDER = '1px solid rgba(100,116,139,.2)';
 const HEAD_BG = '#e6f4f1';
@@ -166,6 +168,7 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
   const [hoiMk, setHoiMk] = useState(false);
   const mk = useMoKhoi(q);
   const [dinh, setDinh] = useState(0);
+  const [nhap, setNhap] = useState<KetQuaNhap | null>(null);
 
   const m = matrix.data;
   const cam = role?.kind === 'restriction';
@@ -286,6 +289,8 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
         {!moi ? <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: FS.body, cursor: 'pointer' }}>
           <input type="checkbox" checked={chiCo} onChange={(e) => setChiCo(e.target.checked)} /> Chỉ hiện quyền đã cấp
         </label> : null}
+        {/* [2026-12-30 03:50 PM Nguyễn Văn Thủy] HT12 — Nhập Excel chỉ ở trang Thêm / Sửa vai trò biến thể: điền tick, bấm Lưu mới ghi (đóng góp) */}
+        {!readOnly && !cam ? <NutNhapExcel ma={moi ? undefined : role.code} onDoc={(kq) => { const known = new Set(m.permissions.map((p) => p.key)); ctx.set(kq.tick.filter(([k, v]) => v && known.has(k)).map(([k]) => k), true); setPairs(kq.tick.filter(([k, v]) => !v && known.has(k))); setNhap(kq); }} /> : null}
         {!readOnly ? oMk : null}
         {!readOnly ? <button type="button" className="btn btn-primary btn-sm" disabled={!duocLuu || saving} onClick={() => void luu()}>{saving ? 'Đang lưu…' : 'Lưu'}</button> : null}
       </div>
@@ -298,6 +303,7 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
       </ThanhDinh>
       {cam ? <p style={{ marginTop: 8, fontSize: FS.body, background: CAM_BG, padding: '6px 10px', borderRadius: 6 }}>Vai trò <strong>Hạn chế</strong>: ô được tick là <strong>CẤM</strong> thao tác đó.</p> : null}
       {loi ? <ErrorBox error={loi} /> : null}
+      {nhap ? <p className="muted" style={{ marginTop: 8, fontSize: FS.body }}>Đã điền theo cột <b>{nhap.cot}</b> của tệp — xem lại rồi bấm <b>Lưu</b>.{nhap.loi.length ? ` Bỏ qua ${nhap.loi.length} ô: ${nhap.loi.slice(0, 3).join('; ')}${nhap.loi.length > 3 ? '…' : ''}` : ''}</p> : null}
       <div style={{ marginTop: 14, paddingBottom: 14 }}>
         {bangNode}
       </div>
@@ -409,7 +415,6 @@ function KhoiQuyen({ k, ctx }: { k: Khoi; ctx: Ctx }) {
                     </th>
                   );
                 })}
-                <th style={{ ...TH, width: 70 }}>Tất cả</th>
               </tr>
             </thead>
             <tbody>{hien.map((d) => <DongQuyen key={d.key} d={d} khoi={k.key} cot={k.cot.map((c) => c.key)} ctx={ctx} con={d.laNhom ? conCua(k.dong, d).map((x) => `${k.key}/${x}`) : []} />)}</tbody>
@@ -449,29 +454,28 @@ function DongQuyen({ d, khoi, cot, ctx, con }: { d: Dong; khoi: string; cot: str
     const het = ctx.mo(ma) && con.every(ctx.mo);
     return (
       <tr style={{ borderTop: BORDER }}>
-        <td colSpan={cot.length + 2} style={{ padding: '8px 16px', paddingLeft: 16 + d.cap * 20, fontWeight: 600, cursor: 'pointer' }} onClick={() => ctx.bat(`${khoi}/${d.key}`)}>
+        <td colSpan={cot.length + 1} style={{ padding: '8px 16px', paddingLeft: 16 + d.cap * 20, fontWeight: 600, cursor: 'pointer' }} onClick={() => ctx.bat(`${khoi}/${d.key}`)}>
           <span style={{ color: MAU, display: 'inline-block', width: 14 }}>{ctx.mo(ma) ? '−' : '+'}</span> {d.nhan}
           {con.length ? <NutMoHet mo={het} nhan={het ? 'Thu gọn phần con' : 'Mở hết phần con'} onClick={() => ctx.datMo([ma, ...con], !het)} /> : null}
         </td>
       </tr>
     );
   }
-  const ks = khoaDong(d);
   const coO = Object.keys(d.o).length > 0;
   return (
     <>
-      {coO ? (
-        <tr style={{ borderTop: BORDER }}>
-          <td style={{ padding: '7px 16px', paddingLeft: 16 + d.cap * 20 }}>
-            {d.ma ? <span className="muted" style={{ fontSize: FS.small, marginRight: 8 }}>{d.ma}</span> : null}{d.nhan}
+      {/* [2026-12-30 02:41 PM Nguyễn Văn Thủy] APPROVAL-FLOW — bảng phẳng: dòng con (việc riêng) thụt vào "– tên", ô "·" = chức năng không có việc ở cột đó (đóng góp) */}
+      {coO || d.tieuDe ? (
+        <tr style={{ borderTop: d.con ? 'none' : BORDER }}>
+          <td style={{ padding: d.con ? '4px 16px' : '7px 16px', paddingLeft: 16 + d.cap * 20 + (d.con ? 22 : 0), color: d.con ? '#334155' : undefined, fontWeight: d.con ? undefined : 500 }}>
+            {d.con ? <span className="muted" style={{ marginRight: 6 }}>–</span> : null}{d.nhan}
           </td>
-          {cot.map((c) => <td key={c} style={{ textAlign: 'center' }}>{d.o[c] ? <O p={d.o[c]!} ctx={ctx} /> : null}</td>)}
-          <td style={{ textAlign: 'center' }}><Tick state={trangThai(ks, ctx.now)} disabled={ctx.readOnly || !ks.length} onChange={(v) => ctx.set(ks, v)} title="Cả dòng" red={ctx.cam} /></td>
+          {cot.map((c) => <td key={c} style={{ textAlign: 'center' }}>{d.o[c] ? <O p={d.o[c]!} ctx={ctx} /> : <span style={{ color: '#cbd5e1' }}>·</span>}</td>)}
         </tr>
       ) : null}
       {d.rieng.length ? (
         <tr style={{ borderTop: coO ? 'none' : BORDER }}>
-          <td colSpan={cot.length + 2} style={{ padding: coO ? '0 16px 8px' : '7px 16px', paddingLeft: (coO ? 40 : 16) + d.cap * 20 }}>
+          <td colSpan={cot.length + 1} style={{ padding: coO ? '0 16px 8px' : '7px 16px', paddingLeft: (coO ? 40 : 16) + d.cap * 20 }}>
             {!coO ? <span style={{ marginRight: 12 }}>{d.ma ? <span className="muted" style={{ fontSize: FS.small, marginRight: 8 }}>{d.ma}</span> : null}{d.nhan}</span> : null}
             <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '4px 18px' }}>
               {d.rieng.map((r) => <O key={r.p.key} p={r.p} ctx={ctx} nhan={r.nhan} />)}

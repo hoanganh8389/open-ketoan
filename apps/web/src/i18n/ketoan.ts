@@ -93,6 +93,11 @@ export const CHU_KETOAN = {
     'erp.my_flow': 'Bạn phụ trách trong luồng ERP',
     'erp.my_flow_title': 'Các bước của luồng ERP mà việc chính thuộc quyền của bạn ở chi nhánh đang làm (vai trò × chi nhánh ở HT12)',
     'erp.open_map': 'Xem Sơ đồ ERP',
+    // [2026-12-30 05:20 PM Nguyễn Văn Thủy] APPROVAL-FLOW — hộp Trình duyệt (đóng góp)
+    'approval.nobody': 'Chưa ai có quyền này tại chi nhánh {branch}', 'approval.related_users': 'Người dùng liên quan ({n})',
+    'approval.submit': 'Trình duyệt', 'approval.status': 'Trạng thái:', 'approval.created_by': 'Người lập', 'approval.resubmit': 'Gửi lại trình duyệt', 'approval.branch': 'Chi nhánh', 'approval.total': 'Tổng tiền',
+    'approval.sending': 'Đang gửi — chờ máy chủ trả lời', 'approval.history': 'Lịch sử ({n})', 'approval.view_flow': 'Xem quy trình',
+    'approval.waiting_step': 'Đang chờ khâu "{step}" — bấm để xem quy trình và làm khâu này', 'approval.submit_hint': 'Gửi phiếu vào quy trình duyệt — đi lần lượt từng khâu tới Duyệt cuối',
     'erp.my_flow_none': 'Chưa có bước nào thuộc quyền của bạn ở chi nhánh này — nhờ quản trị phân công ở HT12.',
     'action.click_to_select': 'Bấm để chọn',
     'action.copy': 'Chép',
@@ -109,6 +114,11 @@ export const CHU_KETOAN = {
     'action.hide': 'Ẩn',
     'action.import': 'Nhập',
     'action.import_excel': 'Nhập từ Excel',
+    'action.print_list': 'In danh sách', // [2026-12-30 11:04 AM Nguyễn Văn Thủy] VFER-D1 — mục đầu của In ▾ (đóng góp)
+    // [2026-12-30 11:58 AM Nguyễn Văn Thủy] VFER-D1 — Sao chép / Dán chi nhánh đã chọn (JSON) giữa các màn (đóng góp)
+    'branch.copy': 'Sao chép', 'branch.paste': 'Dán', 'branch.copied': 'Đã sao chép',
+    'branch.copy_hint': 'Sao chép chi nhánh đang chọn để dán sang màn khác', 'branch.paste_hint': 'Dán chi nhánh đã sao chép ở màn khác',
+    'branch.copy_manual': 'Sao chép đoạn này:', 'branch.paste_manual': 'Dán đoạn chi nhánh đã sao chép:', 'branch.paste_invalid': 'Nội dung dán không phải chi nhánh đã sao chép',
     /** khoá sổ, khoá kỳ; mã khoá: field.key */
     'action.lock': 'Khoá',
     'action.open': 'Mở',
@@ -420,6 +430,10 @@ export const CHU_KETOAN = {
     'vat.split_done': 'Phiếu {main} (có hoá đơn) và phiếu {z} (hàng không xuất VAT, không hoá đơn), cùng khách, cùng trạng thái.',
     'vat.split_later_note': 'Để sau thì phiếu chưa duyệt được cho tới khi tách.',
     'vat.z_doc_locked': 'Phiếu số đuôi Z — phiếu không hoá đơn, mọi dòng không xuất VAT (cố định)',
+    'period.recent': 'Gần đây', // [2026-12-31 09:46 AM Nguyễn Văn Thủy] KY-GAN-DAY (đóng góp)
+    'period.recent_tip': 'Khoảng ngày đã chọn gần đây ở màn này — bấm để đổi ngay',
+    'vat.item_code_locked': 'Theo mã hàng: mã thường = xuất VAT, mã đuôi Z = không xuất VAT (không chỉnh tay)', // [2026-12-31 09:14 AM Nguyễn Văn Thủy] MA-Z (đóng góp)
+    'vat.z_item_locked': 'Mã đuôi Z — hàng không hoá đơn, không xuất VAT (cố định)', // [2026-12-30 09:12 PM Nguyễn Văn Thủy] MA-Z (đóng góp)
     'vat.split_approve_ask': 'Dòng bỏ tích Xuất VAT (không hoá đơn) sẽ sang phiếu {z}, rồi duyệt cả hai phiếu cùng lúc.',
     'vat.approve_z_too': 'Phiếu {z} (hàng không xuất VAT, tách từ phiếu này) đang nháp — duyệt luôn để kho, doanh thu, công nợ đủ cả hai phiếu?',
     // [2026-12-15 05:10 AM Võ Hoàng] NGHIEM-THU — NT-DM-026 / NT-BH-124: chữ ô Khai thuế, cột Xuất VAT (mua, chuyển kho, chính sách), báo cáo THUE05 (đóng góp)
@@ -863,6 +877,10 @@ export const CHU_KETOAN = {
     'erp.my_flow': 'Your part in the ERP flow',
     'erp.my_flow_title': 'Steps of the ERP flow whose main task is within your permissions at the current branch (role × branch in HT12)',
     'erp.open_map': 'Open ERP map',
+    'approval.nobody': 'Nobody holds this permission at branch {branch}', 'approval.related_users': 'Related users ({n})',
+    'approval.submit': 'Submit for approval', 'approval.status': 'Status:', 'approval.created_by': 'Created by', 'approval.resubmit': 'Resubmit for approval', 'approval.branch': 'Branch', 'approval.total': 'Total',
+    'approval.sending': 'Sending — waiting for the server', 'approval.history': 'History ({n})', 'approval.view_flow': 'View approval flow',
+    'approval.waiting_step': 'Waiting for step "{step}" — click to view the flow and act on it', 'approval.submit_hint': 'Send the document into the approval flow — step by step to final approval',
     'erp.my_flow_none': 'No step is within your permissions at this branch yet — ask an administrator to assign one in HT12.',
     'action.click_to_select': 'Click to select',
     'action.copy': 'Copy',
@@ -877,6 +895,10 @@ export const CHU_KETOAN = {
     'action.hide': 'Hide',
     'action.import': 'Import',
     'action.import_excel': 'Import from Excel',
+    'action.print_list': 'Print list',
+    'branch.copy': 'Copy', 'branch.paste': 'Paste', 'branch.copied': 'Copied',
+    'branch.copy_hint': 'Copy the selected branches to paste on another screen', 'branch.paste_hint': 'Paste branches copied on another screen',
+    'branch.copy_manual': 'Copy this text:', 'branch.paste_manual': 'Paste the copied branches:', 'branch.paste_invalid': 'The pasted text is not a copied branch selection',
     'action.lock': 'Lock',
     'action.open': 'Open',
     'action.open_voucher': 'Open voucher',
@@ -1174,6 +1196,10 @@ export const CHU_KETOAN = {
     'vat.split_done': 'Slip {main} (with invoice) and slip {z} (goods without VAT invoice, no invoice), same customer, same status.',
     'vat.split_later_note': 'If postponed, the slip cannot be approved until it is split.',
     'vat.z_doc_locked': 'Z-suffixed slip — no invoice, every line without VAT invoice (fixed)',
+    'period.recent': 'Recent', // [2026-12-31 09:46 AM Nguyễn Văn Thủy] KY-GAN-DAY (đóng góp)
+    'period.recent_tip': 'Date ranges recently picked on this screen — click to switch',
+    'vat.item_code_locked': 'By item code: normal code = VAT invoice, Z-suffixed code = no VAT invoice (not editable)', // [2026-12-31 09:14 AM Nguyễn Văn Thủy] MA-Z (đóng góp)
+    'vat.z_item_locked': 'Z-suffixed item — no invoice, no VAT invoice (fixed)', // [2026-12-30 09:12 PM Nguyễn Văn Thủy] MA-Z (đóng góp)
     'vat.split_approve_ask': 'Lines unticked for VAT invoice (no invoice) will move to slip {z}, then both slips are approved together.',
     'vat.approve_z_too': 'Slip {z} (goods without VAT invoice, split from this slip) is still a draft — approve it too so stock, revenue and receivables cover both slips?',
     'tax.declare': 'Declare tax',

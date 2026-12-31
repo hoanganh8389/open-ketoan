@@ -78,6 +78,11 @@ export async function setupTenant(): Promise<TestCtx> {
   await app.inject({ method: 'PUT', url: '/api/v1/settings/posting-modes', payload: auto, headers: { authorization: `Bearer ${token}` } });
   // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — máy bán mặc định ghi sổ sau chốt ngày; phép thử cũ kiểm định khoản ngay khi bán → đặt "ngay"
   //   (phép thử chốt ngày pos-chot-ngay.test.ts đặt lại riêng) (đóng góp)
+  // [2026-12-30 03:10 PM Nguyễn Văn Thủy] APPROVAL-FLOW — phiếu nhập mua, phiếu bán mặc định phải qua quy trình duyệt; phép thử nghiệp vụ cũ
+  //   duyệt thẳng → tắt quy trình hai loại này (phép thử quy trình bật lại riêng: trinh-duyet-mua, quy-trinh-duyet-*) (đóng góp)
+  for (const type of ['mua-hang.receipt', 'phieu-ban.doc']) {
+    await app.inject({ method: 'PUT', url: `/api/v1/approval-flows/${type}`, payload: { type, on: false, levels: {}, reason: 'Phép thử nghiệp vụ cũ duyệt thẳng' }, headers: { authorization: `Bearer ${token}`, 'idempotency-key': `setup-${type}-${suffix}` } });
+  }
   const { db } = await import('../src/db/client.js');
   await sql`UPDATE tenants SET settings = coalesce(settings, '{}'::jsonb) || jsonb_build_object('pos', coalesce(settings->'pos', '{}'::jsonb) || '{"posting_mode": "ngay"}'::jsonb)
              WHERE code = ${tenantCode}`.execute(db);

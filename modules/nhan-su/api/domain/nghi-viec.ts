@@ -16,7 +16,7 @@
  */
 // [2026-12-14 09:10 AM khanhtd] PHASE-044 — B10 (S044-12): thời hạn báo trước, hạn 14 ngày làm việc, tiền phép, trợ cấp thôi việc, bồi thường, chứng từ quyết toán (đóng góp)
 import { roundMoney } from '@bizcity/module-sdk';
-import { daysInclusive, isDay, workdaysInclusive, type ContractKind } from './rules.js';
+import { daysInclusive, isDay, isWorkday, workdaysInclusive, type ContractKind } from './rules.js';
 import type { FixedItem } from './luong.js';
 
 type Finding = { field?: string; code: string; title: string; level: 'block' | 'warn' };
@@ -52,12 +52,13 @@ export const newChecklist = (): CheckItem[] => CHECKLIST.map((c) => ({ ...c, don
 const utc = (s: string) => Date.parse(`${s}T00:00:00Z`);
 const day = (t: number) => new Date(t).toISOString().slice(0, 10);
 export const addDays = (s: string, n: number) => day(utc(s) + n * 86_400_000);
-/** Ngày làm việc thứ n sau `s` (không tính `s`; ngày làm việc = trừ Chủ nhật, chưa trừ ngày lễ). */
-export function addWorkdays(s: string, n: number): string {
+// [2026-12-24 04:30 PM khanhtd] PHASE-044 — E3 (kế toán chốt 24/12): ngày làm việc bỏ cả Chủ nhật và ngày lễ, Tết khai ở NSU09 (đóng góp)
+/** Ngày làm việc thứ n sau `s` (không tính `s`; ngày làm việc = trừ Chủ nhật và ngày lễ, Tết trong `holidays`). */
+export function addWorkdays(s: string, n: number, holidays: readonly string[] = []): string {
   let t = utc(s);
   for (let k = 0; k < n;) {
     t += 86_400_000;
-    if (new Date(t).getUTCDay() !== 0) k += 1;
+    if (isWorkday(day(t), holidays)) k += 1;
   }
   return day(t);
 }
@@ -79,24 +80,26 @@ export function noticeRule(kind: ContractKind, contractStart: string, contractEn
 }
 
 /** Ngày làm việc cuối sớm nhất nếu báo trước đủ hạn: ngày báo + thời hạn (hết ngày cuối của thời hạn mới nghỉ). */
-export function earliestLastDay(requestDate: string, rule: { days: number; unit: 'calendar' | 'working' }): string {
+export function earliestLastDay(requestDate: string, rule: { days: number; unit: 'calendar' | 'working' }, holidays: readonly string[] = []): string {
   if (!rule.days) return requestDate;
-  return rule.unit === 'working' ? addWorkdays(requestDate, rule.days) : addDays(requestDate, rule.days);
+  return rule.unit === 'working' ? addWorkdays(requestDate, rule.days, holidays) : addDays(requestDate, rule.days);
 }
 
 /** Hạn thanh toán quyết toán: 14 ngày làm việc kể từ ngày chấm dứt (ngày làm việc cuối). */
 export const PAY_DEADLINE_WORKDAYS = 14;
 export const PAY_WARN_WORKDAYS = 3;
-export const payDeadline = (lastDay: string) => addWorkdays(lastDay, PAY_DEADLINE_WORKDAYS);
+export const payDeadline = (lastDay: string, holidays: readonly string[] = []) => addWorkdays(lastDay, PAY_DEADLINE_WORKDAYS, holidays);
 /** Số ngày làm việc còn lại tới hạn (âm = quá hạn). */
-export function workdaysLeft(today: string, deadline: string): number {
+export function workdaysLeft(today: string, deadline: string, holidays: readonly string[] = []): number {
   if (today === deadline) return 0;
-  return today < deadline ? workdaysInclusive(addDays(today, 1), deadline) : -workdaysInclusive(addDays(deadline, 1), today);
+  return today < deadline ? workdaysInclusive(addDays(today, 1), deadline, holidays) : -workdaysInclusive(addDays(deadline, 1), today, holidays);
 }
 
 export type TermHead = {
   reason: TermReason; requestDate: string; lastDay: string; basis: string;
   contract: { kind: ContractKind; startDate: string; endDate: string | null } | null;
+  /** Ngày lễ, Tết của đơn vị (NSU09) — bỏ khi đếm ngày làm việc. */
+  holidays?: readonly string[];
 };
 
 /** Kiểm hồ sơ nghỉ việc. Thiếu thời hạn báo trước: cảnh báo kèm ngày nghỉ sớm nhất (bước 1). */
@@ -123,7 +126,7 @@ export function checkTermHead(h: TermHead): Finding[] {
   }
   if (h.reason === 'resign') {
     const rule = noticeRule(h.contract.kind, h.contract.startDate, h.contract.endDate);
-    const earliest = earliestLastDay(h.requestDate, rule);
+    const earliest = earliestLastDay(h.requestDate, rule, h.holidays);
     if (h.lastDay < earliest) {
       f.push({ field: 'lastDay', code: 'NS_NV_NOTICE_SHORT', level: 'warn',
         title: `Chưa đủ thời hạn báo trước (${rule.label}): ngày nghỉ sớm nhất ${earliest}. Nghỉ trước ngày này mà không thoả thuận là nghỉ trái luật — chọn "Hai bên thoả thuận" hoặc "Nghỉ không báo trước"` });
@@ -178,8 +181,8 @@ export function leavePayout(baseSalary: number, standardDays: number, days: numb
  * Bồi thường khi nghỉ trái luật (Điều 40): nửa tháng lương theo HĐ + lương những ngày không báo trước. Ngày không báo trước đếm theo ngày
  * làm việc từ ngày sau ngày làm việc cuối tới ngày nghỉ sớm nhất (lương ngày = lương HĐ / công chuẩn) — cách đếm chờ kế toán trưởng xác nhận.
  */
-export function compensationOf(baseSalary: number, standardDays: number, lastDay: string, earliest: string): { shortDays: number; amount: number } {
-  const shortDays = earliest > lastDay ? workdaysInclusive(addDays(lastDay, 1), earliest) : 0;
+export function compensationOf(baseSalary: number, standardDays: number, lastDay: string, earliest: string, holidays: readonly string[] = []): { shortDays: number; amount: number } {
+  const shortDays = earliest > lastDay ? workdaysInclusive(addDays(lastDay, 1), earliest, holidays) : 0;
   return { shortDays, amount: roundMoney(baseSalary / 2 + (standardDays > 0 ? (baseSalary * shortDays) / standardDays : 0)) };
 }
 

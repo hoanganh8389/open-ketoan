@@ -368,10 +368,12 @@ function ChiTietHopDong() {
     if (act === 'submit' && co?.hasSchedule && kyQ.data && !kyQ.data.length && !window.confirm('Hợp đồng chưa lập kỳ thanh toán. Vẫn gửi duyệt?')) return;
     const reason = act === 'reject' || act === 'cancel' ? await lyDo.hoi(act === 'reject' ? { title: `Từ chối hợp đồng ${code}`, label: 'Lý do từ chối', placeholder: 'Người lập sẽ thấy để sửa rồi gửi duyệt lại' } : { title: `Huỷ hợp đồng ${code}`, label: 'Lý do huỷ', note: 'Hợp đồng đã huỷ không lập chứng từ theo được nữa.' }) : '';
     if (reason === null) return;
-    if (act === 'approve' && !window.confirm(`Duyệt hợp đồng ${code}? Hợp đồng chuyển sang Đang hiệu lực, lập chứng từ theo hợp đồng được.`)) return;
+    if (act === 'approve' && !window.confirm(`Duyệt hợp đồng ${code}? Xong bước duyệt cuối hợp đồng chuyển sang Đang hiệu lực, lập chứng từ theo hợp đồng được.`)) return;
     setBusy(true); setErr('');
     try {
-      await purchaseApi.contractAction(code, act, reason);
+      const r = await purchaseApi.contractAction(code, act, reason);
+      // [2026-12-30 02:05 PM Nguyễn Văn Thủy] VONG-DOI — Duyệt làm xong một khâu (HT12 · Vòng đời chứng từ), hợp đồng còn chờ Duyệt cuối (đóng góp)
+      if (r?.khau) setBao(`Đã duyệt khâu "${r.khau}" — hợp đồng còn chờ bước tiếp theo.`);
       void qc.invalidateQueries({ queryKey: ['mua-hang', 'contracts'] });
       await qc.invalidateQueries({ queryKey: ['mua-hang', 'contract'] });
     } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }

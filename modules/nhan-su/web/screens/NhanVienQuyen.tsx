@@ -19,10 +19,11 @@ export function quyenBanDau(e: Employee | null): QuyenValue {
 const vnDate = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 const vnTime = (iso: string) => { const d = new Date(iso); const p = (n: number) => String(n).padStart(2, '0'); return `${p(d.getHours())}:${p(d.getMinutes())} ${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`; };
 
-export function NhanVienQuyen({ value, onChange, employee, positions, units, editable: canEdit, canGrant, confirmPassword, onConfirmPassword, errs, onLock, busy }: {
+export function NhanVienQuyen({ value, onChange, employee, positions, units, editable: canEdit, canGrant, confirmPassword, onConfirmPassword, errs, onLock, busy, wpMode = false }: {
   value: QuyenValue; onChange: (v: QuyenValue) => void; employee: Employee | null; positions: Position[]; units: Unit[] | undefined;
   editable: boolean; canGrant: boolean; confirmPassword: string; onConfirmPassword: (s: string) => void; errs: Record<string, string>;
   /** Thu hồi mọi vai + khoá người dùng (hồ sơ chờ khoá). */ onLock?: () => void; busy?: boolean;
+  /** Đơn vị tạo tài khoản ở WordPress (POS): ẩn trạng thái / mật khẩu của tài khoản riêng open-ketoan — khối Tài khoản POS thay chỗ. */ wpMode?: boolean;
 }) {
   const { t } = useT();
   const [q, setQ] = useState('');
@@ -79,13 +80,14 @@ export function NhanVienQuyen({ value, onChange, employee, positions, units, edi
         <div data-field="loginEmail"><Field label={t('nhan-su:nvq.email')} hint={t('nhan-su:nvq.email_hint')}>
           <input className={`input${bad('loginEmail')}`} type="email" value={value.loginEmail} disabled={!editable || !!employee?.userId} onChange={(e) => set({ loginEmail: e.target.value.trim() })} />
         </Field>{msg('loginEmail')}</div>
-        <div><Field label={t('nhan-su:nvq.state')}>
+        {/* [2026-12-24 05:30 PM khanhtd] PHASE-044 — B12 §9.4b: chế độ WordPress không có tài khoản mật khẩu riêng, ẩn trạng thái Chờ cấp (đóng góp) */}
+        {!wpMode && <div><Field label={t('nhan-su:nvq.state')}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <span className={`badge ${state === 'active' ? 'badge-ok' : state === 'pending' || state === 'revoke' ? 'badge-warn' : ''}`}>{t(`nhan-su:nvq.st_${state}`)}</span>
             {/* [2026-12-23 09:00 PM Nguyễn Văn Thủy] LOI-HDSD-#36 — mở thẳng Quản lý người dùng (HT12) (đóng góp) */}
             <a href="/app/phan-quyen/vai-tro" target="_blank" rel="noreferrer">{t('nhan-su:nvq.open_users')}</a>
           </div>
-        </Field></div>
+        </Field></div>}
         {leaving
           ? <div style={{ gridColumn: 'span 2', display: 'grid', gap: 6 }} role="status">
               <div className={state === 'revoke' ? 'alert alert-warn' : 'muted'}>
@@ -95,13 +97,14 @@ export function NhanVienQuyen({ value, onChange, employee, positions, units, edi
               </div>
               {state === 'revoke' && (canGrant
                 ? <div style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap' }}>
-                    <Field label={t('nhan-su:nvq.confirm')} hint={t('nhan-su:nvq.confirm_hint')}>
+                    {(!wpMode || !!employee?.userId) && <Field label={t('nhan-su:nvq.confirm')} hint={t('nhan-su:nvq.confirm_hint')}>
                       <input className="input" type="password" autoComplete="current-password" value={confirmPassword} onChange={(e) => onConfirmPassword(e.target.value)} />
-                    </Field>
+                    </Field>}
                     <button type="button" className="btn btn-danger" disabled={busy || !onLock} onClick={onLock}>{t('nhan-su:nvq.lock')}</button>
                   </div>
                 : <div className="muted">{t('nhan-su:nvq.lock_no_grant')}</div>)}
             </div>
+          : wpMode ? null
           : canGrant
           ? <div><Field label={t('nhan-su:nvq.confirm')} hint={t('nhan-su:nvq.confirm_hint')}>
               <input className="input" type="password" autoComplete="current-password" value={confirmPassword} onChange={(e) => onConfirmPassword(e.target.value)} />

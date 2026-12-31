@@ -3,15 +3,18 @@
  * NHẬP EXCEL MẶT HÀNG (DM10): kiểm tra từng dòng TRƯỚC khi ghi, báo rõ dòng lỗi; bấm ghi thì chỉ ghi dòng đúng.
  *   - Mã hàng là khoá: chưa có → thêm mới (bắt buộc Tên hàng, ĐVT); đã có → cập nhật, ô trống giữ nguyên.
  *   - Nhóm / ngành / nhãn / loại hàng: ghi mã hoặc đúng tên trong danh mục; nhóm hạch toán, mã VAT phải có sẵn.
- *   - ĐVT của mặt hàng đã có không đổi qua Excel (đổi ở form mặt hàng — kéo theo bộ đơn vị tính, bảng giá).
+ *   - ĐVT chính của mặt hàng đã có: đổi được khi mã CHƯA có nhập xuất (NT-DM-034 — giá theo ĐVT cũ chuyển sang ĐVT mới);
+ *     mã đã có nhập xuất thì không đổi qua Excel (đổi ở form mặt hàng).
  *   - Mỗi dòng ghi riêng (lỗi một dòng không làm hỏng dòng khác), dùng chung saveProduct với form DM10.
  *   - Xem trước: mỗi dòng trả `values` (thông tin sẽ ghi, phân loại hiện "mã — tên") và với mã đã có trả `before` (đang có).
  */
 import { inSavepoint, type ActionTx } from '@bizcity/platform/core/actions';
 import { writeAudit } from '../../core/audit.js';
-import { saveProduct, shelfLifeOf, type ProductInput, type ShelfLifeInput, type UnitInput } from './catalog.service.js';
+import { laMaZ } from '@ketoan/contracts';
+import { MSG_MA_Z_QUAN_TRI, saveProduct, shelfLifeOf, type ProductInput, type ShelfLifeInput, type UnitInput } from './catalog.service.js';
 import { codeRuleOf, laMaTienTo, maTienToHopNhom, parentFromSku } from './sku-rule.js';
 import { capNhomOf, capToiThieu, doDaiMa } from './cap-nhom.js';
+import { sql } from 'kysely';
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -56,7 +59,8 @@ const hienMoc = (x: ShelfLifeInput | null) => (x ? (x.basis === 'mfg' ? 'NSX' : 
 
 // [2026-11-03 11:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 6 (action theo lô): cả tệp một giao dịch, mỗi dòng một SAVEPOINT
 // [2026-12-04 11:40 AM Nguyễn Văn Thủy] DM10 — bỏ nhóm hạch toán: cột / trường cũ nhận nhưng bỏ qua, không kiểm, không ghi (đóng góp)
-export async function importProducts(trx: ActionTx, tenantId: string, actor: string, rows: ImportRow[], dryRun: boolean, by?: string) {
+export async function importProducts(trx: ActionTx, tenantId: string, actor: string, rows: ImportRow[], dryRun: boolean, by?: string, opts: { taoMaZ?: boolean } = {}) {
+  // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — opts.taoMaZ: người giữ settings:write mới được tạo mã đuôi Z mới; người khác dòng đó bị bỏ qua kèm lý do (đóng góp)
   const [products, classes, taxes] = await Promise.all([
     trx.selectFrom('products').select(['sku', 'name', 'unit', 'note', 'group_code', 'industry_code', 'brand_code', 'type_code', 'tax_out_code', 'tax_in_code', 'is_active', 'barcode', 'shelf_life_value', 'shelf_life_unit', 'shelf_life_basis'])
       .where('tenant_id', '=', tenantId).execute(),
@@ -145,8 +149,17 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
     const ds = [...groupBy.values()].filter((c) => low(c.name) === low(n) || c.code === n);
     return ds.length === 1 ? ds[0]!.code : undefined;
   };
-  // ĐVT đang có của các mã khai Quy đổi ĐVT (giữ nguyên khi thêm ĐVT quy đổi mới).
-  const maQd = [...new Set(rows.filter((r) => r.quyDoi?.trim()).map((r) => (r.sku ?? '').trim()))].filter(Boolean);
+  // [2026-12-30 02:48 PM Võ Hoàng] NGHIEM-THU — NT-DM-034: mã đã có mà tệp ghi ĐVT chính khác — đổi được khi mã chưa có nhập xuất (cùng định nghĩa
+  //   hasMovements của nút Xoá mặt hàng: dòng ở inventory_movements theo mã hoặc định danh, kể cả mã cũ); giá theo ĐVT cũ chuyển sang ĐVT mới (đóng góp)
+  const maDoi = [...new Set(rows.filter((r) => { const k = (r.sku ?? '').trim(); const u = r.unit?.trim(); const cu = existing.get(k); return Boolean(k && u && cu && low(u) !== low(cu)); })
+    .map((r) => (r.sku ?? '').trim()))];
+  const coNhapXuat = new Set(maDoi.length ? (await sql<{ sku: string }>`
+    SELECT c.sku FROM unnest(${maDoi}::text[]) AS c(sku)
+     WHERE EXISTS (SELECT 1 FROM inventory_movements m WHERE m.tenant_id = ${tenantId}
+       AND (m.sku = c.sku OR m.item_id = (SELECT ic.item_id FROM item_codes ic WHERE ic.tenant_id = ${tenantId} AND ic.kind = 'sku' AND ic.code = c.sku AND ic.valid_to IS NULL LIMIT 1)))`.execute(trx)).rows.map((x) => x.sku) : []);
+  const giaDoi = maDoi.length ? await trx.selectFrom('product_prices').select(['sku', 'unit', 'price_list_code', 'price', 'is_default_unit', 'note']).where('tenant_id', '=', tenantId).where('sku', 'in', maDoi).execute() : [];
+  // ĐVT đang có của các mã khai Quy đổi ĐVT hoặc đổi ĐVT chính (giữ nguyên khi thêm ĐVT quy đổi mới).
+  const maQd = [...new Set([...rows.filter((r) => r.quyDoi?.trim()).map((r) => (r.sku ?? '').trim()), ...maDoi])].filter(Boolean);
   const dvtCoSan = maQd.length ? await trx.selectFrom('product_units').select(['sku', 'unit', 'ratio', 'is_default', 'is_purchase_default']).where('tenant_id', '=', tenantId).where('sku', 'in', maQd).execute() : [];
   const checked = rows.map((r) => {
     const errors: string[] = [];
@@ -175,13 +188,25 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
     const isNew = !existing.has(sku);
     const name = r.name?.trim() ?? '';
     const unit = r.unit?.trim() ?? '';
+    if (isNew && laMaZ(sku) && !opts.taoMaZ) errors.push(MSG_MA_Z_QUAN_TRI); // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — tạo mã Z mới cần quyền quản trị danh mục (đóng góp)
     if (isNew && !name) errors.push('Mặt hàng mới phải có Tên hàng');
     if (isNew && !unit) errors.push('Mặt hàng mới phải có ĐVT');
     if (name.length > 50 && (isNew || !products.some((p) => p.sku === sku && p.name === name))) errors.push(`Tên hàng tối đa 50 ký tự (đang ${name.length})`);
     const dvtCu = existing.get(sku) ?? '';
-    if (!isNew && unit && dvtCu && low(unit) !== low(dvtCu)) errors.push(`ĐVT "${unit}" khác ĐVT đang có "${dvtCu}" — đổi ĐVT ở form mặt hàng`);
+    const doiDvt = !isNew && Boolean(unit && dvtCu && low(unit) !== low(dvtCu));
+    // Bộ ĐVT đang có của mã (đổi ĐVT chính: bỏ ĐVT cũ, ĐVT mới tỉ lệ 1 nhận cờ bán / mua mặc định của ĐVT cũ).
+    let coSanMa: UnitInput[] = isNew ? [] : dvtCoSan.filter((u) => u.sku === sku).map((u) => ({ unit: u.unit, ratio: Number(u.ratio), isDefault: u.is_default, isPurchaseDefault: u.is_purchase_default }));
+    if (doiDvt && coNhapXuat.has(sku)) errors.push(`ĐVT "${unit}" khác ĐVT đang có "${dvtCu}" — mã đã có nhập xuất nên không đổi ĐVT chính qua Excel, đổi ở form mặt hàng`);
+    else if (doiDvt) {
+      const cu = coSanMa.find((u) => low(u.unit) === low(dvtCu));
+      if (coSanMa.some((u) => low(u.unit) === low(unit) && u.ratio !== 1)) errors.push(`ĐVT "${unit}" đang là ĐVT quy đổi của mã — không dùng làm ĐVT chính được`);
+      coSanMa = [{ unit, ratio: 1, isDefault: cu?.isDefault ?? true, isPurchaseDefault: cu?.isPurchaseDefault ?? true }, ...coSanMa.filter((u) => low(u.unit) !== low(dvtCu) && low(u.unit) !== low(unit))];
+      input.units = coSanMa;
+      const gia = giaDoi.filter((g) => g.sku === sku && low(g.unit) === low(dvtCu));
+      if (gia.length) input.prices = gia.map((g) => ({ priceListCode: g.price_list_code, unit, price: g.price === null ? null : Number(g.price), isDefaultUnit: g.is_default_unit, note: g.note }));
+    }
     if (name) input.name = name;
-    const dvtGoc = isNew || !dvtCu ? unit : dvtCu;
+    const dvtGoc = isNew || !dvtCu || doiDvt ? unit : dvtCu;
     if ((isNew || !dvtCu) && unit) input.units = [{ unit, ratio: 1, isDefault: true, isPurchaseDefault: true }];
     if (r.quyDoi?.trim()) {
       const them: { unit: string; ratio: number }[] = [];
@@ -194,8 +219,7 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
       }
       if (!dvtGoc) errors.push('Khai Quy đổi ĐVT thì cần ĐVT chính');
       else if (them.length && !errors.length) {
-        const coSan = isNew ? [] : dvtCoSan.filter((u) => u.sku === sku);
-        const ds = new Map<string, UnitInput>(coSan.map((u) => [low(u.unit), { unit: u.unit, ratio: Number(u.ratio), isDefault: u.is_default, isPurchaseDefault: u.is_purchase_default }]));
+        const ds = new Map<string, UnitInput>(coSanMa.map((u) => [low(u.unit), u]));
         if (!ds.has(low(dvtGoc))) ds.set(low(dvtGoc), { unit: dvtGoc, ratio: 1, isDefault: true, isPurchaseDefault: true });
         for (const t of them) ds.set(low(t.unit), { ...(ds.get(low(t.unit)) ?? {}), unit: ds.get(low(t.unit))?.unit ?? t.unit, ratio: t.ratio });
         input.units = [...ds.values()];
@@ -307,7 +331,7 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
     for (const [key, kind] of CLASS) values[key] = input[key] ? showClass(kind, input[key] as string) : r[key]?.trim() ?? '';
     if (isNew && !errors.length && !values.isActive) values.isActive = 'Có';
     if (chuaKhaiThue) values.vatRate = 'Chưa khai — POS không bán được; phiếu bán / mua phải chọn thuế tay';
-    return { row: r.row, sku, isNew, isVariant: Boolean(ps), input, errors, values, before: isNew ? undefined : beforeOf.get(sku) };
+    return { row: r.row, sku, isNew, isVariant: Boolean(ps), input, errors, values, before: isNew ? undefined : beforeOf.get(sku), doiTu: doiDvt ? dvtCu : null };
   });
   // Mã cha trong tệp bị lỗi → mã biến thể của nó cũng không ghi được.
   const bad = new Set(checked.filter((c) => c.errors.length).map((c) => c.sku.toUpperCase()));
@@ -318,7 +342,18 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
   for (const c of order) {
     const show = { values: c.values, ...(c.before ? { before: c.before } : {}) };
     if (c.errors.length || dryRun) { results.push({ row: c.row, sku: c.sku, action: c.errors.length ? 'error' : c.isNew ? 'create' : 'update', errors: c.errors, ...show }); continue; }
-    const x = await inSavepoint(trx, (t) => saveProduct(t, tenantId, actor, c.sku, c.input, { isNew: c.isNew, source: 'excel', quiet: true, checkName: true, by }));
+    const x = await inSavepoint(trx, async (t) => {
+      const kq = await saveProduct(t, tenantId, actor, c.sku, c.input, { isNew: c.isNew, source: 'excel', quiet: true, checkName: true, by, taoMaZ: opts.taoMaZ });
+      // NT-DM-034: giá mua NCC và mã NCC ghép đang ghi ĐVT cũ chuyển sang ĐVT chính mới (bỏ qua dòng sẽ trùng khoá).
+      const moi = c.input.units?.find((u) => u.ratio === 1)?.unit;
+      if (c.doiTu && moi) {
+        await sql`UPDATE supplier_products s SET unit = ${moi} WHERE s.tenant_id = ${tenantId} AND s.sku = ${c.sku} AND s.unit = ${c.doiTu}
+          AND NOT EXISTS (SELECT 1 FROM supplier_products o WHERE o.tenant_id = s.tenant_id AND COALESCE(o.partner_code, '') = COALESCE(s.partner_code, '') AND o.sku = s.sku
+            AND o.unit = ${moi} AND COALESCE(o.valid_from, DATE '1900-01-01') = COALESCE(s.valid_from, DATE '1900-01-01') AND o.branch_code IS NOT DISTINCT FROM s.branch_code)`.execute(t);
+        await sql`UPDATE supplier_item_aliases SET unit = ${moi} WHERE tenant_id = ${tenantId} AND sku = ${c.sku} AND unit = ${c.doiTu}`.execute(t);
+      }
+      return kq;
+    });
     results.push(x.ok ? { row: c.row, sku: c.sku, action: c.isNew ? 'create' : 'update', errors: [], ...show } : { row: c.row, sku: c.sku, action: 'error', errors: [errorText(x.error)], ...show });
   }
   results.sort((a, b) => a.row - b.row);

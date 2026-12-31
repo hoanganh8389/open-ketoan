@@ -4,6 +4,7 @@
  *   - Thêm dòng trống, thêm nhiều mã từ danh mục, nhập Excel (có hướng dẫn cột + file mẫu + xem trước), xuất Excel;
  *   - ĐVT chọn trong ĐVT đã khai của mã (không gõ tay) — máy chủ ghi kèm tỉ lệ quy đổi khi lưu, phiếu ghi ĐVT nào cũng tính đúng.
  */
+import { laMaZ } from '@ketoan/contracts';
 import { useMemo, useState } from 'react';
 import { useT } from '@bizcity/web-shell/i18n';
 import { useQuery } from '@tanstack/react-query';
@@ -116,7 +117,7 @@ export function BangQuaTang({ items, onChange: onChange0, brands, onlySkus }: { 
             { key: 'cong-don', ten: 'Cộng dồn', rong: 62, title: 'Đủ điều kiện mấy lần tặng mấy lần (mua 2 tặng 1 → mua 4 tặng 2). Bỏ tích = chỉ tặng một lần', o: ({ it, idx }) => <span style={{ display: 'block', textAlign: 'center' }}><input type="checkbox" aria-label="Cộng dồn" checked={it.repeat !== false} onChange={(e) => set(idx, { repeat: e.target.checked })} /></span> },
             { key: 'ap-rieng', ten: 'Áp riêng', rong: 62, title: 'Mã nhận dòng này thì không nhận chương trình chiết khấu / khuyến mại nào khác', o: ({ it, idx }) => <span style={{ display: 'block', textAlign: 'center' }}><input type="checkbox" aria-label="Áp riêng" checked={it.apply === 'exclusive'} onChange={(e) => set(idx, { apply: e.target.checked ? 'exclusive' : undefined })} /></span> },
             // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: Xuất VAT của mã hàng mua (mặc định tích) — đơn đặt / phiếu mua áp chính sách kế thừa (đóng góp)
-            { key: 'vat', ten: t('ketoan:vat.export'), title: t('ketoan:vat.policy_gift_tip'), rong: 60, o: ({ it, idx }) => <XuatVatO value={it.xuatVat !== false} onChange={(c) => set(idx, { xuatVat: c ? undefined : false })} /> },
+            { key: 'vat', ten: t('ketoan:vat.export'), title: t('ketoan:vat.policy_gift_tip'), rong: 60, o: ({ it }) => <XuatVatO value={!laMaZ(it.giftSku || it.sku)} khoa lyDoKhoa={t(laMaZ(it.giftSku || it.sku) ? 'ketoan:vat.z_item_locked' : 'ketoan:vat.item_code_locked')} onChange={() => undefined} /> }, // [2026-12-31 09:27 AM Nguyễn Văn Thủy] MA-Z — Xuất VAT theo mã hàng (mã đuôi Z = không xuất VAT), không chỉnh tay (đóng góp)
             { key: 'nghia', ten: 'Nghĩa là', o: ({ it }) => { const bad = loiDong(it); return <span style={{ fontSize: 12 }}>{bad ? <span className="mh-bad">{bad}</span> : <>{giftSentence(it, U)}{nameOf(it.sku) ? <div className="muted">{nameOf(it.sku)}{it.giftSku && it.giftSku !== it.sku && nameOf(it.giftSku) ? ` → ${nameOf(it.giftSku)}` : ''}</div> : null}</>}</span>; } },
             { key: 'gc', ten: 'Ghi chú', rong: 120, o: ({ it, idx }) => <input className="input" aria-label={t('bang:col.note')} value={it.note ?? ''} onChange={(e) => set(idx, { note: e.target.value || undefined })} /> },
             { key: 'bo', ten: '', rong: 32, o: ({ idx }) => <button type="button" className="btn btn-xs" title="Bỏ dòng" onClick={() => onChange(items.filter((_, j) => j !== idx))}>×</button> },

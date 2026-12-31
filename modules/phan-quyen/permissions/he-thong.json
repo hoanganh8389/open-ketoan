@@ -34,7 +34,7 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -60,8 +60,8 @@
         },
         {
           "key": "he-thong:partner-import",
-          "action": "import",
-          "label": "Nhập Excel — Khách hàng / nhà cung cấp",
+          "action": "create",
+          "label": "Nhập Excel khách hàng / nhà cung cấp",
           "risk": "low",
           "impliedBy": "documents:write"
         }
@@ -73,7 +73,7 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -92,8 +92,8 @@
         },
         {
           "key": "he-thong:item-import",
-          "action": "import",
-          "label": "Nhập Excel — Danh mục mặt hàng",
+          "action": "create",
+          "label": "Nhập Excel danh mục mặt hàng",
           "risk": "low",
           "impliedBy": "documents:write"
         }
@@ -111,7 +111,7 @@
         {
           "key": "he-thong:data-import",
           "action": "read",
-          "label": "Mở màn Nhập dữ liệu từ Excel (TI14) — từng loại vẫn kiểm quyền thêm / sửa của danh mục đó",
+          "label": "Mở màn Nhập dữ liệu từ Excel",
           "risk": "low",
           "screenOnly": "TI14 chỉ là trang dẫn các bước nhập; mỗi bước gọi lệnh ghi của danh mục / chứng từ đã gác bằng mã quyền riêng (he-thong:item-import, …)"
         }
@@ -564,7 +564,7 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -577,8 +577,8 @@
         },
         {
           "key": "he-thong:company-snapshot",
-          "action": "snapshot",
-          "label": "Khối ảnh — Thông tin đơn vị, cài đặt",
+          "action": "update",
+          "label": "Khoá ảnh thông tin đơn vị",
           "risk": "low",
           "impliedBy": "documents:write"
         }
@@ -642,7 +642,7 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -655,8 +655,8 @@
         },
         {
           "key": "he-thong:api-key-revoke",
-          "action": "revoke",
-          "label": "Thu hồi khoá — Khoá API",
+          "action": "delete",
+          "label": "Thu hồi khoá API",
           "risk": "low",
           "impliedBy": "documents:write",
           "requires": "users:write"
@@ -844,7 +844,7 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -865,8 +865,8 @@
         },
         {
           "key": "he-thong:user-role-assign",
-          "action": "role-assign",
-          "label": "Gán / thu hồi vai trò — Người dùng",
+          "action": "update",
+          "label": "Gán / thu hồi vai trò",
           "risk": "low",
           "impliedBy": "documents:write",
           "requires": "users:write"

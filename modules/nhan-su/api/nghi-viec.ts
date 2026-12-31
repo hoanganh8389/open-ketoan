@@ -11,6 +11,7 @@
  */
 // [2026-12-14 11:00 AM khanhtd] PHASE-044 — B10 (S044-12): hồ sơ nghỉ việc, danh sách kiểm, bảng quyết toán nghỉ việc (đóng góp)
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
+import { holidays } from './cai-dat.js';
 import { chiTietBangLuong, payParams, type ParamSnap } from './bang-luong.js';
 import { GROSS_UP_CODE, GROSS_UP_LABEL, buildPayParams, computePay, grossUpNet, periodEnd, type PayPolicy, type PayResult } from './domain/luong.js';
 import {
@@ -40,9 +41,9 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 // ── Đọc ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const view = (r: TermRow, today: string) => {
+const view = (r: TermRow, today: string, hol: readonly string[]) => {
   const t = toTerm(r);
-  const left = r.status === 'closed' || r.status === 'cancelled' ? null : workdaysLeft(today, r.pay_deadline);
+  const left = r.status === 'closed' || r.status === 'cancelled' ? null : workdaysLeft(today, r.pay_deadline, hol);
   return {
     ...t, reasonLabel: TERM_REASON[r.reason], statusLabel: TERM_STATUS[r.status], daysLeft: left,
     dueSoon: left !== null && left <= PAY_WARN_WORKDAYS, overdue: left !== null && left < 0,
@@ -51,9 +52,10 @@ const view = (r: TermRow, today: string) => {
 };
 
 export async function dsNghiViec(ctx: ActionContext, i: { status?: TermStatus; from?: string; to?: string; q?: string; branchCodes?: string }) {
+  const hol = await holidays(ctx); // E3: ngày lễ, Tết của đơn vị (NSU09)
   const today = vnToday();
   return ctx.data.module(async (tx) => {
-    const items = (await listTerminations(tx, { branches: scopeOf(ctx, split(i.branchCodes)), status: i.status, from: i.from, to: i.to, q: i.q })).map((r) => view(r, today));
+    const items = (await listTerminations(tx, { branches: scopeOf(ctx, split(i.branchCodes)), status: i.status, from: i.from, to: i.to, q: i.q })).map((r) => view(r, today, hol));
     return { items, count: items.length, today };
   });
 }
@@ -67,7 +69,7 @@ const netInsSalary = (c: ContractRow) => (c.salary_type === 'net' && Number(c.in
 const monthEnd = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); // m = 1..12
 
 /** Gợi ý số liệu quyết toán: số ngày phép còn lại, thời gian làm việc / BHTN, lương 6 tháng liền kề, bồi thường khi nghỉ trái luật. */
-async function suggestion(tx: Tx, r: TermRow) {
+async function suggestion(tx: Tx, r: TermRow, hol: readonly string[]) {
   const h = await contractHistory(tx, r.employee_id);
   const c = lastContract(h, r.last_day);
   const base = c ? netInsSalary(c) ?? Number(c.base_salary) : 0;
@@ -91,11 +93,12 @@ async function suggestion(tx: Tx, r: TermRow) {
   // Công chuẩn lấy của bảng lương tháng nghỉ; chưa có bảng thì 26 (chế độ 6 ngày / tuần — Q044-8 còn chờ), người lập sửa được
   const standardDays = salary ? Number(salary.standard_days) || 26 : 26;
   const rule = c ? noticeRule(c.kind, c.start_date, c.end_eff) : null;
-  const comp = r.reason === 'resign_unlawful' && rule ? compensationOf(base, standardDays, r.last_day, earliestLastDay(r.request_date, rule)) : { shortDays: 0, amount: 0 };
+  const comp = r.reason === 'resign_unlawful' && rule ? compensationOf(base, standardDays, r.last_day, earliestLastDay(r.request_date, rule, hol), hol) : { shortDays: 0, amount: 0 };
   return { base, serviceStart, insuredMonths, salaries, leaveDays, standardDays, compensation: comp, salary };
 }
 
 export async function chiTietNghiViec(ctx: ActionContext, id: string) {
+  const hol = await holidays(ctx); // E3: ngày lễ, Tết của đơn vị (NSU09)
   const today = vnToday();
   const out = await ctx.data.module(async (tx) => {
     const r = await getTermination(tx, id);
@@ -104,13 +107,13 @@ export async function chiTietNghiViec(ctx: ActionContext, id: string) {
     const h = await contractHistory(tx, r.employee_id);
     const c = lastContract(h, r.last_day);
     const findings = checkTermHead({ reason: r.reason, requestDate: r.request_date, lastDay: r.last_day, basis: r.basis,
-      contract: c ? { kind: c.kind, startDate: c.start_date, endDate: c.end_eff } : null }).filter((f) => f.level === 'warn');
-    const s = await suggestion(tx, r);
+      contract: c ? { kind: c.kind, startDate: c.start_date, endDate: c.end_eff } : null, holidays: hol }).filter((f) => f.level === 'warn');
+    const s = await suggestion(tx, r, hol);
     const salary = s.salary ? {
       runId: s.salary.run_id, status: s.salary.status, gross: Number(s.salary.gross), pit: Number(s.salary.pit), net: Number(s.salary.net),
       insured: Boolean((s.salary.result as { insSalary?: { contributes?: boolean } }).insSalary?.contributes),
     } : null;
-    return { term: view(r, today), findings, salary, suggest: { ...s, salary: undefined } };
+    return { term: view(r, today, hol), findings, salary, suggest: { ...s, salary: undefined } };
   });
   const run = out.term.runId ? await chiTietBangLuong(ctx, out.term.runId) : null;
   const settleNet = run ? Number((run.totals as { net?: number }).net ?? 0) : 0;
@@ -122,12 +125,12 @@ export async function chiTietNghiViec(ctx: ActionContext, id: string) {
 export type TermInput = { employeeId: string; reason: TermReason; requestDate: string; lastDay: string; basis: string; note?: string };
 
 /** Kiểm + dựng giá trị ghi của hồ sơ (dùng cho lập và sửa). */
-async function termValues(tx: Tx, i: TermInput, exceptId: string | null): Promise<TermValues> {
+async function termValues(tx: Tx, i: TermInput, exceptId: string | null, hol: readonly string[]): Promise<TermValues> {
   const e = await getEmployee(tx, i.employeeId);
   if (!e) throw oneBlock('employeeId', 'NS_NV_EMPLOYEE', `Không có hồ sơ nhân viên ${i.employeeId}`);
   const c = await runningContract(tx, e.id, i.lastDay);
   const head = { reason: i.reason, requestDate: i.requestDate, lastDay: i.lastDay, basis: i.basis,
-    contract: c ? { kind: c.kind, startDate: c.start_date, endDate: c.end_date } : null };
+    contract: c ? { kind: c.kind, startDate: c.start_date, endDate: c.end_date } : null, holidays: hol };
   throwIfBlocked('Hồ sơ nghỉ việc chưa đúng — xem các ô được đánh dấu', checkTermHead(head));
   const open = await openTermination(tx, e.id, exceptId);
   if (open) {
@@ -138,16 +141,17 @@ async function termValues(tx: Tx, i: TermInput, exceptId: string | null): Promis
   const notice = i.reason === 'resign' || i.reason === 'resign_unlawful';
   return {
     employeeId: e.id, contractId: c!.id, branchCode: e.branch_code, reason: i.reason, requestDate: i.requestDate, lastDay: i.lastDay, basis: i.basis.trim(),
-    noticeRequired: notice ? rule.label : '', earliestLastDay: notice ? earliestLastDay(i.requestDate, rule) : null, payDeadline: payDeadline(i.lastDay),
+    noticeRequired: notice ? rule.label : '', earliestLastDay: notice ? earliestLastDay(i.requestDate, rule, hol) : null, payDeadline: payDeadline(i.lastDay, hol),
     note: (i.note ?? '').trim(),
   };
 }
 
 export async function lapNghiViec(ctx: ActionContext, i: TermInput) {
+  const hol = await holidays(ctx); // E3: ngày lễ, Tết của đơn vị (NSU09)
   const id = await ctx.data.module(async (tx) => {
     const e = await getEmployee(tx, i.employeeId);
     if (e) assertBranch(ctx, e.branch_code);
-    const v = await termValues(tx, i, null);
+    const v = await termValues(tx, i, null, hol);
     return insertTermination(tx, ctx.tenant.id, v, newChecklist(), ctx.actor.id);
   });
   return chiTietNghiViec(ctx, id);
@@ -166,9 +170,10 @@ async function lockTerm(ctx: ActionContext, tx: Tx, id: string, version: number,
 const stale = (r: TermRow) => Errors.conflict(`Hồ sơ nghỉ việc ${r.employee_code} vừa được người khác sửa — tải lại`, { cause: 'version' });
 
 export async function suaNghiViec(ctx: ActionContext, i: Omit<TermInput, 'employeeId'> & { id: string; version: number }) {
+  const hol = await holidays(ctx); // E3: ngày lễ, Tết của đơn vị (NSU09)
   await ctx.data.module(async (tx) => {
     const r = await lockTerm(ctx, tx, i.id, i.version, ['draft'], 'sửa');
-    const v = await termValues(tx, { ...i, employeeId: r.employee_id }, r.id);
+    const v = await termValues(tx, { ...i, employeeId: r.employee_id }, r.id, hol);
     if (!(await updateTermination(tx, r.id, i.version, v, ctx.actor.id))) throw stale(r);
   });
   return chiTietNghiViec(ctx, i.id);
@@ -260,8 +265,8 @@ type LineInputs = Required<Omit<SettleIn, 'severancePaid' | 'compensation'>> & {
 const termTitle = (r: TermRow) => `Quyết toán nghỉ việc ${r.employee_code} ${r.employee_name}`.slice(0, 200);
 
 /** Tính dòng quyết toán: khoản theo gợi ý / số sửa, thuế gộp tháng với các bảng cùng kỳ. */
-async function computeTerm(tx: Tx, r: TermRow, inp: LineInputs, snap: ParamSnap, runId: string | null) {
-  const s = await suggestion(tx, r);
+async function computeTerm(tx: Tx, r: TermRow, inp: LineInputs, snap: ParamSnap, runId: string | null, hol: readonly string[]) {
+  const s = await suggestion(tx, r, hol);
   const sev = severanceOf({ reason: r.reason, serviceStart: s.serviceStart, lastDay: r.last_day, insuredMonths: inp.insuredMonths, paidBeforeMonths: inp.paidBeforeMonths, monthlySalaries: s.salaries });
   const settle: SettleInput = {
     leaveDays: inp.leaveDays, leaveRate: inp.standardDays > 0 ? s.base / inp.standardDays : 0, severanceLegal: sev.legal,
@@ -283,7 +288,7 @@ async function computeTerm(tx: Tx, r: TermRow, inp: LineInputs, snap: ParamSnap,
     baseSalary: 0, insAllowance: 0, insured: false, standardDays: 1, paidDays: 0, unpaidDays: 0, otHours: {}, nightHours: 0, otNightHours: 0,
     items: gu > 0 ? [...settleItems(settle), { code: GROSS_UP_CODE, label: GROSS_UP_LABEL, amount: gu, tax: 'taxable' }] : settleItems(settle), unionMember: false, dependents: deps.get(r.employee_id) ?? 0, advance: 0,
     recovery: settle.shortage, otherDeductions: settle.compensation,
-    taxMethod: taxMethodOf(e.tax_resident, c.start_date, c.end_eff), casualCommitment: committed.has(r.employee_id),
+    taxMethod: taxMethodOf(e.tax_resident, c.start_date, c.end_eff, c.kind), casualCommitment: committed.has(r.employee_id),
   }, p), prior.get(r.employee_id) ?? NO_PRIOR, p.pit);
   // [2026-12-18 03:18 PM khanhtd] PHASE-044 — G20: người lương net — khoản chi cũng là số net, quy đổi gross (Q-G20-3, chốt 18/12) (đóng góp)
   const g = c.salary_type === 'net' ? grossUpNet(payAt) : null;
@@ -326,6 +331,7 @@ const defaults = (s: Awaited<ReturnType<typeof suggestion>>, i: SettleIn, old?: 
 
 /** Lập bảng quyết toán nháp cho hồ sơ đã duyệt (số liệu theo gợi ý; sửa được ở bước Tính lại). */
 export async function lapQuyetToanNghiViec(ctx: ActionContext, i: { id: string } & SettleIn) {
+  const hol = await holidays(ctx); // E3: ngày lễ, Tết của đơn vị (NSU09)
   const head = await ctx.data.module(async (tx) => {
     const r = await getTermination(tx, i.id);
     if (!r) throw Errors.notFound(`hồ sơ nghỉ việc ${i.id}`);
@@ -338,7 +344,7 @@ export async function lapQuyetToanNghiViec(ctx: ActionContext, i: { id: string }
   await ctx.data.module(async (tx) => {
     const r = (await getTermination(tx, i.id, true))!;
     if (r.run_id) throw Errors.conflict('Hồ sơ vừa có bảng quyết toán — tải lại', { cause: 'version' });
-    const x = await computeTerm(tx, r, defaults(await suggestion(tx, r), i), snap, null);
+    const x = await computeTerm(tx, r, defaults(await suggestion(tx, r, hol), i), snap, null, hol);
     const runId = await insertRun(tx, ctx.tenant.id, {
       period: r.last_day.slice(0, 7), branchCode: r.branch_code, standardDays: 1, policy: TERM_POLICY, params: snap.snapshot, totals: x.totals, note: x.inputs.note,
       termination: { terminationId: r.id, title: termTitle(r), basis: `${TERM_REASON[r.reason]} — ${r.basis}`.slice(0, 500) },
@@ -350,6 +356,7 @@ export async function lapQuyetToanNghiViec(ctx: ActionContext, i: { id: string }
 
 /** Tính lại bảng quyết toán nháp với số liệu sửa (ô không gửi giữ số cũ; severancePaid / compensation = null → theo gợi ý). */
 export async function tinhQuyetToanNghiViec(ctx: ActionContext, i: { runId: string; version: number } & SettleIn) {
+  const hol = await holidays(ctx); // E3: ngày lễ, Tết của đơn vị (NSU09)
   const first = await ctx.data.module(async (tx) => {
     const run = await getRun(tx, i.runId);
     if (!run || run.kind !== 'termination') throw Errors.notFound(`bảng quyết toán nghỉ việc ${i.runId}`);
@@ -363,7 +370,7 @@ export async function tinhQuyetToanNghiViec(ctx: ActionContext, i: { runId: stri
     if (i.version !== run.row_version) throw Errors.conflict('Bảng quyết toán vừa được người khác sửa — tải lại', { cause: 'version' });
     const r = (await getTermination(tx, run.termination_id!))!;
     const old = (await runLines(tx, run.id))[0]?.inputs as Partial<LineInputs> | undefined;
-    const x = await computeTerm(tx, r, defaults(await suggestion(tx, r), i, old), snap, run.id);
+    const x = await computeTerm(tx, r, defaults(await suggestion(tx, r, hol), i, old), snap, run.id, hol);
     const n = await updateRun(tx, run.id, i.version, { standardDays: 1, policy: TERM_POLICY, params: snap.snapshot, totals: x.totals, note: x.inputs.note }, ctx.actor.id);
     if (!n) throw Errors.conflict('Bảng quyết toán vừa được người khác sửa — tải lại', { cause: 'version' });
     await writeTermLine(tx, ctx.tenant.id, run.id, x, r.contract_id);

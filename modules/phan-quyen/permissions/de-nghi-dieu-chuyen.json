@@ -27,13 +27,13 @@
         {
           "key": "de-nghi-dieu-chuyen:request-approve",
           "action": "approve",
-          "label": "Đề nghị điều chuyển — duyệt, lập phiếu chuyển kho KHO01 nháp, từ chối",
+          "label": "Đề nghị điều chuyển",
           "risk": "low"
         },
         {
           "key": "de-nghi-dieu-chuyen:request-receiver-approve",
-          "action": "receiver-approve",
-          "label": "Đề nghị điều chuyển — shop nhận duyệt / từ chối đề nghị chuyển về chi nhánh mình (máy bán)",
+          "action": "approve",
+          "label": "Shop nhận duyệt / từ chối",
           "risk": "low"
         }
       ]

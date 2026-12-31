@@ -20,8 +20,12 @@ import bangCongLap from './actions/bang-cong-lap.js';
 import bangCongList from './actions/bang-cong-list.js';
 import bangCongMoLai from './actions/bang-cong-mo-lai.js';
 import bangCongNgay from './actions/bang-cong-ngay.js';
+import bangCongLayPos from './actions/bang-cong-lay-pos.js';
+import nhanVienTaiKhoanWp from './actions/nhan-vien-tai-khoan-wp.js';
+import nhanVienTaiKhoanWpGet from './actions/nhan-vien-tai-khoan-wp-get.js';
+import taiKhoanWpYeuCau from './actions/tai-khoan-wp-yeu-cau.js';
+import taiKhoanWpKetQua from './actions/tai-khoan-wp-ket-qua.js';
 import bangCongSua from './actions/bang-cong-sua.js';
-import bangLuongBoGhiSo from './actions/bang-luong-bo-ghi-so.js';
 import bangLuongDuyet from './actions/bang-luong-duyet.js';
 import bangLuongGet from './actions/bang-luong-get.js';
 import bangLuongGhiSo from './actions/bang-luong-ghi-so.js';
@@ -30,7 +34,6 @@ import bangLuongHuy from './actions/bang-luong-huy.js';
 import bangLuongLap from './actions/bang-luong-lap.js';
 import bangLuongList from './actions/bang-luong-list.js';
 import bangLuongTinh from './actions/bang-luong-tinh.js';
-import bangLuongTraLai from './actions/bang-luong-tra-lai.js';
 import caList from './actions/ca-list.js';
 import caSave from './actions/ca-save.js';
 import caiDatGet from './actions/cai-dat-get.js';
@@ -78,11 +81,16 @@ import traThayLuu from './actions/tra-thay-luu.js';
 import traThayHuy from './actions/tra-thay-huy.js';
 import traThayDoiChieu from './actions/tra-thay-doi-chieu.js';
 import lenhChiDaChuyen from './actions/lenh-chi-da-chuyen.js';
+// [2026-12-24 10:30 AM khanhtd] PHASE-044 — B12 / NT-NS-018: chấm công POS (đóng góp)
+import chamCongPosNhan from './actions/cham-cong-pos-nhan.js';
+import chamCongPosList from './actions/cham-cong-pos-list.js';
+import chamCongPosGhep from './actions/cham-cong-pos-ghep.js';
 import donTuDuyet from './actions/don-tu-duyet.js';
 import donTuHuy from './actions/don-tu-huy.js';
 import donTuLap from './actions/don-tu-lap.js';
 import donTuList from './actions/don-tu-list.js';
 import donTuTuChoi from './actions/don-tu-tu-choi.js';
+import nghiBuQuy from './actions/nghi-bu-quy.js';
 import hopDongDuyet from './actions/hop-dong-duyet.js';
 import hopDongHuy from './actions/hop-dong-huy.js';
 import hopDongList from './actions/hop-dong-list.js';
@@ -101,14 +109,12 @@ import nghiViecGet from './actions/nghi-viec-get.js';
 import nghiViecHuy from './actions/nghi-viec-huy.js';
 import nghiViecLap from './actions/nghi-viec-lap.js';
 import nghiViecList from './actions/nghi-viec-list.js';
-import nghiViecQuyetToanBoGhiSo from './actions/nghi-viec-quyet-toan-bo-ghi-so.js';
 import nghiViecQuyetToanDuyet from './actions/nghi-viec-quyet-toan-duyet.js';
 import nghiViecQuyetToanGhiSo from './actions/nghi-viec-quyet-toan-ghi-so.js';
 import nghiViecQuyetToanGuiDuyet from './actions/nghi-viec-quyet-toan-gui-duyet.js';
 import nghiViecQuyetToanHuy from './actions/nghi-viec-quyet-toan-huy.js';
 import nghiViecQuyetToanLap from './actions/nghi-viec-quyet-toan-lap.js';
 import nghiViecQuyetToanTinh from './actions/nghi-viec-quyet-toan-tinh.js';
-import nghiViecQuyetToanTraLai from './actions/nghi-viec-quyet-toan-tra-lai.js';
 import nghiViecSua from './actions/nghi-viec-sua.js';
 import nhanVienGet from './actions/nhan-vien-get.js';
 import nhanVienList from './actions/nhan-vien-list.js';
@@ -119,6 +125,8 @@ import nhapHopDong from './actions/nhap-hop-dong.js';
 import nhapNgayCong from './actions/nhap-ngay-cong.js';
 import nhapNguoiPhuThuoc from './actions/nhap-nguoi-phu-thuoc.js';
 import nhapC12 from './actions/nhap-c12.js';
+// [2026-12-22 04:50 PM khanhtd] PHASE-044 — nhập Excel bảng lương (đóng góp)
+import nhapBangLuong from './actions/nhap-bang-luong.js';
 import nhapTraThay from './actions/nhap-tra-thay.js';
 import nhapNhanVien from './actions/nhap-nhan-vien.js';
 import phepNamChot from './actions/phep-nam-chot.js';
@@ -129,7 +137,6 @@ import phieuPhepDuyet from './actions/phieu-phep-duyet.js';
 import phieuPhepHuy from './actions/phieu-phep-huy.js';
 import phieuPhepLap from './actions/phieu-phep-lap.js';
 import phieuPhepList from './actions/phieu-phep-list.js';
-import quyetToanBoGhiSo from './actions/quyet-toan-bo-ghi-so.js';
 import quyetToanGet from './actions/quyet-toan-get.js';
 import quyetToanGhiSo from './actions/quyet-toan-ghi-so.js';
 import quyetToanHuy from './actions/quyet-toan-huy.js';
@@ -156,7 +163,6 @@ import chungTuKtList from './actions/chung-tu-kt-list.js';
 import chungTuKtLap from './actions/chung-tu-kt-lap.js';
 import chungTuKtHuy from './actions/chung-tu-kt-huy.js';
 // [2026-12-18 12:09 PM khanhtd] PHASE-044 — G21 / NT-NS-011: bảng chi cộng tác viên (đóng góp)
-import chiCtvBoGhiSo from './actions/chi-ctv-bo-ghi-so.js';
 import chiCtvDuyet from './actions/chi-ctv-duyet.js';
 import chiCtvGet from './actions/chi-ctv-get.js';
 import chiCtvGhiSo from './actions/chi-ctv-ghi-so.js';
@@ -165,8 +171,6 @@ import chiCtvHuy from './actions/chi-ctv-huy.js';
 import chiCtvLap from './actions/chi-ctv-lap.js';
 import chiCtvList from './actions/chi-ctv-list.js';
 import chiCtvTinh from './actions/chi-ctv-tinh.js';
-import chiCtvTraLai from './actions/chi-ctv-tra-lai.js';
-import thuongBoGhiSo from './actions/thuong-bo-ghi-so.js';
 import thuongDuyet from './actions/thuong-duyet.js';
 import thuongGet from './actions/thuong-get.js';
 import thuongGhiSo from './actions/thuong-ghi-so.js';
@@ -175,7 +179,6 @@ import thuongHuy from './actions/thuong-huy.js';
 import thuongLap from './actions/thuong-lap.js';
 import thuongList from './actions/thuong-list.js';
 import thuongTinh from './actions/thuong-tinh.js';
-import thuongTraLai from './actions/thuong-tra-lai.js';
 import trichTruocGoiY from './actions/trich-truoc-goi-y.js';
 import trichTruocHuy from './actions/trich-truoc-huy.js';
 import trichTruocLap from './actions/trich-truoc-lap.js';
@@ -210,8 +213,12 @@ export default defineModule({
     bangCongList,
     bangCongMoLai,
     bangCongNgay,
+    bangCongLayPos,
+    nhanVienTaiKhoanWp,
+    nhanVienTaiKhoanWpGet,
+    taiKhoanWpYeuCau,
+    taiKhoanWpKetQua,
     bangCongSua,
-    bangLuongBoGhiSo,
     bangLuongDuyet,
     bangLuongGet,
     bangLuongGhiSo,
@@ -220,8 +227,8 @@ export default defineModule({
     bangLuongLap,
     bangLuongList,
     bangLuongTinh,
-    bangLuongTraLai,
     caList,
+    chamCongPosNhan, chamCongPosList, chamCongPosGhep,
     caSave,
     caiDatGet,
     chiLuongConPhaiChi,
@@ -240,6 +247,7 @@ export default defineModule({
     donTuLap,
     donTuList,
     donTuTuChoi,
+    nghiBuQuy,
     hopDongDuyet,
     hopDongHuy,
     hopDongList,
@@ -258,20 +266,18 @@ export default defineModule({
     nghiViecHuy,
     nghiViecLap,
     nghiViecList,
-    nghiViecQuyetToanBoGhiSo,
     nghiViecQuyetToanDuyet,
     nghiViecQuyetToanGhiSo,
     nghiViecQuyetToanGuiDuyet,
     nghiViecQuyetToanHuy,
     nghiViecQuyetToanLap,
     nghiViecQuyetToanTinh,
-    nghiViecQuyetToanTraLai,
     nghiViecSua,
     nhanVienGet,
     nhanVienList,
     nhanVienNgung,
     nhanVienSave,
-    nhapHopDong, nhapNgayCong, nhapNguoiPhuThuoc, nhapNhanVien, nhapC12, nhapTraThay,
+    nhapHopDong, nhapNgayCong, nhapNguoiPhuThuoc, nhapNhanVien, nhapC12, nhapTraThay, nhapBangLuong,
     phepNamChot,
     phepNamGet,
     phepNamList,
@@ -280,7 +286,6 @@ export default defineModule({
     phieuPhepHuy,
     phieuPhepLap,
     phieuPhepList,
-    quyetToanBoGhiSo,
     quyetToanGet,
     quyetToanGhiSo,
     quyetToanHuy,
@@ -296,7 +301,6 @@ export default defineModule({
     toKhaiTncnMoBoSung, toKhaiTncnDongBoSung, toKhaiTncnDoiChieu,
     toKhaiQttXem, toKhaiQttNop, toKhaiQttPhuLuc,
     chungTuKtList, chungTuKtLap, chungTuKtHuy,
-    chiCtvBoGhiSo,
     chiCtvDuyet,
     chiCtvGet,
     chiCtvGhiSo,
@@ -305,8 +309,6 @@ export default defineModule({
     chiCtvLap,
     chiCtvList,
     chiCtvTinh,
-    chiCtvTraLai,
-    thuongBoGhiSo,
     thuongDuyet,
     thuongGet,
     thuongGhiSo,
@@ -315,7 +317,6 @@ export default defineModule({
     thuongLap,
     thuongList,
     thuongTinh,
-    thuongTraLai,
     trichTruocGoiY,
     trichTruocHuy,
     trichTruocLap,

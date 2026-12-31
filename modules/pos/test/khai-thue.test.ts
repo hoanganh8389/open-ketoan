@@ -6,7 +6,7 @@ import { orderDraftSchema } from '../api/domain/schema.js';
 
 const item = (sku: string, over: Partial<CatalogItem> = {}): CatalogItem =>
   ({ sku, name: sku, unit: 'Hộp', taxCode: 'R08', taxRate: 8, itemId: null, variant: 'normal', sendTax: true, ...over });
-const catalog = new Map<string, CatalogItem>([['CO', item('CO')], ['KHONG', item('KHONG', { declareTax: false })], ['QUA', item('QUA', { variant: 'internal', sendTax: false, declareTax: false })]]);
+const catalog = new Map<string, CatalogItem>([['CO', item('CO')], ['KHONG', item('KHONG', { declareTax: false })], ['QUAZ', item('QUAZ', { variant: 'internal', sendTax: false, declareTax: false })]]);
 const methods = [{ code: 'TM', name: 'Tiền mặt' }];
 const draft = (lines: { sku: string; price: number }[]) => orderDraftSchema.parse({
   id: '0193a1b2-0000-7000-8000-000000000926', branchCode: 'CN01', businessDate: '2026-12-14', shiftId: 'x', exportReasonCode: 'XBA', customer: { retail: true },
@@ -42,11 +42,11 @@ describe('NT-DM-026 — mặt hàng Không khai thuế ở máy bán', () => {
     expect(snap.zBill).toBeUndefined();
   });
 
-  it('quà 0đ mã Z vẫn sang bill Z như cũ khi có mặt hàng Không khai thuế trong đơn', () => {
-    const d = draft([{ sku: 'CO', price: 108_000 }, { sku: 'QUA', price: 0 }]);
+  it('quà 0đ mã Z (QUAZ — docs/nghiep-vu/72) vẫn sang bill Z như cũ khi có mặt hàng Không khai thuế trong đơn', () => {
+    const d = draft([{ sku: 'CO', price: 108_000 }, { sku: 'QUAZ', price: 0 }]);
     const o = computeOrder({ draft: d, catalog, paymentMethods: methods });
     if ('problem' in o) throw new Error(o.problem.message);
     const snap = toOrderSnapshot(o, { draft: d, code: 'HD2', branch: { code: 'CN01', name: 'CN01', taxCode: '', address: '' }, createdAt: '2026-12-14T00:00:00Z' });
-    expect(snap.zBill?.lines.map((l) => l.sku)).toEqual(['QUA']);
+    expect(snap.zBill?.lines.map((l) => l.sku)).toEqual(['QUAZ']);
   });
 });

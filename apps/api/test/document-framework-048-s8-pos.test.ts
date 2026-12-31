@@ -14,7 +14,7 @@ import { runModuleMigrations } from '@bizcity/platform/db/module-db';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { setupTenant, type TestCtx } from './helpers.js';
 import { khaiGia, nhapTon } from './pos-nhap-ton.js';
 
 const DIR = fileURLToPath(new URL('../../../modules/pos/', import.meta.url));
@@ -112,22 +112,14 @@ describe.skipIf(!HAS)('PHASE-048 S048-8 — chứng từ máy bán mang số b�
     // Dòng 0đ của mã CÓ gửi thuế ở bill chính — POS cũ cho chuyển sang bill Z để không lên hoá đơn.
     // [2026-11-17 Võ Hoàng] NGHIEM-THU — NT-BH-022: thu ngân không giảm tay (Q6) → dòng 0đ trước tạo bằng giảm tay 100% nay là dòng
     // quà của chương trình khuyến mại "mua 1 tặng 1" (cùng mã có gửi thuế), có căn cứ policyRef + policyRefs băm như NT-BH-003 (đóng góp)
-    const prog = await call(ctx, 'POST', '/api/v1/sale-programs', {
-      programKind: 'KM-CTY', validFrom: vnDate(-14), validTo: vnDate(42), code: 'CT-019-TANG', name: 'Mua 1 tặng 1', mode: 'gift',
-      sku: SKU, buyQty: 1, giftSku: SKU, giftQty: 1, quotas: [{ branchCode: 'CN01', quotaQty: 10 }],
-    });
-    expect(prog.status, JSON.stringify(prog.body)).toBe(200);
-    const ev = await call(ctx, 'POST', '/api/v1/policies/evaluate', { docDate: TODAY, branchCode: 'CN01', lines: [{ lineKey: 'l1', sku: SKU, qty: 1, price: 325_000 }] });
-    expect(ev.status, JSON.stringify(ev.body)).toBe(200);
-    expect(ev.body.data.gifts.map((g: { sku: string; qty: number }) => [g.sku, g.qty])).toEqual([[SKU, 1]]);
-    const policyRefs = ev.body.data.policyRefs.map(({ key, version, hash }: { key: string; version: number; hash: string }) => ({ key, version, hash }));
-    const r = await post('/orders', order({ id: ID3, customer: { retail: true }, policyRefs, lines: [
+    // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — bill Z chỉ chứa mã đuôi Z (docs/nghiep-vu/72): quà mã Z vào bill Z ngay lúc bán; chuyển lại không ghi lại chứng từ, sổ giữ số bản đang có (đóng góp)
+    const r = await post('/orders', order({ id: ID3, customer: { retail: true }, lines: [
       { lineId: 'l1', sku: SKU, unitName: 'Lon', unitQty: 1, clientUnitPrice: 325_000 },
-      { lineId: 'l2', sku: SKU, unitName: 'Lon', unitQty: 1, clientUnitPrice: 0, isGift: true, policyRef: { key: 'CT-019-TANG', version: policyRefs[0].version, line: 'gift' } },
+      { lineId: 'l2', sku: QUA, unitName: 'Cái', unitQty: 1, clientUnitPrice: 0 },
     ] }));
     expect(r.statusCode, r.body).toBe(201);
     const o = r.json().data.order;
-    expect(o.zBill).toBeUndefined();
+    expect(o.zBill?.lines).toEqual([expect.objectContaining({ lineId: 'l2', sku: QUA })]);
     const truoc = await docVersion(`pos.order:${ID3}`);
     const m = await post(`/orders/${ID3}/lines/l2/move-to-z`, {});
     expect(m.statusCode, m.body).toBe(200);

@@ -25,6 +25,9 @@ import { inventoryReportService, STOCK_GROUPS } from './inventory-report.service
 const XEM_KHO = ['kho:adjustment-read', 'kho:transfer-read', 'kho:stock-count-read'];
 const baoCao = requirePermission('reports:read');
 const coQuyenXemKho = (req: FastifyRequest): boolean => Boolean(req.auth && XEM_KHO.some((p) => req.auth!.permissions.has(p as never)));
+// [2026-12-30 09:04 PM Nguyễn Văn Thủy] VFER-V6 — ô chọn hàng của phiếu mua: bộ phận mua (không có quyền kho / reports:read) bị 403 → mở riêng ô chọn hàng cho người lập / sửa phiếu mua (đóng góp)
+const LAP_MUA = ['mua-hang:document-create', 'mua-hang:document-update'];
+const coQuyenChonHang = (req: FastifyRequest): boolean => coQuyenXemKho(req) || Boolean(req.auth && LAP_MUA.some((p) => req.auth!.permissions.has(p as never)));
 // [2026-12-23 09:40 PM Nguyễn Văn Thủy] BL-13 — thủ kho (quyền xem nghiệp vụ kho) xem số lượng ở ACC83 / ACC82 / KHO06; giá, thành tiền, giá vốn
 //   và dòng tổng tiền che ở máy chủ bằng maskFields của lõi khi thiếu kho:stock-value-read (Q-07, L3-C02) (đóng góp)
 const GIA = (): Permission => perm('kho:stock-value-read');
@@ -79,7 +82,7 @@ export async function inventoryReportRoutes(app: FastifyInstance): Promise<void>
   });
 
   r.get('/api/v1/inventory/items', {
-    preHandler: async (req, reply) => (coQuyenXemKho(req) ? undefined : baoCao(req, reply)),
+    preHandler: async (req, reply) => (coQuyenChonHang(req) ? undefined : baoCao(req, reply)),
     schema: { tags, summary: 'Danh sách mặt hàng để chọn', querystring: z.object({ search: z.string().optional(), limit: z.coerce.number().int().min(1).max(200).default(50), branchCode: z.string().optional(), warehouseCode: z.string().trim().max(64).optional().describe('Tồn theo một phân kho (mã kho); trống = cả chi nhánh / mọi chi nhánh'), brands: z.string().max(4000).optional().describe('Chỉ mặt hàng thuộc các nhãn này (mã nhãn, phẩy ngăn cách)'), skus: z.string().max(40000).optional().describe('Chỉ các mã này (phẩy ngăn cách)'), groupRole: z.string().trim().max(32).optional().describe('Chỉ mặt hàng thuộc cây nhóm có vai trò này (vd service = nhóm Dịch vụ)') }) },
     handler: async (req) => ok(await inventoryReportService.items(authOf(req), req.query)),
   });

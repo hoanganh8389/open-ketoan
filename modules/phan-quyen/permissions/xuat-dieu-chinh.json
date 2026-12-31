@@ -26,8 +26,8 @@
         },
         {
           "key": "xuat-dieu-chinh:voucher-cancel",
-          "action": "cancel",
-          "label": "Phiếu xuất điều chỉnh — huỷ (bút toán đảo)",
+          "action": "delete",
+          "label": "Huỷ phiếu xuất điều chỉnh",
           "risk": "high"
         }
       ]

@@ -49,25 +49,17 @@ export function RolesTab() {
   //   vai trò mặc định chung (kế toán trưởng / kế toán / người xem…) không hiện nữa (đóng góp)
   const tenantRoles = (roles.data ?? []).filter((r) => !laRieng(r.code));
   const nen = tenantRoles.filter((r) => laVaiTroNen(r.code));
-  const bienThe = tenantRoles.filter((r) => !laVaiTroNen(r.code));
+  // [2026-12-30 03:41 PM Nguyễn Văn Thủy] HT12 — vai trò biến thể đã vô hiệu không hiện (sổ vai trò chỉ thêm, không xoá được); bỏ dòng nhóm Chủ đơn vị bị lặp (đóng góp)
+  const bienThe = tenantRoles.filter((r) => !laVaiTroNen(r.code) && r.isActive);
   const nhat = (k: string, chu: string): Row => ({ kind: 'group', key: k, label: <span className="muted" style={{ fontWeight: 400 }}>{chu}</span> });
   const rows: Row[] = [
-    { kind: 'group', key: 'owner', label: 'Chủ đơn vị' },
     ...(matrix.data?.roles ?? []).filter((r) => r.system && r.code === 'owner').map((role): Row => ({ kind: 'system', role })),
     { kind: 'group', key: 'nen', label: <>Vai trò nền <span className="muted" style={{ fontWeight: 400 }}>· hệ thống khai sẵn theo vị trí công việc, chỉ xem — muốn khác thì Nhân bản thành biến thể</span></> },
-    ...(nen.length ? nen.map((role): Row => ({ kind: 'tenant', role })) : [nhat('nen-empty', 'Chưa có — bấm Cập nhật vai trò nền.')]),
+    ...(nen.length ? nen.map((role): Row => ({ kind: 'tenant', role })) : [nhat('nen-empty', 'Chưa có — vai trò nền tự nạp khi máy chủ khởi động.')]),
     { kind: 'group', key: 'bien-the', label: <>Vai trò biến thể <span className="muted" style={{ fontWeight: 400 }}>· đơn vị tự tạo, tích quyền tự do</span></> },
     ...(bienThe.length ? bienThe.map((role): Row => ({ kind: 'tenant', role })) : [nhat('bien-the-empty', 'Chưa có — bấm + Thêm hoặc Nhân bản một vai trò nền.')]),
   ];
-  const [dongBo, setDongBo] = useState<string | null>(null);
-  const capNhatNen = async () => {
-    if (!window.confirm('Cập nhật vai trò nền theo chuẩn của hệ thống?\n• Tạo vị trí còn thiếu\n• Tên và quyền của từng vai trò nền về đúng chuẩn\nVai trò biến thể và người đang được gán giữ nguyên.')) return;
-    try {
-      const k = await api.post<{ tao: number; doiTen: number; them: number; go: number; vaiTro: number }>('/api/v1/roles/vai-tro-nen/dong-bo', {});
-      setDongBo(`Đã cập nhật ${k.vaiTro} vai trò nền: tạo mới ${k.tao}, đổi tên ${k.doiTen}, thêm ${k.them} quyền, gỡ ${k.go} quyền.`);
-      await refresh();
-    } catch (e) { setDongBo(`Không cập nhật được: ${errorText(e)}`); }
-  };
+  // [2026-12-30 03:31 PM Nguyễn Văn Thủy] HT12 — bỏ nút Cập nhật vai trò nền: vai trò nền là lõi (vai-tro-nen.json), máy chủ tự đồng bộ khi khởi động (đóng góp)
   /** Mã nhóm ở bảng quyền: nhóm của đơn vị dạng tenant:<id>, nhóm mặc định giữ id gốc. */
   const idOf = (x: Exclude<Row, { kind: 'group' }>) => (x.kind === 'tenant' ? `tenant:${x.role.id}` : x.role.id);
   const tenOf = (x: Exclude<Row, { kind: 'group' }>) => (x.kind === 'tenant' ? x.role.label : roleLabel(x.role));
@@ -80,7 +72,6 @@ export function RolesTab() {
       <style>{'tr.pq-chi-xem td { background: #f3f4f6 !important; color: #6b7280; } tr.pq-chi-xem td a { color: #4b5563; }'}</style>
       <div className="card card-body row" style={{ gap: 8, alignItems: 'center' }}>
         <h3 style={{ margin: 0, flex: 1 }}>Danh sách vai trò</h3>
-        <button type="button" className="btn btn-sm" onClick={() => void capNhatNen()}>Cập nhật vai trò nền</button>
         <button type="button" className="btn btn-sm" onClick={() => setMaTran(true)}>So sánh quyền</button>
         {/* [2026-12-29 08:30 PM Nguyễn Văn Thủy] BANG-KE-QUYEN — xuất / nhập bảng kê quyền vị trí (đóng góp) */}
         <NutBangKeQuyen matrix={matrix.data} />
@@ -89,7 +80,6 @@ export function RolesTab() {
         {/* [2026-12-23 04:15 PM Nguyễn Văn Thủy] HT12-CHUAN — bỏ Dùng mẫu có sẵn (đã có vai trò mặc định để Nhân bản) (đóng góp) */}
         <button type="button" className="btn btn-sm btn-primary" onClick={() => setEditing({ id: MOI })}>+ Thêm</button>
       </div>
-      {dongBo ? <div className="card card-body" style={{ background: '#f0f9ff', margin: '8px 0' }}>{dongBo}</div> : null}
       {roles.isLoading ? <Loading /> : roles.error ? <ErrorBox error={errorText(roles.error)} /> : (
         <DataGrid<Row> rows={rows} rowKey={(x) => (x.kind === 'group' ? `g:${x.key}` : `${x.kind}:${x.role.id}`)} footerLabel={false} maxHeight="none" gon={false} storageKey="ht12-phan-quyen"
           rowKind={(x) => (x.kind === 'group' ? 'group' : 'data')} groupLabel={(x) => (x.kind === 'group' ? x.label : null)}

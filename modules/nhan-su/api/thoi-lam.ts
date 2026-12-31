@@ -15,7 +15,8 @@ import { setExitState } from './store-cv.js';
 export async function khiThoiLam(tx: Tx, employeeId: string, revokeFrom: string, actor: string) {
   const cur = await getEmployee(tx, employeeId, true);
   if (!cur) return;
-  const state = exitState({ userId: cur.user_id, state: cur.account_state });
+  // [2026-12-24 05:45 PM khanhtd] PHASE-044 — B12 §9.4b: tính cả tài khoản POS của hồ sơ (đóng góp)
+  const state = exitState({ userId: cur.user_id, state: cur.account_state, wpSub: cur.wp_sub, wpState: cur.wp_account_state });
   if (state === cur.account_state && (state !== 'revoke' || (cur.account_revoke_from && cur.account_revoke_from <= revokeFrom))) return;
   await setExitState(tx, cur.id, state, state === 'revoke' ? revokeFrom : null, actor);
 }

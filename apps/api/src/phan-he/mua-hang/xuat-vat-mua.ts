@@ -3,6 +3,7 @@
 // thay cột Z (TACHZ). Một trường `xuatVat` trên dòng: thiếu / true = có hoá đơn, kê khai GTGT đầu vào; false = không hoá đơn — dòng tách
 // sang phiếu số + "Z" (ô Hoá đơn = Z, không vào bảng kê / tờ khai đầu vào). Luật và câu báo chép từ phan-he/thue/xuat-vat.ts (đóng góp)
 import { sql } from 'kysely';
+import { laMaZ } from '@ketoan/contracts';
 import { invoicesOf, ngayCT, policiesFor, xuatVatTheoChinhSach, type PDoc, type PLine, type Policy } from '@bizcity/mua-hang-domain';
 import type { Db } from '../../db/client.js';
 import type { AuthContext } from '../../core/auth.js';
@@ -93,41 +94,31 @@ export async function khoaXuatVat(trx: Db, tenantId: string, cur: StoredDoc): Pr
  * Áp ô Xuất VAT lên dòng trước khi lưu (gọi trong giao dịch lưu chứng từ):
  *  - phiếu không hoá đơn thật (số + "Z") → mọi dòng `xuatVat: false`, không xét quyền (theo ô Hoá đơn của phiếu);
  *  - phiếu vừa rời trạng thái không hoá đơn (gắn / đánh dấu đã nhận hoá đơn) → dòng cũ về mặc định (có hoá đơn);
- *  - dòng mới không gửi ô → điền giá trị kế thừa (macDinhXuatVat); dòng cũ không gửi → giữ giá trị đã lưu;
- *  - dòng đổi so với giá trị đáng lẽ: chứng từ khoá → 409 MSG_XUAT_VAT_DA_KHOA; người không có quyền thue:vat-flag-clear → 403 (BR-06).
+ *  - phiếu thường: theo mã hàng (31/12) — mã đuôi Z = không xuất VAT, mã thường = xuất VAT; giá trị gửi lên bị bỏ qua.
  * `boKiem`: lượt lưu nội bộ không do người dùng đổi ô (tách hàng không xuất VAT sang phiếu Z).
  * Sau hàm này mọi dòng của đơn đặt / phiếu mua mang `xuatVat` true / false tường minh; chứng từ loại khác bỏ trường.
  */
-export async function apXuatVat(trx: Db, auth: AuthContext, doc: PDoc, cur: StoredDoc | undefined, policies: Policy[], docs: StoredDoc[], opts: { boKiem?: boolean } = {}): Promise<void> {
+export async function apXuatVat(trx: Db, auth: AuthContext, doc: PDoc, cur: StoredDoc | undefined, policies: Policy[], docs: StoredDoc[], _opts: { boKiem?: boolean } = {}): Promise<void> {
   if (phieuKhongHoaDon(doc)) { for (const l of doc.lines) l.xuatVat = false; return; }
   if (!LOAI_XUAT_VAT.includes(doc.kind)) { for (const l of doc.lines) delete l.xuatVat; return; }
-  const roiZ = Boolean(cur && phieuKhongHoaDon(cur));
-  const truoc = cur && !roiZ ? cur.lines : null;
-  const daLuu = new Map((truoc ?? []).map((l) => [l.lineKey, coXuatVat(l)]));
+  // [2026-12-31 09:11 AM Nguyễn Văn Thủy] MA-Z — Xuất VAT không chỉnh tay nữa: theo mã hàng (mã đuôi Z = không xuất VAT, mã thường = xuất VAT);
+  //   dòng mã Z trên phiếu thường tách sang phiếu số + "Z" khi trình duyệt (tachZIn). Chính sách áp cho dòng vẫn ghi lại để tra (đóng góp)
   const macDinh = await macDinhXuatVat(trx, auth.tenantId, doc, policies, docs);
   const cuTheoKhoa = new Map((cur?.lines ?? []).map((l) => [l.lineKey, l]));
   for (const l of doc.lines) {
-    if (roiZ && cuTheoKhoa.has(l.lineKey)) delete l.xuatVat;
     const cu = cuTheoKhoa.get(l.lineKey);
     if (cu) { if (!l.chinhSachXuatVat && cu.chinhSachXuatVat) l.chinhSachXuatVat = cu.chinhSachXuatVat; }
     else { const m = macDinh(l); if (m.policy) l.chinhSachXuatVat = m.policy; else delete l.chinhSachXuatVat; }
-    if (l.xuatVat === undefined || l.xuatVat === null) l.xuatVat = daLuu.has(l.lineKey) ? daLuu.get(l.lineKey)! : macDinh(l).xuatVat;
+    l.xuatVat = !laMaZ(l.sku ?? '');
   }
-  const doi = dongDoiXuatVat(doc.lines, truoc, (l) => macDinh(l).xuatVat);
-  if (doi.length && !opts.boKiem) {
-    if (cur && (await khoaXuatVat(trx, auth.tenantId, cur))) throw Errors.conflict(MSG_XUAT_VAT_DA_KHOA);
-    if (!auth.permissions.has(XUAT_VAT_PERMISSION as never)) throw Errors.forbidden(MSG_XUAT_VAT_KHONG_QUYEN);
-  }
-  for (const l of doc.lines) l.xuatVat = coXuatVat(l);
 }
 
 /** Mặc định Xuất VAT của các dòng chưa chọn (form hiện ô đúng giá trị máy chủ sẽ lưu) — phân tích phiếu đang nhập trả kèm. */
 export async function xuatVatMacDinhDong(trx: Db, tenantId: string, doc: PDoc, policies: Policy[], docs: StoredDoc[]): Promise<Record<string, boolean>> {
   if (!LOAI_XUAT_VAT.includes(doc.kind) || phieuKhongHoaDon(doc)) return {};
-  const can = doc.lines.filter((l) => l.xuatVat === undefined || l.xuatVat === null);
-  if (!can.length) return {};
-  const macDinh = await macDinhXuatVat(trx, tenantId, doc, policies, docs);
-  return Object.fromEntries(can.map((l) => [l.lineKey, macDinh(l).xuatVat]));
+  void trx; void tenantId; void policies; void docs;
+  // [2026-12-31 09:12 AM Nguyễn Văn Thủy] MA-Z — form hiện đúng giá trị máy chủ lưu: theo mã hàng (đóng góp)
+  return Object.fromEntries(doc.lines.map((l) => [l.lineKey, !laMaZ(l.sku ?? '')]));
 }
 
 /** Các mã bỏ tích Xuất VAT trong bảng mặt hàng của chính sách mua (CK theo mã, mua X tặng Y). */

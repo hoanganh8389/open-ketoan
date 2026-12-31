@@ -8,6 +8,7 @@
  *   chưa thuế  = làm tròn(thành tiền CHƯA làm tròn ÷ (1 + thuế suất));   thuế = thành tiền − chưa thuế.
  */
 import { allocate, roundMoney } from '@bizcity/module-sdk';
+import { kiemMaZ } from '@ketoan/contracts'; // [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — quy tắc mã đuôi Z dùng chung (đóng góp)
 import type { ManualDiscount, OrderDraft, OrderLineDraft } from './schema.js';
 import { customerInvoiceInfoOf } from './schema.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-026: voucher TGS (chiết khấu) / hãng (dòng thanh toán) trên đơn (đóng góp)
@@ -238,10 +239,7 @@ export function computeOrder(input: ComputeInput): ComputedOrder | { problem: Or
     const item = catalog.get(l.sku);
     if (!item) { missing.push(l.sku); continue; }
     if (item.taxCode === null || item.taxRate === null) { untaxed.push(l.sku); continue; }
-    // Hàng Nội bộ luôn bán 0đ (như POS đang chạy): máy gửi giá khác 0 là giỏ cũ / sai giá.
-    if (item.variant === 'internal' && l.clientUnitPrice !== 0) {
-      return fail('conflict', 'POS_PRICE_CHANGED', `Mã ${l.sku} là hàng Nội bộ, bán 0đ — tải lại giỏ`, [{ sku: l.sku, price: 0 }]);
-    }
+    // [2026-12-30 07:46 PM Nguyễn Văn Thủy] MA-Z — mã đuôi Z = hàng không hoá đơn (có thể bán có giá, in ở bill Z), không còn ép bán 0đ như hàng Nội bộ cũ (đóng góp)
     if (l.manualDiscount?.kind === 'amount' && l.manualDiscount.value > l.clientUnitPrice * l.unitQty) {
       return fail('validation', 'POS_DISCOUNT_TOO_LARGE', `Dòng ${l.sku}: tiền giảm lớn hơn thành tiền`, { lineId: l.lineId });
     }
@@ -315,6 +313,12 @@ export function computeOrder(input: ComputeInput): ComputedOrder | { problem: Or
 
   // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — luật bill Z (docs/nghiep-vu/54): bill Z chỉ có QUÀ 0đ (tặng quà Z / chương trình tách bill Z);
   //   bill Z luôn đi kèm bill chính có hàng mua (cùng mã + "Z", cùng thời điểm, cùng khách). Đơn mất mạng gửi bù vẫn nhận (đã bán) (đóng góp)
+  // [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — dòng vào bill Z (gắn bill Z / bỏ tích Xuất VAT) phải là mã đuôi Z; dòng lên hoá đơn ở bill chính không được là mã Z (docs/nghiep-vu/72) (đóng góp)
+  if (!input.offline) for (const z of [true, false]) {
+    // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — không xét ô xuatVat của dòng: máy chủ bỏ ô máy bán gửi và gắn lại theo noVatItems (đã bắt mã Z lúc phát hành chính sách) (đóng góp)
+    const m = kiemMaZ(lines.filter((l) => (z ? laDongZ(l) : dongLenHoaDon(l))).map((l) => l.item.sku), z);
+    if (m) return fail('validation', z ? 'POS_BILLZ_MA_Z' : 'POS_BILL_MAIN_MA_Z', m, {});
+  }
   for (const l of lines) {
     if (!l.draft.zBill || input.billZMode === 'any') continue;
     const laQua = Boolean(l.draft.isGift || l.draft.policyRef?.line === 'gift' || l.draft.giftKey);

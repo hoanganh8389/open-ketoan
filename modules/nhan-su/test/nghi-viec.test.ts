@@ -108,6 +108,8 @@ describe('Bồi thường, khấu trừ, hạn thanh toán', () => {
   it('hạn 14 ngày làm việc kể từ ngày chấm dứt (trừ Chủ nhật), số ngày còn lại', () => {
     expect(payDeadline('2026-12-15')).toBe('2026-12-31');
     expect(addWorkdays('2026-12-12', 1)).toBe('2026-12-14');
+    expect(payDeadline('2026-12-15', ['2026-12-25'])).toBe('2027-01-01'); // E3: ngày nghỉ 25/12 không đếm
+    expect(workdaysLeft('2026-12-28', '2026-12-31', ['2026-12-30'])).toBe(2);
     expect(workdaysLeft('2026-12-28', '2026-12-31')).toBe(3);
     expect(workdaysLeft('2027-01-02', '2026-12-31')).toBe(-2);
     expect(fullMonths('2025-01-01', '2026-12-31')).toBe(24);

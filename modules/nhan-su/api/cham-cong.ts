@@ -14,16 +14,19 @@
 // [2026-12-12 05:50 PM khanhtd] PHASE-044 — B7: chốt công ghi sổ phép, mở lại công huỷ; đơn phép năm chặn vượt số dư (đóng góp)
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import {
-  checkCalendar, checkDay, checkRequest, datesOf, defaultDayCode, requestEffects, standardDaysOf, summarize,
-  type Attendance, type Calendar, type DayCode, type DayIn, type Finding, type HalfCode, type LeaveKind,
+  checkCalendar, checkDay, checkRequest, compEarned, compUsed, datesOf, defaultDayCode, otMonthHours, overOtWarn, requestEffects, standardDaysOf, summarize,
+  type Attendance, type Calendar, type DayCode, type DayIn, type Finding, type HalfCode, type LeaveKind, type OtMode,
 } from './domain/cham-cong.js';
 import { periodEnd, periodStart } from './domain/luong.js';
 import { checkSupportBranch } from './domain/chia-chi-phi.js';
 import { assertLeaveBalance, planPeriod, reopenPeriod, writePeriod } from './phep-nam.js';
+import { posDay, type PosPunch, type PosReview } from './domain/cham-cong-pos.js';
+import { punchesForEmployees, unmatchedCount } from './store-ccpos.js';
+import { compRatio, holidays, otWarnHours } from './cai-dat.js';
 import { assertBranch, oneBlock, scopeOf, throwIfBlocked } from './service.js';
 import { REQUEST_FLOW, TIMESHEET_FLOW, planStep } from './quy-trinh.js';
 import {
-  approvedRequests, getRequest, getShift, getTimesheet, insertRequest, insertShift, insertTimesheet, listRequests, listShifts, listTimesheets, liveTimesheet,
+  approvedRequests, compBalance, compOtHoursByEmployee, getRequest, setOtMode, getShift, getTimesheet, insertRequest, insertShift, insertTimesheet, listRequests, listShifts, listTimesheets, liveTimesheet,
   overlappingLeave, pendingRequestCount, pruneDays, setRequestState, setTimesheetState, shiftByCode, timesheetDays, timesheetStaff, toRequest, toShift, toTimesheet,
   touchTimesheet, updateShift, updateTimesheetHeader, upsertDay,
   type DayDbRow, type RequestRow, type RequestStatus, type TimesheetRow, type TimesheetStatus,
@@ -75,9 +78,9 @@ export async function luuCa(ctx: ActionContext, i: ShiftIn) {
 
 const toDay = (d: DayDbRow) => ({
   id: d.id, date: d.work_date, code: d.code, halfCode: d.half_code, shiftCode: d.shift_code, otHours: n(d.ot_hours), nightHours: n(d.night_hours),
-  otNightHours: n(d.ot_night_hours), source: d.source, requestId: d.request_id, note: d.note, supportBranch: d.support_branch,
+  otNightHours: n(d.ot_night_hours), source: d.source, requestId: d.request_id, note: d.note, supportBranch: d.support_branch, workHours: n(d.work_hours),
 });
-const asRow = (d: DayDbRow) => ({ date: d.work_date, code: d.code, halfCode: d.half_code, otHours: n(d.ot_hours), nightHours: n(d.night_hours), otNightHours: n(d.ot_night_hours) });
+const asRow = (d: DayDbRow) => ({ date: d.work_date, code: d.code, halfCode: d.half_code, otHours: n(d.ot_hours), nightHours: n(d.night_hours), otNightHours: n(d.ot_night_hours), workHours: n(d.work_hours) });
 
 export async function dsBangCong(ctx: ActionContext, i: { period?: string; branchCodes?: string; status?: TimesheetStatus }) {
   return ctx.data.module(async (tx) => {
@@ -112,11 +115,16 @@ async function detail(tx: Tx, id: string) {
   };
 }
 
+// [2026-12-29 02:10 PM khanhtd] PHASE-044 — mốc cảnh báo giờ làm thêm / tháng (NSU09) đọc ngoài giao dịch; mỗi nhân viên có tổng giờ làm thêm và cờ vượt mốc (đóng góp)
 export async function chiTietBangCong(ctx: ActionContext, id: string) {
+  const warn = await otWarnHours(ctx);
   return ctx.data.module(async (tx) => {
     const d = await detail(tx, id);
     assertBranch(ctx, d.branchCode);
-    return d;
+    // [2026-12-29 04:27 PM khanhtd] PHASE-044 — giờ làm thêm tính nghỉ bù (không nằm trong bảng công) vẫn cộng vào cảnh báo (đóng góp)
+    const comp = await compOtHoursByEmployee(tx, d.branchCode, periodStart(d.period), periodEnd(d.period));
+    const employees = d.employees.map((e) => { const ot = Math.round((otMonthHours(e.summary) + (comp.get(e.employeeId) ?? 0)) * 100) / 100; return { ...e, otHours: ot, compOtHours: comp.get(e.employeeId) ?? 0, otOver: overOtWarn(ot, warn) }; });
+    return { ...d, employees, otWarnHours: warn, otOverCount: employees.filter((e) => e.otOver).length };
   });
 }
 
@@ -133,7 +141,7 @@ export async function branchOfRequest(tx: Tx, id: string): Promise<string | unde
 /** Ghi một đơn đã duyệt vào các ngày của bảng công đang mở. `only` = chỉ ghi vào các ngày vừa tạo. */
 async function applyRequest(ctx: ActionContext, tx: Tx, t: TimesheetRow, r: RequestRow, only?: Set<string>) {
   const rows = new Map((await timesheetDays(tx, t.id, r.employee_id)).map((d) => [d.work_date, d]));
-  for (const e of requestEffects({ kind: r.kind, fromDate: r.from_date, toDate: r.to_date, halfDay: r.half_day, hours: n(r.hours), nightHours: n(r.night_hours) }, calOf(t))) {
+  for (const e of requestEffects({ kind: r.kind, fromDate: r.from_date, toDate: r.to_date, halfDay: r.half_day, hours: n(r.hours), nightHours: n(r.night_hours), otMode: r.ot_mode }, calOf(t))) {
     const d = rows.get(e.date);
     if (!d || (only && !only.has(`${r.employee_id}|${e.date}`))) continue; // ngoài khoảng hợp đồng
     const base = { employeeId: r.employee_id, date: e.date, shiftCode: d.shift_code, note: d.note, source: 'request' as const, requestId: r.id };
@@ -275,7 +283,7 @@ export async function ngayCongTx(ctx: ActionContext, tx: Tx, i: VersionIn & { da
       // G19: không truyền ô cửa hàng được hỗ trợ (nhập Excel) thì ngày còn là HT giữ giá trị đang có
       const ht = d.code === 'HT' || d.halfCode === 'HT';
       const supportBranch = !ht ? null : d.supportBranch === undefined ? have.get(`${d.employeeId}|${d.date}`)?.support_branch ?? null : d.supportBranch || null;
-      const v = { ...d, halfCode: d.halfCode ?? null, shiftCode: d.shiftCode ?? null, nightHours, supportBranch };
+      const v = { ...d, halfCode: d.halfCode ?? null, shiftCode: d.shiftCode ?? null, nightHours, supportBranch, workHours: d.code === 'G' ? d.workHours ?? 0 : 0 };
       f.push(...checkDay(v, cal, field));
       f.push(...checkSupportBranch(ht, d.supportBranch, t.branch_code, live, `${field}.supportBranch`, 'NS_CC'));
       return v;
@@ -284,12 +292,69 @@ export async function ngayCongTx(ctx: ActionContext, tx: Tx, i: VersionIn & { da
     for (const v of vals) {
       await upsertDay(tx, ctx.tenant.id, t.id, {
         employeeId: v.employeeId, date: v.date, code: v.code as DayCode, halfCode: v.halfCode as HalfCode | null, shiftCode: v.shiftCode, otHours: v.otHours,
-        nightHours: v.nightHours, otNightHours: v.otNightHours, source: 'manual', requestId: null, note: (v.note ?? '').trim(), supportBranch: v.supportBranch,
+        nightHours: v.nightHours, otNightHours: v.otNightHours, source: 'manual', requestId: null, note: (v.note ?? '').trim(), supportBranch: v.supportBranch, workHours: v.workHours,
       }, ctx.actor.id);
     }
     if (!(await touchTimesheet(tx, t.id, i.version, ctx.actor.id))) throw staleTs(t);
     return detail(tx, t.id);
   }
+}
+
+export type LayPosResult = {
+  filled: number; unchanged: number; reset: number; skippedEdited: number; unmatched: number;
+  review: { employeeId: string; date: string; reason: PosReview }[]; outside: { employeeId: string; date: string }[];
+};
+
+/**
+ * "Lấy công từ POS" (B12, NT-NS-018): điền ngày công của bảng đang mở từ lượt chấm POS đã ghép hồ sơ. open-ketoan là gốc bảng công —
+ * chỉ ghi ngày nguồn `auto` / `pos`; ngày người chấm đã sửa (`manual`) hay từ đơn đã duyệt (`request`) giữ nguyên. Ngày `pos` mà lượt chấm
+ * đã bị xoá ở POS thì về mã mặc định của lịch. Cách đổi theo phương án đề xuất Q-CC-1…4 (`domain/cham-cong-pos.ts`), chờ kế toán chốt.
+ */
+// [2026-12-24 11:35 AM khanhtd] PHASE-044 — B12 (S044-38): Lấy công từ POS vào bảng công đang mở (đóng góp)
+export async function layCongPos(ctx: ActionContext, i: VersionIn) {
+  return ctx.data.module(async (tx) => {
+    const t = await lockTs(ctx, tx, i, 'sua');
+    const cal = calOf(t);
+    const from = periodStart(t.period); const to = periodEnd(t.period);
+    const days = await timesheetDays(tx, t.id);
+    const have = new Map(days.map((d) => [`${d.employee_id}|${d.work_date}`, d]));
+    const byDay = new Map<string, PosPunch[]>();
+    for (const p of await punchesForEmployees(tx, [...new Set(days.map((d) => d.employee_id))], from, to)) {
+      const k = `${p.employee_id}|${p.work_date}`;
+      const a = byDay.get(k) ?? [];
+      a.push({
+        branchCode: p.branch_code, checkIn: p.check_in_at ? String(p.check_in_at) : null, checkOut: p.check_out_at ? String(p.check_out_at) : null,
+        leaveType: p.leave_type, status: p.status, workValue: Number(p.work_value), overtimeMinutes: p.overtime_minutes, workedMinutes: p.worked_minutes, isDeleted: p.is_deleted,
+      });
+      byDay.set(k, a);
+    }
+    const r: LayPosResult = { filled: 0, unchanged: 0, reset: 0, skippedEdited: 0, unmatched: await unmatchedCount(tx, t.branch_code, from, to), review: [], outside: [] };
+    for (const [k, punches] of byDay) {
+      if (!have.has(k) && punches.some((p) => !p.isDeleted)) { const [employeeId, date] = k.split('|'); r.outside.push({ employeeId: employeeId!, date: date! }); }
+    }
+    for (const d of days) {
+      const punches = byDay.get(`${d.employee_id}|${d.work_date}`) ?? [];
+      if (d.source === 'manual' || d.source === 'request') { if (punches.some((p) => !p.isDeleted)) r.skippedEdited++; continue; }
+      const def = defaultDayCode(d.work_date, cal);
+      const plan = posDay(punches, def, t.branch_code);
+      const base = { employeeId: d.employee_id, date: d.work_date, halfCode: null, shiftCode: d.shift_code, requestId: null, note: d.note };
+      if (plan.kind === 'review') { r.review.push({ employeeId: d.employee_id, date: d.work_date, reason: plan.reason }); continue; }
+      if (plan.kind === 'none') {
+        if (d.source !== 'pos') continue;
+        await upsertDay(tx, ctx.tenant.id, t.id, { ...base, code: def, otHours: 0, nightHours: 0, otNightHours: 0, source: 'auto', supportBranch: null }, ctx.actor.id);
+        r.reset++;
+        continue;
+      }
+      if (d.source === 'pos' && d.code === plan.code && d.half_code === null && n(d.ot_hours) === plan.otHours && (d.support_branch ?? null) === plan.supportBranch && n(d.work_hours) === (plan.workHours ?? 0)) { r.unchanged++; continue; }
+      await upsertDay(tx, ctx.tenant.id, t.id, {
+        ...base, code: plan.code, otHours: plan.otHours, nightHours: n(d.night_hours), otNightHours: Math.min(n(d.ot_night_hours), plan.otHours),
+        source: 'pos', supportBranch: plan.supportBranch, workHours: plan.workHours ?? 0,
+      }, ctx.actor.id);
+      r.filled++;
+    }
+    if (r.filled + r.reset > 0 && !(await touchTimesheet(tx, t.id, i.version, ctx.actor.id))) throw staleTs(t);
+    return { timesheet: await detail(tx, t.id), result: r };
+  });
 }
 
 // ── Bảng công: chốt, mở lại, huỷ ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -372,6 +437,9 @@ export type DonTuIn = { employeeId: string; kind: LeaveKind; fromDate: string; t
 
 export async function lapDonTu(ctx: ActionContext, i: DonTuIn) {
   throwIfBlocked('Đơn chưa đúng — xem các ô được đánh dấu', checkRequest(i));
+  // [2026-12-29 04:27 PM khanhtd] PHASE-044 — đơn Nghỉ bù: giờ trừ quỹ = ngày đi làm × giờ làm việc / ngày (thư viện tham số), bỏ ngày lễ NSU09 (đóng góp)
+  const compH = i.kind === 'comp' ? compUsed(i, await hoursPerDay(ctx, i.fromDate), await holidays(ctx)) : 0;
+  if (i.kind === 'comp' && !(compH > 0)) throw oneBlock('fromDate', 'NS_NB_NO_WORKDAY', 'Đơn nghỉ bù phải có ít nhất một ngày đi làm (không phải nghỉ tuần / lễ)');
   return ctx.data.module(async (tx) => {
     const e = await getEmployee(tx, i.employeeId);
     if (!e) throw oneBlock('employeeId', 'NS_DT_EMPLOYEE', `Không có hồ sơ nhân viên ${i.employeeId}`);
@@ -387,7 +455,8 @@ export async function lapDonTu(ctx: ActionContext, i: DonTuIn) {
       }
     }
     if (i.kind === 'annual') await assertLeaveBalance(tx, { employeeId: i.employeeId, fromDate: i.fromDate, toDate: i.toDate, halfDay: i.halfDay, branchCode: e.branch_code });
-    const id = await insertRequest(tx, ctx.tenant.id, { ...i, branchCode: e.branch_code, reason: i.reason.trim(), supportBranch: i.supportBranch || null }, ctx.actor.id);
+    if (i.kind === 'comp') await assertCompBalance(tx, i.employeeId, e.code, compH);
+    const id = await insertRequest(tx, ctx.tenant.id, { ...i, branchCode: e.branch_code, reason: i.reason.trim(), supportBranch: i.supportBranch || null, compHours: compH }, ctx.actor.id);
     return toRequest((await getRequest(tx, id))!);
   });
 }
@@ -419,12 +488,16 @@ async function touchedTimesheets(tx: Tx, r: RequestRow, what: string): Promise<T
 }
 const nextPeriod = (p: string) => { const [y, m] = p.split('-').map(Number) as [number, number]; return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`; };
 
-export async function duyetDonTu(ctx: ActionContext, i: VersionIn & { note?: string }) {
+// [2026-12-29 04:27 PM khanhtd] PHASE-044 — đơn làm thêm: người duyệt chọn tính tiền theo giờ (pay) hoặc nghỉ bù (comp, giờ × tỷ lệ NSU09 vào quỹ, không trả tiền) (đóng góp)
+export async function duyetDonTu(ctx: ActionContext, i: VersionIn & { note?: string; otMode?: OtMode }) {
+  const ratio = i.otMode === 'comp' ? await compRatio(ctx) : 1;
   return ctx.data.module(async (tx) => {
     const r = await lockReq(ctx, tx, i, 'duyet');
     const ts = await touchedTimesheets(tx, r, 'duyệt');
     if (r.kind === 'annual') await assertLeaveBalance(tx, { id: r.id, employeeId: r.employee_id, fromDate: r.from_date, toDate: r.to_date, halfDay: r.half_day, branchCode: r.branch_code });
+    if (r.kind === 'comp') await assertCompBalance(tx, r.employee_id, r.employee_code, n(r.comp_hours), r.id);
     if (!(await setRequestState(tx, r.id, i.version, ['submitted'], 'approved', i.note?.trim() || null, ctx.actor.id))) throw Errors.conflict('Đơn vừa được người khác sửa — tải lại', { cause: 'version' });
+    if (r.kind === 'ot') { const mode = i.otMode ?? 'pay'; await setOtMode(tx, r.id, mode, mode === 'comp' ? compEarned(n(r.hours), ratio) : 0); }
     const approved = (await getRequest(tx, r.id))!;
     for (const t of ts) await applyRequest(ctx, tx, t, approved);
     return toRequest(approved);
@@ -443,6 +516,11 @@ export async function huyDonTu(ctx: ActionContext, i: VersionIn & { note: string
   return ctx.data.module(async (tx) => {
     const r = await lockReq(ctx, tx, i, 'huy', i.note);
     const ts = r.status === 'approved' ? await touchedTimesheets(tx, r, 'huỷ') : [];
+    // [2026-12-29 04:27 PM khanhtd] PHASE-044 — huỷ đơn làm thêm đã đổi nghỉ bù: chặn khi giờ nghỉ bù đó đã được dùng / đặt chỗ (đóng góp)
+    if (r.status === 'approved' && r.kind === 'ot' && r.ot_mode === 'comp') {
+      const b = await compBalance(tx, r.employee_id, r.id);
+      if (b.available < 0) throw oneBlock('id', 'NS_NB_CANCEL_USED', `Không huỷ được: ${r.employee_code} đã dùng / đặt nghỉ bù từ giờ của đơn này (quỹ sẽ âm ${-b.available} giờ) — huỷ đơn nghỉ bù trước`);
+    }
     if (!(await setRequestState(tx, r.id, i.version, ['submitted', 'approved'], 'cancelled', i.note.trim(), ctx.actor.id))) throw Errors.conflict('Đơn vừa được người khác sửa — tải lại', { cause: 'version' });
     for (const t of ts) await revertRequest(ctx, tx, t, r);
     return toRequest((await getRequest(tx, r.id))!);
@@ -464,4 +542,27 @@ export async function workedUntil(tx: Tx, period: string, branchCode: string, un
     const a = g.get(d.employee_id) ?? []; a.push(d); g.set(d.employee_id, a);
   }
   return { standardDays: Number(t.standard_days), byEmp: new Map([...g].map(([k, v]) => [k, summarize(v.map(asRow), cal).paidDays])) };
+}
+
+// [2026-12-29 04:27 PM khanhtd] PHASE-044 — quỹ nghỉ bù (đóng góp)
+/** Giờ làm việc / ngày của thư viện tham số pháp lý tại ngày `at` (GIO_LAM_VIEC_NGAY); thiếu thì 8. Gọi NGOÀI ctx.data.module. */
+async function hoursPerDay(ctx: ActionContext, at: string): Promise<number> {
+  const r = await ctx.libraries.validate('vn.tham-so-phap-ly', 'GIO_LAM_VIEC_NGAY', { at, field: 'nhan-su.don-tu#fromDate' });
+  return typeof r?.value === 'number' && r.value > 0 ? r.value : 8;
+}
+
+/** Chặn đơn Nghỉ bù vượt quỹ: `exceptId` = đơn đang duyệt (đã đặt chỗ trong quỹ). */
+async function assertCompBalance(tx: Tx, employeeId: string, code: string, need: number, exceptId?: string) {
+  const b = await compBalance(tx, employeeId, exceptId);
+  if (need > b.available) throw oneBlock('fromDate', 'NS_NB_OVER_BALANCE', `${code} còn ${Math.max(0, b.available)} giờ nghỉ bù, đơn cần ${need} giờ — giảm số ngày hoặc chờ thêm giờ làm thêm tính nghỉ bù`);
+}
+
+/** Quỹ nghỉ bù của một nhân viên (màn Đơn từ). */
+export async function quyNghiBu(ctx: ActionContext, employeeId: string) {
+  return ctx.data.module(async (tx) => {
+    const e = await getEmployee(tx, employeeId);
+    if (!e) throw Errors.notFound(`hồ sơ nhân viên ${employeeId}`);
+    assertBranch(ctx, e.branch_code);
+    return { employeeId, employeeCode: e.code, ...(await compBalance(tx, employeeId)) };
+  });
 }

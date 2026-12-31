@@ -12,12 +12,13 @@ import { findChannel, type ChannelItem } from './domain/doc.js';
 // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067: kiểm điều kiện kênh của khuyến mại trên phiếu (đóng góp)
 import { DEFAULT_CHANNEL, promoChannelIssues, promoChannelMessage, type ChannelCond } from './domain/doc.js';
 import { laPhieuZ } from './domain/doc.js';
+import { kiemMaZ, laMaZ } from '@ketoan/contracts'; // [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — quy tắc mã đuôi Z dùng chung (đóng góp)
 // [2026-12-29 03:23 PM Johnny Chu - Chu Hoàng Anh] S047-49 — NT-BH-136 Q1 (chủ duyệt 29/12): khuyến mại / chính sách / voucher áp theo ngày chứng từ; sổ, kỳ, số phiếu theo ngày hạch toán
 import { ngayCTBan } from './domain/doc.js';
 // [2026-12-15 12:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT trên dòng (thay cột Z) — kế thừa chính sách / Khai thuế, quyền, khoá (đóng góp)
 import {
-  MSG_KHONG_CO_HANG_XUAT_HD, MSG_XUAT_VAT_DA_KHOA, MSG_XUAT_VAT_KHONG_QUYEN, XUAT_VAT_PERMISSION, apXuatVat, coXuatVat, daXuatHoaDon, khongCoHangXuatHd,
-  khongVatCuaChinhSach, macDinhXuatVat, tatCaKhongVat, type ChinhSachKhongVat,
+  MSG_KHONG_CO_HANG_XUAT_HD, coXuatVat, daXuatHoaDon, khongCoHangXuatHd,
+  khongVatCuaChinhSach, tatCaKhongVat, type ChinhSachKhongVat,
 } from './domain/xuat-vat.js';
 import { computeDoc, docKeyOf, lockReturnLines, returnableByLine, returnableBySku, stockShortByWarehouse, stockShortOf, toLedgerDoc, withGiftWarehouse, type Body, type DocInput, type Kind } from './domain/doc.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-026: voucher TGS / hãng (đóng góp)
@@ -83,6 +84,7 @@ async function apDiemLucDuyet(ctx: ActionContext, r: Pick<DocRow, 'doc_id' | 'br
   return { ...out, loyalty: { ...l0, applied: { rewards: q.rewards ?? [], ...(voucher ? { voucher } : {}) } } };
 }
 // [2026-12-16 11:30 PM Nguyễn Văn Thủy] DIEUCHINH — không bỏ duyệt: Lập điều chỉnh (phiếu mới) + Huỷ (đảo) (đóng góp)
+import { keepTrailOnEdit, assertFinalReady } from './approval.js'; // [2026-12-30 02:06 PM Nguyễn Văn Thủy] APPROVAL-FLOW (đóng góp)
 import { chanPhieuTra, chuanBiDieuChinh, datThan, dcCua, phieuSauCua, sauCua, type DieuChinhBan, type HuyBan, type PhieuSauBan } from './dieu-chinh.js';
 import { khachBatBuocCua, khachThieuMessage, khachThieuPhieu, taiKhoanCuaChinhSach } from './domain/khach-bat-buoc.js';
 import { chanHoaDon } from './hoa-don.js';
@@ -330,6 +332,13 @@ async function prepare(tx: Tx, kind: Kind, input0: DocInput, selfId?: string) {
   const catalog = await catalogFor(tx, input.lines.map((l) => l.sku));
   const partner = input.partner?.code ? await partnerByCode(tx, input.partner.code) : null;
   const { body, problems } = computeDoc(input, { catalog, taxRates: await taxRates(tx), methods: await activeMethods(tx), partner });
+  // [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — phiếu Z / dòng bỏ tích Xuất VAT (tách sang phiếu Z) chỉ mã đuôi Z; dòng có hoá đơn không được mã Z; phiếu trả theo phiếu gốc (docs/nghiep-vu/72) (đóng góp)
+  const zTra = kind === 'sale_return' && (laPhieuZ(input.docNo) || laPhieuZ(original?.doc_no));
+  const laZ = (l: DocInput['lines'][number]) => (kind === 'sale' ? laPhieuZ(input.docNo) || !coXuatVat(l) : zTra);
+  if (input.lines.some((l) => laMaZ(l.sku) !== laZ(l))) {
+    const coZ = await catalogFor(tx, input.lines.map((l) => `${l.sku}Z`));
+    for (const z of [true, false]) { const m = kiemMaZ(input.lines.filter((l) => laZ(l) === z).map((l) => l.sku), z, (s) => coZ.has(s)); if (m) problems.push(m); }
+  }
   return { body, problems: [...returnProblems, ...problems], catalog, original };
 }
 
@@ -370,24 +379,16 @@ export async function chinhSachKhongVatOf(ctx: ActionContext, date: string, keys
 export type XuatVatOpts = { chinhSach: ReadonlyMap<string, ChinhSachKhongVat>; kiemQuyen: boolean };
 
 /**
- * Điền ô Xuất VAT cho dòng phiếu bán / đơn đặt hàng rồi kiểm: dòng đổi so với giá trị đáng lẽ (đã lưu / kế thừa) mà chứng từ đã xuất hoá đơn →
- * MSG_XUAT_VAT_DA_KHOA (409, BR-07); không có quyền thue:vat-flag-clear → MSG_XUAT_VAT_KHONG_QUYEN (403, BR-06). Phiếu số đuôi Z: mọi dòng
- * bỏ tích (phiếu không hoá đơn).
+ * Điền ô Xuất VAT cho dòng phiếu bán / đơn đặt hàng theo mã hàng (31/12): mã đuôi Z = không xuất VAT, mã thường = xuất VAT; người dùng
+ * không chỉnh tay, giá trị gửi lên bị bỏ qua. Phiếu số đuôi Z: mọi dòng bỏ tích (phiếu không hoá đơn).
  */
 export async function xuatVatLines<L extends DocInput['lines'][number]>(tx: Tx, ctx: ActionContext, d: {
   lines: readonly L[]; truoc: readonly { lineKey: string; sku: string; xuatVat?: boolean | null; policyRef?: { key: string } | null }[] | null; policyRefs?: readonly { key: string }[] | undefined;
   khoa: boolean; laZ?: boolean; opts?: XuatVatOpts | undefined;
 }): Promise<L[]> {
   if (d.laZ) return tatCaKhongVat(d.lines);
-  const khaiThue = new Map([...(await catalogFor(tx, d.lines.map((l) => l.sku)))].map(([k, v]) => [k, v.declareTax !== false] as const));
-  const chinhSach = d.opts?.chinhSach ?? new Map<string, ChinhSachKhongVat>();
-  const maChungTu = (d.policyRefs ?? []).map((r) => r.key);
-  const ap = apXuatVat(d.lines, d.truoc, (l) => macDinhXuatVat(l, { chinhSach, maChungTu, khaiThue }));
-  if (d.opts?.kiemQuyen && ap.doi.length) {
-    if (d.khoa) throw Errors.conflict(MSG_XUAT_VAT_DA_KHOA, { field: 'xuatVat', items: ap.doi.map((l) => l.lineKey) });
-    if (!ctx.can(XUAT_VAT_PERMISSION)) throw Errors.forbidden(MSG_XUAT_VAT_KHONG_QUYEN);
-  }
-  return ap.lines;
+  // [2026-12-31 09:11 AM Nguyễn Văn Thủy] MA-Z — Xuất VAT không chỉnh tay nữa: theo mã hàng (mã đuôi Z = không xuất VAT, mã thường = xuất VAT); phiếu thường có mã Z thì tách phiếu / bill Z (đóng góp)
+  return d.lines.map((l) => { const { xuatVat: _x, ...rest } = l; return (laMaZ(l.sku) ? { ...rest, xuatVat: false } : rest) as L; });
 }
 
 /**
@@ -450,6 +451,8 @@ export async function saveDraftIn(tx: Tx, ctx: ActionContext, kind: Kind, input:
   if (cur?.status === 'cancelled') throw Errors.conflict(`Phiếu ${cur.doc_no} đã huỷ — không sửa được`);
   // DIEUCHINH: phiếu mới có adjustOf = phiếu điều chỉnh của phiếu đã ghi sổ (số mới); sửa nháp giữ tham chiếu đã lưu.
   const dcYc = (input as { adjustOf?: { id?: string; reason?: string } }).adjustOf;
+  // [2026-12-30 02:49 PM Nguyễn Văn Thủy] APPROVAL-FLOW — phiếu bán đã Duyệt cuối là chốt: không lập điều chỉnh (chỉ phiếu nhập mua được) (đóng góp)
+  if (!cur && dcYc?.id) throw Errors.conflict('Phiếu đã duyệt cuối là chốt, không lập điều chỉnh');
   const dc: DieuChinhBan | undefined = cur ? dcCua(cur.body) : dcYc?.id ? await chuanBiDieuChinh(tx, kind, { id: dcYc.id, ...(dcYc.reason ? { reason: dcYc.reason } : {}) }) : undefined;
   // [2026-12-24 09:30 PM Nguyễn Văn Thủy] BAN-BUON — lập điều chỉnh phiếu Bán buôn cần quyền Điều chỉnh, huỷ phiếu bán buôn (đóng góp)
   if (dc && !cur && kind === 'sale' && saleTypeOf(input.saleType) === 'wholesale') checkBanBuon(ctx, { kind, body: { saleType: 'wholesale' } as Body }, 'adjust');
@@ -491,6 +494,8 @@ export async function saveDraftIn(tx: Tx, ctx: ActionContext, kind: Kind, input:
     partnerCode: body.partner?.code ?? null, originalDocId: null, body, actor: ctx.actor.id, insert: !cur,
   });
   if (dc && !cur) await datThan(tx, dc.id, { adjustedBy: { id: docId, docNo, posted: false } satisfies PhieuSauBan });
+  // [2026-12-30 01:30 PM Nguyễn Văn Thủy] VONG-DOI — lưu đè thân: giữ vết trình duyệt; phiếu đang trình thì về chưa trình (Gửi lại trình duyệt) (đóng góp)
+  if (cur) await keepTrailOnEdit(tx, ctx, docId, cur.body);
   return toTradeDoc(await getDoc(tx, docId));
 }
 
@@ -574,6 +579,7 @@ export async function approve(ctx: ActionContext, id: string) {
   const shipFee = String((await ctx.settings.get<unknown>(SHIP_FEE_SKU)) ?? '').trim();
   const head = await ctx.data.module(async (tx) => getDoc(tx, id));
   checkBanBuon(ctx, head, 'approve');
+  await assertFinalReady(ctx, head); // [2026-12-30 01:30 PM Nguyễn Văn Thủy] VONG-DOI — có khâu đang áp: phải trình và qua hết khâu (đóng góp)
   const giftWh = await giftWarehouseOf(ctx, head.kind, head.branch_code, head.body.lines);
   const prepared = await ctx.data.module(async (tx) => {
     const r = await getDoc(tx, id, true);
@@ -708,11 +714,6 @@ export async function approve(ctx: ActionContext, id: string) {
   });
 }
 
-/** DIEUCHINH: không còn bỏ duyệt — phiếu đã ghi sổ sửa bằng Lập điều chỉnh, huỷ bằng Huỷ (đảo). Đường cũ giữ để báo rõ. */
-export async function unapprove(_ctx: ActionContext, id: string, _reason: string): Promise<never> {
-  throw Errors.conflict(`Phiếu ${id} đã ghi sổ không bỏ duyệt — bấm Lập điều chỉnh (phiếu mới số tiếp theo) hoặc Huỷ (đảo chứng từ trong sổ)`);
-}
-
 /** Đảo phiếu trước khi duyệt phiếu điều chỉnh; duyệt lại sau lần lỗi (phiếu trước đã đảo cho chính phiếu này) thì bỏ qua. */
 async function daoPhieuTruoc(ctx: ActionContext, dc: DieuChinhBan, moi: DocRow) {
   const truoc = await ctx.data.module(async (tx) => getDoc(tx, dc.id));
@@ -729,6 +730,8 @@ export async function huyPhieu(ctx: ActionContext, id: string, reason: string) {
     const row = await getDoc(tx, id, true);
     checkBanBuon(ctx, row, 'adjust');
     if (row.status === 'cancelled') throw Errors.conflict(`Phiếu ${row.doc_no} đã huỷ`);
+    // [2026-12-30 02:49 PM Nguyễn Văn Thủy] APPROVAL-FLOW — đã Duyệt cuối là chốt: không huỷ, không đảo (đóng góp)
+    if (row.status === 'approved') throw Errors.conflict(`Phiếu ${row.doc_no} đã duyệt cuối là chốt, không huỷ`);
     // [2026-12-17 10:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-130 P3: hoá đơn đang / đã phát hành → không huỷ (đóng góp)
     chanHoaDon(row, 'huỷ');
     const sau = await phieuSauCua(tx, row.doc_id);

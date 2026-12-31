@@ -3,7 +3,6 @@
 //   - hoá đơn chi phí về cùng lúc / về sau: "+ Thêm chi phí mua hàng" → Mua dịch vụ điền sẵn phiếu nhập này (NCC dịch vụ đổi được, vd nhà xe);
 //   - hoá đơn chi phí về trước (đã lập chứng từ chi phí, chưa chọn phiếu nhập): "Gắn" vào phiếu nhập này rồi mở chứng từ đó để duyệt (đóng góp)
 import { useState } from 'react';
-import { phieuDieuChinh } from '../du-lieu/nhan-ban';
 import { computeDoc, type PDoc } from '@bizcity/mua-hang-domain';
 import { NganTruot } from '@/components/NganTruot';
 import { NgayInput } from '@/components/NgayInput';
@@ -61,14 +60,9 @@ export function ChiPhiMuaHang({ phieu, docs, onOpen, luuTruoc, mdChiPhi = [] }: 
       const p = await coPhieu(); if (!p) return;
       for (const id of tich) {
         const d = cho.find((x) => x.id === id); if (!d) continue;
-        // Chứng từ chi phí đã ghi sổ (vào TK chi phí): không bỏ ghi sổ — lập phiếu điều chỉnh gắn phiếu nhập rồi ghi sổ (phiếu cũ đảo, Đã được điều chỉnh);
-        // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — chi phí chuyển vào giá nhập theo phiếu điều chỉnh (đóng góp)
-        if (d.status === 'approved') {
-          if (p.status !== 'approved') throw new Error(`Chứng từ ${d.docNo} đã ghi sổ — ghi sổ phiếu nhập hàng này trước rồi chọn, để chi phí chuyển vào giá nhập`);
-          const dc = phieuDieuChinh(d);
-          const s = await purchaseApi.save({ ...dc, adjustOf: { ...dc.adjustOf, reason: `Phân bổ vào phiếu nhập ${p.docNo}` }, phanBoVao: [p.id], phanBoTay: undefined } as PDoc);
-          await purchaseApi.approve(s.id);
-        } else await purchaseApi.save({ ...d, phanBoVao: [p.id], phanBoTay: undefined });
+        // [2026-12-30 02:50 PM Nguyễn Văn Thủy] APPROVAL-FLOW — chứng từ chi phí đã ghi sổ là chốt, không gắn lại (đóng góp)
+        if (d.status === 'approved') throw new Error(`Chứng từ ${d.docNo} đã ghi sổ — không gắn vào phiếu nhập được nữa`);
+        await purchaseApi.save({ ...d, phanBoVao: [p.id], phanBoTay: undefined });
       }
       onDoi(); setChon(false);
     }

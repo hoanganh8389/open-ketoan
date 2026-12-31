@@ -231,13 +231,17 @@ export const chenhDoiSoat = (expected?: number | null, confirmed?: number | null
 // [2026-12-16 Nguyễn Văn Thủy] CSTM — phê duyệt nhiều cấp (mockup trang 4): Trưởng phòng mua hàng → Kế toán trưởng → (Giám đốc khi giá trị dự kiến từ 100 triệu).
 //   Bước đang ở lưu rule.duyet.buoc (0 = chờ bước đầu); duyệt bước cuối mới thành Đã duyệt và áp vào chứng từ (đóng góp)
 export const NGUONG_DUYET_GIAM_DOC = 100_000_000;
-export interface BuocDuyet { ten: string; vaiTro: string }
+export interface BuocDuyet { ten: string; vaiTro: string; key?: string; quyen?: string }
+// [2026-12-30 01:20 PM Nguyễn Văn Thủy] VONG-DOI — bước duyệt lấy từ vòng đời chung (HT12): máy chủ chụp vào rule.duyet.khau lúc trình;
+//   chưa trình (hay bản cũ chưa chụp) mới dùng bộ bước mặc định dưới đây (đóng góp)
 export function cacBuocDuyet(p: { rule: Record<string, unknown> }): BuocDuyet[] {
+  const chup = (p.rule.duyet as { khau?: BuocDuyet[] } | undefined)?.khau;
+  if (Array.isArray(chup) && chup.length) return chup;
   const est = Number((p.rule.estimate as { value?: number } | undefined)?.value ?? 0);
   return [
-    { ten: 'Duyệt cấp 1', vaiTro: 'Trưởng phòng mua hàng' },
-    { ten: 'Duyệt kế toán', vaiTro: 'Kế toán trưởng' },
-    ...(est >= NGUONG_DUYET_GIAM_DOC ? [{ ten: 'Phê duyệt', vaiTro: 'Giám đốc' }] : []),
+    { key: 'cap1', ten: 'Duyệt cấp 1', vaiTro: 'Trưởng phòng mua hàng' },
+    ...(est >= NGUONG_DUYET_GIAM_DOC ? [{ key: 'gd', ten: 'Phê duyệt', vaiTro: 'Giám đốc' }] : []),
+    { key: 'final', ten: 'Duyệt cuối, áp dụng', vaiTro: 'Kế toán trưởng' },
   ];
 }
 export interface DuyetTrangThai { buoc: number; lich: { buoc: number; ai: string; luc: string }[] }

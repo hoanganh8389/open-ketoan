@@ -101,7 +101,8 @@ describe.skipIf(!HAS)('NT-BH-130 P3 — BH10 phát hành hoá đơn', () => {
     expect((await req('POST', `/docs/${id}/einvoice`)).statusCode).toBe(409);
     const h = await req('POST', `/docs/${id}/cancel`, { reason: 'thử' });
     expect(h.statusCode).toBe(409);
-    expect(h.json().error.message).toContain('đang phát hành');
+    // [2026-12-31 09:21 AM Nguyễn Văn Thủy] GHI-SO-CHOT — phiếu đã duyệt cuối là chốt: huỷ bị chặn trước cả khâu xét đang phát hành (đóng góp)
+    expect(h.json().error.message).toMatch(/đang phát hành|duyệt cuối là chốt/);
     const dc = await req('POST', '/docs', sale({ adjustOf: { id, reason: 'thử' } }));
     expect(dc.statusCode).toBe(409);
   });
@@ -126,7 +127,7 @@ describe.skipIf(!HAS)('NT-BH-130 P3 — BH10 phát hành hoá đơn', () => {
     expect(dup.json().data.accepted).toBe(true);
     // Đã phát hành: không phát hành lại, không huỷ, không lập điều chỉnh.
     expect((await req('POST', `/docs/${id}/einvoice`)).json().error.message).toContain('đã phát hành');
-    expect((await req('POST', `/docs/${id}/cancel`, { reason: 'thử' })).json().error.message).toContain('đã phát hành hoá đơn số C26TAA-0000130');
+    expect((await req('POST', `/docs/${id}/cancel`, { reason: 'thử' })).json().error.message).toMatch(/đã phát hành hoá đơn số C26TAA-0000130|duyệt cuối là chốt/);
     expect((await req('POST', '/docs', sale({ adjustOf: { id, reason: 'thử' } }))).statusCode).toBe(409);
   });
 

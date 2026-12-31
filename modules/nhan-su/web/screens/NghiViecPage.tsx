@@ -49,7 +49,7 @@ export function NghiViecPage() {
       <div className="card">
         <ThanhDanhSach lamMoi={() => void list.refetch()} bang={nb}
           chiNhanh={{ value: branches, onChange: setBranches }}
-          them={can(P.nvViecLap) ? { chinh: { key: 'them', label: 'Hồ sơ nghỉ việc nháp', onClick: () => { setNotice(null); setCreating(true); } }, luaChon: [] } : undefined}
+          them={{ quyen: P.nvViecLap, chinh: { key: 'them', label: 'Hồ sơ nghỉ việc nháp', onClick: () => { setNotice(null); setCreating(true); } }, luaChon: [] }}
           boLoc={bl.boLoc(<>
             <label>Trạng thái <select className="input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value as TermStatus | '')} title="Trạng thái hồ sơ">
               <option value="">— Tất cả —</option>

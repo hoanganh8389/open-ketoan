@@ -274,6 +274,16 @@ dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/kho\/kiem-ke\/:id(\/.*)?$/, tra: theoBa
 // Phiếu nhập tay của lõi (/vouchers/:id — sửa, duyệt, xem): mã = id của sự việc kế toán.
 dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/vouchers\/:id(\/.*)?$/, tra: async (t, p) => { const id = soId(p.id); return id ? motMa((await sql<{ c: string }>`
   SELECT b.code AS c FROM accounting_events e JOIN branches b ON b.id = e.branch_id WHERE e.tenant_id = ${t} AND e.id = ${id}`.execute(db)).rows) : []; } });
+// [2026-12-30 07:11 PM Nguyễn Văn Thủy] DOC-THEO-MA — xem chứng từ / xem hạch toán theo mã (/documents/:id…): chi nhánh của chính chứng từ, như /vouchers/:id.
+//   Trước đây lệnh không đăng ký nên người bị giới hạn chi nhánh bị bỏ documents:read → kế toán chi nhánh 403 khi mở phiếu số dư, phiếu của mình (giao quyền: Nguyễn Văn Thủy đóng dấu thay) (đóng góp)
+dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/documents\/:id(\/(?!confirm-receipt$)[^/]+)?$/, tra: async (t, p) => { const id = soId(p.id); return id ? motMa((await sql<{ c: string }>`
+  SELECT b.code AS c FROM accounting_events e JOIN branches b ON b.id = e.branch_id WHERE e.tenant_id = ${t} AND e.id = ${id}`.execute(db)).rows) : []; } });
+// [2026-12-30 08:00 PM Nguyễn Văn Thủy] VFER-V6 — thử luồng Bán theo vai 30/12: phiếu bán / trả nhập tay theo mã (xem, trình duyệt, duyệt, tách Z)
+//   chưa khai chi nhánh của bản ghi (tra ở business_documents — app không đọc được bảng riêng của phân hệ) → mọi vai phạm vi chi nhánh 403 phieu-ban:read khi mở phiếu, cả luồng trình duyệt bán kẹt (giao quyền: Nguyễn Văn Thủy đóng dấu thay) (đóng góp)
+dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/m\/phieu-ban\/docs\/:id(\/[^/]+)?$/, tra: async (t, p) => (/^[0-9a-f-]{36}$/i.test(p.id ?? '') ? motMa((await sql<{ c: string }>`
+  SELECT branch_code AS c FROM business_documents WHERE tenant_id = ${t} AND doc_ref = ${'phieu-ban.doc:' + p.id}`.execute(db)).rows) : []) });
+// [2026-12-30 08:41 PM Nguyễn Văn Thủy] VFER-V6 — báo giá phiếu bán gọi chi nhánh bằng tham số `branch` (khuôn module) — chưa nhận ⇒ người lập phiếu 403, giá / thuế không tự điền (đóng góp)
+dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/m\/phieu-ban\/quote$/, tra: async (_t, _p, q) => tachMa((q as { branch?: unknown } | null | undefined)?.branch) });
 
 // [2026-12-20 11:23 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — K08 (chủ dự án chốt 20/12): xác nhận / bỏ xác nhận đã nhận tiền là việc của bên NHẬN; lô có một phiếu ngoài phạm vi thì 403 cả lô
 /** Chi nhánh nhận của các phiếu chuyển tiền theo mã sự việc. Mã lạ hay không phải phiếu chuyển tiền → không có dòng, lệnh tự báo lỗi. */
@@ -295,6 +305,8 @@ function docKeysCuaYeuCau(req: FastifyRequest): string[] {
   const take = (o: unknown) => { const k = o && typeof o === 'object' ? (o as { docKey?: unknown }).docKey : undefined; if (typeof k === 'string' && k) out.add(k); };
   take(req.body);
   take(req.params);
+  // [2026-12-30 08:49 PM Nguyễn Văn Thủy] VFER-V6 — lệnh GET hỏi theo docKey trên truy vấn (vd phân lô của phiếu): chi nhánh của chính chứng từ, không tước quyền đọc (giao quyền: Nguyễn Văn Thủy đóng dấu thay) (đóng góp)
+  if (req.method === 'GET') take(req.query);
   const docs = req.body && typeof req.body === 'object' ? (req.body as { documents?: unknown }).documents : undefined;
   if (Array.isArray(docs)) docs.forEach(take);
   return [...out];
@@ -458,6 +470,16 @@ const DOC_CHUNG: readonly RegExp[] = [
   // [2026-12-30 05:03 AM Johnny Chu - Chu Hoàng Anh] VFER-D1 — quét 403 GĐCN: cài đặt + nhật ký cài đặt hoá đơn điện tử, tổng quan chính sách điểm là cấu hình chung
   //   của đơn vị (không số liệu chứng từ chi nhánh) — đọc bằng quyền tại chi nhánh đang làm. Báo cáo điểm khai branchCodes nên không vào đây (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
   /^\/api\/v1\/m\/hoa-don-dien-tu\/(cai-dat|nhat-ky)$/, /^\/api\/v1\/m\/loyalty\/policies$/,
+  // [2026-12-30 07:23 PM Nguyễn Văn Thủy] VFER-V6 — thử luồng Mua theo vai 30/12: hợp đồng mua (danh mục hợp đồng công ty quản lý tập trung), số phiếu dự kiến,
+  //   NCC có phải nội bộ là cấu hình chung — bộ phận mua / thủ kho / KT hàng hoá / KTT phạm vi chi nhánh bị 403 khi mở form phiếu nhập, màn MH29 (giao quyền: Nguyễn Văn Thủy đóng dấu thay) (đóng góp)
+  // [2026-12-30 08:16 PM Nguyễn Văn Thủy] VFER-V6 — số phiếu chuyển kho dự kiến là dãy chung, không theo chi nhánh: thủ kho 403 khi mở form (đóng góp)
+  // [2026-12-30 11:51 PM Nguyễn Văn Thủy] VFER-V6 — danh sách tờ khai GTGT: quyền tại chi nhánh đang làm, service tự lọc theo phạm vi (kế toán thuế phạm vi chi nhánh 403) (giao quyền: Nguyễn Văn Thủy đóng dấu thay) (đóng góp)
+  /^\/api\/v1\/vat-returns$/,
+  // [2026-12-31 01:18 AM Nguyễn Văn Thủy] VFER-V6 — quét 403 31/12: bảng giá mua theo NCC (MH bảng giá, form đặt hàng) là danh mục giá chung công ty — bộ phận mua phạm vi chi nhánh 403 (giao quyền: Nguyễn Văn Thủy đóng dấu thay) (đóng góp)
+  /^\/api\/v1\/purchase\/supplier-products$/,
+  // [2026-12-31 01:47 AM Nguyễn Văn Thủy] VFER-V6 — bộ lọc BH29 (cây cơ cấu, nhãn, nhóm hàng) là danh mục chung — GĐ chi nhánh 403 (giao quyền: Nguyễn Văn Thủy đóng dấu thay) (đóng góp)
+  /^\/api\/v1\/bieu-do\/bo-loc$/,
+  /^\/api\/v1\/kho\/transfers\/so-du-kien$/, /^\/api\/v1\/purchase\/(so-du-kien|contracts|contracts\/detail|contracts\/appendices|internal-partner\/:code)$/,
 ];
 const laDocChung = (req: FastifyRequest): boolean => DOC_CHUNG.some((r) => r.test(req.routeOptions?.url ?? ''));
 const MIEN_GHE: readonly RegExp[] = [/^\/api\/v1\/auth\//, /^\/api\/v1\/quyen-chi-nhanh(\/|$)/, /^\/api\/v1\/system\/loi\//, /^\/_sites\//];

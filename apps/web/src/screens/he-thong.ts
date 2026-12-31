@@ -415,7 +415,6 @@ export const heThong: AreaFile = {
         read: { permission: 'nhan-su:payroll-read', label: 'Xem bảng chi cộng tác viên', kind: 'read' },
         create: { permission: 'nhan-su:payroll-create', label: 'Lập, tính lại, gửi duyệt bảng chi', kind: 'write' },
         approve: { permission: 'nhan-su:payroll-approve', label: 'Duyệt, trả lại, ghi sổ', kind: 'write' },
-        unapprove: { permission: 'nhan-su:payroll-unapprove', label: 'Bỏ ghi sổ', kind: 'cancel' },
         cancel: { permission: 'nhan-su:payroll-cancel', label: 'Huỷ bảng nháp', kind: 'cancel' },
       },
     },

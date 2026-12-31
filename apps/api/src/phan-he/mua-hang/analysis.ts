@@ -565,7 +565,8 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
   const prices = await listSupplierProducts(trx, tenantId, { partnerCode: doc.partnerCode || '-', withGeneral: true, skus: allSkus });
   let checks: Check[] = [];
   if (GOODS.includes(doc.kind)) {
-    const products = await loadProducts(trx, tenantId, doc.lines.map((l) => l.sku));
+    // [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — nạp kèm mã đuôi Z cùng họ để báo mã Z còn thiếu trong danh mục (đóng góp)
+    const products = await loadProducts(trx, tenantId, doc.lines.flatMap((l) => (l.sku ? [l.sku, `${l.sku}Z`] : [l.sku])));
     const noTaxFor = await noTaxFamily(trx, tenantId, products);
     const dupInvoice = doc.invoice?.no ? docs.filter((d) => d.partnerCode === doc.partnerCode && d.invoice?.no === doc.invoice?.no) : [];
     checks = checkDoc(doc, calc, {

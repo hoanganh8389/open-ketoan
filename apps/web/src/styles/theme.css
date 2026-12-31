@@ -2160,6 +2160,8 @@ td.o-loi { background: color-mix(in srgb, var(--bad) 8%, transparent); }
 .rp-field select.select.chon-ky { width: 100%; } /* cột trái báo cáo: ô kín bề rộng cột như các ô khác */
 .tlc-ky input.o-tg { width: 122px; font-weight: 600; color: var(--ink-800, inherit); }
 .tlc-tha { position: absolute; top: 100%; left: 0; margin-top: 4px; max-width: 92vw; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow-pop); z-index: 60; }
+/* [2026-12-30 11:04 AM Nguyễn Văn Thủy] VFER-D1 — dòng Sao chép / Dán chi nhánh đầu hộp chọn (đóng góp) */
+.tlc-cn-chep { display: flex; gap: 12px; align-items: center; padding: 0 0 8px; margin-bottom: 8px; border-bottom: 1px solid var(--line, #dfe4ec); font-size: 12.5px; }
 .tlc-ds { max-height: 320px; overflow: auto; display: flex; flex-direction: column; gap: 2px; }
 .tlc-chan { gap: 6px; justify-content: flex-end; align-items: center; margin-top: 6px; }
 .tlc-chan .muted { flex: 1; font-size: 12px; }

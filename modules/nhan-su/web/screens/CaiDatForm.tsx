@@ -9,7 +9,7 @@
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 // [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useEffect, useState } from 'react';
-import { ErrorBox, Field, PageHeader, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { ErrorBox, Field, PageHeader, errorText, useApi, useCan, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
 import { M, SETTING_GROUPS, type Settings } from '../lib';
 import { DonViBhxhPanel } from './DonViBhxhForm';
 import { DotTraLuongPanel } from './DotTraLuongForm';
@@ -115,11 +115,14 @@ const LY_DO_DOI = [
 ].join('\n');
 
 /** Khoá lưu dạng số nguyên và giá trị khi để trống (lõi không nhận chuỗi rỗng cho khoá số). */
-const SO: Record<string, number> = { bankHoldDays: 1, remindDays: 5, advanceMax: 5_000_000, costSplitMinHours: 4 }; // library-ok: mức tạm ứng tối đa của đơn vị (kế toán chốt 21/12/2026), không phải ngưỡng thanh toán không tiền mặt
+const SO: Record<string, number> = { bankHoldDays: 1, remindDays: 5, advanceMax: 5_000_000, costSplitMinHours: 4, otWarnHours: 35, compRatio: 100 }; // library-ok: mức tạm ứng tối đa của đơn vị (kế toán chốt 21/12/2026), không phải ngưỡng thanh toán không tiền mặt
 
 export function CaiDatForm() {
   const api = useApi();
   const can = useCan();
+  const { t } = useT();
+  /** Chữ của mục khai bằng khoá i18n (`nhan-su:…`) thì dịch; mục cũ viết thẳng giữ nguyên. */
+  const tx = (s: string) => (s.startsWith('nhan-su:') ? t(s) : s);
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['nhan-su', 'cai-dat'], queryFn: () => api.get<Settings>(`${M}/cai-dat`) });
   const [vals, setVals] = useState<Record<string, string>>({});
@@ -142,8 +145,10 @@ export function CaiDatForm() {
       if (it.kind === 'mmdd') { if (v && !/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v)) e[it.name] = 'Dạng MM-DD, ví dụ 03-31'; continue; }
       if (it.kind === 'days') { if (v && !(/^\d{1,2}$/.test(v) && Number(v) <= 30)) e[it.name] = 'Số nguyên từ 0 đến 30'; continue; }
       if (it.kind === 'money') { if (v && !(/^\d{1,10}$/.test(v) && Number(v) <= 1_000_000_000)) e[it.name] = 'Số tiền từ 0 đến 1000000000, chỉ gõ chữ số'; continue; }
+      if (it.kind === 'ratio') { if (v && !(/^\d{2,3}$/.test(v) && Number(v) >= 10 && Number(v) <= 500)) e[it.name] = t('nhan-su:nb.cd.bad'); continue; } // [2026-12-29 04:27 PM khanhtd] PHASE-044 — tỷ lệ đổi nghỉ bù (đóng góp)
       if (it.kind === 'hours') { if (v && !(/^\d{1,3}$/.test(v) && Number(v) <= 200)) e[it.name] = 'Số giờ nguyên từ 0 đến 200'; continue; }
       if (it.kind === 'text') { if (v.length > 200) e[it.name] = 'Tối đa 200 ký tự'; continue; } // [2026-12-18 08:46 AM khanhtd] PHASE-044 — G16 / NT-NS-008: chữ tự do (đóng góp)
+      if (it.kind === 'holidays') { const bad = v.split(/[\s,;]+/).filter(Boolean).find((x) => !/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(x)); if (bad) e[it.name] = t('nhan-su:hol.bad', { day: bad }); continue; } // E3
       if (it.kind === 'otExempt') { if (v && !['premium', 'library'].includes(v)) e[it.name] = 'Chọn một trong hai cách'; continue; }
       if (it.kind !== 'levels' && v && !/^[A-Za-z0-9._-]{1,64}$/.test(v)) e[it.name] = 'Mã chỉ gồm chữ, số, dấu chấm, gạch nối, gạch dưới';
     }
@@ -189,26 +194,31 @@ export function CaiDatForm() {
       {!writable && <div className="alert alert-warn" role="note">Bạn chỉ xem được: ghi cài đặt cần quyền settings:write (chủ đơn vị, kế toán trưởng).</div>}
       {q.data && SETTING_GROUPS.map((g) => (
         <div className="card card-body" key={g.title} style={{ marginBottom: 12 }}>
-          <h3 style={{ marginTop: 0 }}>{g.title}</h3>
-          <div className="muted" style={{ marginBottom: 8 }}>{g.note}</div>
+          <h3 style={{ marginTop: 0 }}>{tx(g.title)}</h3>
+          <div className="muted" style={{ marginBottom: 8 }}>{tx(g.note)}</div>
           <div className="form-grid" style={{ maxWidth: 'none' }}>
             {g.items.map((it) => (
               <div key={it.name} data-field={it.name}>
-                <Field label={it.label} hint={hintOf(it)}>
+                <Field label={tx(it.label)} hint={it.kind === 'accountSource' || it.kind === 'holidays' || it.hint.startsWith('nhan-su:') ? tx(it.hint) : hintOf(it)}>
                   {it.kind === 'levels'
                     ? <select className={`input${errs[it.name] ? ' o-loi' : ''}`} value={vals[it.name] || '1'} disabled={!writable}
                         onChange={(e) => setVals((v) => ({ ...v, [it.name]: e.target.value }))} title={it.hint}>
                         <option value="1">1 cấp</option><option value="2">2 cấp</option>
+                      </select>
+                    : it.kind === 'accountSource'
+                    ? <select className={`input${errs[it.name] ? ' o-loi' : ''}`} value={vals[it.name] || 'local'} disabled={!writable}
+                        onChange={(e) => setVals((v) => ({ ...v, [it.name]: e.target.value }))} title={tx(it.hint)}>
+                        <option value="local">{t('nhan-su:tkwp.cd.local')}</option><option value="wordpress">{t('nhan-su:tkwp.cd.wordpress')}</option>
                       </select>
                     : it.kind === 'otExempt'
                     ? <select className={`input${errs[it.name] ? ' o-loi' : ''}`} value={vals[it.name] || 'premium'} disabled={!writable}
                         onChange={(e) => setVals((v) => ({ ...v, [it.name]: e.target.value }))} title={it.hint}>
                         <option value="premium">Chỉ phần trả cao hơn giờ thường</option><option value="library">Theo thư viện tham số pháp lý</option>
                       </select>
-                    : <input className={`input${errs[it.name] ? ' o-loi' : ''}`} value={vals[it.name] ?? ''} disabled={!writable} placeholder={it.kind === 'text' ? '' : it.kind === 'reason' ? 'Mã lý do' : it.kind === 'mmdd' ? '03-31' : it.name in SO ? String(SO[it.name]) : 'Mã đối tượng'}
+                    : <input className={`input${errs[it.name] ? ' o-loi' : ''}`} value={vals[it.name] ?? ''} disabled={!writable} placeholder={it.kind === 'holidays' ? t('nhan-su:hol.placeholder') : it.kind === 'text' ? '' : it.kind === 'reason' ? 'Mã lý do' : it.kind === 'mmdd' ? '03-31' : it.name in SO ? String(SO[it.name]) : 'Mã đối tượng'}
                         onChange={(e) => setVals((v) => ({ ...v, [it.name]: e.target.value }))} title={it.hint} />}
                 </Field>
-                <div className="muted">{it.hint}</div>
+                <div className="muted">{tx(it.hint)}</div>
                 {errs[it.name] && <div className="o-loi-chu" role="alert">{errs[it.name]}</div>}
               </div>
             ))}

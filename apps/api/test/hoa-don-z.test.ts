@@ -14,15 +14,17 @@ beforeAll(async () => {
   const s = await call(t, 'POST', '/api/v1/purchase/demo/seed', { password: 'Thuy!@#' });
   expect(s.status, JSON.stringify(s.body)).toBe(200);
   await call(t, 'PUT', '/api/v1/catalog/products/HZ1?new=1', { name: 'Sữa thử hoá đơn Z', unit: 'Hộp', taxInCode: 'V08', units: [{ unit: 'Hộp', ratio: 1, isDefault: true }] });
+  // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — hàng không hoá đơn dùng mã đuôi Z (docs/nghiep-vu/72) (đóng góp)
+  await call(t, 'PUT', '/api/v1/catalog/products/HZ1Z?new=1', { name: 'Sữa thử không hoá đơn', unit: 'Hộp', taxInCode: 'V08', units: [{ unit: 'Hộp', ratio: 1, isDefault: true }] });
   await call(t, 'PUT', `/api/v1/partners/${NCC}`, { name: 'NCC hoá đơn Z', kind: 'supplier', taxCode: '0109000071' });
   tid = (await sql<{ id: string }>`SELECT id FROM tenants WHERE code = ${t.tenantCode}`.execute(db)).rows[0]!.id;
 }, 90_000);
 afterAll(async () => { await t.app.close(); });
 
 type Doc = { id: string; docNo: string; status: string; invoicePlan?: { mode: string }; links: { eventId: string }[] };
-const phieuNhap = async (o: Record<string, unknown> = {}) => {
+const phieuNhap = async (o: Record<string, unknown> = {}, sku = 'HZ1') => {
   const r = await call(t, 'POST', '/api/v1/purchase/documents', { kind: 'receipt', outsideOrder: { reason: 'Phép thử' }, docDate: '2026-10-20', branchCode: 'CN-NA', partnerCode: NCC, priceIncludesVat: false, orderDiscount: {},
-    lines: [{ lineKey: 'a', sku: 'HZ1', name: 'x', unit: 'Hộp', qty: 10, price: 100_000, taxCode: 'KKKN', lineType: 'buy' }], ...o });
+    lines: [{ lineKey: 'a', sku, name: 'x', unit: 'Hộp', qty: 10, price: 100_000, taxCode: 'KKKN', lineType: 'buy' }], ...o });
   expect(r.status, JSON.stringify(r.body)).toBe(201);
   return r.body.data as Doc;
 };
@@ -37,17 +39,16 @@ describe('Phiếu nhập — số phiếu Z và đánh dấu hoá đơn', () => 
     const chinh1 = await duyet((await phieuNhap()).id);
     expect(chinh1.docNo).not.toMatch(/Z$/);
     expect(await coKho(chinh1)).toEqual(['co_hoa_don']);
-    const z = await duyet((await phieuNhap({ invoicePlan: { mode: 'none' } })).id);
+    // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — phiếu Z dùng mã đuôi Z; phiếu Z mã thường bị chặn duyệt; đánh dấu đã nhận hoá đơn cho phiếu Z (mã Z) không còn được — phiếu có hoá đơn không chứa mã Z (đóng góp)
+    const sai = await phieuNhap({ invoicePlan: { mode: 'none' } });
+    const chan = await call(t, 'POST', `/api/v1/purchase/documents/${sai.id}/approve`);
+    expect(chan.status).toBe(409); expect(JSON.stringify(chan.body)).toContain('tax_path_z');
+    const z = await duyet((await phieuNhap({ invoicePlan: { mode: 'none' } }, 'HZ1Z')).id);
     expect(z.docNo).toMatch(/Z$/);
     expect(await coKho(z)).toEqual(['khong_hoa_don']);
     const m = await call(t, 'POST', `/api/v1/purchase/documents/${z.id}/mark-invoice`, { mode: 'with_goods' });
-    expect(m.status, JSON.stringify(m.body)).toBe(200);
-    const sau = m.body.data as Doc;
-    expect(sau.status).toBe('approved');
-    expect(sau.docNo).not.toMatch(/Z$/);
-    expect(so(sau.docNo)).toBe(so(chinh1.docNo) + 1); // chạy nối tiếp dải chính
-    expect(await coKho(sau)).toEqual(['co_hoa_don']);
-    expect(await coKho(z)).toEqual([]); // số Z cũ không còn dòng kho hiệu lực
+    expect(m.status).not.toBe(200);
+    expect(await coKho(z)).toEqual(['khong_hoa_don']);
   });
 
   it('Nhận hoá đơn sau → số Z, cờ cho_hoa_don; gắn hoá đơn MH22 → thành có hoá đơn, số dải chính', async () => {
@@ -81,17 +82,17 @@ describe('Phiếu nhập — số phiếu Z và đánh dấu hoá đơn', () => 
 describe('Chuyển kho Z và tồn theo cờ hoá đơn', () => {
   it('chuyển kho Z: số đuôi Z, dòng hai đầu cờ không hoá đơn; tồn có hoá đơn / tồn Z cộng đúng', async () => {
     expect((await call(t, 'POST', '/api/v1/warehouses', { code: 'NA-Z2', branchCode: 'CN-NA', name: 'Kho phụ thử Z' })).status).toBeLessThan(300);
-    const truoc = (await call(t, 'GET', '/api/v1/kho/ton-theo-hoa-don?branchCodes=CN-NA&skus=HZ1&date=2026-12-31')).body.data as { warehouseCode: string; tonCoHoaDon: number; tonZ: number; ton: number }[];
+    const truoc = (await call(t, 'GET', '/api/v1/kho/ton-theo-hoa-don?branchCodes=CN-NA&skus=HZ1,HZ1Z&date=2026-12-31')).body.data as { warehouseCode: string; tonCoHoaDon: number; tonZ: number; ton: number }[];
     const tongTruoc = truoc.reduce((s, x) => s + x.ton, 0);
     const ck = await call<{ data: { id: string; docNo: string } }>(t, 'POST', '/api/v1/kho/transfers', { docDate: '2026-11-06', fromBranchCode: 'CN-NA', toBranchCode: 'CN-NA', toWarehouse: 'NA-Z2',
-      reasonCode: 'KHONG-HD', lines: [{ lineKey: 'a', sku: 'HZ1', name: 'Sữa thử hoá đơn Z', unit: 'Hộp', qty: 3 }], receiveNow: true });
+      reasonCode: 'KHONG-HD', lines: [{ lineKey: 'a', sku: 'HZ1Z', name: 'Sữa thử hoá đơn Z', unit: 'Hộp', qty: 3 }], receiveNow: true });
     expect(ck.status, JSON.stringify(ck.body)).toBeLessThan(300);
     expect(ck.body.data.docNo).toMatch(/^CK\d+Z$/);
     const co = (await sql<{ hoa_don: string; qty: string }>`SELECT m.hoa_don, m.qty::text FROM inventory_movements m JOIN accounting_events e ON e.id = m.event_id
       WHERE m.tenant_id = ${tid} AND e.doc_no = ${ck.body.data.docNo}`.execute(db)).rows;
     expect(co.length).toBe(2);
     expect(new Set(co.map((x) => x.hoa_don))).toEqual(new Set(['khong_hoa_don']));
-    const sau = (await call(t, 'GET', '/api/v1/kho/ton-theo-hoa-don?branchCodes=CN-NA&skus=HZ1&date=2026-12-31')).body.data as { warehouseCode: string; tonCoHoaDon: number; tonZ: number; ton: number }[];
+    const sau = (await call(t, 'GET', '/api/v1/kho/ton-theo-hoa-don?branchCodes=CN-NA&skus=HZ1,HZ1Z&date=2026-12-31')).body.data as { warehouseCode: string; tonCoHoaDon: number; tonZ: number; ton: number }[];
     expect(sau.reduce((s, x) => s + x.ton, 0)).toBe(tongTruoc); // chuyển trong chi nhánh: tổng tồn giữ nguyên
     const z2 = sau.find((x) => x.warehouseCode === 'NA-Z2')!;
     expect(z2).toMatchObject({ tonZ: 3, ton: 3 });

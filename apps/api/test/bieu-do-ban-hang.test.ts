@@ -58,10 +58,12 @@ describe('BH29 biểu đồ bán hàng', () => {
     expect(khoi.xuHuong.diem.reduce((s: number, x: Khoi) => s + x.truoc, 0)).toBe(1);
   });
 
-  it('hoàn thành đơn: tỷ lệ trả 200.000 / 1.000.000 = 20%; khách quay lại 1 / 2 = 50%; giao đúng hạn là số mẫu', async () => {
+  // [2026-12-31 02:42 AM Nguyễn Văn Thủy] VFER-V6 — test theo công thức sửa đổi 16/12: khách quay lại = khách có SĐT mua > 2 đơn ÷ khách có SĐT; khối kênh bán trả kỳ + cửa hàng (đóng góp)
+  it('hoàn thành đơn: tỷ lệ trả 200.000 / 1.000.000 = 20%; khách quay lại theo khách có SĐT mua > 2 đơn (KH-A chỉ 2 đơn) = 0; giao đúng hạn là số mẫu', async () => {
     const { khoi } = await lay();
     expect(khoi.hoanThanh.tyLeTra.giaTri).toBe(20);
-    expect(khoi.hoanThanh.khachQuayLai.giaTri).toBe(50);
+    expect(khoi.hoanThanh.khachQuayLai.giaTri).toBe(0);
+    expect(khoi.hoanThanh.khachQuayLai.soQuayLai).toBe(0);
     expect(khoi.hoanThanh.otd.mau).toBe(true);
   });
 
@@ -73,10 +75,9 @@ describe('BH29 biểu đồ bán hàng', () => {
     expect(d.khoi.cuaHang.dau[0].giaTri).toBe(Math.round(6 / 28));
   });
 
-  it('kênh bán: cửa hàng là số thật, kênh online là số mẫu', async () => {
+  it('kênh bán: trả kỳ và cửa hàng trong phạm vi (số đơn theo kênh lấy từ báo cáo bán hàng theo kênh)', async () => {
     const { khoi } = await lay('&khoi=kenhBan');
-    expect(khoi.kenhBan.dong[0]).toMatchObject({ ma: 'cua-hang', mau: false });
-    expect(khoi.kenhBan.dong.slice(1).every((r: Khoi) => r.mau)).toBe(true);
+    expect(khoi.kenhBan).toMatchObject({ tu: '2026-10-04', den: '2026-10-31', soNgay: 28, cuaHang: null });
   });
 
   it('lọc theo đơn vị: phạm vi CN01 vẫn ra số; đơn vị không có trong cơ cấu → báo lỗi; khối lạ → báo lỗi', async () => {

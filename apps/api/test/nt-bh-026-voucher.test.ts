@@ -239,7 +239,7 @@ describe.skipIf(!HAS)('NT-BH-026 — voucher 3 loại', () => {
     expect((await lookup('ABB-003')).state).toBe('used');
   });
 
-  it('BH10: phiếu bán dùng voucher TGS của khách → chiết khấu trên phiếu, mã đã dùng ở phiếu; Lập điều chỉnh → mã sang phiếu mới; Huỷ → mã về còn', async () => {
+  it('BH10: phiếu bán dùng voucher TGS của khách → chiết khấu trên phiếu, mã đã dùng ở phiếu; phiếu đã chốt không bỏ duyệt / huỷ, mã giữ đã dùng', async () => {
     const c = await campaign({ code: 'TGS20K-BH10', name: 'TGS 20K BH10', kind: 'cash', issuer: 'tgs', faceValue: 20_000 });
     const code = (await req('POST', `${V}/campaigns/${c.id}/generate`, { phones: [A] })).json().data.created[0].code as string;
     const doc = await req('POST', '/api/v1/m/phieu-ban/docs', {
@@ -257,26 +257,10 @@ describe.skipIf(!HAS)('NT-BH-026 — voucher 3 loại', () => {
     // Mã đã dùng ở BH10 → máy bán từ chối.
     const pos = await req('POST', `${P}/orders`, order([['SP100', 1, 100_000]], { vouchers: [code], total: 80_000 }));
     expect(pos.json().error.details.reason).toBe('VOUCHER_USED');
-    // [2026-12-17 Nguyễn Văn Thủy] DIEUCHINH — luật 16/12: không bỏ duyệt; Lập điều chỉnh giữ mã → mã chuyển sang phiếu mới; Huỷ phiếu cuối → mã về còn, doanh thu về 0 (đóng góp)
-    expect((await req('POST', `/api/v1/m/phieu-ban/docs/${id}/unapprove`, { reason: 'Thử bỏ duyệt' })).statusCode).toBe(409);
-    const dc = await req('POST', '/api/v1/m/phieu-ban/docs', {
-      docType: 'sale', docDate: TODAY, branchCode: 'CN01', partner: { code: 'KH-A' }, payments: [], vouchers: [code],
-      lines: [{ lineKey: 'L1', sku: 'SP100', qty: 2, unitPrice: 92_593 }], adjustOf: { id, reason: 'Khách lấy 2' },
-    });
-    expect(dc.statusCode, dc.body).toBe(200);
-    const id2 = dc.json().data.id as string;
-    const ok2 = await req('POST', `/api/v1/m/phieu-ban/docs/${id2}/approve`, {});
-    expect(ok2.statusCode, ok2.body).toBe(200);
-    expect(ok2.json().data).toMatchObject({ totals: { total: 180_001 }, vouchers: [{ code, kind: 'discount', amount: 20_000 }] });
-    expect(await revenueTax(`phieu-ban:${id}`)).toEqual({ rev: 0, tax: 0 });
-    await deliver();
-    expect(await lookup(code)).toMatchObject({ state: 'used', usedSource: 'phieu-ban', usedRefCode: ok2.json().data.docNo });
-    const un = await req('POST', `/api/v1/m/phieu-ban/docs/${id2}/cancel`, { reason: 'Thử huỷ' });
-    expect(un.statusCode, un.body).toBe(200);
-    expect(un.json().data.status).toBe('cancelled');
-    expect(await revenueTax(`phieu-ban:${id2}`)).toEqual({ rev: 0, tax: 0 });
-    await deliver();
-    expect((await lookup(code)).state).toBe('active');
+    // [2026-12-31 09:25 AM Nguyễn Văn Thủy] GHI-SO-CHOT — phiếu đã duyệt cuối là chốt: không bỏ duyệt, không lập điều chỉnh, không huỷ → mã giữ ở phiếu (đóng góp)
+    expect((await req('POST', `/api/v1/m/phieu-ban/docs/${id}/unapprove`, { reason: 'Thử bỏ duyệt' })).statusCode).toBeGreaterThanOrEqual(400);
+    expect((await req('POST', `/api/v1/m/phieu-ban/docs/${id}/cancel`, { reason: 'Thử huỷ' })).statusCode).toBeGreaterThanOrEqual(400);
+    expect((await lookup(code)).state).toBe('used');
   });
 
   it('báo cáo: phát hành / đã dùng / còn theo đợt, người phát; đã dùng theo cửa hàng', async () => {

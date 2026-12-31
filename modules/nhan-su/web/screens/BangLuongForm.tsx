@@ -13,10 +13,11 @@
 import { useEffect, useState } from 'react';
 // [2026-12-12 09:16 PM Nguyễn Văn Thủy] UIKIT-NHAN-SU — đổi gói chuyển tiếp @ketoan/ui-kit sang @ketoan/ui-kit: Dockerfile web không chép packages/ui-kit-chuyen-tiep nên build web hỏng (đóng góp)
 // [2026-12-21 09:04 AM khanhtd] PHASE-044 — SC-UI-4: bảng nhân viên, chi phí chuyển, truy lĩnh / truy thu dùng BangDong của ui-kit (BIZCITY-EXTENSION §3i) thay bảng HTML tự viết (đóng góp)
-import { BangDong, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient, useT, type CotDong } from '@ketoan/ui-kit';
+import { BangDong, ErrorBox, Field, Modal, NhapExcel, errorText, useApi, useCan, useKhoaQuyen, useQuery, useQueryClient, useT, type CotDong, type ImportKind } from '@ketoan/ui-kit';
 import { ADJUST_CODES, M, P, QUICK_ITEMS, RUN_STATUS, fieldErrors, focusFirst, money, type DanhMuc, type LineInput, type PayItem, type Policy, type Run } from '../lib';
 // [2026-12-16 04:07 PM khanhtd] PHASE-044 — G06 (S044-19): nút In 02-LĐTL (có ký nhận) và In phiếu lương (in / lưu PDF để nhân sự gửi) (đóng góp)
 import { inBangLuong, inPhieuLuong } from '../in-luong';
+import { nhapBangLuong } from '../nhap-excel';
 
 /** Chữ của dấu ? cạnh nhãn từng ô (rê chuột để xem). */
 const H = {
@@ -42,7 +43,7 @@ const H = {
     'Truy thu làm thực lĩnh âm thì không lưu được — nhập số trừ kỳ này nhỏ hơn, phần còn lại nhập ở kỳ sau. Truy thu vượt 30% thu nhập kỳ chỉ cảnh báo.',
   ].join('\n'),
   reasonUnpost: [
-    'Bắt buộc khi bấm Bỏ ghi sổ.',
+    'Ghi chú khi cần.',
     'Bút toán bảng lương bị đảo, bảng về nháp và phải duyệt lại; lý do hiện ở đầu bảng.',
   ].join('\n'),
 };
@@ -93,6 +94,7 @@ const toInput = (e: Edit): LineInput => ({
 export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: (msg: string) => void }) {
   const api = useApi();
   const can = useCan();
+  const khoa = useKhoaQuyen(); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const { t } = useT();
   const q = useQuery({ queryKey: ['nhan-su', 'bang-luong', 'mot', id], queryFn: () => api.get<Run>(`${M}/bang-luong/${id}`) });
@@ -106,6 +108,8 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errs, setErrs] = useState<Record<string, string>>({});
+  // [2026-12-22 04:50 PM khanhtd] PHASE-044 — nhập Excel đầu vào bảng lương nháp (đóng góp)
+  const [nhap, setNhap] = useState<ImportKind | null>(null);
   useEffect(() => {
     if (!run) return;
     setRows((run.lines ?? []).map((l) => (l.inputs ? toEdit(l.inputs) : null)));
@@ -198,11 +202,8 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
   }
   const st = run?.status;
   const canDuyet = can(P.blDuyet);
-  const needReasonBox = (draft && can(P.blHuy)) || ((st === 'submitted' || st === 'approved') && canDuyet) || (st === 'posted' && can(P.blBoDuyet));
+  const needReasonBox = (draft && can(P.blHuy)) || ((st === 'submitted' || st === 'approved') && canDuyet);
 
-  const lib = run?.params;
-  // [2026-12-16 08:49 AM khanhtd] PHASE-044 — Q044-6 kế toán trưởng chốt 2026-12-16: chỉ miễn thuế phần tiền làm thêm trả cao hơn giờ thường; bảng tính trước khi có cài đặt (không có params.otExempt) đã theo thư viện (đóng góp)
-  const otFull = (lib?.otExempt ?? 'library') === 'library' && lib?.params?.TNCN_MIEN_LAM_THEM_BAN_DEM === 1;
   const tot = (run?.totals ?? {}) as Record<string, number>;
   type Line = NonNullable<Run['lines']>[number];
   /** Dòng nhóm lương bảo mật (người xem không có quyền) — không có số, không có ô nhập. */
@@ -261,20 +262,19 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
     { key: 'xoa', ten: '', title: 'Bỏ dòng', an: !editable, o: (x) => <button type="button" className="btn btn-xs" onClick={() => dropAdj(x.k, x.j)} title="Bỏ dòng này (bấm Tính lại để lưu)">×</button> },
   ];
   const title = run ? `Bảng lương ${run.period} — ${run.branchCode} · ${RUN_STATUS[run.status]}` : 'Bảng lương';
-  return (
+  return (<>
     <Modal wide title={title} onClose={onClose} footer={<>
       {editable && <button type="button" className="btn btn-primary" disabled={busy || !run} onClick={recompute} title="Lưu đầu vào và tính lại cả bảng với tham số thư viện, hồ sơ, hợp đồng hiện hành">Tính lại</button>}
+      {editable && run && <button type="button" className="btn" disabled={busy} onClick={() => { setError(null); setNhap(nhapBangLuong(api, run, '/app/nhan-su/bang-luong')); }}
+        title="Nhập công, làm thêm, năng suất, ăn ca, phụ cấp, tạm ứng, khoản trừ từ Excel (tệp mẫu có sẵn số đang có của bảng), rồi tính lại cả bảng">Nhập Excel</button>}
       {editable && <button type="button" className="btn" disabled={busy} title="Gửi duyệt: khoá bảng, không tính lại được cho tới khi bị trả lại"
         onClick={() => step('gui-duyet', 'Đã gửi duyệt', 'Gửi duyệt? Bảng bị khoá; muốn sửa phải nhờ người duyệt trả lại.')}>Gửi duyệt</button>}
       {st === 'submitted' && canDuyet && <button type="button" className="btn btn-primary" disabled={busy} title="Duyệt (người tính và người gửi duyệt không được duyệt)"
         onClick={() => step('duyet', 'Đã duyệt')}>{run?.approvalLevels === 2 && !run.approved1By ? 'Duyệt cấp 1' : 'Duyệt'}</button>}
-      {(st === 'submitted' || st === 'approved') && canDuyet && <button type="button" className="btn" disabled={busy} title="Trả bảng về nháp để sửa (nhập lý do)"
-        onClick={() => step('tra-lai', 'Đã trả lại')}>Trả lại</button>}
       {st === 'approved' && canDuyet && <button type="button" className="btn btn-primary" disabled={busy} title="Gửi chứng từ bảng lương vào sổ (Nợ chi phí / Có 334, 338x, 3335)"
         onClick={() => step('ghi-so', 'Đã ghi sổ', 'Ghi sổ bảng lương? Bút toán vào sổ ngay theo chế độ ghi sổ của đơn vị.')}>Ghi sổ</button>}
-      {st === 'posted' && can(P.blBoDuyet) && <button type="button" className="btn" disabled={busy} title="Huỷ chứng từ trong sổ (đảo bút toán), bảng về nháp — chỉ khi chưa có phiếu chi / nộp"
-        onClick={() => step('bo-ghi-so', 'Đã bỏ ghi sổ', 'Bỏ ghi sổ? Bút toán bảng lương bị đảo, bảng về nháp và phải duyệt lại.')}>Bỏ ghi sổ</button>}
-      {draft && can(P.blHuy) && <button type="button" className="btn" disabled={busy} onClick={cancel} title="Huỷ bảng nháp (giữ lại, không xoá)">Huỷ bảng</button>}
+      {/* [2026-12-30 02:54 PM Nguyễn Văn Thủy] APPROVAL-FLOW — ghi sổ rồi là chốt, không Bỏ ghi sổ (đóng góp) */}
+      {draft && <button type="button" className="btn" disabled={(busy) || !!khoa(P.blHuy)} onClick={cancel} title={khoa(P.blHuy) ?? "Huỷ bảng nháp (giữ lại, không xoá)"}>Huỷ bảng</button>}
       {run && (run.lines ?? []).length > 0 && <>
         <button type="button" className="btn" disabled={busy} title="In Bảng thanh toán tiền lương mẫu 02-LĐTL có cột ký nhận (theo số đã lưu; bảng chưa duyệt in kèm dòng BẢN TÍNH THỬ)"
           onClick={() => inBangLuong(run, donVi)}>In 02-LĐTL</button>
@@ -285,12 +285,7 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
     </>}>
       <div className="full" style={{ display: 'grid', gap: 10, minWidth: 0 }}>
         <ErrorBox error={q.error ? errorText(q.error) : error} />
-        {run && <div className="alert alert-warn" role="note">
-          {draft ? 'Nháp — chưa duyệt, chưa ghi sổ.' : st === 'submitted' ? `Chờ duyệt${run.approvalLevels === 2 ? (run.approved1By ? ' cấp 2 (đã duyệt cấp 1)' : ' cấp 1 / 2') : ''} — bảng đã khoá.`
-            : st === 'approved' ? 'Đã duyệt — chờ ghi sổ.' : st === 'posted' ? `Đã ghi sổ (chứng từ ${run.docNo ?? ''}, phiên bản ${run.ledgerVersion ?? 1}) — chi lương, nộp BH / thuế ở NSU05.`
-            : st === 'paid' ? `Đã chi đủ lương (chứng từ ${run.docNo ?? ''}).` : ''}{' '} Tham số pháp lý: thư viện {lib?.library} {lib?.libraryVersion ? `bản ${lib.libraryVersion}` : ''} tại ngày {lib?.at}, <b>chưa được kế toán trưởng xác nhận</b>.
-          Miễn thuế tiền làm thêm, làm đêm: {otFull ? 'miễn toàn bộ (theo thư viện)' : 'chỉ phần trả cao hơn giờ thường'} (cài đặt NSU09).
-        </div>}
+        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
         {run && (fromTs
           ? <div className="muted" role="note">Công chuẩn, công, làm thêm, giờ đêm lấy từ bảng công đã chốt (NSU06). Muốn sửa: mở lại công, sửa, chốt rồi bấm Tính lại.</div>
           : draft && <div className="muted" role="note">Công nhập tay. Kỳ có bảng công (NSU06) thì phải chốt công rồi Tính lại mới gửi duyệt được.</div>)}
@@ -347,5 +342,6 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
         </Field>{errs.reason && <div className="o-loi-chu" role="alert">{errs.reason}</div>}</div>}
       </div>
     </Modal>
-  );
+    {nhap && <NhapExcel loai={nhap} onClose={() => { setNhap(null); void q.refetch(); }} />}
+  </>);
 }

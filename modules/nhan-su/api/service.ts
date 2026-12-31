@@ -10,7 +10,8 @@
  * - Tham số pháp lý đọc ở thư viện vn.tham-so-phap-ly tại ngày bắt đầu hợp đồng; thư viện không có giá trị thì chặn, không lấy mặc định.
  */
 // [2026-12-07 08:28 AM khanhtd] PHASE-044 — B1 (S044-3): nghiệp vụ hồ sơ nhân viên, hợp đồng lao động (đóng góp)
-import { Errors, type ActionContext } from '@bizcity/module-sdk';
+import { Errors, workspaceWhere, type ActionContext } from '@bizcity/module-sdk';
+import { holidays } from './cai-dat.js';
 import {
   FIXED_TERM_PARAM, MIN_WAGE_PARAM, PROBATION_PARAM, canTransit, checkContract, checkContractShape, checkEmployee, expiringSoon, monthsOverlap,
   type ContractIn, type ContractParams, type EmployeeIn, type Finding, type ProbationLevel,
@@ -31,7 +32,7 @@ export const P = {
   hdXem: 'nhan-su:labor-contract-read', hdLap: 'nhan-su:labor-contract-create', hdDuyet: 'nhan-su:labor-contract-approve', hdHuy: 'nhan-su:labor-contract-cancel',
   blXem: 'nhan-su:payroll-read', blLap: 'nhan-su:payroll-create', blHuy: 'nhan-su:payroll-cancel',
   // [2026-12-11 10:55 AM khanhtd] PHASE-044 — B4–B11: quyền duyệt / ghi sổ, lương bảo mật, chi lương, chấm công, phép, thưởng, thuế, nghỉ việc, năng suất (đóng góp)
-  blDuyet: 'nhan-su:payroll-approve', blBoDuyet: 'nhan-su:payroll-unapprove', baoMat: 'nhan-su:confidential-salary-read',
+  blDuyet: 'nhan-su:payroll-approve', baoMat: 'nhan-su:confidential-salary-read',
   chiXem: 'nhan-su:salary-payment-read', chiLap: 'nhan-su:salary-payment-create', chiHuy: 'nhan-su:salary-payment-cancel',
   ccXem: 'nhan-su:timesheet-read', ccLap: 'nhan-su:timesheet-create', ccDuyet: 'nhan-su:timesheet-approve',
   pnXem: 'nhan-su:annual-leave-read', pnLap: 'nhan-su:annual-leave-create', pnDuyet: 'nhan-su:annual-leave-approve',
@@ -63,6 +64,8 @@ export const oneBlock = (field: string, code: string, title: string) => Errors.v
 export const vnToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 /** Phạm vi chi nhánh của người gọi giao với bộ lọc; null = mọi chi nhánh. */
+// [2026-12-29 10:35 PM Nguyễn Văn Thủy] VFER-G3B — một chỗ tách tham số branchCodes ('A,B' → mảng; trống = null) thay 10 bản chép (đóng góp)
+export const chiNhanhHoi = (branchCodes?: string): string[] | null => (branchCodes ? branchCodes.split(',').map((s) => s.trim()).filter(Boolean) : null);
 export function scopeOf(ctx: ActionContext, asked: string[] | null): readonly string[] | null {
   const scope = ctx.branchScope;
   if (!scope) return asked;
@@ -91,7 +94,7 @@ export async function regionWages(ctx: ActionContext, at: string): Promise<Regio
 async function contractParams(ctx: ActionContext, c: ContractIn, wageRegion: number): Promise<{ p: ContractParams; checks: Record<string, unknown> }> {
   const minCode = MIN_WAGE_PARAM[wageRegion - 1]!;
   const min = await param(ctx, minCode, c.startDate, 'baseSalary');
-  const p: ContractParams = { minWage: min.value };
+  const p: ContractParams = { minWage: min.value, holidays: await holidays(ctx) }; // [2026-12-24 04:30 PM khanhtd] PHASE-044 — E3: thử việc mức "khác" đếm ngày làm việc bỏ ngày lễ, Tết (đóng góp)
   const used: Record<string, number> = { [minCode]: min.value };
   if (c.kind === 'probation' && c.probationLevel) {
     const code = PROBATION_PARAM[c.probationLevel as ProbationLevel];
@@ -116,7 +119,7 @@ export async function danhMuc(ctx: ActionContext) {
       today: vnToday(),
       can: {
         nvLap: ctx.can(P.nvLap), nvSua: ctx.can(P.nvSua), hdLap: ctx.can(P.hdLap), hdDuyet: ctx.can(P.hdDuyet), hdHuy: ctx.can(P.hdHuy),
-        blLap: ctx.can(P.blLap), blHuy: ctx.can(P.blHuy), blDuyet: ctx.can(P.blDuyet), blBoDuyet: ctx.can(P.blBoDuyet), baoMat: ctx.can(P.baoMat),
+        blLap: ctx.can(P.blLap), blHuy: ctx.can(P.blHuy), blDuyet: ctx.can(P.blDuyet), baoMat: ctx.can(P.baoMat),
         chiLap: ctx.can(P.chiLap), chiHuy: ctx.can(P.chiHuy), ccLap: ctx.can(P.ccLap), ccDuyet: ctx.can(P.ccDuyet), pnLap: ctx.can(P.pnLap),
         thLap: ctx.can(P.thLap), thDuyet: ctx.can(P.thDuyet), tncnXem: ctx.can(P.tncnXem), tncnLap: ctx.can(P.tncnLap), tncnDuyet: ctx.can(P.tncnDuyet), allBranches: !ctx.branchScope, nvViecLap: ctx.can(P.nvViecLap), nvViecDuyet: ctx.can(P.nvViecDuyet),
         nsLap: ctx.can(P.nsLap), nsDuyet: ctx.can(P.nsDuyet), settings: ctx.can('settings:write'),
@@ -129,7 +132,7 @@ export async function danhMuc(ctx: ActionContext) {
 // ── Hồ sơ nhân viên ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export async function dsNhanVien(ctx: ActionContext, i: { q?: string; branchCodes?: string; active?: 'true' | 'false' | 'all' }) {
-  const asked = i.branchCodes ? i.branchCodes.split(',').map((s) => s.trim()).filter(Boolean) : null;
+  const asked = chiNhanhHoi(i.branchCodes);
   return ctx.data.module(async (tx) => {
     const rows = await listEmployees(tx, { q: i.q, branches: scopeOf(ctx, asked), active: i.active === 'all' ? undefined : i.active !== 'false' });
     // Danh sách không trả CCCD / MST / tài khoản ngân hàng: chỉ màn chi tiết (một hồ sơ) mới có.
@@ -253,7 +256,7 @@ export async function ngungNhanVien(ctx: ActionContext, i: { id: string; version
 // ── Hợp đồng lao động ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export async function dsHopDong(ctx: ActionContext, i: { employeeId?: string; status?: 'draft' | 'running' | 'terminated' | 'cancelled'; branchCodes?: string; q?: string }) {
-  const asked = i.branchCodes ? i.branchCodes.split(',').map((s) => s.trim()).filter(Boolean) : null;
+  const asked = chiNhanhHoi(i.branchCodes);
   return ctx.data.module(async (tx) => {
     const today = vnToday();
     const items = (await listContracts(tx, { employeeId: i.employeeId, status: i.status, branches: scopeOf(ctx, asked), q: i.q }))
@@ -378,4 +381,12 @@ export async function branchOfEmployee(tx: Tx, id: string): Promise<string | und
 }
 export async function branchOfContract(tx: Tx, id: string): Promise<string | undefined> {
   return (await getContract(tx, id))?.branch_code;
+}
+
+/**
+ * Action ghi khai ghế (SC-ACT-3, STD-ACT-11): chặn người không có ghế nào làm được việc này. Cùng khuôn module trace3 / tra-cuu:
+ * nơi ghi theo mã chi nhánh vẫn do branchOf (hook quyen-chi-nhanh) giữ. Khoá API (cầu nối POS) không có ghế: lõi xét quyền cả đơn vị.
+ */
+export async function coGhe(ctx: ActionContext, permission: `${string}:${string}`): Promise<void> {
+  if ((await workspaceWhere(ctx, permission, { branch: 'branch_id' })).empty) throw Errors.forbidden(`Bạn không có ghế nào làm được việc này (${permission})`);
 }

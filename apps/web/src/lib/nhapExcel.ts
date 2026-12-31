@@ -9,6 +9,7 @@ import { api } from './api';
 // [2026-11-18 10:40 AM kiennt] NT-DM-005 — các danh mục nhỏ ở tệp riêng (đóng góp)
 import { NHAP_DANH_MUC } from './nhapExcelDanhMuc';
 import { num } from '@/lib/format';
+import { fromCents, toCents } from '@ketoan/contracts';
 
 export interface NhapTruong {
   key: string;
@@ -66,7 +67,7 @@ const MAT_HANG: NhapLoai = {
   fields: [
     { key: 'sku', header: 'Mã hàng', required: true, aliases: ['ma', 'ma vthh', 'ma hang hoa', 'ma san pham', 'sku', 'ma hang hoa, dich vu'], example: '100021099', note: 'Mã đã có → cập nhật; chưa có → thêm mới. Hàng hoá: mã mới không có chữ ở đầu hoặc cuối; mã biến thể giữ nguyên mã cha (đã có hoặc có ở dòng khác trong tệp), thêm tối đa 2 ký tự ở CUỐI (NT-DM-018: không thêm ở đầu). Nhóm mã linh động (Dịch vụ, CCDC, Chi phí trả trước, TSCĐ, TSCĐ vô hình…): để TRỐNG thì tự cấp tiền tố + số thứ tự (vd DV000001); mã biến thể = mã cha + "-" + 1–2 ký tự (vd CCDC000001-A).' },
     { key: 'name', header: 'Tên hàng', required: 'moi', aliases: ['ten', 'ten vthh', 'ten hang hoa', 'ten san pham', 'ten hang hoa, dich vu'], example: 'Sữa bột mẫu 400g' },
-    { key: 'unit', header: 'ĐVT', required: 'moi', aliases: ['don vi tinh', 'dvt chinh', 'don vi', 'don vi tinh chinh'], example: 'Hộp', note: 'Mặt hàng đã có: ĐVT không đổi qua Excel (đổi ở form mặt hàng); đang trống thì khai được.' },
+    { key: 'unit', header: 'ĐVT', required: 'moi', aliases: ['don vi tinh', 'dvt chinh', 'don vi', 'don vi tinh chinh'], example: 'Hộp', note: 'ĐVT chính (nhỏ nhất). Mặt hàng đã có: đang trống thì khai được; ghi ĐVT khác thì đổi được khi mã chưa có nhập xuất (giá theo ĐVT cũ chuyển sang ĐVT mới), đã có nhập xuất thì đổi ở form mặt hàng.' }, // [2026-12-30 02:48 PM Võ Hoàng] NGHIEM-THU — NT-DM-034 (đóng góp)
     // [2026-12-29 03:05 PM Nguyễn Văn Thủy] NHAP-DAU-KY — cột Quy đổi ĐVT (đóng góp)
     { key: 'quyDoi', header: 'Quy đổi ĐVT', aliases: ['quy doi', 'don vi quy doi', 'dvt quy doi'], example: 'Thùng=24; Lốc=6', note: 'ĐVT lớn = số ĐVT chính, cách nhau dấu ;. Thêm hoặc sửa tỉ lệ; ĐVT khác đang có giữ nguyên.' },
     // [2026-11-20 kiennt] NT-DM-014 — ghép nhóm hàng theo cây: Ngành / Nhãn / Nhóm (tên, mã hoặc mã hoá như tệp Xuất DM11); nhãn tra dưới ngành, nhóm dưới nhãn (đóng góp)
@@ -558,8 +559,9 @@ const DON_VI_TINH: NhapLoai = {
 export function soTien(v: string | undefined): number {
   let s = (v ?? '').replace(/\s/g, '');
   if (!s) return 0;
-  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
-  else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
+  // [2026-12-30 06:43 PM Nguyễn Văn Thủy] SO-DU — 0.389 / 0,389 là số lẻ, không phải dấu nghìn (nhóm nghìn không bắt đầu bằng 0) (đóng góp)
+  if (/^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
   else s = s.replace(',', '.');
   const n = Number(s);
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN;
@@ -576,17 +578,23 @@ export function ngay(v: string | undefined): string {
 }
 const cuoiThangTruoc = () => { const n = new Date(); const d = new Date(n.getFullYear(), n.getMonth(), 0); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`; };
 const laiLo = (a: string) => /^[5-8]/.test(a) || a.startsWith('911');
+// [2026-12-30 06:25 PM Nguyễn Văn Thủy] SO-DU — chuyển đổi giữa năm: ngày chốt không phải cuối năm thì TK 5–8 còn số luỹ kế (chưa kết chuyển), nhập đúng như sổ (đóng góp)
+const cuoiNam = (d: string) => d.endsWith('-12-31');
+// [2026-12-30 06:25 PM Nguyễn Văn Thủy] SO-DU — mã chi nhánh trong tệp đổi đuôi (Premium / Plus / _OFF): khớp đúng mã, không có thì theo 5 số đầu nếu chỉ một chi nhánh (đóng góp)
+const timChiNhanh = (codes: string[], c: string) => { if (!c || codes.includes(c)) return c; const g = /^\d{5}/.exec(c)?.[0]; const ds = g ? codes.filter((x) => x.slice(0, 5) === g) : []; return ds.length === 1 ? ds[0]! : c; };
+// Làm tròn tới xu: số dư lẻ dưới 1 xu (0,0004…) không thành dòng sổ.
+const xu = (n: number) => (Number.isNaN(n) ? n : fromCents(toCents(n)));
 const tien = (n: number) => num(n, 2);
 
 const SO_DU: NhapLoai = {
   id: 'so-du-tai-khoan', nhom: 'Số dư ban đầu', title: 'Số dư tài khoản đầu kỳ',
   desc: 'Dư Nợ / Dư Có từng tài khoản, công nợ theo đối tượng (131, 331…), theo chi nhánh — mỗi chi nhánh một phiếu số dư', keyField: 'accountCode',
   listPath: '/nghiep-vu/so-du-tai-khoan', invalidate: ['documents', 'document'], modes: false,
-  ghiChuNhap: 'Mỗi chi nhánh thành một phiếu số dư (ngày chốt = ngày cuối trước khi dùng phần mềm). Chi nhánh đã có phiếu số dư thì không nhập chồng: sửa phiếu đó, hoặc huỷ rồi nhập lại. Nhập riêng từng chi nhánh mà Nợ ≠ Có thì phần lệch tự vào TK trung gian 999 (nhập đủ mọi chi nhánh thì về 0). Tiền mặt / tiền gửi (111, 112, 113) chỉ có Dư Nợ.',
+  ghiChuNhap: 'Mỗi chi nhánh thành một phiếu số dư (ngày chốt = ngày cuối trước khi dùng phần mềm). Chi nhánh đã có phiếu số dư thì không nhập chồng: sửa phiếu đó. Nhập riêng từng chi nhánh mà Nợ ≠ Có thì phần lệch tự vào TK trung gian 999 (nhập đủ mọi chi nhánh thì về 0). Tiền mặt / tiền gửi (111, 112) chỉ có Dư Nợ. Chốt giữa năm thì TK 5–8 nhập số luỹ kế đến ngày chốt. Mã chi nhánh khác đuôi (Premium, Plus, _OFF) khớp theo 5 số đầu. Dòng dưới 1 xu bỏ qua.',
   fields: [
     { key: 'branchCode', header: 'Chi nhánh', required: true, aliases: ['ma chi nhanh', 'don vi'], example: '00000', note: 'Mã chi nhánh trong sơ đồ tổ chức. Mỗi chi nhánh thành một phiếu số dư.' },
     { key: 'docDate', header: 'Ngày chốt số dư', required: true, aliases: ['ngay', 'ngay so du', 'ngay chung tu', 'ngay hach toan'], defaultValue: cuoiThangTruoc(), note: 'dd/mm/yyyy — thường là ngày cuối kỳ trước khi bắt đầu dùng phần mềm.' },
-    { key: 'accountCode', header: 'Tài khoản', required: true, aliases: ['so hieu tai khoan', 'tk', 'ma tai khoan', 'tai khoan chi tiet'], example: '1111', note: 'Tài khoản chi tiết (ghi sổ được). Doanh thu, chi phí (loại 5–8) và 911 không có số dư: lãi lỗ luỹ kế ghi vào 4212 / 4211.' },
+    { key: 'accountCode', header: 'Tài khoản', required: true, aliases: ['so hieu tai khoan', 'tk', 'ma tai khoan', 'tai khoan chi tiet'], example: '1111', note: 'Tài khoản chi tiết (ghi sổ được). Chốt cuối năm thì doanh thu, chi phí (loại 5–8) và 911 không có số dư (lãi lỗ vào 4212 / 4211); chốt giữa năm thì nhập số luỹ kế.' },
     { key: 'partnerCode', header: 'Mã đối tượng', aliases: ['doi tuong', 'ma khach hang', 'ma nha cung cap', 'ma kh', 'ma ncc', 'ma doi tuong'], note: 'Bắt buộc với tài khoản theo dõi đối tượng (131, 331, 141…).' },
     { key: 'debit', header: 'Dư Nợ', aliases: ['du no', 'so du no', 'no'], example: '10.000.000', note: 'Mỗi dòng ghi Dư Nợ hoặc Dư Có.' },
     { key: 'credit', header: 'Dư Có', aliases: ['du co', 'so du co', 'co'] },
@@ -605,29 +613,31 @@ const SO_DU: NhapLoai = {
     const ex = codes.length ? await api.post<{ missing: string[] }>('/api/v1/partners/exists', { codes }) : { missing: [] };
     const thieuDT = new Set(ex.missing);
 
-    const out: (NhapDong & { g: string; debit: number; credit: number })[] = rows.map((r) => {
+    const maCN = branches.map((b) => b.code);
+    const out: (NhapDong & { g: string; debit: number; credit: number })[] = rows.filter((r) => { const d = soTien(r.debit), c = soTien(r.credit); return Number.isNaN(d) || Number.isNaN(c) || xu(d || 0) !== 0 || xu(c || 0) !== 0 || !(r.accountCode ?? '').trim(); }).map((r) => {
       const row = Number(r._row);
       const errors: string[] = [];
-      const branchCode = (r.branchCode ?? '').trim();
+      const branchCode = timChiNhanh(maCN, (r.branchCode ?? '').trim());
       const date = ngay(r.docDate);
       const a = (r.accountCode ?? '').trim();
       const p = (r.partnerCode ?? '').trim();
-      const debit = soTien(r.debit);
-      const credit = soTien(r.credit);
+      const debit = xu(soTien(r.debit));
+      const credit = xu(soTien(r.credit));
       if (!branchCode) errors.push('Thiếu chi nhánh'); else if (!brs.has(branchCode)) errors.push(`Chi nhánh "${branchCode}" chưa có`);
-      else if (brs.get(branchCode) === false) errors.push(`Chi nhánh ${branchCode} đã ngừng sử dụng`);
+      // [2026-12-30 06:27 PM Nguyễn Văn Thủy] SO-DU — chi nhánh đã đóng vẫn nhận số dư tại ngày chốt (máy chủ cho phiếu số dư) (đóng góp)
       if (!date) errors.push(`Ngày chốt số dư "${r.docDate ?? ''}" không đọc được (dd/mm/yyyy)`);
       const info = acc.get(a);
       if (!a) errors.push('Thiếu tài khoản');
       else if (!info) errors.push(`Tài khoản ${a} chưa có hoặc là tài khoản tổng hợp (cần tài khoản chi tiết)`);
-      else if (laiLo(a)) errors.push(`Tài khoản ${a} là doanh thu / chi phí / xác định kết quả, không có số dư đầu kỳ (ghi lãi lỗ luỹ kế vào 4212 hoặc 4211)`);
+      else if (laiLo(a) && cuoiNam(date)) errors.push(`Tài khoản ${a} là doanh thu / chi phí / xác định kết quả, không có số dư đầu kỳ (ghi lãi lỗ luỹ kế vào 4212 hoặc 4211)`);
       if (info && (info.trackPartner || info.isDebt) && !p) errors.push(`Tài khoản ${a} theo dõi đối tượng: cần Mã đối tượng`);
       if (p && thieuDT.has(p)) errors.push(`Đối tượng ${p} chưa có — nhập danh mục khách hàng / NCC trước`);
       if (Number.isNaN(debit) || Number.isNaN(credit)) errors.push('Số tiền không đọc được');
       else if (debit < 0 || credit < 0) errors.push('Số tiền âm: ghi sang cột bên kia');
       else if ((debit > 0) === (credit > 0)) errors.push('Mỗi dòng ghi Dư Nợ hoặc Dư Có (không cả hai, không để trống cả hai)');
       // [2026-11-26 07:50 PM Nguyễn Văn Thủy] SO-DU — tiền chỉ có số dư Nợ (khớp kiểm ở máy chủ) (đóng góp)
-      else if (/^11[123]/.test(a) && credit > 0) errors.push(`Tài khoản ${a} là tiền: chỉ có Dư Nợ (số tiền đang có), không ghi Dư Có`);
+      // [2026-12-30 06:25 PM Nguyễn Văn Thủy] SO-DU — 113 tiền đang chuyển giữa các chi nhánh có thể Dư Có ở từng chi nhánh (đóng góp)
+      else if (/^11[12]/.test(a) && credit > 0) errors.push(`Tài khoản ${a} là tiền: chỉ có Dư Nợ (số tiền đang có), không ghi Dư Có`);
       return { row, key: `${branchCode} · ${a}${p ? ` · ${p}` : ''}`, action: errors.length ? 'error' : 'create', errors, g: `${branchCode}|${date}`, debit: debit || 0, credit: credit || 0,
         values: { branchCode, docDate: r.docDate, accountCode: a, partnerCode: p, debit: debit ? tien(debit) : '', credit: credit ? tien(credit) : '' } };
     });

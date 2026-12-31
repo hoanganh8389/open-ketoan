@@ -3,6 +3,10 @@
 import { defineModule } from '@bizcity/module-sdk';
 import manifest from '../bizcity.module.json' with { type: 'json' };
 import docApprove from './actions/doc-approve.js';
+// [2026-12-30 01:30 PM Nguyễn Văn Thủy] VONG-DOI — Trình duyệt / làm khâu / hộp trình duyệt (đóng góp)
+import docSubmit from './actions/doc-submit.js';
+import docApproveStep from './actions/doc-approve-step.js';
+import docApproval from './actions/doc-approval.js';
 import docSplitZ from './actions/doc-split-z.js';
 import docCreate from './actions/doc-create.js';
 import docDelete from './actions/doc-delete.js';
@@ -11,7 +15,6 @@ import docList from './actions/doc-list.js';
 import docReturnable from './actions/doc-returnable.js';
 // [2026-11-26 07:45 PM Võ Hoàng] NGHIEM-THU — NT-BH-046: phiếu gốc cho BH11 (đóng góp)
 import docReturnSources from './actions/doc-return-sources.js';
-import docUnapprove from './actions/doc-unapprove.js';
 import docCancel from './actions/doc-cancel.js';
 import docAdjustHistory from './actions/doc-lich-su-dieu-chinh.js';
 import docUpdate from './actions/doc-update.js';
@@ -52,6 +55,6 @@ import orderHold from './actions/order-hold.js';
 // [2026-11-29 11:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-071: lần mua đầu / gần nhất theo khách cho báo cáo khách hàng (đóng góp)
 import customerFirstLast from './actions/customer-first-last.js';
 
-export default defineModule({ manifest, actions: [docList, docGet, docCreate, docUpdate, docDelete, docApprove, docSplitZ, docUnapprove, docCancel, docAdjustHistory, docEinvoiceIssue, docEinvoiceResult, docLoyaltyQuote, docReturnable, docReturnSources, quoteGet,
+export default defineModule({ manifest, actions: [docList, docGet, docCreate, docUpdate, docDelete, docApprove, docSubmit, docApproveStep, docApproval, docSplitZ, docCancel, docAdjustHistory, docEinvoiceIssue, docEinvoiceResult, docLoyaltyQuote, docReturnable, docReturnSources, quoteGet,
   orderList, orderGet, orderHistory, orderSettings, orderCreate, orderUpdate, orderImport, orderSend, orderApprove, orderReject, orderDeliver, orderClose, orderCancel, channelSummary, customerDocs,
   shipmentCreate, shipmentStatus, orderCopy, voucherCheck, orderTransferSources, orderTransferCreate, orderHold, customerFirstLast], subscribers: [] });

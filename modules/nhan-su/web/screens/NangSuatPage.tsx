@@ -45,14 +45,14 @@ export function NangSuatPage() {
   return (
     <div>
       <PageHeader title="Lương năng suất cửa hàng" code="NSU13"
-        subtitle="Quỹ năng suất = tỷ lệ % × doanh thu thuần được tính (tối đa trần % chỉ tiêu) × hệ số hao hụt × hệ số khách hàng bí mật; chỉ có quỹ khi đạt từ ngưỡng % chỉ tiêu. Chia theo hệ số chức danh × công thực tế; nhân viên cửa hàng khác hỗ trợ nhận phần theo giờ. Quỹ đã duyệt vào bảng lương tháng (NSU04) khi tính lại." />
+        subtitle="Quỹ năng suất = tỷ lệ % × phần doanh thu vượt chỉ tiêu (doanh thu tính tối đa trần % chỉ tiêu) × hệ số hao hụt × hệ số khách hàng bí mật; chỉ có quỹ khi đạt từ ngưỡng % chỉ tiêu. Chia theo hệ số chức danh × công thực tế; nhân viên cửa hàng khác hỗ trợ nhận phần theo giờ. Quỹ đã duyệt vào bảng lương tháng (NSU04) khi tính lại." />
       <ErrorBox error={list.error ? errorText(list.error) : null} />
       {notice && <div className="alert alert-ok" role="status">{notice}</div>}
       <div className="card">
         <ThanhDanhSach lamMoi={() => { void list.refetch(); }} bang={nb}
           chiNhanh={{ value: branches, onChange: setBranches }}
           trai={list.data && <span className="muted">Tổng quỹ: {money((list.data.items ?? []).filter((f) => f.status !== 'cancelled').reduce((a, f) => a + f.fund, 0))}</span>}
-          them={can(P.nsLap) ? { chinh: { key: 'lap', label: 'Quỹ năng suất', onClick: () => { setNotice(null); setCreating(true); } }, luaChon: [] } : undefined}
+          them={{ quyen: P.nsLap, chinh: { key: 'lap', label: 'Quỹ năng suất', onClick: () => { setNotice(null); setCreating(true); } }, luaChon: [] }}
           boLoc={bl.boLoc(<>
             <label>Kỳ <input className="input" type="month" value={bl.nhap.period} onChange={(e) => bl.dat('period', e.target.value)} title="Lọc theo kỳ lương" /></label>
             <label>Trạng thái <select className="input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value as FundStatus | '')} title="Trạng thái quỹ">

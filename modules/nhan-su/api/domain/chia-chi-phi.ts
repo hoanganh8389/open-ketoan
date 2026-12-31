@@ -22,7 +22,7 @@ import type { CostGroup, Finding } from './so-sach.js';
 /** Số giờ hỗ trợ tối thiểu trong tháng ở một cửa hàng để chia khi chưa cài (4 giờ = nửa công). */
 export const DEFAULT_SHARE_MIN_HOURS = 4;
 
-export type SplitDay = { code: DayCode; halfCode: HalfCode | null; shiftHours: number | null; otHours: number; supportBranch: string | null };
+export type SplitDay = { code: DayCode; halfCode: HalfCode | null; shiftHours: number | null; otHours: number; supportBranch: string | null; /** Giờ làm của ngày G (làm theo giờ). */ workHours?: number };
 
 /** Phần đi làm (theo ca) của một mã công. */
 const WORK_UNIT: Partial<Record<DayCode | HalfCode, number>> = { X: 1, HT: 1, 'X/2': 0.5 };
@@ -39,6 +39,8 @@ export function hoursByBranch(days: SplitDay[], home: string, hoursPerDay: numbe
     const w = d.halfCode ? 0.5 : 1;
     add(at(d.code), (WORK_UNIT[d.code] ?? 0) * w * unit);
     if (d.halfCode) add(at(d.halfCode), (WORK_UNIT[d.halfCode] ?? 0) * 0.5 * unit);
+    // [2026-12-30 09:19 AM khanhtd] PHASE-044 — ngày G: giờ làm thật tính ở cửa hàng nhà (đóng góp)
+    if (d.code === 'G') add(home, d.workHours ?? 0);
     add(d.code === 'HT' ? away : home, d.otHours);
   }
   return out;

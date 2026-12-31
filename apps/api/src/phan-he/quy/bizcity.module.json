@@ -29,7 +29,7 @@
     },
     {
       "key": "quy:fund-transfer-create",
-      "label": "Lập / sửa phiếu chuyển tiền (cửa nạp chứng từ)",
+      "label": "Lập phiếu chuyển tiền",
       "risk": "low"
     },
     {
@@ -44,7 +44,7 @@
     },
     {
       "key": "quy:customer-receipt-create",
-      "label": "Lập / sửa phiếu thu tiền khách hàng (cửa nạp chứng từ)",
+      "label": "Lập phiếu thu tiền khách hàng",
       "risk": "low"
     },
     {
@@ -59,7 +59,7 @@
     },
     {
       "key": "quy:supplier-payment-create",
-      "label": "Lập / sửa phiếu chi trả nhà cung cấp (cửa nạp chứng từ)",
+      "label": "Lập phiếu chi trả nhà cung cấp",
       "risk": "low"
     },
     {
@@ -134,7 +134,7 @@
     },
     {
       "key": "quy:bank-credit-cancel",
-      "label": "Huỷ giấy báo có (thu tiền gửi)",
+      "label": "Huỷ giấy báo có",
       "risk": "low"
     },
     {
@@ -159,7 +159,7 @@
     },
     {
       "key": "quy:bank-debit-cancel",
-      "label": "Huỷ giấy báo nợ (chi tiền gửi)",
+      "label": "Huỷ giấy báo nợ",
       "risk": "low"
     },
     {
@@ -334,7 +334,7 @@
     },
     {
       "key": "quy:internal-transfer-create",
-      "label": "Lập phiếu chuyển tiền nội bộ (cấp vốn, trả nợ nội bộ)",
+      "label": "Lập phiếu chuyển tiền nội bộ",
       "risk": "low"
     }
   ],

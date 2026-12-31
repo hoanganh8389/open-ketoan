@@ -32,12 +32,12 @@
     },
     {
       "key": "he-thong:item-import",
-      "label": "Nhập Excel — Danh mục mặt hàng",
+      "label": "Nhập Excel danh mục mặt hàng",
       "risk": "low"
     },
     {
       "key": "he-thong:data-import",
-      "label": "Mở màn Nhập dữ liệu từ Excel (TI14) — từng loại vẫn kiểm quyền thêm / sửa của danh mục đó",
+      "label": "Mở màn Nhập dữ liệu từ Excel",
       "risk": "low"
     },
     {
@@ -82,7 +82,7 @@
     },
     {
       "key": "he-thong:partner-import",
-      "label": "Nhập Excel — Khách hàng / nhà cung cấp",
+      "label": "Nhập Excel khách hàng / nhà cung cấp",
       "risk": "low"
     },
     {
@@ -172,7 +172,7 @@
     },
     {
       "key": "he-thong:company-snapshot",
-      "label": "Khối ảnh — Thông tin đơn vị, cài đặt",
+      "label": "Khoá ảnh thông tin đơn vị",
       "risk": "low"
     },
     {
@@ -187,7 +187,7 @@
     },
     {
       "key": "he-thong:user-role-assign",
-      "label": "Gán / thu hồi vai trò — Người dùng",
+      "label": "Gán / thu hồi vai trò",
       "risk": "low"
     },
     {
@@ -197,7 +197,7 @@
     },
     {
       "key": "he-thong:api-key-revoke",
-      "label": "Thu hồi khoá — Khoá API",
+      "label": "Thu hồi khoá API",
       "risk": "low"
     },
     {

@@ -34,7 +34,7 @@ const gio = (ts?: string | null) => (ts ? new Date(ts).toLocaleString('vi-VN', {
 const KY: Record<string, string> = { month: 'Hằng tháng', quarter: 'Hằng quý', year: 'Hằng năm', once: 'Một lần' };
 const banSao = (p: Policy): Policy => ({ ...p, id: `new-${Date.now()}`, code: '', name: `${p.name} (bản sao)`, docStatus: 'draft', isActive: true, approvedAt: null, approvedBy: null, versions: undefined, version: undefined, contentHash: undefined } as Policy);
 type Log = { ts: string; event: string; user: string; data: unknown; docNo?: string };
-type Lenh = 'submit' | 'recall' | 'reject' | 'approve' | 'unapprove' | 'stop' | 'resume';
+type Lenh = 'submit' | 'recall' | 'reject' | 'approve' | 'stop' | 'resume';
 
 export function ChiTietCsPage() {
   const [params] = useSearchParams();
@@ -72,7 +72,7 @@ export function ChiTietCsPage() {
   };
   const doi = async (action: Lenh, reason?: string) => {
     const hoi: Record<Lenh, string> = { submit: `Trình duyệt ${p.code}? Chờ duyệt thì không sửa được.`, recall: `Rút ${p.code} về nháp để sửa?`, approve: `Duyệt ${p.code}? Duyệt xong, đơn đặt và phiếu nhập trong phạm vi sẽ áp chính sách này.`, reject: '',
-      unapprove: `Bỏ duyệt ${p.code}, đưa về nháp? Chỉ được khi chưa áp vào đơn, phiếu nào.`, stop: `Ngừng áp dụng ${p.code} từ hôm nay?`, resume: `Áp dụng lại ${p.code} từ hôm nay?` };
+      stop: `Ngừng áp dụng ${p.code} từ hôm nay?`, resume: `Áp dụng lại ${p.code} từ hôm nay?` };
     if (hoi[action] && !window.confirm(hoi[action])) return;
     setBusy(true); setLoi('');
     try { await purchaseApi.policyLifecycle(p.id, action, reason ? { reason } : {}); setTuChoi(false); await refresh(); napLog(); } catch (e) { setLoi(errorText(e)); } finally { setBusy(false); }
@@ -101,7 +101,6 @@ export function ChiTietCsPage() {
           {tt.update && ds !== 'pending' && <button className="btn" onClick={() => setEditing(p)}>Sửa</button>}
           {tt.create && <button className="btn" onClick={() => setEditing(banSao(p))}>Nhân bản</button>}
           {ds === 'approved' && tt.approve && <button className="btn" disabled={busy} onClick={() => void doi(p.isActive ? 'stop' : 'resume')}>{p.isActive ? 'Ngừng áp dụng' : 'Áp dụng lại'}</button>}
-          {ds === 'approved' && tt.approve && <button className="btn" disabled={busy} onClick={() => void doi('unapprove')}>Bỏ duyệt</button>}
           {(ds === 'draft' || ds === 'rejected') && tt.delete && <button className="btn" disabled={busy} onClick={() => void xoaNhap()}>Xoá nháp</button>}
           <button className="btn" onClick={() => window.print()}>In</button>
         </div>

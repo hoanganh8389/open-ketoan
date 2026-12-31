@@ -135,44 +135,44 @@
         },
         {
           "key": "kho:transfer-receive",
-          "action": "receive",
-          "label": "Nhận hàng / bỏ nhận phiếu chuyển kho (thủ kho bên nhận)",
+          "action": "approve",
+          "label": "Nhận hàng (kho nhận)",
           "risk": "low",
           "impliedBy": "documents:write"
         },
         {
           "key": "kho:transfer-approve-issue",
-          "action": "approve-issue",
-          "label": "Duyệt xuất phiếu chuyển kho (trừ tồn, ghi sổ đầu xuất)",
+          "action": "approve",
+          "label": "Duyệt xuất",
           "risk": "low",
           "operation": "approve",
           "impliedBy": "documents:write"
         },
         {
           "key": "kho:transfer-adjust",
-          "action": "adjust",
-          "label": "Mở / huỷ điều chỉnh phiếu chuyển kho đã duyệt xuất",
+          "action": "update",
+          "label": "Mở điều chỉnh",
           "risk": "low",
           "impliedBy": "documents:write"
         },
         {
           "key": "kho:transfer-adjust-approve",
-          "action": "adjust-approve",
-          "label": "Duyệt điều chỉnh phiếu chuyển kho (đảo và ghi lại sổ)",
+          "action": "approve",
+          "label": "Duyệt điều chỉnh",
           "risk": "low",
           "impliedBy": "documents:write"
         },
         {
           "key": "kho:transfer-cancel",
-          "action": "cancel",
+          "action": "delete",
           "label": "Huỷ phiếu chuyển kho",
           "risk": "low",
           "impliedBy": "documents:write"
         },
         {
           "key": "kho:transfer-reject",
-          "action": "reject",
-          "label": "Từ chối nhận phiếu chuyển kho (bên nhận)",
+          "action": "approve",
+          "label": "Từ chối nhận",
           "risk": "low",
           "impliedBy": "documents:write"
         },
@@ -221,32 +221,32 @@
         },
         {
           "key": "kho:stock-count-record",
-          "action": "record",
-          "label": "Ghi nhận chênh lệch kiểm kê (sinh chứng từ điều chỉnh, chuyển kho cách ly)",
+          "action": "approve",
+          "label": "Ghi nhận chênh lệch",
           "risk": "high"
         },
         {
           "key": "kho:stock-count-unrecord",
-          "action": "unrecord",
-          "label": "Bỏ ghi nhận chênh lệch kiểm kê",
+          "action": "delete",
+          "label": "Bỏ ghi nhận chênh lệch",
           "risk": "high"
         },
         {
           "key": "kho:stock-count-verify",
-          "action": "verify",
-          "label": "Biên bản xác minh chênh lệch",
+          "action": "update",
+          "label": "Biên bản xác minh",
           "risk": "low"
         },
         {
           "key": "kho:stock-count-decide",
-          "action": "decide",
-          "label": "Quyết định xử lý chênh lệch (phiếu kế toán tất toán)",
+          "action": "approve",
+          "label": "Quyết định xử lý chênh lệch",
           "risk": "high"
         },
         {
           "key": "kho:stock-count-decide-cancel",
-          "action": "decide-cancel",
-          "label": "Huỷ quyết định xử lý chênh lệch",
+          "action": "delete",
+          "label": "Huỷ quyết định xử lý",
           "risk": "high"
         }
       ]
@@ -422,29 +422,29 @@
       "permissions": [
         {
           "key": "kho:adjustment-read",
-          "action": "adjustment-read",
+          "action": "read",
           "label": "Xem phiếu điều chỉnh kho",
           "risk": "low",
           "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
         },
         {
           "key": "kho:adjustment-create",
-          "action": "adjustment-create",
-          "label": "Lập / sửa phiếu điều chỉnh kho (cửa nạp chứng từ)",
+          "action": "create",
+          "label": "Lập phiếu điều chỉnh kho",
           "risk": "low",
           "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
         },
         {
           "key": "kho:adjustment-cancel",
-          "action": "adjustment-cancel",
+          "action": "delete",
           "label": "Huỷ phiếu điều chỉnh kho",
           "risk": "low",
           "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
         },
         {
           "key": "kho:adjustment-approve",
-          "action": "adjustment-approve",
-          "label": "Duyệt / bỏ duyệt phiếu nhập, xuất kho lập ở Kho",
+          "action": "approve",
+          "label": "Duyệt phiếu nhập, xuất lập ở Kho",
           "risk": "high",
           "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
         }
@@ -463,7 +463,7 @@
         {
           "key": "kho:stock-value-read",
           "action": "read",
-          "label": "Xem giá, thành tiền, giá vốn ở báo cáo kho và sổ chứng từ (thiếu quyền: chỉ thấy số lượng)",
+          "label": "Xem giá, thành tiền, giá vốn ở báo cáo kho và sổ chứng từ",
           "risk": "low",
           "impliedBy": "reports:read"
         }

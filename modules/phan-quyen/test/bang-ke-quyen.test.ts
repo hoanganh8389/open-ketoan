@@ -1,6 +1,8 @@
-// [2026-12-29 08:30 PM Nguyễn Văn Thủy] BANG-KE-QUYEN — xuất rồi nhập lại không đổi; sửa ô 1 / 0 ra đúng thay đổi; vai trò nền chỉ báo lệch (đóng góp)
+// [2026-12-29 08:30 PM Nguyễn Văn Thủy] BANG-KE-QUYEN — xuất rồi nhập lại không đổi (đóng góp)
+// [2026-12-30 03:50 PM Nguyễn Văn Thủy] HT12 — vai trò nền xuất trước; nhập đọc một cột vai trò ra tick (đóng góp)
+// [2026-12-30 02:43 PM Nguyễn Văn Thủy] APPROVAL-FLOW — khuôn phẳng: dòng con là việc riêng, ô ✓ / trống / · (đóng góp)
 import { describe, expect, it } from 'vitest';
-import { cotCua, docBangKe, taoBangKe, type TepQuyen } from '../web/lib/bang-ke-quyen';
+import { cotCua, docCotVai, taoBangKe, type TepQuyen } from '../web/lib/bang-ke-quyen';
 import type { MatrixData, MatrixRole } from '../web/lib/matrix';
 
 const tep: TepQuyen[] = [{
@@ -8,9 +10,8 @@ const tep: TepQuyen[] = [{
     key: 'order', label: 'Đơn mua hàng', permissions: [
       { key: 'mua-hang:order-read', action: 'read', label: 'Xem' },
       { key: 'mua-hang:order-create', action: 'create', label: 'Thêm' },
-      { key: 'mua-hang:order-update', action: 'update', label: 'Sửa' },
       { key: 'mua-hang:order-approve', action: 'approve', label: 'Duyệt' },
-      { key: 'mua-hang:order-approve-final', action: 'approve-final', label: 'Duyệt cấp 2' },
+      { key: 'mua-hang:order-approve-final', action: 'approve', label: 'Duyệt cấp 2' },
       { key: 'mua-hang:order-print', action: 'print', label: 'In' },
     ],
   }],
@@ -24,43 +25,48 @@ const m: MatrixData = {
     'tenant:b': { allow: ['mua-hang:order-read'], deny: [] },
   },
 };
+// cột đầu là vai trò nền vitri_ktt; vai a (r-mua-hang) ngay sau: Xem Thêm Sửa Xoá Duyệt In Xuất
+const A = 4 + 7;
 
-describe('bảng kê quyền vị trí', () => {
-  it('loại việc theo action', () => {
-    expect(cotCua('approve-final')).toBe('Duyệt');
-    expect(cotCua('supplier-payment-cancel')).toBe('Xoá');
-    expect(cotCua('payroll-read')).toBe('Tìm');
-    expect(cotCua('calculate')).toBe('Sửa');
-    expect(cotCua('import')).toBe('Thêm');
+describe('Excel phân quyền', () => {
+  it('cột theo action', () => {
+    expect(cotCua('approve')).toBe('Duyệt');
+    expect(cotCua('delete')).toBe('Xoá');
+    expect(cotCua('read')).toBe('Xem');
   });
-  it('xuất rồi nhập lại: không thay đổi; cột Duyệt có một phần là ~', () => {
-    const sh = taoBangKe(tep, m, '29/12/2026');
-    const dong = sh.rows.find((r) => r[1] === 'mua-hang.order')!;
-    // vai a: In Sửa Thêm Tìm Xoá Xuất Duyệt
-    expect(dong.slice(4, 11)).toEqual([0, 0, 1, 1, '', '', '~']);
-    expect(docBangKe(sh.rows, tep, m)).toEqual({ vai: [], loi: [] });
-  });
-  it('tích 1 ở Duyệt và 0 ở Thêm ⇒ bật đủ hai mã duyệt, tắt mã thêm; vai trò nền gắn cờ', () => {
-    const sh = taoBangKe(tep, m, '29/12/2026');
-    const i = sh.rows.findIndex((r) => r[1] === 'mua-hang.order');
-    const r = [...sh.rows[i]!];
-    r[4 + 6] = 1; r[4 + 2] = 0; // vai a: Duyệt = 1, Thêm = 0
-    r[11 + 1] = 1; // vai nền: Sửa = 1
-    const rows = sh.rows.map((x, k) => (k === i ? r : x));
-    const kq = docBangKe(rows, tep, m);
+  it('dòng chính + dòng con; ô ✓ / trống / ·; xuất rồi nhập lại không đổi', () => {
+    const sh = taoBangKe(tep, m, '30/12/2026');
+    const chinh = sh.rows.find((r) => r[1] === 'mua-hang.order')!;
+    expect(chinh.slice(A, A + 7)).toEqual(['✓', '✓', '·', '·', '✓', '', '·']);
+    const con = sh.rows.find((r) => r[1] === 'mua-hang:order-approve-final')!;
+    expect(con[3]).toBe('– Duyệt cấp 2');
+    expect(con.slice(A, A + 7)).toEqual(['·', '·', '·', '·', '', '·', '·']);
+    expect(sh.rows.flatMap((r) => r.slice(A)).some((x) => x === 0 || x === 1)).toBe(false);
+    expect(sh.rows[3]![4]).toBe('vitri_ktt [vitri_ktt]');
+    const kq = docCotVai(sh.rows, tep, 'r-mua-hang');
     expect(kq.loi).toEqual([]);
-    const a = kq.vai.find((v) => v.role.code === 'r-mua-hang')!;
-    expect(a.nen).toBe(false);
-    expect([...a.want]).toEqual([['mua-hang:order-create', false], ['mua-hang:order-approve', true], ['mua-hang:order-approve-final', true]]);
-    expect(kq.vai.find((v) => v.role.code === 'vitri_ktt')!.nen).toBe(true);
+    expect(kq.tick.filter(([, v]) => v).map(([k]) => k).sort()).toEqual(['mua-hang:order-approve', 'mua-hang:order-create', 'mua-hang:order-read']);
   });
-  it('ô lạ và việc không có ⇒ báo, không ghi', () => {
-    const sh = taoBangKe(tep, m, '29/12/2026');
-    const i = sh.rows.findIndex((r) => r[1] === 'mua-hang.order');
-    const r = [...sh.rows[i]!];
-    r[4 + 4] = 1; r[4 + 0] = 'có';
-    const kq = docBangKe(sh.rows.map((x, k) => (k === i ? r : x)), tep, m);
-    expect(kq.loi.length).toBe(2);
-    expect(kq.vai).toEqual([]);
+  it('tích ✓ dòng Duyệt cấp 2, bỏ ✓ ở Thêm ⇒ tick đúng; không có mã vai thì đọc cột đầu', () => {
+    const sh = taoBangKe(tep, m, '30/12/2026');
+    const rows = sh.rows.map((x) => [...x]);
+    const i = rows.findIndex((r) => r[1] === 'mua-hang:order-approve-final');
+    const j = rows.findIndex((r) => r[1] === 'mua-hang.order');
+    rows[i]![A + 4] = '✓'; rows[j]![A + 1] = '';
+    const t = new Map(docCotVai(rows, tep, 'r-mua-hang').tick);
+    expect(t.get('mua-hang:order-create')).toBe(false);
+    expect(t.get('mua-hang:order-approve-final')).toBe(true);
+    const dau = docCotVai(rows, tep);
+    expect(dau.cot).toBe('vitri_ktt [vitri_ktt]');
+    expect(new Map(dau.tick).get('mua-hang:order-create')).toBe(false);
+  });
+  it('ô lạ báo lỗi, tích vào ô · bị bỏ qua', () => {
+    const sh = taoBangKe(tep, m, '30/12/2026');
+    const rows = sh.rows.map((x) => [...x]);
+    const j = rows.findIndex((r) => r[1] === 'mua-hang.order');
+    rows[j]![A + 2] = '✓'; rows[j]![A + 5] = '1';
+    const kq = docCotVai(rows, tep, 'r-mua-hang');
+    expect(kq.loi.join('\n')).toMatch(/không có việc này/);
+    expect(kq.loi.join('\n')).toMatch(/chỉ tích ✓/);
   });
 });

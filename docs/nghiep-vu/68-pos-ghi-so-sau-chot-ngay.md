@@ -54,4 +54,4 @@ Luật cố định, không có ô cài:
 
 - Tự chốt theo giờ (ví dụ 23:30) khi không có lỗi chặn.
 - Mở lại ngày đã chốt, qua phiếu điều chỉnh: không bỏ ghi sổ, theo quy tắc chung.
-- Màn Kho và báo cáo kho đọc tồn từ sổ, nên trong ngày chưa chốt sẽ chưa trừ phần bán lẻ. Các màn của POS đã trừ.
+- Màn Kho và báo cáo kho đọc tồn từ sổ, nên trong ngày chưa chốt sẽ chưa trừ phần bán lẻ. Đã trừ: các màn của POS, nhiệm vụ kiểm kê và nút Lấy số tồn của biên bản kiểm kê (KHO02). <!-- [2026-12-23 02:23 PM kiennt] NT-KHO-020 (đóng góp) -->

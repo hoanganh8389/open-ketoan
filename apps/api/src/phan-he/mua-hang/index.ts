@@ -8,6 +8,8 @@ import { stockRoutes } from './ton-max-routes.js';
 import { invoiceRoutes } from './hoa-don-routes.js';
 // [2026-12-02 12:00 PM Nguyễn Văn Thủy] HD — tài liệu 32: AI nhận diện hợp đồng + HT21 Cấu hình AI (đóng góp)
 import { aiRoutes } from './ai/ai-routes.js';
+// [2026-12-30 08:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-150: sổ kho theo chứng từ cho website shop local (đóng góp)
+import { soKhoChungTuRoutes } from './so-kho-chung-tu.js';
 import { dangKyChiNhanhBanGhi, theoBang } from '../../modules/access/quyen-chi-nhanh.js';
 // [2026-11-09 04:50 PM kiennt] PHASE-028 — giai đoạn 3.2 (80 D-AUTH-19): phân hệ đăng ký quyền lập / sửa cho loại chứng từ của mình ở cửa nạp (khai ở permissions[] của manifest; documents:write kéo theo)
 import { registerDocumentType } from '@bizcity/platform/core/auth';
@@ -24,4 +26,4 @@ dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/stock\/transfer-requests\/:id(\/.*)?$/,
 dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/purchase\/supplier-products\/:id$/, tra: theoBang('supplier_products') });
 dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/purchase\/contract-applications\/:id(\/.*)?$/, tra: theoBang('contract_applications') });
 
-export const muaHang: ApiModule = { key: 'mua-hang', label: 'Mua hàng', routes: [...LEDGER, ...GOODS, purchaseRoutes, stockRoutes, invoiceRoutes, aiRoutes] };
+export const muaHang: ApiModule = { key: 'mua-hang', label: 'Mua hàng', routes: [...LEDGER, ...GOODS, purchaseRoutes, stockRoutes, invoiceRoutes, aiRoutes, soKhoChungTuRoutes] };

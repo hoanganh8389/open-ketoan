@@ -157,4 +157,36 @@ describe.skipIf(!HAS)('PHASE-044 — nhập Excel nhân sự', () => {
     expect([day('2026-12-02').code, day('2026-12-02').source, day('2026-12-04').otHours]).toEqual(['P', 'manual', 2]);
     expect(d.version).toBe(ts.version + 1);
   });
+
+  // [2026-12-22 04:50 PM khanhtd] PHASE-044 — nhập Excel bảng lương: chạy thử không ghi, ô trống giữ số cũ, người ngoài bảng / trùng / số âm bị chặn (đóng góp)
+  it('bảng lương nháp — chạy thử không ghi; ghi thật tính lại cả bảng; ô trống giữ số cũ; người ngoài bảng, trùng, số âm bị chặn', async () => {
+    const POLICY = { unionFeePct: 1, unionFeeCapPctOfBaseRef: 10, noContribDays: 14, mealExemptMax: 730_000, recoveryMaxPct: 30 };
+    const run = ok(await req('POST', `${M}/bang-luong`, { period: '2026-11', branchCode: 'CN01', standardDays: 26, policy: POLICY }));
+    const line = (r: Record<string, any>) => (r.lines as any[]).find((l) => l.employeeCode === 'NVX01');
+    const before = line(run);
+    const rows = [
+      { row: 2, employeeCode: 'NVX01', paidDays: '20', NANG_SUAT: '1.000.000', otherDeductions: '100.000' },
+      { row: 3, employeeCode: 'NVX02', paidDays: '20' },
+      { row: 4, employeeCode: 'nvx01', AN_CA: '500000' },
+      { row: 5, employeeCode: 'NVX01', advance: '-1' },
+    ];
+    const thu = await nhap(`/bang-luong/${run.id}/nhap`, { dryRun: true, rows: rows.slice(0, 3) });
+    expect(tomTat(thu)).toEqual([[2, 'update'], [3, 'error'], [4, 'error']]);
+    expect(thu.rows[1]!.errors[0]).toContain('không có trong bảng lương này');
+    expect(thu.rows[2]!.errors).toEqual(['Trùng với dòng 2 trong tệp']);
+    const sau = ok(await req('GET', `${M}/bang-luong/${run.id}`));
+    expect([sau.version, line(sau).inputs.paidDays]).toEqual([run.version, before.inputs.paidDays]);
+    const am = await nhap(`/bang-luong/${run.id}/nhap`, { dryRun: false, rows: [{ ...rows[3]!, row: 2 }] });
+    expect(am.rows[0]!.errors).toEqual(['Tạm ứng thêm không được âm']);
+    const that = await nhap(`/bang-luong/${run.id}/nhap`, { dryRun: false, rows: [rows[0]!] });
+    expect(tomTat(that)).toEqual([[2, 'update']]);
+    const a = ok(await req('GET', `${M}/bang-luong/${run.id}`));
+    const la = line(a);
+    expect([a.version, la.inputs.paidDays, la.inputs.otherDeductions, la.inputs.items.map((x: any) => [x.code, x.amount])]).toEqual([run.version + 1, 20, 100_000, [['NANG_SUAT', 1_000_000]]]);
+    expect(la.result.gross).toBeLessThan(before.result.gross + 1_000_000);
+    const tiep = await nhap(`/bang-luong/${run.id}/nhap`, { dryRun: false, rows: [{ row: 2, employeeCode: 'NVX01', AN_CA: '500000', NANG_SUAT: '0' }] });
+    expect(tomTat(tiep)).toEqual([[2, 'update']]);
+    const lb = line(ok(await req('GET', `${M}/bang-luong/${run.id}`)));
+    expect([lb.inputs.paidDays, lb.inputs.otherDeductions, lb.inputs.items.map((x: any) => [x.code, x.amount])]).toEqual([20, 100_000, [['AN_CA', 500_000]]]);
+  });
 });

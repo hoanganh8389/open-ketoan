@@ -4,10 +4,13 @@
  */
 // [2026-12-11 09:30 AM khanhtd] PHASE-044 — B4 (S044-6): cài đặt ghi sổ, chi lương, số cấp duyệt (đóng góp)
 import type { ActionContext } from '@bizcity/module-sdk';
+import { APPROVAL, type ApprovalAsk } from '@ketoan/ledger-port/approval';
 import { DEFAULT_SHARE_MIN_HOURS } from './domain/chia-chi-phi.js';
 import { DEFAULT_REMIND_DAYS } from './domain/nhac-han.js';
+import { DEFAULT_COMP_RATIO, DEFAULT_OT_WARN_HOURS } from './domain/cham-cong.js';
 import type { PostingSettings } from './domain/so-sach.js';
-import { DEFAULT_ADVANCE_MAX, DEFAULT_HOLD_WORKDAYS } from './domain/tam-ung.js';
+import { DEFAULT_ADVANCE_MAX, DEFAULT_HOLD_WORKDAYS, type BankHold } from './domain/tam-ung.js';
+import { parseHolidays } from './domain/rules.js';
 
 export const KEY = {
   approvalLevels: 'bizcity.nhan_su.approval_levels',
@@ -51,6 +54,14 @@ export const KEY = {
   advanceMax: 'bizcity.nhan_su.advance_max', costSplitMinHours: 'bizcity.nhan_su.cost_split_min_hours',
   reasonCostSplitInsOut: 'bizcity.nhan_su.reason_cost_split_ins_out', reasonCostSplitInsIn: 'bizcity.nhan_su.reason_cost_split_ins_in',
   remitUnionFee: 'bizcity.nhan_su.remit_union_fee', pitAccount: 'bizcity.nhan_su.pit_account',
+  // [2026-12-24 01:40 PM khanhtd] PHASE-044 — B12 §9.4b: tài khoản nhân viên tạo ở open-ketoan (mật khẩu riêng) hay WordPress (POS, qua cầu nối) (đóng góp)
+  accountSource: 'bizcity.nhan_su.account_source',
+  // [2026-12-24 04:30 PM khanhtd] PHASE-044 — E3 (kế toán chốt 24/12): ngày lễ, Tết của đơn vị — bỏ khi đếm ngày làm việc (đóng góp)
+  holidays: 'bizcity.nhan_su.holidays',
+  // [2026-12-29 02:10 PM khanhtd] PHASE-044 — mốc cảnh báo đỏ giờ làm thêm trong tháng ở bảng công, thẻ chấm công POS (đóng góp)
+  otWarnHours: 'bizcity.nhan_su.ot_warn_hours',
+  // [2026-12-29 04:27 PM khanhtd] PHASE-044 — tỷ lệ đổi giờ làm thêm sang giờ nghỉ bù (đóng góp)
+  compRatio: 'bizcity.nhan_su.comp_ratio',
 } as const;
 export type SettingName = keyof typeof KEY;
 
@@ -61,8 +72,19 @@ export async function settingText(ctx: ActionContext, name: SettingName): Promis
   return text(await ctx.settings.get<unknown>(KEY[name]));
 }
 
+/** Số cấp mặc định khi loại chứng từ chưa phát hành chính sách cấp duyệt (đọc ngoài ctx.data.module). */
 export async function approvalLevels(ctx: ActionContext): Promise<1 | 2> {
   return Number(await ctx.settings.get<unknown>(KEY.approvalLevels)) === 2 ? 2 : 1;
+}
+
+// [2026-12-30 01:50 AM Nguyễn Văn Thủy] TRINH-DUYET — số cấp theo khung trình duyệt chung (đóng góp)
+/**
+ * Số cấp phải duyệt của chứng từ loại `type`: chính sách chung `DUYET.<LOẠI>[.<CHI NHÁNH>]` (HT12 · Trình duyệt chứng từ: theo số tiền,
+ * nâng theo số lượng / vị trí người lập) qua cổng APPROVAL; chưa phát hành → `macDinh` (cài đặt). Vòng đời nhân sự có tối đa 2 cấp.
+ */
+export async function soCapDuyet(ctx: ActionContext, type: string, x: ApprovalAsk, macDinh: 1 | 2): Promise<1 | 2> {
+  const c = await ctx.port(APPROVAL).levels(type, x);
+  return c ? (c.count >= 2 ? 2 : 1) : macDinh;
 }
 
 /** Cách miễn thuế tiền làm thêm (Q044-6): 'premium' = chỉ phần trả cao hơn giờ thường (mặc định); 'library' = theo cờ TNCN_MIEN_LAM_THEM_BAN_DEM của thư viện. */
@@ -84,6 +106,16 @@ export async function bankHoldDays(ctx: ActionContext): Promise<number> {
   return Number.isInteger(n) && n >= 0 && n <= 30 ? n : DEFAULT_HOLD_WORKDAYS;
 }
 
+/** Ngày lễ, Tết của đơn vị (NSU09, E3): ngày YYYY-MM-DD cách nhau dấu phẩy; ngày sai bị bỏ qua. Nhận ctx của action hoặc subscriber. */
+export async function holidays(ctx: SettingsReader): Promise<string[]> {
+  return parseHolidays(await ctx.settings.get<unknown>(KEY.holidays));
+}
+
+/** Chặn chi chuyển khoản sau khi đổi số tài khoản: số ngày làm việc (G03) + ngày lễ, Tết (E3). */
+export async function bankHold(ctx: ActionContext): Promise<BankHold> {
+  return { days: await bankHoldDays(ctx), holidays: await holidays(ctx) };
+}
+
 /** Trần tạm ứng mỗi người mỗi kỳ, đồng: trống / sai = 5.000.000 (kế toán chốt 21/12/2026); 0 = không giới hạn theo số tiền. */
 export async function advanceMax(ctx: ActionContext): Promise<number> {
   const n = await settingNumber(ctx, 'advanceMax');
@@ -94,6 +126,18 @@ export async function advanceMax(ctx: ActionContext): Promise<number> {
 export async function costSplitMinHours(ctx: ActionContext): Promise<number> {
   const n = await settingNumber(ctx, 'costSplitMinHours');
   return Number.isFinite(n) && n >= 0 && n <= 200 ? n : DEFAULT_SHARE_MIN_HOURS;
+}
+
+/** Mốc cảnh báo giờ làm thêm / tháng: số nguyên 0..200; trống / sai = 35; 0 = không cảnh báo. Nhận ctx của action hoặc subscriber. */
+export async function otWarnHours(ctx: SettingsReader): Promise<number> {
+  const n = await settingNumber(ctx, 'otWarnHours');
+  return Number.isInteger(n) && n >= 0 && n <= 200 ? n : DEFAULT_OT_WARN_HOURS;
+}
+
+/** Tỷ lệ đổi nghỉ bù: khoá lưu phần trăm nguyên 10..500 (100 = 1 giờ làm thêm được 1 giờ nghỉ bù); trả về hệ số (1,5 = 150%); trống / sai = 1. */
+export async function compRatio(ctx: SettingsReader): Promise<number> {
+  const n = await settingNumber(ctx, 'compRatio');
+  return Number.isInteger(n) && n >= 10 && n <= 500 ? n / 100 : DEFAULT_COMP_RATIO;
 }
 
 /** Số ngày nhắc trước hạn (G14, NT-NS-002): số nguyên 0..30; trống / sai = 5. Nhận ctx của action hoặc subscriber. */

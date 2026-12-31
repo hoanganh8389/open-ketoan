@@ -115,7 +115,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -138,8 +138,8 @@
         },
         {
           "key": "nhan-su:labor-contract-cancel",
-          "action": "cancel",
-          "label": "Hợp đồng lao động — huỷ bản nháp, chấm dứt",
+          "action": "delete",
+          "label": "Huỷ / chấm dứt hợp đồng",
           "risk": "high"
         }
       ]
@@ -150,25 +150,25 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "nhan-su:termination-read",
           "action": "read",
-          "label": "Nghỉ việc — xem hồ sơ nghỉ việc, bảng quyết toán (số tiền từng người)",
+          "label": "Nghỉ việc — xem hồ sơ nghỉ việc, bảng quyết toán",
           "risk": "high"
         },
         {
           "key": "nhan-su:termination-create",
           "action": "create",
-          "label": "Nghỉ việc — lập / sửa / huỷ hồ sơ nháp, cập nhật bàn giao, lập / tính / gửi duyệt / huỷ bảng quyết toán nháp",
+          "label": "Nghỉ việc",
           "risk": "low"
         },
         {
           "key": "nhan-su:termination-approve",
           "action": "approve",
-          "label": "Nghỉ việc — duyệt hồ sơ (chấm dứt hợp đồng), đóng hồ sơ; duyệt / trả lại / ghi sổ / bỏ ghi sổ bảng quyết toán",
+          "label": "Nghỉ việc",
           "risk": "high"
         }
       ],
@@ -240,19 +240,6 @@
             ],
             "sod": true
           },
-          "tra-lai": {
-            "title": "Trả lại",
-            "from": [
-              "submitted",
-              "approved1",
-              "approved"
-            ],
-            "to": "draft",
-            "permission": "nhan-su:termination-approve",
-            "requires": [
-              "reason"
-            ]
-          },
           "ghi-so": {
             "title": "Ghi sổ",
             "from": [
@@ -260,18 +247,6 @@
             ],
             "to": "posted",
             "permission": "nhan-su:termination-approve",
-            "ledger": true
-          },
-          "bo-ghi-so": {
-            "title": "Bỏ ghi sổ",
-            "from": [
-              "posted"
-            ],
-            "to": "draft",
-            "permission": "nhan-su:termination-approve",
-            "requires": [
-              "reason"
-            ],
             "ledger": true
           },
           "huy": {
@@ -294,7 +269,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -306,13 +281,13 @@
         {
           "key": "nhan-su:timesheet-create",
           "action": "create",
-          "label": "Chấm công — lập bảng công, sửa ngày công, lập / huỷ đơn, khai ca",
+          "label": "Chấm công",
           "risk": "low"
         },
         {
           "key": "nhan-su:timesheet-approve",
           "action": "approve",
-          "label": "Chấm công — duyệt / từ chối đơn, chốt / mở lại / huỷ bảng công",
+          "label": "Chấm công",
           "risk": "high"
         }
       ],
@@ -448,7 +423,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -466,7 +441,7 @@
         {
           "key": "nhan-su:annual-leave-approve",
           "action": "approve",
-          "label": "Phép năm — duyệt / huỷ phiếu điều chỉnh đã duyệt, chốt / mở lại phép năm",
+          "label": "Phép năm",
           "risk": "high"
         }
       ]
@@ -477,13 +452,13 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "nhan-su:confidential-salary-read",
-          "action": "confidential-salary-read",
-          "label": "Lương nhóm bảo mật — xem số chi tiết",
+          "action": "read",
+          "label": "Xem lương nhóm bảo mật",
           "risk": "high"
         }
       ],
@@ -554,19 +529,6 @@
             ],
             "sod": true
           },
-          "tra-lai": {
-            "title": "Trả lại",
-            "from": [
-              "submitted",
-              "approved1",
-              "approved"
-            ],
-            "to": "draft",
-            "permission": "nhan-su:payroll-approve",
-            "requires": [
-              "reason"
-            ]
-          },
           "ghi-so": {
             "title": "Ghi sổ",
             "from": [
@@ -574,18 +536,6 @@
             ],
             "to": "posted",
             "permission": "nhan-su:payroll-approve",
-            "ledger": true
-          },
-          "bo-ghi-so": {
-            "title": "Bỏ ghi sổ",
-            "from": [
-              "posted"
-            ],
-            "to": "draft",
-            "permission": "nhan-su:payroll-unapprove",
-            "requires": [
-              "reason"
-            ],
             "ledger": true
           },
           "huy": {
@@ -608,25 +558,25 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "nhan-su:productivity-pay-read",
           "action": "read",
-          "label": "Lương năng suất — xem quỹ năng suất cửa hàng, doanh thu, số chia từng người",
+          "label": "Lương năng suất",
           "risk": "high"
         },
         {
           "key": "nhan-su:productivity-pay-create",
           "action": "create",
-          "label": "Lương năng suất — lập / sửa / huỷ quỹ nháp (doanh thu, chỉ tiêu, hệ số, công, giờ hỗ trợ)",
+          "label": "Lương năng suất — lập / sửa / huỷ quỹ nháp",
           "risk": "low"
         },
         {
           "key": "nhan-su:productivity-pay-approve",
           "action": "approve",
-          "label": "Lương năng suất — duyệt / bỏ duyệt quỹ năng suất (số chia vào bảng lương tháng)",
+          "label": "Lương năng suất — duyệt / bỏ duyệt quỹ năng suất",
           "risk": "high"
         }
       ]
@@ -637,7 +587,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -649,13 +599,13 @@
         {
           "key": "nhan-su:bonus-create",
           "action": "create",
-          "label": "Thưởng — lập / tính / gửi duyệt / huỷ đợt thưởng nháp, lập phiếu trích trước (ghi sổ ngay)",
+          "label": "Thưởng",
           "risk": "high"
         },
         {
           "key": "nhan-su:bonus-approve",
           "action": "approve",
-          "label": "Thưởng — duyệt / trả lại / ghi sổ / bỏ ghi sổ đợt thưởng, huỷ phiếu trích trước",
+          "label": "Thưởng",
           "risk": "high"
         }
       ],
@@ -727,19 +677,6 @@
             ],
             "sod": true
           },
-          "tra-lai": {
-            "title": "Trả lại",
-            "from": [
-              "submitted",
-              "approved1",
-              "approved"
-            ],
-            "to": "draft",
-            "permission": "nhan-su:bonus-approve",
-            "requires": [
-              "reason"
-            ]
-          },
           "ghi-so": {
             "title": "Ghi sổ",
             "from": [
@@ -747,18 +684,6 @@
             ],
             "to": "posted",
             "permission": "nhan-su:bonus-approve",
-            "ledger": true
-          },
-          "bo-ghi-so": {
-            "title": "Bỏ ghi sổ",
-            "from": [
-              "posted"
-            ],
-            "to": "draft",
-            "permission": "nhan-su:bonus-approve",
-            "requires": [
-              "reason"
-            ],
             "ledger": true
           },
           "huy": {
@@ -781,7 +706,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -793,13 +718,13 @@
         {
           "key": "nhan-su:salary-payment-create",
           "action": "create",
-          "label": "Chi lương, tạm ứng, nộp BH / KPCĐ / thuế — lập phiếu (ghi sổ)",
+          "label": "Chi lương, tạm ứng, nộp BH / KPCĐ / thuế — lập phiếu",
           "risk": "high"
         },
         {
           "key": "nhan-su:salary-payment-cancel",
-          "action": "cancel",
-          "label": "Chi lương, nộp — huỷ phiếu (đảo bút toán)",
+          "action": "delete",
+          "label": "Huỷ phiếu chi lương",
           "risk": "high"
         }
       ]
@@ -810,19 +735,19 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "nhan-su:payment-order-approve",
           "action": "approve",
-          "label": "Lệnh chi lương — duyệt cấp 1 (kế toán trưởng), trả lại người lập",
+          "label": "Lệnh chi lương — duyệt cấp 1, trả lại người lập",
           "risk": "high"
         },
         {
           "key": "nhan-su:payment-order-approve-final",
-          "action": "approve-final",
-          "label": "Lệnh chi lương — duyệt cấp 2 (chủ đơn vị / giám đốc tài chính)",
+          "action": "approve",
+          "label": "Duyệt cấp 2 lệnh chi lương",
           "risk": "high"
         }
       ],
@@ -945,25 +870,25 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "nhan-su:personal-income-tax-read",
           "action": "read",
-          "label": "Thuế TNCN — xem bảng kê đã khấu trừ, cam kết / uỷ quyền, quyết toán năm (thu nhập từng người)",
+          "label": "Thuế TNCN",
           "risk": "high"
         },
         {
           "key": "nhan-su:personal-income-tax-create",
           "action": "create",
-          "label": "Thuế TNCN — lưu cam kết / uỷ quyền, lập / tính lại / huỷ quyết toán năm nháp",
+          "label": "Thuế TNCN",
           "risk": "low"
         },
         {
           "key": "nhan-su:personal-income-tax-approve",
           "action": "approve",
-          "label": "Thuế TNCN — ghi sổ / bỏ ghi sổ quyết toán năm, ghi nhận / huỷ lần nộp tờ khai 05/KK-TNCN",
+          "label": "Thuế TNCN",
           "risk": "high"
         }
       ]
@@ -974,19 +899,19 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "nhan-su:insurance-unit-update",
-          "action": "insurance-unit-update",
-          "label": "Đơn vị BHXH — thêm / sửa (mã đơn vị, cơ quan nhận, chi nhánh nộp chung)",
+          "action": "update",
+          "label": "Sửa đơn vị BHXH",
           "risk": "high"
         },
         {
           "key": "nhan-su:setting-update",
           "action": "update",
-          "label": "Cài đặt nhân sự – lương — khai danh mục vùng lương (sửa vùng pháp lý đổi vùng của hồ sơ gắn mục), đợt trả lương",
+          "label": "Cài đặt nhân sự – lương",
           "risk": "high"
         }
       ]
@@ -997,37 +922,31 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
           "key": "nhan-su:payroll-read",
-          "action": "payroll-read",
-          "label": "Bảng lương — xem (lương từng người)",
+          "action": "read",
+          "label": "Xem bảng lương",
           "risk": "high"
         },
         {
           "key": "nhan-su:payroll-create",
-          "action": "payroll-create",
-          "label": "Bảng lương — lập, nhập công, tính lại (tính thử)",
+          "action": "create",
+          "label": "Lập bảng lương",
           "risk": "low"
         },
         {
           "key": "nhan-su:payroll-approve",
-          "action": "payroll-approve",
-          "label": "Bảng lương — duyệt, trả lại, ghi sổ",
-          "risk": "high"
-        },
-        {
-          "key": "nhan-su:payroll-unapprove",
-          "action": "payroll-unapprove",
-          "label": "Bảng lương — bỏ ghi sổ (đảo bút toán, về nháp)",
+          "action": "approve",
+          "label": "Duyệt bảng lương",
           "risk": "high"
         },
         {
           "key": "nhan-su:payroll-cancel",
-          "action": "payroll-cancel",
-          "label": "Bảng lương — huỷ bảng nháp",
+          "action": "delete",
+          "label": "Huỷ bảng lương nháp",
           "risk": "high"
         }
       ],
@@ -1093,19 +1012,6 @@
             ],
             "sod": true
           },
-          "tra-lai": {
-            "title": "Trả lại",
-            "from": [
-              "submitted",
-              "approved1",
-              "approved"
-            ],
-            "to": "draft",
-            "permission": "nhan-su:payroll-approve",
-            "requires": [
-              "reason"
-            ]
-          },
           "ghi-so": {
             "title": "Ghi sổ",
             "from": [
@@ -1113,18 +1019,6 @@
             ],
             "to": "posted",
             "permission": "nhan-su:payroll-approve",
-            "ledger": true
-          },
-          "bo-ghi-so": {
-            "title": "Bỏ ghi sổ",
-            "from": [
-              "posted"
-            ],
-            "to": "draft",
-            "permission": "nhan-su:payroll-unapprove",
-            "requires": [
-              "reason"
-            ],
             "ledger": true
           },
           "huy": {

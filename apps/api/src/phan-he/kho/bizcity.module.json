@@ -73,7 +73,7 @@
     },
     {
       "key": "kho:adjustment-create",
-      "label": "Lập / sửa phiếu điều chỉnh kho (cửa nạp chứng từ)",
+      "label": "Lập phiếu điều chỉnh kho",
       "risk": "low"
     },
     {
@@ -83,7 +83,7 @@
     },
     {
       "key": "kho:adjustment-approve",
-      "label": "Duyệt / bỏ duyệt phiếu nhập, xuất kho lập ở Kho",
+      "label": "Duyệt phiếu nhập, xuất lập ở Kho",
       "risk": "high"
     },
     {
@@ -93,28 +93,28 @@
     },
     {
       "key": "kho:transfer-approve-issue",
-      "label": "Duyệt xuất phiếu chuyển kho (trừ tồn, ghi sổ đầu xuất)",
+      "label": "Duyệt xuất",
       "risk": "low",
       "operation": "approve"
     },
     {
       "key": "kho:transfer-adjust",
-      "label": "Mở / huỷ điều chỉnh phiếu chuyển kho đã duyệt xuất",
+      "label": "Mở điều chỉnh",
       "risk": "low"
     },
     {
       "key": "kho:transfer-adjust-approve",
-      "label": "Duyệt điều chỉnh phiếu chuyển kho (đảo và ghi lại sổ)",
+      "label": "Duyệt điều chỉnh",
       "risk": "low"
     },
     {
       "key": "kho:transfer-reject",
-      "label": "Từ chối nhận phiếu chuyển kho (bên nhận)",
+      "label": "Từ chối nhận",
       "risk": "low"
     },
     {
       "key": "kho:transfer-receive",
-      "label": "Nhận hàng / bỏ nhận phiếu chuyển kho (thủ kho bên nhận)",
+      "label": "Nhận hàng (kho nhận)",
       "risk": "low"
     },
     {
@@ -134,27 +134,27 @@
     },
     {
       "key": "kho:stock-count-record",
-      "label": "Ghi nhận chênh lệch kiểm kê (sinh chứng từ điều chỉnh, chuyển kho cách ly)",
+      "label": "Ghi nhận chênh lệch",
       "risk": "high"
     },
     {
       "key": "kho:stock-count-unrecord",
-      "label": "Bỏ ghi nhận chênh lệch kiểm kê",
+      "label": "Bỏ ghi nhận chênh lệch",
       "risk": "high"
     },
     {
       "key": "kho:stock-count-verify",
-      "label": "Biên bản xác minh chênh lệch",
+      "label": "Biên bản xác minh",
       "risk": "low"
     },
     {
       "key": "kho:stock-count-decide",
-      "label": "Quyết định xử lý chênh lệch (phiếu kế toán tất toán)",
+      "label": "Quyết định xử lý chênh lệch",
       "risk": "high"
     },
     {
       "key": "kho:stock-count-decide-cancel",
-      "label": "Huỷ quyết định xử lý chênh lệch",
+      "label": "Huỷ quyết định xử lý",
       "risk": "high"
     },
     {
@@ -274,7 +274,7 @@
     },
     {
       "key": "kho:stock-value-read",
-      "label": "Xem giá, thành tiền, giá vốn ở báo cáo kho và sổ chứng từ (thiếu quyền: chỉ thấy số lượng)",
+      "label": "Xem giá, thành tiền, giá vốn ở báo cáo kho và sổ chứng từ",
       "risk": "low"
     },
     {

@@ -9,7 +9,7 @@
 // [2026-12-16 10:52 PM khanhtd] PHASE-044 — nhập Excel: khai 4 loại nhập (cột mẫu, ví dụ, cách điền) và gọi action nhập của module (đóng góp)
 import type { ImportField, ImportKind, ImportResult, UiKitApi } from '@ketoan/ui-kit';
 import { dm04Body, type Dm04Row } from './dm04';
-import { BENEFIT_KIND, COST_GROUP, DAY_CODE, EMP_STATUS, GIAI_THICH_VUNG, HALF_CODES, KIND, LEVEL, M, type Timesheet } from './lib';
+import { BENEFIT_KIND, COST_GROUP, DAY_CODE, EMP_STATUS, GIAI_THICH_VUNG, HALF_CODES, KIND, LEVEL, M, QUICK_ITEMS, type Run, type Timesheet } from './lib';
 
 type Dong = Record<string, string>;
 /** Dòng của trình nhập (`_row` = số dòng Excel) → dòng gửi máy chủ (`row`). */
@@ -131,6 +131,8 @@ const COT_CONG: ImportField[] = [
   { key: 'otHours', header: 'Giờ làm thêm', aliases: ['lam them', 'gio tang ca', 'tang ca'], note: 'Số giờ, 0–24.' },
   { key: 'otNightHours', header: 'Giờ làm thêm ban đêm', aliases: ['lam them dem', 'tang ca dem'], note: 'Số giờ, 0–24.' },
   { key: 'nightHours', header: 'Giờ làm đêm', aliases: ['gio dem'], note: 'Trống = theo ca + giờ làm thêm ban đêm.' },
+  // [2026-12-30 09:19 AM khanhtd] PHASE-044 — mã G làm theo giờ: cột giờ làm (đóng góp)
+  { key: 'workHours', header: 'Giờ làm (G)', aliases: ['gio lam', 'gio lam theo gio'], note: 'Chỉ khi ký hiệu là G (làm theo giờ): số giờ làm thật, lớn hơn 0 tới 24.' },
   { key: 'note', header: 'Ghi chú', aliases: ['dien giai'] },
 ];
 
@@ -144,7 +146,7 @@ export function nhapNgayCong(api: UiKitApi, ts: Timesheet, listPath: string): Im
     async mau() {
       const d = await api.get<Timesheet>(`${M}/bang-cong/${ts.id}`);
       return (d.employees ?? []).flatMap((e) => e.days.map((x) => [
-        e.employeeCode, e.employeeName, ngayVn(x.date), x.code, x.halfCode ?? '', x.shiftCode ?? '', so(x.otHours), so(x.otNightHours), '', x.note ?? '',
+        e.employeeCode, e.employeeName, ngayVn(x.date), x.code, x.halfCode ?? '', x.shiftCode ?? '', so(x.otHours), so(x.otNightHours), '', x.code === 'G' ? so(x.workHours ?? 0) : '', x.note ?? '',
       ]));
     },
     run: (rows, { dryRun }) => api.post<ImportResult>(`${M}/bang-cong/${ts.id}/nhap`, { dryRun, rows: dongGui(rows.map(({ employeeName: _n, ...r }) => r)) }),
@@ -192,5 +194,48 @@ export function nhapTraThay(api: UiKitApi, period: string, listPath: string): Im
       { key: 'note', header: 'Ghi chú', aliases: ['dien giai'] },
     ],
     run: (rows, { dryRun }) => api.post<ImportResult>(`${M}/nhap/tra-thay`, { dryRun, rows: dongGui(rows.map(({ employeeName: _n, ...r }) => r)) }),
+  };
+}
+
+// [2026-12-22 04:50 PM khanhtd] PHASE-044 — nhập Excel bảng lương: đầu vào kỳ của bảng nháp, tệp mẫu điền sẵn số đang có (đóng góp)
+const tienVn = (n: number | undefined) => (n ? String(n) : '');
+
+/**
+ * Đầu vào kỳ của một bảng lương NHÁP (NSU04). Tệp mẫu điền sẵn mọi nhân viên của bảng với số đang có; sửa ô cần đổi, ô trống giữ số cũ.
+ * Bảng lấy công từ bảng công đã chốt thì cột công / giờ để trống (sửa ở NSU06). Nhập xong máy chủ tính lại cả bảng như nút Tính lại.
+ */
+export function nhapBangLuong(api: UiKitApi, run: Run, listPath: string): ImportKind {
+  const fromTs = !!run.timesheetId;
+  const cong = fromTs ? ' Bảng này lấy công từ bảng công đã chốt — để trống, sửa ở Bảng công (NSU06).' : '';
+  return {
+    id: `nhan-su-bang-luong-${run.id}`, title: 'Đầu vào bảng lương', keyField: 'employeeCode', listPath, invalidate: ['nhan-su'], modes: false,
+    desc: 'Công, làm thêm, giờ đêm, năng suất / hoa hồng, ăn ca, phụ cấp khác, tạm ứng thêm, thu hồi, trừ khác của từng nhân viên trong bảng.',
+    dich: `Bảng lương kỳ ${thangVn(run.period)} · chi nhánh ${run.branchCode}`,
+    ghiChuNhap: 'Chỉ sửa nhân viên đã có trong bảng (không thêm người). Ô trống giữ số đang có; ghi 0 để xoá khoản. Lương, phụ cấp đóng BH lấy từ hợp đồng; BH, thuế, thực lĩnh máy tự tính lại cả bảng.',
+    fields: [
+      { key: 'employeeCode', header: 'Mã nhân viên', required: true, aliases: ['ma nv', 'ma nhan vien', 'msnv'] },
+      { key: 'employeeName', header: 'Họ tên', aliases: ['ho ten', 'ten nhan vien'], note: 'Chỉ để đọc cho dễ — không ghi.' },
+      { key: 'paidDays', header: 'Công hưởng lương', aliases: ['cong', 'ngay cong', 'so cong'], note: `Số ngày, không quá công chuẩn + ngày lễ.${cong}` },
+      { key: 'unpaidDays', header: 'Nghỉ không lương', aliases: ['nghi kl', 'nghi khong luong'], note: `Số ngày.${cong}` },
+      { key: 'otWeekday', header: 'Làm thêm ngày thường', aliases: ['lt thuong', 'tang ca thuong'], note: `Số giờ.${cong}` },
+      { key: 'otWeekend', header: 'Làm thêm ngày nghỉ tuần', aliases: ['lt nghi tuan', 'tang ca chu nhat'], note: `Số giờ.${cong}` },
+      { key: 'otHoliday', header: 'Làm thêm ngày lễ', aliases: ['lt le', 'tang ca le'], note: `Số giờ.${cong}` },
+      { key: 'nightHours', header: 'Giờ đêm', aliases: ['gio lam dem'], note: `Giờ làm ban đêm, kể cả giờ làm thêm ban đêm.${cong}` },
+      { key: 'otNightHours', header: 'Làm thêm ban đêm', aliases: ['lt dem', 'tang ca dem'], note: `Phần giờ làm thêm rơi vào ban đêm.${cong}` },
+      ...QUICK_ITEMS.map((q) => ({ key: q.code, header: q.label, aliases: [q.code.toLowerCase().replace(/_/g, ' ')], note: 'Số tiền (đồng). 0 = bỏ khoản.' })),
+      { key: 'advance', header: 'Tạm ứng thêm', aliases: ['tam ung'], note: 'Tạm ứng ngoài phiếu tạm ứng lương đã chi (phiếu đã chi tự trừ, không ghi lại ở đây).' },
+      { key: 'recovery', header: 'Thu hồi bồi thường', aliases: ['thu hoi'], note: 'Theo quyết định đã ký; không quá trần mỗi tháng.' },
+      { key: 'otherDeductions', header: 'Trừ khác', aliases: ['khau tru khac', 'tru khac'], note: 'Khoản trừ có văn bản đồng ý của người lao động.' },
+    ],
+    async mau() {
+      const d = await api.get<Run>(`${M}/bang-luong/${run.id}`);
+      return (d.lines ?? []).filter((l) => l.inputs && !l.masked).map((l) => {
+        const x = l.inputs!;
+        const c = (n: number) => (fromTs ? '' : so(n));
+        return [l.employeeCode, l.employeeName, c(x.paidDays), c(x.unpaidDays), c(x.otWeekday), c(x.otWeekend), c(x.otHoliday), c(x.nightHours), c(x.otNightHours),
+          ...QUICK_ITEMS.map((q) => tienVn(x.items.find((i) => i.code === q.code)?.amount)), tienVn(x.advance), tienVn(x.recovery), tienVn(x.otherDeductions)];
+      });
+    },
+    run: (rows, { dryRun }) => api.post<ImportResult>(`${M}/bang-luong/${run.id}/nhap`, { dryRun, rows: dongGui(rows.map(({ employeeName: _n, ...r }) => r)) }),
   };
 }

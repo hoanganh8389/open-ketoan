@@ -38,12 +38,12 @@ export async function dongBoChucVu(ctx: ActionContext, i: { roles: RoleIn[] }) {
   });
 }
 
-export async function luuChucVu(ctx: ActionContext, i: { id: string; rowVersion: number; scopeLevel: string; scopeMode: ScopeMode; isActive: boolean; note?: string }) {
+export async function luuChucVu(ctx: ActionContext, i: { id: string; rowVersion: number; scopeLevel: string; scopeMode: ScopeMode; isActive: boolean; note?: string; posRole?: string }) {
   if (ctx.branchScope) throw Errors.forbidden('Chức vụ dùng cho cả đơn vị — cần quyền với mọi chi nhánh');
   return ctx.data.module(async (tx) => {
     const old = await positionById(tx, i.id, true);
     if (!old) throw Errors.notFound(`chức vụ ${i.id}`);
-    const v = { scopeLevel: i.scopeLevel.trim(), scopeMode: i.scopeMode, isActive: i.isActive, note: (i.note ?? '').trim() };
+    const v = { scopeLevel: i.scopeLevel.trim(), scopeMode: i.scopeMode, isActive: i.isActive, note: (i.note ?? '').trim(), posRole: i.posRole };
     if (!(await updatePosition(tx, old.id, i.rowVersion, v, ctx.actor.id))) throw Errors.conflict(`Chức vụ ${old.name} vừa được người khác sửa — tải lại`, { cause: 'version' });
     return toPosition((await positionById(tx, old.id))!);
   });

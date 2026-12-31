@@ -12,6 +12,7 @@ import { SALE_PROMO_CONTRACTS } from './sale-promo.js';
 import { SALE_PROMO_V2_CONTRACTS } from './sale-promo-v2.js';
 import { PURCHASE_CONTRACTS } from './purchase.js';
 import { approvalLevels } from './approval-levels.js';
+import { approvalLifecycle } from './approval-lifecycle.js'; // [2026-12-30 12:25 PM Johnny Chu - Chu Hoàng Anh] VONG-DOI — vòng đời chứng từ (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 import type { AnyRuleContract } from './types.js';
 
 export type { AnyRuleContract, FieldDoc, PublishIssue, RuleContract, Treatment, Vector } from './types.js';
@@ -21,7 +22,7 @@ export type { AnyRuleContract, FieldDoc, PublishIssue, RuleContract, Treatment, 
 // [2026-11-21 09:20 AM Võ Hoàng] PHASE-031 — S031-11 (30-S031-11): thêm mười ba khuôn purchase.<loại>@1 bọc bộ máy mua hàng
 // [2026-11-21 05:10 PM Võ Hoàng] PHASE-031 — S031-7 (31-S031-7 §1): thêm approval.levels@1 (ngưỡng duyệt, store = settings)
 // [2026-11-25 10:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-040: thêm ba khuôn sale.promo.*@2 (price_lines, buy_x_get_y, order_gift); khuôn @1 giữ nguyên (đóng góp)
-export const RULE_CONTRACTS: readonly AnyRuleContract[] = [saleBuyXGetY, saleProgramGift, saleProgramDiscount, ...SALE_PROMO_CONTRACTS, ...SALE_PROMO_V2_CONTRACTS, ...PURCHASE_CONTRACTS, approvalLevels];
+export const RULE_CONTRACTS: readonly AnyRuleContract[] = [saleBuyXGetY, saleProgramGift, saleProgramDiscount, ...SALE_PROMO_CONTRACTS, ...SALE_PROMO_V2_CONTRACTS, ...PURCHASE_CONTRACTS, approvalLevels, approvalLifecycle];
 
 const byId = new Map(RULE_CONTRACTS.map((c) => [c.id, c]));
 export const getRuleContract = (id: string): AnyRuleContract | undefined => byId.get(id);

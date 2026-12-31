@@ -17,6 +17,7 @@ import { listChannels } from './channels.js';
 // [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: hạn mức số lượng / ngân sách đặt lúc duyệt; lượt dùng ghi số lượng quy ĐVT nhỏ nhất; báo cáo hạn mức có cột chi nhánh (đóng góp)
 import { branchGroupsOf, limitState, refsLoai, saveLimits } from './promo-limits.js';
 import { unitOf } from './domain/promo-limits.js';
+import { pendingPromoLevel } from './promo-approval.js'; // [2026-12-30 01:25 PM Nguyễn Văn Thủy] VONG-DOI — 02:37 PM đổi tên tiếng Anh (đóng góp)
 
 export type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 
@@ -153,6 +154,12 @@ export async function approveDraft(tx: Tx, ctx: ActionContext, id: string, note?
   if (!['pending', 'draft', 'rejected'].includes(r.status)) throw Errors.conflict(`Bản nháp ${r.policy_key} đang ở trạng thái "${r.status}" — không duyệt được`, { reason: 'POS_PROMO_DRAFT_STATE', status: r.status });
   // [2026-11-28 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049: bỏ luật hai người cho khuyến mại (Hoàng chốt 28/11, thay Q-CD-2 phần khuyến mại) — người có quyền
   // Duyệt khuyến mại tự lập và tự duyệt được; quyền vẫn gác ở action (pos:promo-approve), nhật ký ghi người duyệt (đóng góp)
+  // [2026-12-30 01:25 PM Nguyễn Văn Thủy] VONG-DOI — còn khâu bật thêm ở HT12 · Vòng đời chứng từ thì lần bấm này chỉ làm khâu đó (đóng góp)
+  const khau = await pendingPromoLevel(tx, ctx, r);
+  if (khau) {
+    await log(tx, ctx, r.policy_key, 'approve', id, `khau:${khau.key} ${khau.label}${note ? ` — ${note}` : ''}`);
+    return { ...toDraft(await getRow(tx, id)), khau: khau.label };
+  }
   await sql`UPDATE mod_pos.promo_drafts SET status = 'approved', approved_by = ${ctx.actor.id}, approved_by_name = ${ctx.actor.name || null}, approved_at = now(),
       updated_by = ${ctx.actor.id}, updated_at = now() WHERE draft_id = ${id}::uuid`.execute(tx);
   await sql`DELETE FROM mod_pos.promo_quotas WHERE policy_key = ${r.policy_key}`.execute(tx);
@@ -277,6 +284,26 @@ export async function checkCustomerQuota(tx: Tx, customer: string | null | undef
     const used = Number((await sql<{ n: string }>`SELECT count(*) AS n FROM mod_pos.promo_uses
       WHERE policy_key = ${q.policy_key} AND customer_ref = ${customer} AND released_at IS NULL AND ref_id <> ${excludeRef}`.execute(tx)).rows[0]!.n);
     if (used >= q.quota) out.push({ key: q.policy_key, quota: q.quota, used, customer });
+  }
+  return out;
+}
+
+// [2026-12-30 02:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-151: lượt theo khách (hạn mức `@khach`) cho website shop local đọc — cùng cách đếm checkCustomerQuota, không khoá (đóng góp)
+/**
+ * Hạn mức lượt mỗi khách (`@khach`) + lượt khách đã dùng (chưa trả, đếm chung mọi cửa hàng, máy bán + phiếu bán) của các chương trình —
+ * cùng cách đếm với `checkCustomerQuota` lúc nhận đơn, chỉ đọc (không khoá). `keys` rỗng = mọi chương trình có hạn mức theo khách.
+ * `customer` trống (khách chưa có ở danh mục) → used = 0. `excludeRef`: bỏ lượt của đơn / phiếu đang xét.
+ */
+export async function customerQuotaState(tx: Tx, customer: string | null, keys: readonly string[], excludeRef?: string | readonly string[]): Promise<{ key: string; quota: number; used: number; left: number }[]> {
+  const list = [...new Set(keys)].sort();
+  const qs = (await sql<{ policy_key: string; quota: number }>`
+    SELECT policy_key, quota FROM mod_pos.promo_quotas WHERE branch_code = ${CUSTOMER_QUOTA} ${list.length ? sql`AND policy_key IN (${sql.join(list)})` : sql``}
+     ORDER BY policy_key LIMIT 1000`.execute(tx)).rows;
+  const out: { key: string; quota: number; used: number; left: number }[] = [];
+  for (const q of qs) {
+    const used = customer ? Number((await sql<{ n: string }>`SELECT count(*) AS n FROM mod_pos.promo_uses
+      WHERE policy_key = ${q.policy_key} AND customer_ref = ${customer} AND released_at IS NULL ${refsLoai(excludeRef)}`.execute(tx)).rows[0]!.n) : 0;
+    out.push({ key: q.policy_key, quota: q.quota, used, left: Math.max(0, q.quota - used) });
   }
   return out;
 }

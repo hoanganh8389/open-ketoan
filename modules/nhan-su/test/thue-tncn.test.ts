@@ -60,6 +60,11 @@ describe('PHASE-044 B9 — cách khấu trừ theo người', () => {
     expect(taxMethodOf(true, '2026-01-15', '2026-04-15')).toBe('progressive');
     expect(taxMethodOf(true, '2026-01-15', null)).toBe('progressive');
   });
+  it('F1 (R35): hợp đồng thử việc riêng luôn khấu trừ 10% dù dài 3 tháng trở lên; HĐLĐ cùng thời hạn lũy tiến; không cư trú vẫn 20%', () => {
+    expect(taxMethodOf(true, '2026-01-15', '2026-07-14', 'probation')).toBe('casual');
+    expect(taxMethodOf(true, '2026-01-15', '2026-07-14', 'fixed_term')).toBe('progressive');
+    expect(taxMethodOf(false, '2026-01-15', '2026-02-14', 'probation')).toBe('non_resident');
+  });
 });
 
 /** Mỗi tháng TNTT 5.485.200 (ví dụ phần 8): thu nhập chịu thuế = TNTT + giảm trừ bản thân + 1 NPT + BH. */

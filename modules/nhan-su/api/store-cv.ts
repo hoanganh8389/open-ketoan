@@ -9,13 +9,14 @@ import type { AccountState, Tx } from './store.js';
 export type PositionRow = {
   id: string; role_key: string; name: string; scope_level: string; scope_mode: ScopeMode; role_active: boolean; is_active: boolean; note: string;
   synced_at: Date | null; row_version: number; employees: number;
+  pos_role: string; // [2026-12-24 01:20 PM khanhtd] PHASE-044 — B12: vai trò WordPress (POS) theo chức vụ (đóng góp)
 };
-const COLS = sql`p.id::text, p.role_key, p.name, p.scope_level, p.scope_mode, p.role_active, p.is_active, p.note, p.synced_at, p.row_version,
+const COLS = sql`p.id::text, p.role_key, p.name, p.scope_level, p.scope_mode, p.role_active, p.is_active, p.note, p.synced_at, p.row_version, p.pos_role,
   (SELECT count(*)::int FROM mod_nhan_su.employees e WHERE e.position_id = p.id AND e.is_active) AS employees`;
 
 export const toPosition = (r: PositionRow) => ({
   id: r.id, roleKey: r.role_key, name: r.name, scopeLevel: r.scope_level, scopeMode: r.scope_mode, roleActive: r.role_active, isActive: r.is_active,
-  note: r.note, syncedAt: r.synced_at ? new Date(r.synced_at).toISOString() : null, rowVersion: r.row_version, employees: r.employees,
+  posRole: r.pos_role, note: r.note, syncedAt: r.synced_at ? new Date(r.synced_at).toISOString() : null, rowVersion: r.row_version, employees: r.employees,
 });
 
 export async function listPositions(tx: Tx): Promise<PositionRow[]> {
@@ -51,10 +52,11 @@ export async function markMissingRoles(tx: Tx, keys: readonly string[], actor: s
   return Number(r.numAffectedRows ?? 0);
 }
 
-export type PositionValues = { scopeLevel: string; scopeMode: ScopeMode; isActive: boolean; note: string };
+export type PositionValues = { scopeLevel: string; scopeMode: ScopeMode; isActive: boolean; note: string; posRole?: string };
 /** Sửa cấp, cách chọn, trạng thái dùng, ghi chú. Trả số dòng đổi — 0 khi phiên bản lệch. */
 export async function updatePosition(tx: Tx, id: string, version: number, v: PositionValues, actor: string): Promise<number> {
   const r = await sql`UPDATE mod_nhan_su.positions SET scope_level = ${v.scopeLevel}, scope_mode = ${v.scopeMode}, is_active = ${v.isActive}, note = ${v.note},
+    pos_role = COALESCE(${v.posRole ?? null}, pos_role),
     row_version = row_version + 1, updated_by = ${actor}, updated_at = now() WHERE id = ${id}::bigint AND row_version = ${version}`.execute(tx);
   return Number(r.numAffectedRows ?? 0);
 }

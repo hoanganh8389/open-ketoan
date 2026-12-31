@@ -20,7 +20,8 @@ import { GOC_DI_DONG, O_TRANG_CHU, duongDanMayTinh, ganApp, oDuocThay, useChuDiD
 // [2026-12-24 11:35 AM kiennt] NT-HT-007 — GĐ2: ô Xem tồn mở màn điện thoại /m/xem-ton (cùng điều kiện quyền với ô) (đóng góp)
 import { XemTonDiDong } from './XemTonDiDong';
 // [2026-12-24 11:14 AM kiennt] NT-HT-007 — GĐ3: màn Điều chuyển (chờ nhận / nhận hàng / đề nghị) (đóng góp)
-import { DaXuatDiDong, DeNghiChiTietDiDong, DeNghiMoiDiDong, DieuChuyenDiDong, NhanHangDiDong } from './DieuChuyenDiDong';
+import { DaXuatDiDong, DeNghiChiTietDiDong, DieuChuyenDiDong, NhanHangDiDong } from './DieuChuyenDiDong';
+import { LapPhieuDiDong } from './LapPhieuDiDong';
 // [2026-12-24 11:18 AM kiennt] NT-HT-007 — GĐ3: màn Giá bán (đóng góp)
 import { GiaBanDiDong } from './GiaBanDiDong';
 // [2026-12-24 11:37 AM kiennt] NT-HT-007 — GĐ3: Bản máy tính = nhớ không tự chuyển; mở lại /m = bỏ nhớ (đóng góp)
@@ -88,7 +89,9 @@ function CanDangNhap() {
       <Route path="xem-ton" element={<CanChiNhanh><CanQuyenO ma="xem-ton"><TonHoacChiTiet /></CanQuyenO></CanChiNhanh>} />
       <Route path="dieu-chuyen" element={<CanChiNhanh><CanQuyenO ma="dieu-chuyen"><DieuChuyenDiDong /></CanQuyenO></CanChiNhanh>} />
       <Route path="dieu-chuyen/nhan/:id" element={<CanChiNhanh><CanQuyenO ma="dieu-chuyen"><NhanHangDiDong /></CanQuyenO></CanChiNhanh>} />
-      <Route path="dieu-chuyen/de-nghi-moi" element={<CanChiNhanh><CanQuyenO ma="dieu-chuyen"><DeNghiMoiDiDong /></CanQuyenO></CanChiNhanh>} />
+      {/* [2026-12-30 04:10 PM kiennt] NT-HT-007 — màn 3a lập phiếu (quyền tự kiểm theo KHO01 / KHO04); đường dẫn đề nghị cũ chuyển sang 3a chọn sẵn Xin hàng về (đóng góp) */}
+      <Route path="dieu-chuyen/tao" element={<CanChiNhanh><LapPhieuDiDong /></CanChiNhanh>} />
+      <Route path="dieu-chuyen/de-nghi-moi" element={<Navigate to="../dieu-chuyen/tao?kieu=ve" replace />} />
       <Route path="dieu-chuyen/xin-hang" element={<CanChiNhanh><XinHangDiDong /></CanChiNhanh>} />
       <Route path="dieu-chuyen/xuat/:id" element={<CanChiNhanh><CanQuyenO ma="dieu-chuyen"><DaXuatDiDong /></CanQuyenO></CanChiNhanh>} />
       <Route path="dieu-chuyen/de-nghi/:id" element={<CanChiNhanh><CanQuyenO ma="dieu-chuyen"><DeNghiChiTietDiDong /></CanQuyenO></CanChiNhanh>} />

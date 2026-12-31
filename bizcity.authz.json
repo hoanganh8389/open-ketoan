@@ -42,7 +42,7 @@
     },
     {
       "key": "ban-hang:invoice-export",
-      "label": "Xuất Excel hoá đơn bán hàng (bảng kê bán hàng)",
+      "label": "Xuất Excel hoá đơn bán hàng",
       "risk": "low",
       "module": "ban-hang"
     },
@@ -162,13 +162,13 @@
     },
     {
       "key": "ban-hang:return-create",
-      "label": "Lập / sửa phiếu hàng bán trả lại (cửa nạp chứng từ)",
+      "label": "Lập / sửa phiếu hàng bán trả lại",
       "risk": "low",
       "module": "ban-hang"
     },
     {
       "key": "ban-hang:return-export",
-      "label": "Xuất Excel phiếu hàng bán trả lại (bảng kê bán hàng)",
+      "label": "Xuất Excel phiếu hàng bán trả lại",
       "risk": "low",
       "module": "ban-hang"
     },
@@ -198,7 +198,7 @@
     },
     {
       "key": "ban-hang:sales-program-limit-update",
-      "label": "Đổi hạn mức chương trình bán theo cửa hàng",
+      "label": "Đổi hạn mức theo cửa hàng",
       "risk": "low",
       "module": "ban-hang"
     },
@@ -228,7 +228,7 @@
     },
     {
       "key": "de-nghi-dieu-chuyen:request-approve",
-      "label": "Đề nghị điều chuyển — duyệt, lập phiếu chuyển kho KHO01 nháp, từ chối",
+      "label": "Đề nghị điều chuyển",
       "risk": "low",
       "module": "de-nghi-dieu-chuyen"
     },
@@ -246,13 +246,13 @@
     },
     {
       "key": "de-nghi-dieu-chuyen:request-receiver-approve",
-      "label": "Đề nghị điều chuyển — shop nhận duyệt / từ chối đề nghị chuyển về chi nhánh mình (máy bán)",
+      "label": "Shop nhận duyệt / từ chối",
       "risk": "low",
       "module": "de-nghi-dieu-chuyen"
     },
     {
       "key": "doi-soat-qr:reconcile-create",
-      "label": "Đối soát bill QR — lập, bỏ lần tiền về (ghi sổ phiếu chuyển tiền)",
+      "label": "Đối soát bill QR — lập, bỏ lần tiền về",
       "risk": "high",
       "module": "doi-soat-qr"
     },
@@ -264,7 +264,7 @@
     },
     {
       "key": "doi-soat-qr:statement-import",
-      "label": "Nhập dòng sao kê ngân hàng để ghép bill QR (BL-18); cặp tài khoản + mã giao dịch đã có thì từ chối",
+      "label": "Nhập sao kê ngân hàng",
       "risk": "high",
       "module": "doi-soat-qr"
     },
@@ -300,7 +300,7 @@
     },
     {
       "key": "he-thong:api-key-revoke",
-      "label": "Thu hồi khoá — Khoá API",
+      "label": "Thu hồi khoá API",
       "risk": "low",
       "module": "he-thong"
     },
@@ -420,7 +420,7 @@
     },
     {
       "key": "he-thong:company-snapshot",
-      "label": "Khối ảnh — Thông tin đơn vị, cài đặt",
+      "label": "Khoá ảnh thông tin đơn vị",
       "risk": "low",
       "module": "he-thong"
     },
@@ -432,7 +432,7 @@
     },
     {
       "key": "he-thong:data-import",
-      "label": "Mở màn Nhập dữ liệu từ Excel (TI14) — từng loại vẫn kiểm quyền thêm / sửa của danh mục đó",
+      "label": "Mở màn Nhập dữ liệu từ Excel",
       "risk": "low",
       "module": "he-thong"
     },
@@ -474,7 +474,7 @@
     },
     {
       "key": "he-thong:item-import",
-      "label": "Nhập Excel — Danh mục mặt hàng",
+      "label": "Nhập Excel danh mục mặt hàng",
       "risk": "low",
       "module": "he-thong"
     },
@@ -510,7 +510,7 @@
     },
     {
       "key": "he-thong:partner-import",
-      "label": "Nhập Excel — Khách hàng / nhà cung cấp",
+      "label": "Nhập Excel khách hàng / nhà cung cấp",
       "risk": "low",
       "module": "he-thong"
     },
@@ -612,7 +612,7 @@
     },
     {
       "key": "he-thong:user-role-assign",
-      "label": "Gán / thu hồi vai trò — Người dùng",
+      "label": "Gán / thu hồi vai trò",
       "risk": "low",
       "module": "he-thong"
     },
@@ -654,7 +654,7 @@
     },
     {
       "key": "hoa-don-dien-tu:setting-update",
-      "label": "Hoá đơn điện tử — sửa cài đặt, đặt mật khẩu Viettel, thử kết nối",
+      "label": "Hoá đơn điện tử",
       "risk": "high",
       "module": "hoa-don-dien-tu"
     },
@@ -666,19 +666,19 @@
     },
     {
       "key": "ke-toan:allocation-approve",
-      "label": "Phân bổ chi phí chung (ACC11): Duyệt / trả lại, ghi sổ; chấp nhận chi phí sai khoản mục; ngưỡng biến động",
+      "label": "Phân bổ chi phí chung",
       "risk": "low",
       "module": "ke-toan"
     },
     {
       "key": "ke-toan:allocation-read",
-      "label": "Phân bổ chi phí chung (ACC11): Xem lần chạy, bảng kê, chi phí chưa gắn đơn vị, P&L shop",
+      "label": "Phân bổ chi phí chung",
       "risk": "low",
       "module": "ke-toan"
     },
     {
       "key": "ke-toan:allocation-run",
-      "label": "Phân bổ chi phí chung (ACC11): Chạy thử, giải trình, gửi duyệt, huỷ (đảo) lần chạy",
+      "label": "Chạy phân bổ",
       "risk": "low",
       "module": "ke-toan"
     },
@@ -726,19 +726,19 @@
     },
     {
       "key": "ke-toan:closing-cancel",
-      "label": "Kết chuyển lãi / lỗ: Huỷ kết chuyển",
+      "label": "Huỷ kết chuyển",
       "risk": "low",
       "module": "ke-toan"
     },
     {
       "key": "ke-toan:closing-config-update",
-      "label": "Kết chuyển lãi / lỗ: Sửa thứ tự / quy tắc kết chuyển",
+      "label": "Sửa quy tắc kết chuyển",
       "risk": "low",
       "module": "ke-toan"
     },
     {
       "key": "ke-toan:closing-prior-year",
-      "label": "Kết chuyển lãi / lỗ: Chuyển lợi nhuận năm trước",
+      "label": "Chuyển lợi nhuận năm trước",
       "risk": "low",
       "module": "ke-toan"
     },
@@ -750,13 +750,13 @@
     },
     {
       "key": "ke-toan:closing-run",
-      "label": "Kết chuyển lãi / lỗ: Kết chuyển",
+      "label": "Kết chuyển",
       "risk": "low",
       "module": "ke-toan"
     },
     {
       "key": "ke-toan:cogs-calculate",
-      "label": "Tính giá vốn: Tính giá vốn",
+      "label": "Tính giá vốn",
       "risk": "low",
       "module": "ke-toan"
     },
@@ -828,7 +828,7 @@
     },
     {
       "key": "ke-toan:debt-matching-undo",
-      "label": "Khoản công nợ và đối trừ: Gỡ đối trừ",
+      "label": "Gỡ đối trừ",
       "risk": "low",
       "module": "ke-toan"
     },
@@ -858,13 +858,13 @@
     },
     {
       "key": "ke-toan:financial-statement-consolidate",
-      "label": "Lập báo cáo tài chính: Lập / gửi bộ tổng hợp",
+      "label": "Lập bộ tổng hợp",
       "risk": "low",
       "module": "ke-toan"
     },
     {
       "key": "ke-toan:financial-statement-consolidate-approve",
-      "label": "Lập báo cáo tài chính: Duyệt / trả lại bộ tổng hợp",
+      "label": "Duyệt bộ tổng hợp",
       "risk": "high",
       "module": "ke-toan"
     },
@@ -882,7 +882,7 @@
     },
     {
       "key": "ke-toan:financial-statement-save",
-      "label": "Lập báo cáo tài chính: Lưu bộ báo cáo",
+      "label": "Lưu bộ báo cáo",
       "risk": "low",
       "module": "ke-toan"
     },
@@ -894,7 +894,7 @@
     },
     {
       "key": "ke-toan:internal-capital-read",
-      "label": "Xem bảng vốn cấp, giá vốn hàng chuyển, chi phí kỳ, nghĩa vụ nội bộ",
+      "label": "Xem vốn cấp, nghĩa vụ nội bộ",
       "risk": "low",
       "module": "ke-toan"
     },
@@ -930,7 +930,7 @@
     },
     {
       "key": "ke-toan:journal-entry-create",
-      "label": "Lập / sửa bút toán tổng hợp (cửa nạp chứng từ)",
+      "label": "Lập bút toán tổng hợp",
       "risk": "low",
       "module": "ke-toan"
     },
@@ -948,7 +948,7 @@
     },
     {
       "key": "ke-toan:journal-voucher-cancel",
-      "label": "Phiếu kế toán: Huỷ",
+      "label": "Huỷ phiếu kế toán",
       "risk": "low",
       "module": "ke-toan"
     },
@@ -978,7 +978,7 @@
     },
     {
       "key": "ke-toan:opening-balance-cancel",
-      "label": "Số dư tài khoản đầu kỳ: Huỷ",
+      "label": "Huỷ số dư đầu kỳ",
       "risk": "low",
       "module": "ke-toan"
     },
@@ -1020,13 +1020,13 @@
     },
     {
       "key": "ke-toan:period-define",
-      "label": "Đóng / mở kỳ kế toán: Khai kỳ (năm)",
+      "label": "Khai kỳ",
       "risk": "low",
       "module": "ke-toan"
     },
     {
       "key": "ke-toan:period-lock",
-      "label": "Đóng / mở kỳ kế toán: Khoá kỳ",
+      "label": "Khoá kỳ",
       "risk": "low",
       "module": "ke-toan"
     },
@@ -1038,7 +1038,7 @@
     },
     {
       "key": "ke-toan:period-unlock",
-      "label": "Đóng / mở kỳ kế toán: Mở khoá kỳ",
+      "label": "Mở khoá kỳ",
       "risk": "low",
       "module": "ke-toan"
     },
@@ -1056,7 +1056,7 @@
     },
     {
       "key": "ke-toan:report-account-by-cost-item-export",
-      "label": "Chi tiết phát sinh tài khoản theo khoản mục — xuất excel",
+      "label": "Chi tiết phát sinh tài khoản theo khoản mục",
       "risk": "low",
       "module": "ke-toan"
     },
@@ -1560,7 +1560,7 @@
     },
     {
       "key": "ke-toan:report-income-by-branch-export",
-      "label": "Kết quả hoạt động kinh doanh theo nhiều chi nhánh — xuất excel",
+      "label": "Kết quả hoạt động kinh doanh theo nhiều chi nhánh",
       "risk": "low",
       "module": "ke-toan"
     },
@@ -1866,7 +1866,7 @@
     },
     {
       "key": "ke-toan:report-trial-balance-by-branch-export",
-      "label": "Bảng cân đối tài khoản theo nhiều chi nhánh — xuất excel",
+      "label": "Bảng cân đối tài khoản theo nhiều chi nhánh",
       "risk": "low",
       "module": "ke-toan"
     },
@@ -1908,25 +1908,25 @@
     },
     {
       "key": "ke-toan:store-tier-read",
-      "label": "Hạng shop (DM21): Xem hạng, trọng số, báo cáo shop theo hạng",
+      "label": "Hạng shop: Xem hạng, trọng số, báo cáo shop theo hạng",
       "risk": "low",
       "module": "ke-toan"
     },
     {
       "key": "ke-toan:store-tier-update",
-      "label": "Hạng shop (DM21): Thêm / sửa / xoá hạng, đổi hạng của shop",
+      "label": "Hạng shop: Thêm / sửa / xoá hạng, đổi hạng của shop",
       "risk": "low",
       "module": "ke-toan"
     },
     {
       "key": "ke-toan:tax-feed-read",
-      "label": "Đọc dữ liệu chuyển kho khác MST cho sổ thuế (bot kéo dữ liệu)",
+      "label": "Đọc dữ liệu chuyển kho khác MST cho sổ thuế",
       "risk": "low",
       "module": "ke-toan"
     },
     {
       "key": "kho:adjustment-approve",
-      "label": "Duyệt / bỏ duyệt phiếu nhập, xuất kho lập ở Kho",
+      "label": "Duyệt phiếu nhập, xuất lập ở Kho",
       "risk": "high",
       "module": "kho"
     },
@@ -1938,7 +1938,7 @@
     },
     {
       "key": "kho:adjustment-create",
-      "label": "Lập / sửa phiếu điều chỉnh kho (cửa nạp chứng từ)",
+      "label": "Lập phiếu điều chỉnh kho",
       "risk": "low",
       "module": "kho"
     },
@@ -2094,13 +2094,13 @@
     },
     {
       "key": "kho:stock-count-decide",
-      "label": "Quyết định xử lý chênh lệch (phiếu kế toán tất toán)",
+      "label": "Quyết định xử lý chênh lệch",
       "risk": "high",
       "module": "kho"
     },
     {
       "key": "kho:stock-count-decide-cancel",
-      "label": "Huỷ quyết định xử lý chênh lệch",
+      "label": "Huỷ quyết định xử lý",
       "risk": "high",
       "module": "kho"
     },
@@ -2112,13 +2112,13 @@
     },
     {
       "key": "kho:stock-count-record",
-      "label": "Ghi nhận chênh lệch kiểm kê (sinh chứng từ điều chỉnh, chuyển kho cách ly)",
+      "label": "Ghi nhận chênh lệch",
       "risk": "high",
       "module": "kho"
     },
     {
       "key": "kho:stock-count-unrecord",
-      "label": "Bỏ ghi nhận chênh lệch kiểm kê",
+      "label": "Bỏ ghi nhận chênh lệch",
       "risk": "high",
       "module": "kho"
     },
@@ -2130,31 +2130,31 @@
     },
     {
       "key": "kho:stock-count-verify",
-      "label": "Biên bản xác minh chênh lệch",
+      "label": "Biên bản xác minh",
       "risk": "low",
       "module": "kho"
     },
     {
       "key": "kho:stock-value-read",
-      "label": "Xem giá, thành tiền, giá vốn ở báo cáo kho và sổ chứng từ (thiếu quyền: chỉ thấy số lượng)",
+      "label": "Xem giá, thành tiền, giá vốn ở báo cáo kho và sổ chứng từ",
       "risk": "low",
       "module": "kho"
     },
     {
       "key": "kho:transfer-adjust",
-      "label": "Mở / huỷ điều chỉnh phiếu chuyển kho đã duyệt xuất",
+      "label": "Mở điều chỉnh",
       "risk": "low",
       "module": "kho"
     },
     {
       "key": "kho:transfer-adjust-approve",
-      "label": "Duyệt điều chỉnh phiếu chuyển kho (đảo và ghi lại sổ)",
+      "label": "Duyệt điều chỉnh",
       "risk": "low",
       "module": "kho"
     },
     {
       "key": "kho:transfer-approve-issue",
-      "label": "Duyệt xuất phiếu chuyển kho (trừ tồn, ghi sổ đầu xuất)",
+      "label": "Duyệt xuất",
       "risk": "low",
       "module": "kho"
     },
@@ -2190,13 +2190,13 @@
     },
     {
       "key": "kho:transfer-receive",
-      "label": "Nhận hàng / bỏ nhận phiếu chuyển kho (thủ kho bên nhận)",
+      "label": "Nhận hàng (kho nhận)",
       "risk": "low",
       "module": "kho"
     },
     {
       "key": "kho:transfer-reject",
-      "label": "Từ chối nhận phiếu chuyển kho (bên nhận)",
+      "label": "Từ chối nhận",
       "risk": "low",
       "module": "kho"
     },
@@ -2207,6 +2207,42 @@
       "module": "kho"
     },
     {
+      "key": "kiem-ke-ksnb:alert-explain",
+      "label": "KSNB: cửa hàng giải trình cảnh báo",
+      "risk": "low",
+      "module": "kiem-ke-ksnb"
+    },
+    {
+      "key": "kiem-ke-ksnb:alert-handle",
+      "label": "KSNB: xử lý, kết luận cảnh báo",
+      "risk": "low",
+      "module": "kiem-ke-ksnb"
+    },
+    {
+      "key": "kiem-ke-ksnb:control-read",
+      "label": "KSNB — xem dashboard, cảnh báo",
+      "risk": "low",
+      "module": "kiem-ke-ksnb"
+    },
+    {
+      "key": "kiem-ke-ksnb:count-entry-create",
+      "label": "Kiểm kê — đếm (nhiệm vụ được giao)",
+      "risk": "low",
+      "module": "kiem-ke-ksnb"
+    },
+    {
+      "key": "kiem-ke-ksnb:count-task-manage",
+      "label": "Kiểm kê: giao nhiệm vụ, chốt, lập biên bản",
+      "risk": "low",
+      "module": "kiem-ke-ksnb"
+    },
+    {
+      "key": "kiem-ke-ksnb:count-task-read",
+      "label": "Kiểm kê — xem nhiệm vụ, đối chiếu, biên bản",
+      "risk": "low",
+      "module": "kiem-ke-ksnb"
+    },
+    {
       "key": "ledger:read",
       "label": "Xem sổ cái",
       "risk": "low",
@@ -2214,55 +2250,55 @@
     },
     {
       "key": "loyalty:adjustment-approve",
-      "label": "Điều chỉnh điểm tay — duyệt / từ chối, duyệt = ghi sổ điểm; người lập không tự duyệt (NT-BH-039)",
+      "label": "Duyệt điều chỉnh điểm",
       "risk": "high",
       "module": "loyalty"
     },
     {
       "key": "loyalty:adjustment-create",
-      "label": "Điều chỉnh điểm tay — lập yêu cầu cộng / trừ điểm kèm lý do — vai trò khác do quản trị gán ở HT12 (NT-BH-039)",
+      "label": "Lập điều chỉnh điểm tay",
       "risk": "low",
       "module": "loyalty"
     },
     {
       "key": "loyalty:policy-approve",
-      "label": "Chính sách tích điểm — duyệt / từ chối, duyệt = phát hành cho máy bán; người lập không tự duyệt (NT-BH-039)",
+      "label": "Chính sách tích điểm",
       "risk": "high",
       "module": "loyalty"
     },
     {
       "key": "loyalty:policy-create",
-      "label": "Chính sách tích điểm — lập nháp (sửa từ bản hiện hành, áp cho nhiều cửa hàng) — vai trò khác do quản trị gán ở HT12 (NT-BH-039)",
+      "label": "Chính sách tích điểm",
       "risk": "low",
       "module": "loyalty"
     },
     {
       "key": "loyalty:policy-update",
-      "label": "Chính sách tích điểm — sửa nháp, gửi duyệt (chương trình, đổi điểm, cài đặt + hạng) — vai trò khác do quản trị gán ở HT12 (NT-BH-039)",
+      "label": "Chính sách tích điểm",
       "risk": "low",
       "module": "loyalty"
     },
     {
       "key": "loyalty:read",
-      "label": "Xem điểm thành viên: chính sách tích điểm của cửa hàng, số dư / lô / lịch sử điểm của khách (máy bán, kế toán)",
+      "label": "Xem điểm thành viên",
       "risk": "low",
       "module": "loyalty"
     },
     {
       "key": "mua-hang:ai-config-update",
-      "label": "Sửa cấu hình AI, đặt khoá API, mẫu học (HT21)",
+      "label": "Sửa cấu hình AI",
       "risk": "high",
       "module": "mua-hang"
     },
     {
       "key": "mua-hang:ai-read",
-      "label": "Xem cấu hình AI, lịch sử nhận diện, mẫu học (HT21)",
+      "label": "Xem cấu hình AI, lịch sử nhận diện, mẫu học",
       "risk": "low",
       "module": "mua-hang"
     },
     {
       "key": "mua-hang:ai-recognize",
-      "label": "Nhận diện văn bản (hợp đồng…) từ bản scan bằng AI",
+      "label": "Nhận diện bản scan bằng AI",
       "risk": "low",
       "module": "mua-hang"
     },
@@ -2292,7 +2328,7 @@
     },
     {
       "key": "mua-hang:credit-limit-adjust",
-      "label": "Điều chỉnh hạn mức công nợ nhãn: phân bổ theo tuần, điều chuyển giữa chi nhánh",
+      "label": "Điều chỉnh hạn mức",
       "risk": "low",
       "module": "mua-hang"
     },
@@ -2310,61 +2346,55 @@
     },
     {
       "key": "mua-hang:document-approve",
-      "label": "Duyệt (ghi sổ) chứng từ mua hàng",
+      "label": "Duyệt cuối, ghi sổ",
       "risk": "low",
       "module": "mua-hang"
     },
     {
       "key": "mua-hang:document-approve-exception",
-      "label": "Duyệt ngoại lệ vượt hạn mức / rà soát nhập ngoài đơn (còn cần quyền duyệt chi)",
+      "label": "Duyệt ngoại lệ vượt hạn mức",
       "risk": "low",
       "module": "mua-hang"
     },
     {
       "key": "mua-hang:document-cancel",
-      "label": "Huỷ chứng từ mua hàng chưa duyệt",
+      "label": "Xoá chứng từ chưa duyệt cuối",
       "risk": "low",
       "module": "mua-hang"
     },
     {
       "key": "mua-hang:document-create",
-      "label": "Thêm chứng từ mua hàng (đơn mua, phiếu nhập, trả lại, giảm giá…)",
+      "label": "Thêm phiếu nhập mua",
       "risk": "low",
       "module": "mua-hang"
     },
     {
       "key": "mua-hang:document-export",
-      "label": "Xuất Excel chứng từ mua hàng",
+      "label": "Xuất Excel phiếu nhập mua",
       "risk": "low",
       "module": "mua-hang"
     },
     {
       "key": "mua-hang:document-print",
-      "label": "In chứng từ mua hàng",
+      "label": "In phiếu nhập mua",
       "risk": "low",
       "module": "mua-hang"
     },
     {
       "key": "mua-hang:document-read",
-      "label": "Xem chứng từ mua hàng",
+      "label": "Xem phiếu nhập mua",
       "risk": "low",
       "module": "mua-hang"
     },
     {
       "key": "mua-hang:document-submit",
-      "label": "Gửi duyệt chứng từ mua hàng",
-      "risk": "low",
-      "module": "mua-hang"
-    },
-    {
-      "key": "mua-hang:document-unapprove",
-      "label": "Bỏ duyệt chứng từ mua hàng (huỷ chứng từ kế toán đã sinh)",
+      "label": "Trình duyệt",
       "risk": "low",
       "module": "mua-hang"
     },
     {
       "key": "mua-hang:document-update",
-      "label": "Sửa chứng từ mua hàng nháp / chờ duyệt",
+      "label": "Sửa phiếu nháp / chờ duyệt",
       "risk": "low",
       "module": "mua-hang"
     },
@@ -2388,7 +2418,7 @@
     },
     {
       "key": "mua-hang:invoice-match-read",
-      "label": "Xem đối chiếu hoá đơn (MH31): phiếu nhập theo tình trạng hoá đơn NCC",
+      "label": "Xem đối chiếu hoá đơn",
       "risk": "low",
       "module": "mua-hang"
     },
@@ -2430,7 +2460,7 @@
     },
     {
       "key": "mua-hang:max-stock-request-cancel",
-      "label": "Huỷ phiếu đăng ký tồn max",
+      "label": "Xoá phiếu đăng ký",
       "risk": "low",
       "module": "mua-hang"
     },
@@ -2472,7 +2502,7 @@
     },
     {
       "key": "mua-hang:opening-data-import",
-      "label": "Ghi dữ liệu khởi đầu: giá mua, cân tồn, tồn max (còn cần quyền danh mục)",
+      "label": "Nhập dữ liệu khởi đầu",
       "risk": "low",
       "module": "mua-hang"
     },
@@ -2484,19 +2514,19 @@
     },
     {
       "key": "mua-hang:order-approve",
-      "label": "Duyệt đơn đặt hàng — cấp 2 (kế toán trưởng) / trả lại",
+      "label": "Đơn đặt: duyệt đơn",
       "risk": "high",
       "module": "mua-hang"
     },
     {
       "key": "mua-hang:order-approve-final",
-      "label": "Duyệt đơn đặt hàng — cấp 3 khi vượt ngưỡng (giám đốc chi nhánh, theo Cài đặt mua hàng) / trả lại",
+      "label": "Đơn đặt: duyệt cấp 2, giám đốc chi nhánh",
       "risk": "high",
       "module": "mua-hang"
     },
     {
       "key": "mua-hang:order-check",
-      "label": "Kiểm đơn đặt hàng — cấp 1 (số lượng so kế hoạch, chương trình, chính sách, giá, công nợ) / trả lại",
+      "label": "Đơn đặt: duyệt cấp 1, kiểm đơn",
       "risk": "low",
       "module": "mua-hang"
     },
@@ -2508,7 +2538,7 @@
     },
     {
       "key": "mua-hang:order-formula-update",
-      "label": "Lưu công thức đặt hàng (còn cần quyền cấu hình)",
+      "label": "Lưu công thức đặt hàng",
       "risk": "low",
       "module": "mua-hang"
     },
@@ -2544,13 +2574,13 @@
     },
     {
       "key": "mua-hang:policy-create",
-      "label": "Thêm chính sách mua hàng (còn cần quyền danh mục)",
+      "label": "Thêm chính sách mua hàng",
       "risk": "low",
       "module": "mua-hang"
     },
     {
       "key": "mua-hang:policy-delete",
-      "label": "Xoá chính sách mua hàng chưa áp (còn cần quyền danh mục)",
+      "label": "Xoá chính sách mua hàng chưa áp",
       "risk": "low",
       "module": "mua-hang"
     },
@@ -2568,7 +2598,7 @@
     },
     {
       "key": "mua-hang:policy-update",
-      "label": "Sửa chính sách mua hàng, điều chuyển hạn mức (còn cần quyền danh mục)",
+      "label": "Sửa chính sách mua hàng, điều chuyển hạn mức",
       "risk": "low",
       "module": "mua-hang"
     },
@@ -2586,7 +2616,7 @@
     },
     {
       "key": "mua-hang:purchase-price-update",
-      "label": "Thêm / sửa / xoá mặt hàng & giá mua NCC (còn cần quyền danh mục)",
+      "label": "Sửa giá mua nhà cung cấp",
       "risk": "low",
       "module": "mua-hang"
     },
@@ -2598,7 +2628,7 @@
     },
     {
       "key": "mua-hang:purchase-voucher-create",
-      "label": "Lập / sửa phiếu mua hàng (cửa nạp chứng từ)",
+      "label": "Lập phiếu mua hàng",
       "risk": "low",
       "module": "mua-hang"
     },
@@ -2616,19 +2646,19 @@
     },
     {
       "key": "mua-hang:receipt-confirm",
-      "label": "Xác nhận nhận hàng: chủng loại, số lượng thực nhận, date, tem nhãn (thủ kho / phụ trách nhập hàng)",
+      "label": "Phiếu nhập: duyệt cấp 1, nhận hàng",
       "risk": "low",
       "module": "mua-hang"
     },
     {
       "key": "mua-hang:receipt-invoice-check",
-      "label": "Kiểm hoá đơn ↔ đơn đặt ↔ phiếu giao; hoá đơn sai → chờ hoá đơn (kế toán nhập)",
+      "label": "Phiếu nhập: duyệt cấp 2, kiểm hoá đơn",
       "risk": "low",
       "module": "mua-hang"
     },
     {
       "key": "mua-hang:receipt-post",
-      "label": "Ghi nhận công nợ nhà cung cấp — ghi sổ phiếu nhập (kế toán công nợ)",
+      "label": "Phiếu nhập: duyệt cuối, ghi sổ",
       "risk": "high",
       "module": "mua-hang"
     },
@@ -2742,7 +2772,7 @@
     },
     {
       "key": "mua-hang:report-summary-by-group-export",
-      "label": "Tổng hợp mua hàng theo ngành, nhãn, nhóm hàng — xuất excel",
+      "label": "Tổng hợp mua hàng theo ngành, nhãn, nhóm hàng",
       "risk": "low",
       "module": "mua-hang"
     },
@@ -2802,13 +2832,13 @@
     },
     {
       "key": "mua-hang:store-transfer-cancel",
-      "label": "Huỷ đề nghị chuyển hàng xuống shop",
+      "label": "Xoá đề nghị chuyển",
       "risk": "low",
       "module": "mua-hang"
     },
     {
       "key": "mua-hang:store-transfer-complete",
-      "label": "Đánh dấu đề nghị chuyển đã lên phiếu / mở lại",
+      "label": "Đánh dấu đã lên phiếu",
       "risk": "low",
       "module": "mua-hang"
     },
@@ -2838,7 +2868,7 @@
     },
     {
       "key": "mua-hang:supplier-invoice-cancel",
-      "label": "Huỷ hoá đơn đầu vào của NCC",
+      "label": "Xoá hoá đơn đầu vào",
       "risk": "low",
       "module": "mua-hang"
     },
@@ -2874,19 +2904,19 @@
     },
     {
       "key": "mua-hang:supplier-return-cancel",
-      "label": "Huỷ phiếu trả hàng nhà cung cấp",
+      "label": "Huỷ phiếu trả hàng",
       "risk": "low",
       "module": "mua-hang"
     },
     {
       "key": "mua-hang:supplier-return-create",
-      "label": "Lập / sửa phiếu trả hàng nhà cung cấp (cửa nạp chứng từ)",
+      "label": "Lập phiếu trả hàng",
       "risk": "low",
       "module": "mua-hang"
     },
     {
       "key": "mua-hang:supplier-return-read",
-      "label": "Xem phiếu trả hàng nhà cung cấp",
+      "label": "Xem phiếu trả hàng",
       "risk": "low",
       "module": "mua-hang"
     },
@@ -2898,13 +2928,13 @@
     },
     {
       "key": "mua-hang:variant-update",
-      "label": "Lưu biến thể mặt hàng (còn cần quyền cấu hình)",
+      "label": "Lưu biến thể mặt hàng",
       "risk": "low",
       "module": "mua-hang"
     },
     {
       "key": "nhan-su:annual-leave-approve",
-      "label": "Phép năm — duyệt / huỷ phiếu điều chỉnh đã duyệt, chốt / mở lại phép năm",
+      "label": "Phép năm",
       "risk": "high",
       "module": "nhan-su"
     },
@@ -2928,13 +2958,13 @@
     },
     {
       "key": "nhan-su:bonus-approve",
-      "label": "Thưởng — duyệt / trả lại / ghi sổ / bỏ ghi sổ đợt thưởng, huỷ phiếu trích trước",
+      "label": "Thưởng",
       "risk": "high",
       "module": "nhan-su"
     },
     {
       "key": "nhan-su:bonus-create",
-      "label": "Thưởng — lập / tính / gửi duyệt / huỷ đợt thưởng nháp, lập phiếu trích trước (ghi sổ ngay)",
+      "label": "Thưởng",
       "risk": "high",
       "module": "nhan-su"
     },
@@ -2946,7 +2976,7 @@
     },
     {
       "key": "nhan-su:confidential-salary-read",
-      "label": "Lương nhóm bảo mật — xem số chi tiết",
+      "label": "Xem lương nhóm bảo mật",
       "risk": "high",
       "module": "nhan-su"
     },
@@ -2970,7 +3000,7 @@
     },
     {
       "key": "nhan-su:insurance-unit-update",
-      "label": "Đơn vị BHXH — thêm / sửa (mã đơn vị, cơ quan nhận, chi nhánh nộp chung)",
+      "label": "Sửa đơn vị BHXH",
       "risk": "high",
       "module": "nhan-su"
     },
@@ -2982,7 +3012,7 @@
     },
     {
       "key": "nhan-su:labor-contract-cancel",
-      "label": "Hợp đồng lao động — huỷ bản nháp, chấm dứt",
+      "label": "Huỷ / chấm dứt hợp đồng",
       "risk": "high",
       "module": "nhan-su"
     },
@@ -3000,91 +3030,85 @@
     },
     {
       "key": "nhan-su:payment-order-approve",
-      "label": "Lệnh chi lương — duyệt cấp 1 (kế toán trưởng), trả lại người lập",
+      "label": "Lệnh chi lương — duyệt cấp 1, trả lại người lập",
       "risk": "high",
       "module": "nhan-su"
     },
     {
       "key": "nhan-su:payment-order-approve-final",
-      "label": "Lệnh chi lương — duyệt cấp 2 (chủ đơn vị / giám đốc tài chính)",
+      "label": "Duyệt cấp 2 lệnh chi lương",
       "risk": "high",
       "module": "nhan-su"
     },
     {
       "key": "nhan-su:payroll-approve",
-      "label": "Bảng lương — duyệt, trả lại, ghi sổ",
+      "label": "Duyệt bảng lương",
       "risk": "high",
       "module": "nhan-su"
     },
     {
       "key": "nhan-su:payroll-cancel",
-      "label": "Bảng lương — huỷ bảng nháp",
+      "label": "Huỷ bảng lương nháp",
       "risk": "high",
       "module": "nhan-su"
     },
     {
       "key": "nhan-su:payroll-create",
-      "label": "Bảng lương — lập, nhập công, tính lại (tính thử)",
+      "label": "Lập bảng lương",
       "risk": "low",
       "module": "nhan-su"
     },
     {
       "key": "nhan-su:payroll-read",
-      "label": "Bảng lương — xem (lương từng người)",
-      "risk": "high",
-      "module": "nhan-su"
-    },
-    {
-      "key": "nhan-su:payroll-unapprove",
-      "label": "Bảng lương — bỏ ghi sổ (đảo bút toán, về nháp)",
+      "label": "Xem bảng lương",
       "risk": "high",
       "module": "nhan-su"
     },
     {
       "key": "nhan-su:personal-income-tax-approve",
-      "label": "Thuế TNCN — ghi sổ / bỏ ghi sổ quyết toán năm, ghi nhận / huỷ lần nộp tờ khai 05/KK-TNCN",
+      "label": "Thuế TNCN",
       "risk": "high",
       "module": "nhan-su"
     },
     {
       "key": "nhan-su:personal-income-tax-create",
-      "label": "Thuế TNCN — lưu cam kết / uỷ quyền, lập / tính lại / huỷ quyết toán năm nháp",
+      "label": "Thuế TNCN",
       "risk": "low",
       "module": "nhan-su"
     },
     {
       "key": "nhan-su:personal-income-tax-read",
-      "label": "Thuế TNCN — xem bảng kê đã khấu trừ, cam kết / uỷ quyền, quyết toán năm (thu nhập từng người)",
+      "label": "Thuế TNCN",
       "risk": "high",
       "module": "nhan-su"
     },
     {
       "key": "nhan-su:productivity-pay-approve",
-      "label": "Lương năng suất — duyệt / bỏ duyệt quỹ năng suất (số chia vào bảng lương tháng)",
+      "label": "Lương năng suất — duyệt / bỏ duyệt quỹ năng suất",
       "risk": "high",
       "module": "nhan-su"
     },
     {
       "key": "nhan-su:productivity-pay-create",
-      "label": "Lương năng suất — lập / sửa / huỷ quỹ nháp (doanh thu, chỉ tiêu, hệ số, công, giờ hỗ trợ)",
+      "label": "Lương năng suất — lập / sửa / huỷ quỹ nháp",
       "risk": "low",
       "module": "nhan-su"
     },
     {
       "key": "nhan-su:productivity-pay-read",
-      "label": "Lương năng suất — xem quỹ năng suất cửa hàng, doanh thu, số chia từng người",
+      "label": "Lương năng suất",
       "risk": "high",
       "module": "nhan-su"
     },
     {
       "key": "nhan-su:salary-payment-cancel",
-      "label": "Chi lương, nộp — huỷ phiếu (đảo bút toán)",
+      "label": "Huỷ phiếu chi lương",
       "risk": "high",
       "module": "nhan-su"
     },
     {
       "key": "nhan-su:salary-payment-create",
-      "label": "Chi lương, tạm ứng, nộp BH / KPCĐ / thuế — lập phiếu (ghi sổ)",
+      "label": "Chi lương, tạm ứng, nộp BH / KPCĐ / thuế — lập phiếu",
       "risk": "high",
       "module": "nhan-su"
     },
@@ -3096,37 +3120,37 @@
     },
     {
       "key": "nhan-su:setting-update",
-      "label": "Cài đặt nhân sự – lương — khai danh mục vùng lương (sửa vùng pháp lý đổi vùng của hồ sơ gắn mục), đợt trả lương",
+      "label": "Cài đặt nhân sự – lương",
       "risk": "high",
       "module": "nhan-su"
     },
     {
       "key": "nhan-su:termination-approve",
-      "label": "Nghỉ việc — duyệt hồ sơ (chấm dứt hợp đồng), đóng hồ sơ; duyệt / trả lại / ghi sổ / bỏ ghi sổ bảng quyết toán",
+      "label": "Nghỉ việc",
       "risk": "high",
       "module": "nhan-su"
     },
     {
       "key": "nhan-su:termination-create",
-      "label": "Nghỉ việc — lập / sửa / huỷ hồ sơ nháp, cập nhật bàn giao, lập / tính / gửi duyệt / huỷ bảng quyết toán nháp",
+      "label": "Nghỉ việc",
       "risk": "low",
       "module": "nhan-su"
     },
     {
       "key": "nhan-su:termination-read",
-      "label": "Nghỉ việc — xem hồ sơ nghỉ việc, bảng quyết toán (số tiền từng người)",
+      "label": "Nghỉ việc — xem hồ sơ nghỉ việc, bảng quyết toán",
       "risk": "high",
       "module": "nhan-su"
     },
     {
       "key": "nhan-su:timesheet-approve",
-      "label": "Chấm công — duyệt / từ chối đơn, chốt / mở lại / huỷ bảng công",
+      "label": "Chấm công",
       "risk": "high",
       "module": "nhan-su"
     },
     {
       "key": "nhan-su:timesheet-create",
-      "label": "Chấm công — lập bảng công, sửa ngày công, lập / huỷ đơn, khai ca",
+      "label": "Chấm công",
       "risk": "low",
       "module": "nhan-su"
     },
@@ -3156,25 +3180,37 @@
     },
     {
       "key": "phieu-ban:delivery-create",
-      "label": "Giao hàng đơn đặt hàng — lập chuyến giao (Chờ lấy hàng) (NT-BH-032)",
+      "label": "Giao hàng đơn đặt hàng — lập chuyến giao",
       "risk": "low",
       "module": "phieu-ban"
     },
     {
       "key": "phieu-ban:delivery-update",
-      "label": "Giao hàng đơn đặt hàng — cập nhật trạng thái chuyến: Đang giao (chuyển kho sang KHG), Đã giao (sinh phiếu bán nháp), Hoàn (NT-BH-032)",
+      "label": "Giao hàng đơn đặt hàng",
+      "risk": "low",
+      "module": "phieu-ban"
+    },
+    {
+      "key": "phieu-ban:doc-approve",
+      "label": "Duyệt cuối, ghi sổ",
+      "risk": "low",
+      "module": "phieu-ban"
+    },
+    {
+      "key": "phieu-ban:doc-approve-level-1",
+      "label": "Duyệt cấp 1",
       "risk": "low",
       "module": "phieu-ban"
     },
     {
       "key": "phieu-ban:einvoice-result",
-      "label": "Website báo kết quả phát hành hoá đơn phiếu bán (NT-BH-130 P3) — khoá cài đặt website, phạm vi documents:write; không gán cho người dùng",
+      "label": "Website báo kết quả hoá đơn (khoá máy)",
       "risk": "low",
       "module": "phieu-ban"
     },
     {
       "key": "phieu-ban:order-approve",
-      "label": "Duyệt / từ chối đơn đặt hàng chờ duyệt (vượt hạn mức nợ, nợ quá hạn)",
+      "label": "Duyệt đơn đặt vượt hạn mức nợ",
       "risk": "high",
       "module": "phieu-ban"
     },
@@ -3186,13 +3222,13 @@
     },
     {
       "key": "phieu-ban:wholesale",
-      "label": "Lập / sửa phiếu bán và đơn đặt hàng Loại bán = Bán buôn (NT-BH-079)",
+      "label": "Lập phiếu bán buôn",
       "risk": "high",
       "module": "phieu-ban"
     },
     {
       "key": "phieu-ban:wholesale-adjust",
-      "label": "Lập điều chỉnh, huỷ phiếu bán buôn đã ghi sổ (BH32)",
+      "label": "Điều chỉnh phiếu bán buôn đã ghi sổ",
       "risk": "high",
       "module": "phieu-ban"
     },
@@ -3204,97 +3240,97 @@
     },
     {
       "key": "phieu-ban:write",
-      "label": "Lập, sửa, duyệt, bỏ duyệt phiếu bán / trả hàng nhập tay",
+      "label": "Lập, sửa phiếu bán / trả",
       "risk": "low",
       "module": "phieu-ban"
     },
     {
       "key": "pos:cancel",
-      "label": "Huỷ đơn máy POS đang chờ thanh toán",
+      "label": "Huỷ đơn chờ thanh toán",
       "risk": "low",
       "module": "pos"
     },
     {
       "key": "pos:close-day",
-      "label": "Chốt ngày cửa hàng (BH31): kiểm soát cuối ngày rồi nộp sổ chứng từ máy bán đang chờ của cửa hàng × ngày",
+      "label": "Chốt ngày",
       "risk": "high",
       "module": "pos"
     },
     {
       "key": "pos:close-day-reopen",
-      "label": "Mở lại ngày cửa hàng đã chốt (kế toán trưởng): mở lại báo cáo kiểm soát cuối ngày để kiểm và ghi sổ lại",
+      "label": "Mở lại ngày đã chốt",
       "risk": "high",
       "module": "pos"
     },
     {
       "key": "pos:einvoice-issue",
-      "label": "Hoá đơn POS chờ phát hành (BH27, NT-BH-110 — công tắc BH17): xem, sửa đơn chờ (sổ sửa theo, phiếu thu thêm / chi trả lại phần chênh), bấm phát hành sang website",
+      "label": "Phát hành hoá đơn chờ",
       "risk": "high",
       "module": "pos"
     },
     {
       "key": "pos:einvoice-result",
-      "label": "Website báo kết quả phát hành hoá đơn đơn chờ (NT-BH-110) — khoá cài đặt website, phạm vi documents:write; không gán cho người dùng",
+      "label": "Website báo kết quả hoá đơn (khoá máy)",
       "risk": "low",
       "module": "pos"
     },
     {
       "key": "pos:manual-promo-grant",
-      "label": "Chọn nhân viên máy bán được tặng quà / giảm ngoài CTKM (NT-BH-087, BH18 thẻ Kiểm soát) — người được chọn giảm tay / thêm quà tay trên máy bán, bắt lý do",
+      "label": "Chọn người được giảm / tặng tay",
       "risk": "high",
       "module": "pos"
     },
     {
       "key": "pos:offline-approve",
-      "label": "Duyệt đơn bán lúc mất mạng bị lệch (NT-BH-077: bản khuyến mại cũ, tính lại khác, giá / tổng khác, hết lượt, sai kênh, quá tồn) — xác nhận đã xem, chấp nhận số đã thu",
+      "label": "Duyệt đơn bán lúc mất mạng",
       "risk": "high",
       "module": "pos"
     },
     {
       "key": "pos:online",
-      "label": "Bot bán hàng online (khoá API riêng, NT-BH-109): đọc tồn / giá / CTKM của cửa hàng, đẩy đơn online chờ vào máy bán — không bán, không ghi sổ",
+      "label": "Bot bán hàng online (khoá máy)",
       "risk": "low",
       "module": "pos"
     },
     {
       "key": "pos:online-order-assign",
-      "label": "Chia đơn online cho cửa hàng (người điều phối, NT-BH-147): xem hàng Chờ chia ở BH30, chia / chuyển cửa hàng — kèm pos:report để mở BH30",
+      "label": "Chia đơn online cho cửa hàng",
       "risk": "low",
       "module": "pos"
     },
     {
       "key": "pos:promo-alert-handle",
-      "label": "Xử lý cảnh báo khuyến mại (BH18 thẻ Kiểm soát, NT-BH-092): đánh dấu Đã xem / Đã xử lý / Bỏ qua (bắt ghi chú), chọn nhiều dòng — chỉ có pos:promo-control thì chỉ xem trạng thái / lịch sử; người bị giới hạn cửa hàng chỉ xử lý cảnh báo của cửa hàng mình",
+      "label": "Xử lý cảnh báo khuyến mại",
       "risk": "low",
       "module": "pos"
     },
     {
       "key": "pos:promo-approve",
-      "label": "Duyệt / từ chối chương trình khuyến mại (BH18) — người lập không tự duyệt; duyệt xong màn phát hành vào sổ chính sách",
+      "label": "Duyệt / từ chối chương trình khuyến mại",
       "risk": "high",
       "module": "pos"
     },
     {
       "key": "pos:promo-control",
-      "label": "Xem kiểm soát chương trình khuyến mại (BH18 thẻ Kiểm soát, NT-BH-085): chương trình sắp hết hạn, hạn mức lượt sắp hết, đơn lệch phạm vi chương trình, chiết khấu tay, tặng thiếu quà — người bị giới hạn cửa hàng chỉ thấy cửa hàng mình",
+      "label": "Xem kiểm soát khuyến mại",
       "risk": "low",
       "module": "pos"
     },
     {
       "key": "pos:report",
-      "label": "Xem quản trị bán lẻ máy POS: đơn, phiếu trả, sổ ca, tổng quan, cài đặt bán hàng của mọi chi nhánh (kế toán, quản lý)",
+      "label": "Xem quản trị bán lẻ",
       "risk": "low",
       "module": "pos"
     },
     {
       "key": "pos:return",
-      "label": "Trả hàng / đổi hàng trên máy POS (phiếu trả nối đơn gốc)",
+      "label": "Trả / đổi hàng",
       "risk": "low",
       "module": "pos"
     },
     {
       "key": "pos:return-approve",
-      "label": "Duyệt / từ chối yêu cầu trả hàng quá hạn của máy bán (NT-BH-030) — người gửi không tự duyệt; duyệt xong máy bán mới lập phiếu trả đúng nội dung đã duyệt",
+      "label": "Duyệt / từ chối yêu cầu trả hàng quá hạn của máy bán",
       "risk": "high",
       "module": "pos"
     },
@@ -3306,31 +3342,31 @@
     },
     {
       "key": "pos:sales-channel-delete",
-      "label": "Kênh bán hàng — ngừng dùng kênh (thay cho xoá: kênh đã dùng không xoá, ECP-13; NT-BH-031)",
+      "label": "Kênh bán hàng — ngừng dùng kênh",
       "risk": "low",
       "module": "pos"
     },
     {
       "key": "pos:sales-channel-update",
-      "label": "Kênh bán hàng — sửa tên / loại online-offline / thứ tự, dùng lại kênh đã ngừng (NT-BH-031)",
+      "label": "Kênh bán hàng",
       "risk": "low",
       "module": "pos"
     },
     {
       "key": "pos:sell",
-      "label": "Bán hàng trên máy POS: khởi động màn bán, xin số phiếu, gửi đơn, xem / tra đơn, tìm khách",
+      "label": "Bán hàng trên máy POS",
       "risk": "low",
       "module": "pos"
     },
     {
       "key": "pos:settings-read",
-      "label": "Website đọc cài đặt bán hàng an toàn (NT-BH-139: hạn trả, trả khác shop, công tắc tính năng máy bán) — khoá cài đặt website, phạm vi documents:write; không gán cho người dùng",
+      "label": "Website đọc cài đặt bán hàng (khoá máy)",
       "risk": "low",
       "module": "pos"
     },
     {
       "key": "pos:shift-deposit-confirm",
-      "label": "Ghi số thực nhận phiếu nộp tiền của ca bán (BL-07): nối phiếu nộp cũ không mã ca vào ca, lệch thì lập hồ sơ ngoại lệ",
+      "label": "Xác nhận tiền nộp ca",
       "risk": "high",
       "module": "pos"
     },
@@ -3342,7 +3378,7 @@
     },
     {
       "key": "quy:bank-credit-cancel",
-      "label": "Huỷ giấy báo có (thu tiền gửi)",
+      "label": "Huỷ giấy báo có",
       "risk": "low",
       "module": "quy"
     },
@@ -3372,7 +3408,7 @@
     },
     {
       "key": "quy:bank-debit-cancel",
-      "label": "Huỷ giấy báo nợ (chi tiền gửi)",
+      "label": "Huỷ giấy báo nợ",
       "risk": "low",
       "module": "quy"
     },
@@ -3414,7 +3450,7 @@
     },
     {
       "key": "quy:customer-receipt-create",
-      "label": "Lập / sửa phiếu thu tiền khách hàng (cửa nạp chứng từ)",
+      "label": "Lập phiếu thu tiền khách hàng",
       "risk": "low",
       "module": "quy"
     },
@@ -3432,7 +3468,7 @@
     },
     {
       "key": "quy:fund-transfer-create",
-      "label": "Lập / sửa phiếu chuyển tiền (cửa nạp chứng từ)",
+      "label": "Lập phiếu chuyển tiền",
       "risk": "low",
       "module": "quy"
     },
@@ -3444,7 +3480,7 @@
     },
     {
       "key": "quy:internal-transfer-create",
-      "label": "Lập phiếu chuyển tiền nội bộ (cấp vốn, trả nợ nội bộ)",
+      "label": "Lập phiếu chuyển tiền nội bộ",
       "risk": "low",
       "module": "quy"
     },
@@ -3702,7 +3738,7 @@
     },
     {
       "key": "quy:supplier-payment-create",
-      "label": "Lập / sửa phiếu chi trả nhà cung cấp (cửa nạp chứng từ)",
+      "label": "Lập phiếu chi trả nhà cung cấp",
       "risk": "low",
       "module": "quy"
     },
@@ -3714,19 +3750,19 @@
     },
     {
       "key": "tai-san:asset-card-create",
-      "label": "Thẻ tài sản (tăng / giảm TSCĐ): Thêm / nhập Excel",
+      "label": "Thẻ tài sản: Thêm / nhập Excel",
       "risk": "low",
       "module": "tai-san"
     },
     {
       "key": "tai-san:asset-card-delete",
-      "label": "Thẻ tài sản (tăng / giảm TSCĐ): Xoá thẻ chưa trích",
+      "label": "Thẻ tài sản: Xoá thẻ chưa trích",
       "risk": "low",
       "module": "tai-san"
     },
     {
       "key": "tai-san:asset-card-post",
-      "label": "Thẻ tài sản (tăng / giảm TSCĐ): Lập chứng từ ghi tăng / điều chuyển",
+      "label": "Lập chứng từ ghi tăng / điều chuyển",
       "risk": "low",
       "module": "tai-san"
     },
@@ -3738,7 +3774,7 @@
     },
     {
       "key": "tai-san:asset-card-update",
-      "label": "Thẻ tài sản (tăng / giảm TSCĐ): Sửa (cả ghi giảm, tạm ngừng, ảnh)",
+      "label": "Thẻ tài sản: Sửa",
       "risk": "low",
       "module": "tai-san"
     },
@@ -3756,19 +3792,19 @@
     },
     {
       "key": "tai-san:asset-event-create",
-      "label": "Biến động tài sản (đánh giá lại, điều chuyển, kiểm kê): Thêm sự kiện",
+      "label": "Biến động tài sản: Thêm sự kiện",
       "risk": "low",
       "module": "tai-san"
     },
     {
       "key": "tai-san:asset-event-delete",
-      "label": "Biến động tài sản (đánh giá lại, điều chuyển, kiểm kê): Xoá sự kiện",
+      "label": "Biến động tài sản: Xoá sự kiện",
       "risk": "low",
       "module": "tai-san"
     },
     {
       "key": "tai-san:asset-event-read",
-      "label": "Biến động tài sản (đánh giá lại, điều chuyển, kiểm kê): Xem",
+      "label": "Biến động tài sản: Xem",
       "risk": "low",
       "module": "tai-san"
     },
@@ -3804,13 +3840,13 @@
     },
     {
       "key": "tai-san:depreciation-calculate",
-      "label": "Tính khấu hao, phân bổ: Tính khấu hao và ghi sổ",
+      "label": "Tính khấu hao và ghi sổ",
       "risk": "low",
       "module": "tai-san"
     },
     {
       "key": "tai-san:depreciation-manual-update",
-      "label": "Tính khấu hao, phân bổ: Sửa tay số trích",
+      "label": "Sửa tay số trích",
       "risk": "low",
       "module": "tai-san"
     },
@@ -3858,7 +3894,7 @@
     },
     {
       "key": "thue:authority-invoice-import",
-      "label": "Hoá đơn từ cơ quan thuế: Nhập hoá đơn từ cổng",
+      "label": "Nhập hoá đơn từ cổng thuế",
       "risk": "low",
       "module": "thue"
     },
@@ -3870,7 +3906,7 @@
     },
     {
       "key": "thue:authority-invoice-reference",
-      "label": "Hoá đơn từ cơ quan thuế: Chuyển thành chứng từ tham chiếu",
+      "label": "Chuyển thành chứng từ tham chiếu",
       "risk": "low",
       "module": "thue"
     },
@@ -3882,7 +3918,7 @@
     },
     {
       "key": "thue:cit-finalization-save",
-      "label": "Quyết toán thuế TNDN: Lưu tờ khai",
+      "label": "Lưu tờ khai quyết toán",
       "risk": "low",
       "module": "thue"
     },
@@ -3894,7 +3930,7 @@
     },
     {
       "key": "thue:long-term-classification-save",
-      "label": "Phân loại dài hạn (B01): Lưu phần dài hạn",
+      "label": "Lưu phần dài hạn",
       "risk": "low",
       "module": "thue"
     },
@@ -3972,7 +4008,7 @@
     },
     {
       "key": "thue:risky-invoice-update",
-      "label": "Cảnh báo hoá đơn rủi ro: Thêm / sửa người nộp thuế rủi ro",
+      "label": "Cảnh báo hoá đơn rủi ro",
       "risk": "low",
       "module": "thue"
     },
@@ -4008,13 +4044,13 @@
     },
     {
       "key": "thue:vat-flag-clear",
-      "label": "Bỏ tích Xuất VAT: đổi ô Xuất VAT trên dòng đơn mua, chính sách mua, đơn bán, chính sách bán (cả Mua và Bán)",
+      "label": "Bỏ tích Xuất VAT",
       "risk": "high",
       "module": "thue"
     },
     {
       "key": "thue:vat-return-accept",
-      "label": "Khai thuế GTGT: Đánh dấu cơ quan thuế chấp nhận",
+      "label": "Đánh dấu cơ quan thuế chấp nhận",
       "risk": "low",
       "module": "thue"
     },
@@ -4032,19 +4068,19 @@
     },
     {
       "key": "thue:vat-return-save",
-      "label": "Khai thuế GTGT: Lưu tờ khai",
+      "label": "Lưu tờ khai GTGT",
       "risk": "low",
       "module": "thue"
     },
     {
       "key": "thue:vat-return-supplement",
-      "label": "Khai thuế GTGT: Lập tờ khai bổ sung",
+      "label": "Lập tờ khai bổ sung",
       "risk": "low",
       "module": "thue"
     },
     {
       "key": "tra-cuu:exception-manage",
-      "label": "Hồ sơ ngoại lệ — mở hồ sơ, giao người và hạn, đóng, mở lại",
+      "label": "Mở, giao, đóng hồ sơ ngoại lệ",
       "risk": "low",
       "module": "tra-cuu"
     },
@@ -4056,13 +4092,13 @@
     },
     {
       "key": "tra-cuu:exception-work",
-      "label": "Hồ sơ ngoại lệ — nhận việc, ghi chú, giải trình kèm bằng chứng, kiểm tra lại",
+      "label": "Nhận việc, giải trình hồ sơ ngoại lệ",
       "risk": "low",
       "module": "tra-cuu"
     },
     {
       "key": "trace3:uid-cancel",
-      "label": "VnUid — huỷ",
+      "label": "Huỷ VnUid",
       "risk": "high",
       "module": "trace3"
     },
@@ -4086,25 +4122,25 @@
     },
     {
       "key": "voucher:read",
-      "label": "Xem voucher: đợt phát, mã, tra cứu mã đã dùng ở đơn nào, báo cáo",
+      "label": "Xem voucher",
       "risk": "low",
       "module": "voucher"
     },
     {
       "key": "voucher:use",
-      "label": "Dùng voucher của khách khi bán (máy bán, BH10): xem voucher còn hạn của khách, kiểm mã — vé thu ngân cần quyền này",
+      "label": "Dùng voucher khi bán",
       "risk": "low",
       "module": "voucher"
     },
     {
       "key": "voucher:write",
-      "label": "Lập / sửa / ngừng đợt phát voucher, sinh / nạp mã gắn khách, thu hồi mã",
+      "label": "Lập, sửa đợt phát voucher",
       "risk": "low",
       "module": "voucher"
     },
     {
       "key": "xuat-dieu-chinh:voucher-cancel",
-      "label": "Phiếu xuất điều chỉnh — huỷ (bút toán đảo)",
+      "label": "Huỷ phiếu xuất điều chỉnh",
       "risk": "high",
       "module": "xuat-dieu-chinh"
     },
@@ -4297,7 +4333,6 @@
       "mua-hang:document-print",
       "mua-hang:document-read",
       "mua-hang:document-submit",
-      "mua-hang:document-unapprove",
       "mua-hang:document-update",
       "mua-hang:gift-read",
       "mua-hang:invoice-match-export",

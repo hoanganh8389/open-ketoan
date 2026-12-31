@@ -12,7 +12,7 @@
 
 ## Bước 1 — Biên bản kiểm kê
 1. Bấm **+ Thêm**: chọn chi nhánh, kho kiểm, ngày kiểm kê, kho cách ly, mục đích.
-2. **Lấy số tồn**: điền mọi mặt hàng × lô có tồn hoặc có phát sinh trong tháng, cột *Theo sổ* tính đến hết ngày kiểm kê.
+2. **Lấy số tồn**: điền mọi mặt hàng × lô có tồn hoặc có phát sinh trong tháng, cột *Theo sổ* tính đến hết ngày kiểm kê, **đã trừ đơn máy bán đang chờ chốt ngày** (đúng lô sẽ xuất khi chốt). Dòng do nhiệm vụ kiểm kê gửi sang giữ nguyên tồn chụp lúc đếm và số đếm. <!-- [2026-12-23 02:23 PM kiennt] NT-KHO-020 (đóng góp) -->
 3. Nhập *Theo kiểm kê*, *Không đủ chất lượng* (hàng kém hoặc mất phẩm chất: hỏng, móp, hết hạn…), *HSD thực tế* — gõ tay hoặc **Nhập kết quả từ Excel** <!-- [2026-11-27 kiennt] NT-KHO-007 -->
    (cột: Mã hàng · Số lô · Số kiểm kê · Không đủ chất lượng · HSD thực tế; tệp mẫu cũ có hai cột Kém PC · Mất PC vẫn nhận, cộng lại). Lô chưa có của mã đã có → thêm dòng *lô mới*.
    **Ô quét** cạnh *+ Thêm dòng* <!-- [2026-12-17 09:30 PM kiennt] NT-KHO-017 (đóng góp) -->: quét mã vạch hoặc gõ mã hàng / mã hàng NCC rồi Enter.

@@ -8,13 +8,13 @@ import { RolesTab } from './RolesTab';
 import { UsersTab } from './UsersTab';
 import { NhatKyTab } from './NhatKyTab';
 import { DanhMucQuyenTab } from './DanhMucQuyenTab';
-import { TrinhDuyetTab } from './TrinhDuyetTab'; // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — thẻ Trình duyệt chứng từ (đóng góp) // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — thẻ Danh mục quyền (đóng góp)
+import { QuyTrinhDuyetTab } from './QuyTrinhDuyetTab'; // [2026-12-30 02:44 PM Nguyễn Văn Thủy] APPROVAL-FLOW — thẻ Quy trình duyệt (đóng góp)
 
 type Tab = 'nguoi-dung' | 'vai-tro' | 'trinh-duyet' | 'danh-muc-quyen' | 'nhat-ky';
 const TABS: { key: Tab; label: string }[] = [
   { key: 'nguoi-dung', label: 'Danh sách tài khoản' },
   { key: 'vai-tro', label: 'Danh sách vai trò' },
-  { key: 'trinh-duyet', label: 'Trình duyệt chứng từ' },
+  { key: 'trinh-duyet', label: 'Quy trình duyệt' },
   { key: 'danh-muc-quyen', label: 'Danh mục quyền' },
   { key: 'nhat-ky', label: 'Nhật ký' },
 ];
@@ -33,7 +33,7 @@ export function PhanQuyenPage() {
           <button key={t.key} type="button" className={`btn${tab === t.key ? ' btn-primary' : ''}`} style={{ fontSize: 14.5, fontWeight: 600, padding: '7px 18px' }} onClick={() => setTab(t.key)}>{t.label}</button>
         ))}
       </div>
-      {tab === 'vai-tro' ? <RolesTab /> : tab === 'trinh-duyet' ? <TrinhDuyetTab /> : tab === 'danh-muc-quyen' ? <DanhMucQuyenTab /> : tab === 'nhat-ky' ? <NhatKyTab /> : <UsersTab initialUserId={urlParam('user')} />}
+      {tab === 'vai-tro' ? <RolesTab /> : tab === 'trinh-duyet' ? <QuyTrinhDuyetTab /> : tab === 'danh-muc-quyen' ? <DanhMucQuyenTab /> : tab === 'nhat-ky' ? <NhatKyTab /> : <UsersTab initialUserId={urlParam('user')} />}
     </div>
   );
 }

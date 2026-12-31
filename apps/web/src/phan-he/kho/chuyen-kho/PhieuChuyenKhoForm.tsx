@@ -11,6 +11,7 @@
  */
 // [2026-12-08 kiennt] NT-KHO-009 — khung phiếu chung: hộp toàn màn (xem trước, Sửa mới sửa), Thông tin phiếu · Hàng hoá (BangDong) · Đính kèm · Lịch sử;
 //   tiêu đề chỉ loại phiếu + số; hỏi / báo bằng hoiXacNhan / hoiNhap / thongBao (đóng góp)
+import { laMaZ } from '@ketoan/contracts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useT } from '@bizcity/web-shell/i18n';
 import { useQuery } from '@tanstack/react-query';
@@ -100,13 +101,14 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
   const soDuKienCk = soDuKienQ.data?.docNo ?? '';
   // [2026-12-12 03:30 PM Nguyễn Văn Thủy] TACHZ — tồn ĐÚNG LOẠI từng dòng: phiếu Z / dòng tích Z dùng tồn Z, dòng thường dùng tồn có hoá đơn; vượt tồn tính theo loại (đóng góp)
   // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: dòng không hoá đơn = dòng bỏ tích Xuất VAT (thay cột Z) (đóng góp)
-  const loaiDong = (l: CkLine) => (zNay || khongHdSkus.includes(l.sku) || l.xuatVat === false ? 'z' : 'hd');
+  // [2026-12-31 09:14 AM Nguyễn Văn Thủy] MA-Z — Xuất VAT theo mã hàng, không chỉnh tay (mã đuôi Z = không hoá đơn) (đóng góp)
+  const loaiDong = (l: CkLine) => (zNay || khongHdSkus.includes(l.sku) || laMaZ(l.sku) ? 'z' : 'hd');
   const tonLoai = (l: CkLine) => (stock[l.sku] === undefined ? undefined : loaiDong(l) === 'z' ? stockZ[l.sku] ?? 0 : (stock[l.sku] ?? 0) - (stockZ[l.sku] ?? 0));
   const usedBySku = useMemo(() => { const m = new Map<string, number>(); for (const l of v.lines) { const k = `${l.sku}|${loaiDong(l)}`; m.set(k, round4((m.get(k) ?? 0) + (l.qty || 0))); } return m; }, [v.lines, zNay, khongHdSkus]); // eslint-disable-line react-hooks/exhaustive-deps
   const overLines = v.lines.filter((l) => { const t = tonLoai(l); return t !== undefined && (usedBySku.get(`${l.sku}|${loaiDong(l)}`) ?? 0) > t; });
   const over = [...new Set(overLines.map((l) => `${l.sku}|${loaiDong(l)}`))];
   const overText = (k: string) => { const [sku, loai] = k.split('|'); const l = v.lines.find((x) => x.sku === sku && loaiDong(x) === loai)!; return `${sku} ${loai === 'z' ? '(Z)' : ''} cần ${qtyText(usedBySku.get(k))}, tồn ${loai === 'z' ? 'không hoá đơn' : 'có hoá đơn'} ${qtyText(tonLoai(l))}`; };
-  const soDongKhongXuat = zNay ? 0 : v.lines.filter((l) => l.xuatVat === false && l.sku).length;
+  const soDongKhongXuat = zNay ? 0 : v.lines.filter((l) => l.sku && laMaZ(l.sku)).length;
   // [2026-11-27 kiennt] NT-KHO-003 — công tắc bizcity.kho.negative_stock (HT13): block = không duyệt xuất được khi vượt tồn (máy chủ cũng
   // chặn — KHO_STOCK_SHORT); allow_warn (mặc định) = hỏi lại như cũ. Lưu nháp không trừ tồn nên vẫn ghi được (đóng góp)
   const xuatAmQ = useQuery({ queryKey: ['setting', 'bizcity.kho.negative_stock', v.docDate], staleTime: 60_000,
@@ -220,7 +222,6 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
   const khoa = readOnly || viewing;
   const nhanHang = !isNew && (value.status === 'shipped' || value.status === 'receiving') && !adj && onReceive;
   const tomTatTrangThai = draftLike ? '' : value.status === 'shipped' ? `Đã xuất ${viDate(value.docDate)}, chờ nhận` : value.status === 'receiving' ? `Đang nhận: ${value.receipts?.filter((x) => x.kind === 'receipt').length ?? 1} lần, lần cuối ${viDate(value.receivedDate)}, còn chờ ${value.pendingQty ?? ''}` : value.status === 'received' ? `Đã nhận ${viDate(value.receivedDate)}${value.receivedBy ? ` · ${value.receivedBy}` : ''}${value.receivedNote ? ` · ${value.receivedNote}` : ''}` : value.receivedNote || '';
-  const lapDieuChinh = async () => { const r = await ask(value.status === 'received' ? 'Đề nghị điều chỉnh hai đầu' : 'Lập điều chỉnh'); if (r) doAct(() => ckApi.adjust(value.id, r)); };
   const duyetDieuChinh = async () => {
     if (value.einvoice) { const no = await ask(`Phiếu XK-VCNB điện tử ${value.einvoice.no} đã phát hành`, 'Số phiếu thay thế / điều chỉnh', 1); if (!no) return; doAct(() => ckApi.adjustApprove(value.id, { no, serial: value.einvoice?.serial })); }
     else doAct(() => ckApi.adjustApprove(value.id));
@@ -236,7 +237,6 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
       <span className="hop-chan-trai">
         {!isNew && <span data-view-ok><PrintButton screen="KHO01" templates={TRADE_TEMPLATES.transfer!} title="In phiếu theo nội dung đã ghi (sửa xong bấm Ghi rồi mới in)" getDocs={() => [toPrintDoc(value)]} /></span>}
         {posted && !adj && <>
-          {quyen.adjust && <button className="btn" data-view-ok disabled={saving} title={saving ? 'Đang ghi…' : value.status === 'received' ? 'Phiếu đã nhận: sửa phiếu phải điều chỉnh cả hai đầu, bên nhận xác nhận rồi mới duyệt' : 'Phiếu đã duyệt xuất: lập điều chỉnh để sửa — đầu nhận bị khoá nhận tới khi duyệt'} onClick={() => void lapDieuChinh()}>{value.status === 'received' ? 'Đề nghị điều chỉnh hai đầu' : 'Lập điều chỉnh'}</button>}
           {quyen.update && !value.einvoice && <button className="btn" data-view-ok disabled={saving} title={saving ? 'Đang ghi…' : 'Ghi số phiếu xuất kho kiêm vận chuyển nội bộ điện tử đã phát hành'} onClick={() => void ghiSoDienTu()}>Ghi số phiếu điện tử</button>}
         </>}
         {adj && quyen.adjust && <button className="btn" disabled={saving} title={saving ? 'Đang ghi…' : 'Bỏ thay đổi, phiếu về bản đã duyệt; sổ không đổi'} onClick={() => void huyDieuChinh()}>Huỷ điều chỉnh</button>}
@@ -325,8 +325,8 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
             // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: cột Z đổi thành cột "Xuất VAT" như phân hệ Mua / Bán — tích (mặc định) = hàng có hoá đơn; bỏ tích = chuyển hàng không hoá đơn
             //   (tồn Z), ghi xong tách sang phiếu số + "Z". Phiếu chuyển kho Z thì mọi dòng bỏ tích, khoá (đóng góp)
             { key: 'xuatvat', ten: t('ketoan:vat.export'), title: zNay ? t('ketoan:vat.transfer_z_all') : t('ketoan:vat.transfer_col_tip'),
-              o: (l: Dg, i: number) => <input type="checkbox" checked={!(zNay || l.xuatVat === false || khongHdSkus.includes(l.sku))} disabled={zNay || readOnly || !draftLike || !l.sku || khongHdSkus.includes(l.sku)}
-                title={zNay ? t('ketoan:vat.transfer_z_fixed') : khongHdSkus.includes(l.sku) ? t('ketoan:vat.transfer_no_purchase_invoice') : !draftLike ? t('ketoan:vat.split_draft_only') : l.xuatVat === false ? t('ketoan:vat.line_no_vat_split') : t('ketoan:vat.line_with_invoice')} onChange={(e) => setLine(i, { xuatVat: e.target.checked ? undefined : false })} /> },
+              o: (l: Dg, i: number) => <input type="checkbox" checked={!(zNay || laMaZ(l.sku) || khongHdSkus.includes(l.sku))} disabled
+                title={zNay ? t('ketoan:vat.transfer_z_fixed') : khongHdSkus.includes(l.sku) ? t('ketoan:vat.transfer_no_purchase_invoice') : laMaZ(l.sku) ? t('ketoan:vat.z_item_locked') : t('ketoan:vat.item_code_locked')} onChange={() => undefined} /> },
             { key: 'ton', ten: 'Tồn', so: true, title: `Tồn ĐÚNG LOẠI của dòng ở ${v.fromBranchCode || 'chi nhánh xuất'}${fromWh ? ` · ${fromWh}` : ''} ngày ${viDate(v.docDate)} (không tính phiếu này): dòng thường = tồn có hoá đơn, dòng Z = tồn không hoá đơn. Đỏ = vượt tồn`,
               oClass: (l) => (over.includes(`${l.sku}|${loaiDong(l)}`) ? 'ck-over' : undefined),
               oTitle: (l) => (stock[l.sku] === undefined ? undefined : `${loaiDong(l) === 'z' ? 'Tồn không hoá đơn (Z)' : 'Tồn có hoá đơn'}: ${qtyText(tonLoai(l))} — tổng tồn ${qtyText(stock[l.sku])} = có HĐ ${qtyText((stock[l.sku] ?? 0) - (stockZ[l.sku] ?? 0))} + Z ${qtyText(stockZ[l.sku] ?? 0)}${over.includes(`${l.sku}|${loaiDong(l)}`) ? ` · cả phiếu chuyển ${qtyText(usedBySku.get(`${l.sku}|${loaiDong(l)}`))}` : ''}`),

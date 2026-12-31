@@ -11,7 +11,7 @@
  */
 import { sql } from 'kysely';
 import { z } from 'zod';
-import { ingestDocumentSchema, type IngestDocument } from '@ketoan/contracts';
+import { ingestDocumentSchema, OPENING_STOCK_COUNTER, type IngestDocument } from '@ketoan/contracts';
 import { toNumber, type Db } from '../../db/client.js';
 import type { AuthContext } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
@@ -255,6 +255,8 @@ export async function reconcileApply(trx: Db, auth: AuthContext, body: StockInpu
       const raw = {
         docType: 'stock_adjustment', direction: 'mixed', docKey: `khoi-dau:can-ton:${w.branchCode}:${w.warehouseCode}:${stamp}:${part}`, version: 1, branchCode: w.branchCode, docNo, docDate: body.docDate,
         description: body.note || `Cân tồn theo tệp tồn kho (dữ liệu khởi đầu) — kho ${w.warehouseCode}`, sourceSystem: 'erp',
+        // [2026-12-30 06:22 PM Nguyễn Văn Thủy] TON-DAU — cân tồn đầu kỳ: đối ứng chính TK hàng tồn (giá trị đã có ở số dư đầu kỳ) (đóng góp)
+        extra: { counterAccount: OPENING_STOCK_COUNTER },
         lines: chunk.map((l, i) => ({ lineKey: `L${i + 1}`, sku: l.sku, name: l.name, unit: l.unit, qty: l.diff, amount: 0, warehouseCode: w.warehouseCode })), totals: { total: 0 },
       };
       const parsed = ingestDocumentSchema.safeParse(raw);

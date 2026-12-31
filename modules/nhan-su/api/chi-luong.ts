@@ -15,11 +15,11 @@
 // [2026-12-16 01:45 PM khanhtd] PHASE-044 — G02 (S044-15): bỏ chi lương trực tiếp — chi lương còn lại chỉ qua lệnh chi; xuất hàm dùng chung cho api/lenh-chi.ts (đóng góp)
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import { LEDGER } from '@ketoan/ledger-port';
-import { advanceMax, bankHoldDays, settingText, type SettingName } from './cai-dat.js';
+import { advanceMax, bankHold, settingText, type SettingName } from './cai-dat.js';
 import { advanceBasis } from './cong-tam-ung.js';
-import { advanceCap, bankHoldBlocks, bankHoldUntil } from './domain/tam-ung.js';
+import { advanceCap, bankHoldBlocks, bankHoldUntil, type BankHold } from './domain/tam-ung.js';
 import { REMIT_LABEL, buildPaymentDoc, paidByRemit, remitDue, salaryDue, type LineResult, type RemitKind } from './domain/so-sach.js';
-import { assertBranch, oneBlock, scopeOf, vnToday } from './service.js';
+import { assertBranch, oneBlock, scopeOf, vnToday, chiNhanhHoi } from './service.js';
 import { getEmployee, getRun, openRun, postingLines, runLines, setRunState, type EmployeeRow, type RunRow, type Tx } from './store.js';
 import { settlementOf } from './store-qt.js';
 import {
@@ -82,13 +82,13 @@ export type Finding = { field: string; code: string; title: string; level: 'bloc
  * NS_CHI_BANK_HOLD. Tiền mặt (ngoại lệ) không kiểm.
  */
 // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 (S044-16): chặn chi chuyển khoản khi thiếu số tài khoản / vừa đổi số tài khoản (đóng góp)
-export function bankFindings(emp: EmployeeRow, method: PayMethod, payDate: string, holdDays: number, field: string): Finding[] {
+export function bankFindings(emp: EmployeeRow, method: PayMethod, payDate: string, hold: BankHold, field: string): Finding[] {
   if (method !== 'bank') return [];
   if (!emp.bank_account?.trim()) {
     return [{ field, code: 'NS_CHI_BANK_MISSING', title: `${emp.code}: chưa có số tài khoản đã duyệt trên hồ sơ — thêm số tài khoản (chờ duyệt) hoặc chi tiền mặt`, level: 'block' }];
   }
-  if (bankHoldBlocks(emp.bank_changed_on, payDate, holdDays)) {
-    return [{ field, code: 'NS_CHI_BANK_HOLD', title: `${emp.code}: số tài khoản vừa đổi ngày ${emp.bank_changed_on} — chi chuyển khoản được từ ngày ${bankHoldUntil(emp.bank_changed_on!, holdDays)} (cài đặt NSU09)`, level: 'block' }];
+  if (bankHoldBlocks(emp.bank_changed_on, payDate, hold)) {
+    return [{ field, code: 'NS_CHI_BANK_HOLD', title: `${emp.code}: số tài khoản vừa đổi ngày ${emp.bank_changed_on} — chi chuyển khoản được từ ngày ${bankHoldUntil(emp.bank_changed_on!, hold)} (cài đặt NSU09)`, level: 'block' }];
   }
   return [];
 }
@@ -108,7 +108,7 @@ export const throwFindings = (f: Finding[], many: string) => {
 // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G07 (S044-20): tạm ứng nhiều người, chặn vượt công đã làm, chặn người có quyết định nghỉ việc (đóng góp)
 async function advance(ctx: ActionContext, i: AdvanceManyInput, single: boolean) {
   const reason = reasonOf(i.reasonCode, await settingText(ctx, 'reasonSalaryPayment'), 'tạm ứng lương', 'reasonSalaryPayment');
-  const holdDays = await bankHoldDays(ctx);
+  const hold = await bankHold(ctx);
   const max = await advanceMax(ctx);
   const method: PayMethod = i.method ?? 'bank';
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(i.period)) throw oneBlock('period', 'NS_BL_PERIOD', 'Kỳ lương không đúng dạng YYYY-MM');
@@ -146,7 +146,7 @@ async function advance(ctx: ActionContext, i: AdvanceManyInput, single: boolean)
         f.push({ field: single ? 'period' : at('employeeId'), code: 'NS_CHI_RUN_LOCKED', title: `Bảng lương kỳ ${i.period} của ${emp.branch_code} đã gửi duyệt / ghi sổ — tạm ứng mới thuộc kỳ sau, hoặc trả bảng về nháp`, level: 'block' });
         continue;
       }
-      if (!worked.has(emp.branch_code)) worked.set(emp.branch_code, await advanceBasis(tx, i.period, emp.branch_code, i.payDate));
+      if (!worked.has(emp.branch_code)) worked.set(emp.branch_code, await advanceBasis(tx, i.period, emp.branch_code, i.payDate, hold.holidays));
       const w = worked.get(emp.branch_code);
       if (!w || (w.manual && !w.byEmp.has(emp.id))) {
         f.push({ field: single ? 'period' : at('employeeId'), code: 'NS_CHI_ADV_NO_TIMESHEET', title: `Kỳ ${i.period} của ${emp.branch_code} chưa có bảng công, chưa nhập công của ${emp.code} — lập bảng công (NSU06), hoặc nhập công ở bảng lương nháp (NSU04) rồi bấm Tính lại`, level: 'block' });
@@ -167,7 +167,7 @@ async function advance(ctx: ActionContext, i: AdvanceManyInput, single: boolean)
           title: `${emp.code}: tạm ứng ${before ? `${before} đã có + ` : ''}${it.amount} vượt trần ${max} mỗi người mỗi kỳ (cài đặt NSU09) — còn tạm ứng được ${Math.max(0, (c(max) - c(before)) / 100)}` });
         continue;
       }
-      f.push(...bankFindings(emp, method, i.payDate, holdDays, at('employeeId')));
+      f.push(...bankFindings(emp, method, i.payDate, hold, at('employeeId')));
       rows.push({ emp, amount: it.amount });
     }
     throwFindings(f, `Có ${f.length} dòng tạm ứng chưa đúng — xem từng dòng được đánh dấu`);
@@ -321,7 +321,7 @@ export async function nopCoQuan(ctx: ActionContext, i: RemitInput) {
 // ── Danh sách, huỷ ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export async function dsPhieuChi(ctx: ActionContext, i: { runId?: string; period?: string; kind?: PaymentKind; employeeId?: string; all?: boolean; branchCodes?: string }) {
-  const asked = i.branchCodes ? i.branchCodes.split(',').map((s) => s.trim()).filter(Boolean) : null;
+  const asked = chiNhanhHoi(i.branchCodes);
   return ctx.data.module(async (tx) => {
     const items = (await listPayments(tx, { ...i, branches: scopeOf(ctx, asked) })).map(toPayment);
     return { items, count: items.length };

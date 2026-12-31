@@ -182,7 +182,7 @@ export async function insuredContracts(tx: Tx, branches: readonly string[], from
            (CASE WHEN c.salary_type = 'net' THEN c.ins_salary ELSE c.base_salary END)::text AS base_salary,
            (CASE WHEN c.salary_type = 'net' THEN 0 ELSE c.ins_allowance END)::text AS ins_allowance
       FROM mod_nhan_su.contracts c JOIN mod_nhan_su.employees e ON e.id = c.employee_id
-     WHERE e.branch_code = ANY(${[...branches]}) AND c.insured AND c.status IN ('running', 'terminated')
+     WHERE e.branch_code = ANY(${[...branches]}) AND c.insured AND c.kind <> 'probation' AND c.status IN ('running', 'terminated') -- F1 (R35)
        AND c.start_date <= ${to}::date AND COALESCE(c.ended_on, c.end_date, '9999-12-31'::date) >= ${from}::date
      ORDER BY e.code, c.start_date`.execute(tx)).rows;
 }

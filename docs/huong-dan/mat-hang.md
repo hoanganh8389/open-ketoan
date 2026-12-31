@@ -33,6 +33,7 @@ Thẻ này **chỉ** khai đơn vị tính và quy đổi. Giá bán ở thẻ *
 - Trên đơn đặt và phiếu nhập, dòng hàng ghi đúng ĐVT trung gian (Lốc, Thùng) NCC giao. Chỉ khi ghi kho phần mềm mới quy về ĐVT nhỏ nhất.
 - **Bán chính** / **Mua mặc định**: bấm nút **Bán** / **Mua** trên dòng ĐVT.
 - Nút **+ Lốc, + Thùng…** để thêm nhanh. Dòng tô đỏ là dòng chưa đủ thông tin (trùng tên, chưa nhập quy đổi).
+- **Nhập Excel** (DM10 → Nhập Excel) <!-- [2026-12-30 02:55 PM Võ Hoàng] NGHIEM-THU — NT-DM-034 (đóng góp) -->: cột **ĐVT** là ĐVT nhỏ nhất, cột **Quy đổi ĐVT** ghi `Thùng=24; Lốc=6`. Mã đã có mà tệp ghi ĐVT khác: mã **chưa có nhập xuất** thì đổi được (giá bán, giá mua NCC theo ĐVT cũ chuyển sang ĐVT mới; ĐVT quy đổi giữ tỉ lệ); mã đã có nhập xuất thì báo lỗi, đổi ở form này.
 
 ### 2b. Giá bán (cấu hình bán hàng)
 

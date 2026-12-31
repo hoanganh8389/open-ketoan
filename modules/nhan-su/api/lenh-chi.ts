@@ -13,11 +13,12 @@
 // [2026-12-16 01:55 PM khanhtd] PHASE-044 — G02 (S044-15): lệnh chi lương duyệt hai cấp, ghi sổ khi đã chuyển (đóng góp)
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import { LEDGER } from '@ketoan/ledger-port';
-import { bankHoldDays, settingText } from './cai-dat.js';
+import { bankHold, settingText, soCapDuyet } from './cai-dat.js';
 import { bankFindings, c, dueOf, isDay, post, postedRun, reasonOf, syncPaid, throwFindings, type Finding, type Pending } from './chi-luong.js';
 import { buildPaymentDoc } from './domain/so-sach.js';
+import type { BankHold } from './domain/tam-ung.js';
 import { ORDER_FLOW, planStep } from './quy-trinh.js';
-import { assertBranch, oneBlock, scopeOf, vnToday } from './service.js';
+import { assertBranch, oneBlock, scopeOf, vnToday, chiNhanhHoi } from './service.js';
 import { getEmployee, getRun, type EmployeeRow, type RunRow, type Tx } from './store.js';
 import { cancelPayment, getPayment, insertPayment, setLedgerStatus, toPayment, type PayMethod } from './store-chi.js';
 import {
@@ -36,14 +37,14 @@ const view = async (tx: Tx, o: OrderRow) => ({ ...toOrder(o, label), lines: (awa
  */
 export async function goiYLenhChi(ctx: ActionContext, i: { id: string; payDate?: string }) {
   const payDate = i.payDate && isDay(i.payDate) ? i.payDate : vnToday();
-  const holdDays = await bankHoldDays(ctx);
+  const hold = await bankHold(ctx);
   return ctx.data.module(async (tx) => {
     const run = await postedRun(ctx, tx, i.id);
     const open = await openOrderOf(tx, run.id);
     const rows = [];
     for (const d of (await dueOf(tx, run)).salary) {
       const emp = (await getEmployee(tx, d.employeeId))!;
-      const check = bankFindings(emp, 'bank', payDate, holdDays, 'employeeId');
+      const check = bankFindings(emp, 'bank', payDate, hold, 'employeeId');
       rows.push({
         employeeId: d.employeeId, employeeCode: d.employeeCode, employeeName: emp.full_name, bankAccount: emp.bank_account, bankName: emp.bank_name,
         net: d.net, advance: (c(d.manualAdvance) + c(d.recordedAdvance)) / 100, settlement: d.settlement, benefit: d.benefit, paid: d.paid, due: d.due,
@@ -72,7 +73,7 @@ async function headOf(ctx: ActionContext, i: OrderInput): Promise<OrderHead> {
 }
 
 /** Kiểm bảng kê với số còn phải chi và hồ sơ: một dòng sai thì không lưu gì; lỗi gắn `lines[k].<trường>`. */
-async function checkLines(tx: Tx, run: RunRow, i: OrderInput, holdDays: number): Promise<OrderLineValues[]> {
+async function checkLines(tx: Tx, run: RunRow, i: OrderInput, hold: BankHold): Promise<OrderLineValues[]> {
   if (!i.lines.length) throw oneBlock('lines', 'NS_CHI_NOTHING', 'Bảng kê chưa có ai — chọn ít nhất một người còn phải chi');
   const due = new Map((await dueOf(tx, run)).salary.map((d) => [d.employeeId, d]));
   const seen = new Set<string>();
@@ -89,7 +90,7 @@ async function checkLines(tx: Tx, run: RunRow, i: OrderInput, holdDays: number):
     const cashNote = l.cashNote?.trim() || null;
     if (method === 'cash' && !cashNote) { bad.push({ field: at('cashNote'), code: 'NS_LC_CASH_NOTE', title: `${d.employeeCode}: chi tiền mặt là ngoại lệ — ghi lý do`, level: 'block' }); continue; }
     const emp = (await getEmployee(tx, l.employeeId))!;
-    const bf = bankFindings(emp, method, i.payDate, holdDays, at('method'));
+    const bf = bankFindings(emp, method, i.payDate, hold, at('method'));
     if (bf.length) { bad.push(...bf); continue; }
     out.push({ employeeId: l.employeeId, amount: l.amount, method, cashNote: method === 'cash' ? cashNote : null,
       bankAccount: method === 'bank' ? emp.bank_account : null, bankName: method === 'bank' ? emp.bank_name : null });
@@ -111,12 +112,12 @@ async function assertRetry(tx: Tx, retryOf: string | null, runId: string, lines:
 
 export async function lapLenhChi(ctx: ActionContext, i: OrderInput & { runId: string; retryOf?: string }) {
   const head = await headOf(ctx, i);
-  const holdDays = await bankHoldDays(ctx);
+  const hold = await bankHold(ctx);
   return ctx.data.module(async (tx) => {
     const run = await postedRun(ctx, tx, i.runId, true);
     const open = await openOrderOf(tx, run.id);
     if (open) throw oneBlock('runId', 'NS_LC_OPEN', `Bảng lương kỳ ${run.period} đang có lệnh chi ${open.doc_no} (${label(stateOf(open)).toLowerCase()}) — sửa / chuyển / huỷ lệnh đó trước`);
-    const lines = await checkLines(tx, run, i, holdDays);
+    const lines = await checkLines(tx, run, i, hold);
     await assertRetry(tx, i.retryOf ?? null, run.id, i.lines);
     const id = await insertOrder(tx, ctx.tenant.id, run, head, ctx.actor.id, i.retryOf ?? null);
     await replaceLines(tx, ctx.tenant.id, id, lines);
@@ -135,12 +136,12 @@ async function lockOrder(ctx: ActionContext, tx: Tx, id: string, version: number
 /** Sửa lệnh nháp (sau khi lập hoặc bị trả lại): thay đầu lệnh và toàn bộ bảng kê. */
 export async function suaLenhChi(ctx: ActionContext, i: OrderInput & { id: string; version: number }) {
   const head = await headOf(ctx, i);
-  const holdDays = await bankHoldDays(ctx);
+  const hold = await bankHold(ctx);
   return ctx.data.module(async (tx) => {
     const o = await lockOrder(ctx, tx, i.id, i.version);
     if (o.status !== 'draft') throw Errors.conflict(`Lệnh chi ${o.doc_no} đang ở trạng thái "${label(stateOf(o)).toLowerCase()}" — chỉ sửa được lệnh nháp (trả lại người lập trước)`, { cause: 'state', status: o.status });
     const run = await postedRun(ctx, tx, o.run_id, true);
-    const lines = await checkLines(tx, run, i, holdDays);
+    const lines = await checkLines(tx, run, i, hold);
     await assertRetry(tx, o.retry_of, run.id, i.lines);
     if (!(await updateHead(tx, o.id, i.version, head, ctx.actor.id))) throw Errors.conflict(`Lệnh chi ${o.doc_no} vừa được người khác sửa — tải lại`, { cause: 'version' });
     await replaceLines(tx, ctx.tenant.id, o.id, lines);
@@ -153,8 +154,9 @@ export async function suaLenhChi(ctx: ActionContext, i: OrderInput & { id: strin
 type VerbIn = { id: string; version: number; reason?: string };
 
 /** Hỏi lõi chuyển `verb` (trạng thái, quyền theo cấp, người lập tự duyệt → NS_LC_SOD). */
-function plan(ctx: ActionContext, o: OrderRow, verb: string, reason?: string) {
-  return planStep(ctx, ORDER_FLOW, verb, { id: o.id, status: stateOf(o), createdBy: o.created_by, levelsRequired: 2 },
+// [2026-12-30 02:24 AM Nguyễn Văn Thủy] TRINH-DUYET — số cấp theo chính sách chung DUYET.NHAN-SU.LENH-CHI (tổng tiền lệnh chi, chi nhánh); chưa phát hành → 2 cấp như trước (đóng góp)
+function plan(ctx: ActionContext, o: OrderRow, verb: string, reason?: string, levels = 2) {
+  return planStep(ctx, ORDER_FLOW, verb, { id: o.id, status: stateOf(o), createdBy: o.created_by, levelsRequired: levels },
     { subject: `Lệnh chi ${o.doc_no}`, reason, sodCode: 'NS_LC_SOD' });
 }
 
@@ -171,12 +173,12 @@ export async function guiDuyetLenhChi(ctx: ActionContext, i: VerbIn) {
   });
 }
 
-/** Duyệt: cấp 1 ghi người duyệt cấp 1 (vẫn chờ duyệt); cấp 2 phải là người khác người duyệt cấp 1 (NS_LC_SOD) → đã duyệt. */
+/** Duyệt: cấp chưa cuối ghi người duyệt cấp 1 (vẫn chờ duyệt); cấp cuối → đã duyệt, người duyệt phải khác người đã duyệt cấp trước (NS_LC_SOD). Số cấp theo chính sách DUYET.NHAN-SU.LENH-CHI. */
 export async function duyetLenhChi(ctx: ActionContext, i: VerbIn) {
   return ctx.data.module(async (tx) => {
     const o = await lockOrder(ctx, tx, i.id, i.version);
-    const step = plan(ctx, o, 'duyet');
-    if (step.level === 1) return apply(ctx, tx, o, ['submitted'], { approved1_by: ctx.actor.id, approved1_at: 'now' });
+    const step = plan(ctx, o, 'duyet', undefined, await soCapDuyet(ctx, ORDER_FLOW.spec.type, { amount: Number(o.total), branchCode: o.branch_code }, 2));
+    if (step.to === 'approved1') return apply(ctx, tx, o, ['submitted'], { approved1_by: ctx.actor.id, approved1_at: 'now' });
     if (o.approved1_by === ctx.actor.id) throw Errors.forbidden(`Bạn đã duyệt cấp 1 lệnh chi ${o.doc_no} — người duyệt cấp 2 phải là người khác [NS_LC_SOD]`);
     return apply(ctx, tx, o, ['submitted'], { status: 'approved', approved_by: ctx.actor.id, approved_at: 'now' });
   });
@@ -205,7 +207,7 @@ export async function huyLenhChi(ctx: ActionContext, i: VerbIn & { reason: strin
 type Linked = Pending & { lineId: string };
 
 /** Kiểm lại từng dòng ở lúc chuyển (số còn phải chi, số tài khoản trên hồ sơ, chặn sau khi đổi) rồi lập phiếu chi lương — chưa gửi sổ. */
-async function preparePayments(ctx: ActionContext, tx: Tx, o: OrderRow, run: RunRow, holdDays: number): Promise<Linked[]> {
+async function preparePayments(ctx: ActionContext, tx: Tx, o: OrderRow, run: RunRow, hold: BankHold): Promise<Linked[]> {
   const due = new Map((await dueOf(tx, run)).salary.map((d) => [d.employeeId, d]));
   const lines = await orderLines(tx, o.id);
   const bad: Finding[] = [];
@@ -220,7 +222,7 @@ async function preparePayments(ctx: ActionContext, tx: Tx, o: OrderRow, run: Run
       bad.push({ field: at, code: 'NS_LC_BANK_CHANGED', title: `${l.employee_code}: số tài khoản trên hồ sơ đã đổi sau khi lập lệnh — trả lại lệnh để lập lại bảng kê`, level: 'block' });
       continue;
     }
-    bad.push(...bankFindings(emp, l.method, o.pay_date, holdDays, at));
+    bad.push(...bankFindings(emp, l.method, o.pay_date, hold, at));
   }
   throwFindings(bad, `Có ${bad.length} dòng không chuyển được — trả lại lệnh để sửa`);
   const out: Linked[] = [];
@@ -243,12 +245,12 @@ async function preparePayments(ctx: ActionContext, tx: Tx, o: OrderRow, run: Run
 
 /** Ngân hàng đã chuyển (hoặc đã chi tiền mặt): ghi sổ từng dòng, gắn phiếu vào bảng kê, lệnh → đã chuyển; chi đủ thì bảng → đã chi lương. */
 export async function daChuyenLenhChi(ctx: ActionContext, i: VerbIn) {
-  const holdDays = await bankHoldDays(ctx);
+  const hold = await bankHold(ctx);
   const { o, run, pending } = await ctx.data.module(async (tx) => {
     const o = await lockOrder(ctx, tx, i.id, i.version);
     plan(ctx, o, 'da-chuyen');
     const run = await postedRun(ctx, tx, o.run_id, true);
-    return { o, run, pending: await preparePayments(ctx, tx, o, run, holdDays) };
+    return { o, run, pending: await preparePayments(ctx, tx, o, run, hold) };
   });
   const done = await post(ctx, pending);
   return ctx.data.module(async (tx) => {
@@ -314,7 +316,7 @@ export async function traVeLenhChi(ctx: ActionContext, i: VerbIn & { reason: str
 // ── Xem ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export async function dsLenhChi(ctx: ActionContext, i: { period?: string; status?: OrderStatus; runId?: string; branchCodes?: string }) {
-  const asked = i.branchCodes ? i.branchCodes.split(',').map((s) => s.trim()).filter(Boolean) : null;
+  const asked = chiNhanhHoi(i.branchCodes);
   return ctx.data.module(async (tx) => {
     const items = (await listOrders(tx, { ...i, branches: scopeOf(ctx, asked) })).map((o) => toOrder(o, label));
     return { items, count: items.length };

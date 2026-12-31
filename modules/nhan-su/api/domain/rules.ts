@@ -35,10 +35,18 @@ export const isDay = (s: string) => DAY.test(s) && !Number.isNaN(Date.parse(`${s
 const utc = (s: string) => Date.parse(`${s}T00:00:00Z`);
 /** Số ngày lịch từ a tới b, tính cả hai đầu. */
 export const daysInclusive = (a: string, b: string) => Math.round((utc(b) - utc(a)) / 86_400_000) + 1;
-/** Số ngày làm việc (trừ Chủ nhật) từ a tới b, tính cả hai đầu. Chưa trừ ngày lễ. */
-export function workdaysInclusive(a: string, b: string): number {
+// [2026-12-24 04:30 PM khanhtd] PHASE-044 — E3 (kế toán chốt 24/12): ngày làm việc bỏ cả Chủ nhật và ngày lễ, Tết khai ở NSU09 (đóng góp)
+/** Đọc danh sách ngày lễ, Tết đã khai (chuỗi "YYYY-MM-DD, …" hoặc mảng): bỏ ngày sai, bỏ trùng, xếp tăng dần. */
+export function parseHolidays(raw: unknown): string[] {
+  const parts = Array.isArray(raw) ? raw.map(String) : typeof raw === 'string' ? raw.split(/[\s,;]+/) : [];
+  return [...new Set(parts.map((x) => x.trim()).filter((x) => isDay(x)))].sort();
+}
+/** Ngày làm việc = không phải Chủ nhật và không nằm trong danh sách ngày lễ, Tết của đơn vị (YYYY-MM-DD). */
+export const isWorkday = (day: string, holidays: readonly string[] = []) => new Date(`${day}T00:00:00Z`).getUTCDay() !== 0 && !holidays.includes(day);
+/** Số ngày làm việc (trừ Chủ nhật và ngày lễ, Tết trong `holidays`) từ a tới b, tính cả hai đầu. */
+export function workdaysInclusive(a: string, b: string, holidays: readonly string[] = []): number {
   let n = 0;
-  for (let t = utc(a); t <= utc(b); t += 86_400_000) if (new Date(t).getUTCDay() !== 0) n += 1;
+  for (let t = utc(a); t <= utc(b); t += 86_400_000) if (isWorkday(new Date(t).toISOString().slice(0, 10), holidays)) n += 1;
   return n;
 }
 /** Ngày cuối cùng còn trong hạn `months` tháng kể từ `start` (vd 2026-01-15 + 36 tháng → 2029-01-14). */
@@ -139,7 +147,7 @@ export type ContractIn = {
   insSalary?: number | null; // G20: lương đóng BH của hợp đồng net
 };
 /** Tham số thư viện tại ngày bắt đầu hợp đồng (service lấy, kèm phiên bản để lưu căn cứ). */
-export type ContractParams = { minWage: number; probationMaxDays?: number; fixedTermMaxMonths?: number };
+export type ContractParams = { minWage: number; probationMaxDays?: number; fixedTermMaxMonths?: number; holidays?: readonly string[] };
 /** Hợp đồng khác của cùng nhân viên (để kiểm chồng thời gian, đếm số lần xác định thời hạn). */
 export type OtherContract = { id: string; contractNo: string; kind: ContractKind; status: ContractStatus; startDate: string; endDate: string | null };
 
@@ -154,6 +162,8 @@ export function checkContractShape(c: ContractIn): Finding[] {
   if (c.kind !== 'indefinite' && !c.endDate) f.push({ field: 'endDate', code: 'NS_HD_END_REQUIRED', title: `Hợp đồng ${KIND_LABEL[c.kind].toLowerCase()} phải có ngày kết thúc`, level: 'block' });
   if (c.endDate && !isDay(c.endDate)) f.push({ field: 'endDate', code: 'NS_HD_END', title: 'Ngày kết thúc không đúng dạng YYYY-MM-DD', level: 'block' });
   else if (c.endDate && isDay(c.startDate) && c.endDate < c.startDate) f.push({ field: 'endDate', code: 'NS_HD_END_ORDER', title: 'Ngày kết thúc trước ngày bắt đầu', level: 'block' });
+  // [2026-12-24 04:10 PM khanhtd] PHASE-044 — F1 (Q044-11, kế toán chốt 24/12): hợp đồng thử việc riêng không đóng BH, khấu trừ 10%; thử việc trong HĐLĐ đóng BH, lũy tiến (R35) (đóng góp)
+  if (c.kind === 'probation' && c.insured) f.push({ field: 'insured', code: 'NS_HD_PROBATION_INSURED', title: 'Hợp đồng thử việc riêng không đóng bảo hiểm (khấu trừ thuế 10%). Thử việc có đóng bảo hiểm thì ghi trong hợp đồng lao động xác định / không xác định thời hạn', level: 'block' });
   if (c.kind === 'probation' && !c.probationLevel) f.push({ field: 'probationLevel', code: 'NS_HD_PROBATION_LEVEL', title: 'Chọn mức công việc thử việc (quyết định thời hạn thử việc tối đa)', level: 'block' });
   if (!(c.baseSalary >= 0)) f.push({ field: 'baseSalary', code: 'NS_HD_SALARY', title: 'Lương cơ bản phải là số không âm', level: 'block' });
   // [2026-12-09 10:50 AM khanhtd] PHASE-044 — B2 (S044-4): phụ cấp tính đóng BHXH không âm (đóng góp)
@@ -185,7 +195,7 @@ export function checkContract(c: ContractIn, p: ContractParams, others: OtherCon
     f.push({ field: 'baseSalary', code: 'NS_HD_BELOW_MIN_WAGE', title: `Lương cơ bản ${fmt(c.baseSalary)} thấp hơn lương tối thiểu vùng ${fmt(p.minWage)}`, level: 'block' });
   }
   if (c.kind === 'probation' && c.endDate && p.probationMaxDays !== undefined) {
-    const used = c.probationLevel === 'khac' ? workdaysInclusive(c.startDate, c.endDate) : daysInclusive(c.startDate, c.endDate);
+    const used = c.probationLevel === 'khac' ? workdaysInclusive(c.startDate, c.endDate, p.holidays) : daysInclusive(c.startDate, c.endDate);
     if (used > p.probationMaxDays) {
       const unit = c.probationLevel === 'khac' ? 'ngày làm việc' : 'ngày';
       f.push({ field: 'endDate', code: 'NS_HD_PROBATION_TOO_LONG', title: `Thử việc ${used} ${unit}, quá mức tối đa ${p.probationMaxDays} ${unit} của mức công việc này`, level: 'block' });

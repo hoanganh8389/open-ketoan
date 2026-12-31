@@ -13,7 +13,7 @@ import { useT } from '@bizcity/web-shell/i18n';
 import { hoiXacNhan, thongBao } from '@/components/khung/HopXacNhan';
 import { ArrowDown, BookOpen, Bot, ChevronDown, Calculator, ChevronUp, History, Paperclip, Search, Settings2 } from 'lucide-react';
 import { PhanBoChietKhau, chiaPhanBo } from './PhanBoChietKhau';
-import { nhanBanPhieu, phieuDieuChinh } from '../du-lieu/nhan-ban';
+import { nhanBanPhieu } from '../du-lieu/nhan-ban';
 import { LichSuDieuChinh, LuongHoaDon, MoPhieuMua } from '../thanh-phan/LichSuDieuChinh';
 import { DongDichVu, dongDichVuMoi } from './DongDichVu';
 import { ChiPhiMuaHang, chiPhiCuaPhieu } from './ChiPhiMuaHang';
@@ -37,7 +37,7 @@ import { ThemBoPhanNhanh, ThemDanhMucNhanh, ThemKhoNhanh } from '@/components/ph
 import { useKiemLoi } from '@/components/useKiemLoi';
 import { bangDan, soDan } from '@/lib/danExcel';
 import { readTable, phieuNhapZ, REBATE_AS_TEXT, khongGanHang, laCkTrenPhieu, type RebateAs } from '@bizcity/mua-hang-domain';
-import { XuatVatO, useQuyenXuatVat, MSG_XUAT_VAT_KHONG_QUYEN } from '@/components/XuatVatO';
+import { XuatVatO } from '@/components/XuatVatO';
 import { Link } from 'react-router-dom';
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { gridNav } from '@/lib/gridNav';
@@ -46,7 +46,7 @@ import { useDockWindow } from '@/layout/WindowDock';
 import { ChungTuChan, ChungTuFieldGroup, ChungTuHeader, ChungTuNutDau, ChungTuTabs, ChungTuThan, ChungTuTong, KhungChungTuVo } from '@/components/chung-tu/KhungChungTu';
 import { VungViec } from '@/components/chung-tu/VungViec'; // [2026-12-27 11:00 PM Johnny Chu - Chu Hoàng Anh] BL-27 — lát 3: vùng việc của MH11 (docRef mua-hang.document:<id>, 0158)
 import { ChuoiChungTu } from '../thanh-phan/ChuoiChungTu';
-import { refOf } from '@ketoan/contracts';
+import { refOf, laMaZ } from '@ketoan/contracts';
 import {
   COST_TYPES, TAX_RATE, amountTax, donQuaChinhSach, daysBetween, termBaseDate, ctkmCuaDong, autoLineType, baseUnitOf, brandMix, ckttFor, computeDoc, defaultUnitFor, invoiceFixTolerance, deliveryBranchOf, deliveryBranches, invoiceKey, invoicePlanText, invoicesOf, orderProgress, orderProgressByBranch, orderReconcile, priceFor, promoBoard, ratioOf, receiptFromOrder, skuInfo, syncGifts, termFromRule, termText,
   type DocInvoice, type InvoicePlan, type LineType, type PDoc, type PLine, type ProductUnit, type PromoRow, type SupplierProduct,
@@ -106,7 +106,7 @@ import { createPortal } from 'react-dom';
 import { NhomThongTin } from '@/components/khung/DauPhieu';
 // [2026-12-14 02:10 PM Võ Hoàng] PHASE-047 — S047-4: bảng chỉ đọc (phân bổ, bỏ ghi sổ, điều chỉnh) vẽ bằng bảng nhỏ chung (R-VF-2, SC-UI-4) (đóng góp)
 import { BangNho } from '@/components/khung';
-import { NutTheoKhau } from './KhauDuyet'; // [2026-12-26 12:06 PM Nguyễn Văn Thủy] HT12-CHUAN — nút theo khâu duyệt (đóng góp)
+import { DANG_DUYET, KhauDuyet, NutTheoKhau, nhanTrangThaiKhau } from './KhauDuyet'; // [2026-12-26 12:06 PM Nguyễn Văn Thủy] HT12-CHUAN — nút theo khâu duyệt (đóng góp)
 
 /** Loại vết chốt hiện trên Bảng khuyến mại của phiếu đã duyệt. */
 const CHOT_KINDS: string[] = ['item_discount', 'qty_tier', 'trade_discount', 'payment_discount', 'promo_gift', 'manual'];
@@ -350,7 +350,8 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   const dcMoi = v.id.startsWith('new-') && Boolean(dcTruoc);
   // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT đang hiện của dòng — đã chọn thì theo dòng; chưa chọn thì mặc định máy chủ tính (kế thừa
   //   đơn đặt / chính sách mua / ô Khai thuế của mặt hàng), chưa có thì có tích. Phiếu Z (ô Hoá đơn = Z) mọi dòng bỏ tích (đóng góp)
-  const xuatVatCua = (l: PLine): boolean => (v.kind === 'receipt' && v.invoicePlan?.mode === 'none' ? false : l.xuatVat ?? a?.xuatVatMacDinh?.[l.lineKey] ?? true);
+  // [2026-12-31 09:14 AM Nguyễn Văn Thủy] MA-Z — Xuất VAT không chỉnh tay: theo mã hàng (mã đuôi Z = không xuất VAT, mã thường = xuất VAT); phiếu thường có mã Z thì tách phiếu Z (đóng góp)
+  const xuatVatCua = (l: PLine): boolean => (v.kind === 'receipt' && v.invoicePlan?.mode === 'none' ? false : !laMaZ(l.sku ?? ''));
   useEffect(() => {
     if (!viewing || frozen) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'F2') { e.preventDefault(); setViewing(false); } };
@@ -1184,7 +1185,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
         noiDung: <>{dcTruoc && <p style={{ margin: '0 0 6px' }}>Đã tính phiếu <b>{dcTruoc.docNo}</b> bị đảo (trả lại số lượng cũ) rồi cộng số lượng của phiếu điều chỉnh.</p>}<BangTonAm rows={am} branch={v.branchCode} /></> });
     } catch { return true; /* nuot-loi: không lấy được tồn thì vẫn để kế toán làm — máy chủ vẫn kiểm phần chặn */ }
   };
-  const save = async () => { if ((dirty || v.id.startsWith('new-')) && !(await xacNhanGia0('ghi'))) return false; if (dcTruoc && v.status !== 'approved' && !(await kiemTonAm('ghi'))) return false; return act(async () => { const s = await purchaseApi.save(withSnapshot(v, true)); return hoiTachZ(s); }, false, true); };
+  const save = async () => { if ((dirty || v.id.startsWith('new-')) && !(await xacNhanGia0('ghi'))) return false; if (dcTruoc && v.status !== 'approved' && !(await kiemTonAm('ghi'))) return false; const ok = await act(async () => { const s = await purchaseApi.save(withSnapshot(v, true)); return hoiTachZ(s); }, false, true); if (ok) setViewing(true); return ok; }; // [2026-12-30 11:39 AM Nguyễn Văn Thủy] VFER-D1 — Ghi xong về chế độ xem: hiện Sửa + Trình duyệt / Gửi lại trình duyệt (đóng góp)
   // [2026-12-13 Nguyễn Văn Thủy] MH — LUỒNG NHÁP ⇄ GHI SỔ (đóng góp):
   //   Ghi sổ: kiểm tồn kho của chi nhánh phiếu sau khi ghi; mã nào âm (cuối kỳ hoặc từ ngày hạch toán) → hỏi, kế toán quyết vẫn ghi hay quay lại sửa.
   //   Bỏ ghi sổ: đảo bút toán + tồn, phiếu về nháp ở chế độ xem — bấm Sửa mới sửa được (đỡ bấm nhầm).
@@ -1195,13 +1196,29 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
     await act(quaZ((id) => purchaseApi.approve(id)));
   };
   // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — không còn Bỏ ghi sổ: Lập điều chỉnh (phiếu mới, số tiếp theo) hoặc Huỷ (đảo bút toán, khoá) (đóng góp)
-  const lapDieuChinh = () => { if (onOpen && stored) onOpen(phieuDieuChinh(stored)); };
+  // [2026-12-30 10:52 AM Nguyễn Văn Thủy] VFER-D1 — không còn Huỷ: Xoá khi chưa duyệt cuối (xoá mềm, còn dấu vết); đang trong quy trình duyệt vẫn Sửa được nhưng duyệt lại từ đầu;
+  //   đã ghi sổ chỉ sửa ghi chú (đóng góp)
   const huyPhieu = async () => {
-    const daGhi = v.status === 'approved';
-    if (!(await hoiXacNhan({ tieuDe: `Huỷ chứng từ ${v.docNo || '(nháp)'}`, dongY: 'Huỷ chứng từ', huy: 'Thôi', nguyHiem: true,
-      noiDung: daGhi ? <>Phần mềm <b>đảo toàn bộ bút toán, tồn kho, công nợ</b> của chứng từ <b>{v.docNo}</b> (ghi số âm, xem ở Hạch toán), chứng từ chuyển <b>Đã huỷ</b> và khoá — không sửa / ghi sổ lại được.<br />Muốn sửa số liệu thì bấm <b>Lập điều chỉnh</b> thay vì huỷ.</>
-        : dcTruoc ? <>Huỷ phiếu điều chỉnh nháp — phiếu <b>{dcTruoc.docNo}</b> giữ nguyên như đã ghi sổ.</> : <>Chứng từ chưa ghi sổ chuyển <b>Đã huỷ</b> và khoá; vẫn giữ trong danh sách để tra lại.</> }))) return;
-    await act((id) => purchaseApi.cancel(id, `Huỷ chứng từ ${v.docNo}`), false);
+    if (!(await hoiXacNhan({ tieuDe: `Xoá chứng từ ${v.docNo || '(nháp)'}`, dongY: 'Xoá', huy: 'Thôi', nguyHiem: true,
+      noiDung: dcTruoc ? <>Xoá phiếu điều chỉnh nháp — phiếu <b>{dcTruoc.docNo}</b> giữ nguyên như đã ghi sổ.</> : <>Chứng từ chưa duyệt cuối được xoá khỏi danh sách; hệ thống vẫn giữ dấu vết (người xoá, lúc xoá) để tra lại.</> }))) return;
+    await act((id) => purchaseApi.xoa(id), false);
+  };
+  // [2026-12-30 11:24 AM Nguyễn Văn Thủy] VFER-D1 — phiếu nháp không Ghi sổ thẳng: nút chính là Trình duyệt (ghi phiếu, gửi vào quy trình, mở hộp Trình duyệt); Ghi sổ chỉ ở bước cuối
+  //   của quy trình. Phiếu tiền (Trả tiền NCC / Trả trước) giữ ghi sổ ngay như cũ (đóng góp)
+  const coQuyTrinh = v.kind !== 'payment' && v.kind !== 'prepayment';
+  const trinhDuyet = async (): Promise<boolean> => {
+    if (moTroLyNeuCanhBao()) return false;
+    if (!(await xacNhanGia0('trình duyệt')) || !(await hoiTachTruoc('trình duyệt'))) return false;
+    return act(quaZ((id) => purchaseApi.submit(id)));
+  };
+  const moSua = async () => {
+    if ((DANG_DUYET.has(v.status) || v.status === 'pending_approval') && !(await hoiXacNhan({ tieuDe: `Sửa chứng từ ${v.docNo}`, dongY: 'Sửa', huy: 'Thôi',
+      noiDung: <>Chứng từ đang trong quy trình duyệt (<b>{nhanTrangThaiKhau(v.status)}</b>). Ghi lại sau khi sửa thì phiếu <b>về Nháp</b>, các bước đã duyệt không còn tính — bấm <b>Gửi lại trình duyệt</b> để chạy lại từ đầu.</> }))) return;
+    setViewing(false);
+  };
+  const suaGhiChu = () => {
+    const note = window.prompt('Ghi chú (chỉ sửa thông tin phụ — số liệu, sổ sách không đổi):', stored?.note ?? v.note ?? '');
+    if (note !== null) void act((id) => purchaseApi.ghiChu(id, note), false);
   };
   // Thoát khi phiếu đang sửa dở (hoặc vừa lỗi lưu): hỏi lưu nháp để theo dõi lại.
   const [hoiThoat, setHoiThoat] = useState(false);
@@ -1434,10 +1451,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   //   phiếu số + "Z"; đơn đặt: phiếu nhập lập từ đơn kế thừa). Phiếu Z (ô Hoá đơn = Z) mọi dòng bỏ tích, khoá. Đổi ô cần quyền thue:vat-flag-clear (đóng góp)
   const coCotXuatVat = v.kind === 'receipt' || v.kind === 'order';
   const phieuZ = v.kind === 'receipt' && (v.invoicePlan?.mode ?? 'with_goods') === 'none';
-  const quyenXuatVat = useQuyenXuatVat();
-  const khoaXuatVat = Boolean(stored?.adjust) && (v.invoices?.length ?? 0) + (v.invoice?.no ? 1 : 0) > 0 ? 'Không thể thay đổi Xuất VAT do chứng từ đã xuất hóa đơn/kê khai thuế.' : undefined;
   const dongCoMa = v.lines.filter((l) => l.sku);
-  const soDongBoTich = coCotXuatVat && !phieuZ ? dongCoMa.filter((l) => xuatVatCua(l) === false).length : 0;
   const coKmDong = isGoods && !isGiftDoc;
   const COT_TUY: [string, string, boolean][] = [
     ['loai', 'Loại hàng', !isGiftDoc], ['cn', 'Chi nhánh nhận', isOrder], ['kho', isOrder ? 'Giao tại kho' : 'Kho', coKhoDong], ['tonkho', 'Tồn kho (có HĐ / Z)', coKhoDong], ['km', 'Khoản mục', coKmDong], ['ton', 'Phân tích tồn', isOrder], ['conlai', 'Còn phải nhập theo đơn (chi nhánh này)', v.kind === 'receipt' && Boolean(donGoc)], ['theohd', 'SL theo hoá đơn', v.kind === 'receipt' && invs.length > 0],
@@ -2017,7 +2031,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                   const pt = names.partner(v.partnerCode);
                   return <div className="cx-hd-o">
                     {(v.kind === 'receipt' || v.kind === 'cost') && <div className="row" style={{ gap: 8, marginBottom: 6 }}>
-                      <button type="button" className="btn btn-sm" disabled={readOnly} title={readOnly ? (v.status === 'approved' ? 'Phiếu đã ghi sổ — bấm Lập điều chỉnh để đổi hoá đơn' : 'Đang xem — bấm Sửa để đổi hoá đơn') : 'Tìm hoá đơn ở Xử lý hoá đơn đầu vào: thêm hoá đơn gốc, thay thế hoặc điều chỉnh'} onClick={() => setSuaHd(true)}>{invs.length ? 'Sửa hoá đơn' : 'Chọn hoá đơn'}</button>
+                      <button type="button" className="btn btn-sm" disabled={readOnly} title={readOnly ? (v.status === 'approved' ? 'Phiếu đã duyệt cuối — chỉ xem' : 'Đang xem — bấm Sửa để đổi hoá đơn') : 'Tìm hoá đơn ở Xử lý hoá đơn đầu vào: thêm hoá đơn gốc, thay thế hoặc điều chỉnh'} onClick={() => setSuaHd(true)}>{invs.length ? 'Sửa hoá đơn' : 'Chọn hoá đơn'}</button>
                       {!v.id.startsWith('new-') && <a href="#" role="button" className="ct-link" data-view-ok onClick={(e) => { e.preventDefault(); setLsHd(true); }} title="Ai thêm / bỏ hoá đơn nào, lúc nào">Lịch sử hoá đơn</a>}
                     </div>}
                     {suaHd && <SuaHoaDon invs={invs} ncc={nccInvoices as never} docId={v.id} onChon={(h) => { themHd(h); setHdChon(invoiceKey(h)); }} onBo={(i) => setInvs(invs.filter((_, j) => j !== i))} onClose={() => setSuaHd(false)} />}
@@ -2040,7 +2054,6 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                       </div>
                     </div>
                     {!h && <div className="muted" style={{ marginTop: 6 }}>Phiếu chưa có hoá đơn — thêm ở khối Danh sách hoá đơn dưới bảng hàng, hoặc Lấy từ › Hoá đơn NCC.</div>}
-                    {v.status === 'approved' && v.kind !== 'order' && !stored?.adjustedBy && <div className="muted" style={{ marginTop: 6 }}>Phiếu đã ghi sổ — muốn sửa / thay hoá đơn: bấm <b>Lập điều chỉnh</b> rồi chọn hoặc điền hoá đơn mới trên phiếu điều chỉnh.</div>}
                     {!v.id.startsWith('new-') && <LuongHoaDon id={v.id} onOpen={onOpen} />}
                   </div>;
                 })()}
@@ -2454,7 +2467,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                     <thead><tr>{xepCot([
                       ['#', <th data-minw="56">#</th>],
                       ['chieu', v.kind === 'exchange' && <th>Chiều</th>],
-                      ['xuatvat', coCotXuatVat && <th className="center" style={{ width: 52 }} title={t('ketoan:vat.purchase_col_tip')}>{t('ketoan:vat.export')}{phieuZ ? <input type="checkbox" style={{ display: 'block', margin: '2px auto 0' }} checked={false} disabled title={t('ketoan:vat.z_doc_all')} /> : !readOnly && !khoaXuatVat && dongCoMa.length > 0 && <input type="checkbox" style={{ display: 'block', margin: '2px auto 0' }} title={t('ketoan:vat.toggle_all')} checked={soDongBoTich === 0} onChange={(e) => { if (!quyenXuatVat) { window.alert(MSG_XUAT_VAT_KHONG_QUYEN); return; } set({ lines: v.lines.map((l) => ({ ...l, xuatVat: e.target.checked })) }); }} />}</th>],
+                      ['xuatvat', coCotXuatVat && <th className="center" style={{ width: 52 }} title={t('ketoan:vat.purchase_col_tip')}>{t('ketoan:vat.export')}{phieuZ ? <input type="checkbox" style={{ display: 'block', margin: '2px auto 0' }} checked={false} disabled title={t('ketoan:vat.z_doc_all')} /> : null}</th>],
                       ['loai', co('loai') && <th title="Tự nhận theo mã hàng (quy tắc mã hàng) và đơn giá: giá 0 = hàng tặng">Loại hàng</th>],
                       ['ma', <th title="Mã hàng bên mình — hàng NCC chưa ghép mã phải ghép (huấn luyện) mới ghi sổ được; Ghi nháp thì thoải mái">Mã hàng</th>],
                       ['ten', <th>{v.tenHienThi === 'ncc' ? 'Tên hàng (theo hoá đơn NCC)' : 'Tên hàng'}</th>],
@@ -2520,7 +2533,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                           ['chieu', <>
                           {v.kind === 'exchange' && <td><select className="select input" value={l.dir ?? 'in'} onChange={(e) => setLine(l.lineKey, { dir: e.target.value as 'in' | 'out' })}><option value="out">Trả đi</option><option value="in">Nhận về</option></select></td>}
                           </>],
-                          ['xuatvat', coCotXuatVat && <td className="center" title={phieuZ ? t('ketoan:vat.z_line_fixed') : xuatVatCua(l) ? t('ketoan:vat.line_declared') : v.kind === 'receipt' ? t('ketoan:vat.line_no_vat_receipt') : t('ketoan:vat.line_no_vat_order')}><XuatVatO value={!phieuZ && xuatVatCua(l)} khoa={readOnly || phieuZ || !l.sku || Boolean(khoaXuatVat)} lyDoKhoa={phieuZ ? t('ketoan:vat.z_doc_all') : readOnly ? t('ketoan:vat.viewing_locked') : khoaXuatVat ?? (!l.sku ? t('ketoan:vat.pick_item_first') : undefined)} onChange={(c) => setLine(l.lineKey, { xuatVat: c })} /></td>],
+                          ['xuatvat', coCotXuatVat && <td className="center" title={phieuZ ? t('ketoan:vat.z_line_fixed') : xuatVatCua(l) ? t('ketoan:vat.line_declared') : v.kind === 'receipt' ? t('ketoan:vat.line_no_vat_receipt') : t('ketoan:vat.line_no_vat_order')}><XuatVatO value={!phieuZ && xuatVatCua(l)} khoa lyDoKhoa={phieuZ ? t('ketoan:vat.z_doc_all') : !l.sku ? t('ketoan:vat.pick_item_first') : laMaZ(l.sku) ? t('ketoan:vat.z_item_locked') : t('ketoan:vat.item_code_locked')} onChange={() => undefined} /></td>],
                           ['loai', <>
                           {co('loai') && <td style={{ width: 150 }}>{(() => {
                             const info = skuInfo(l.sku);
@@ -2912,7 +2925,6 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                   {v.kind === 'receipt' && invs[0] && <div style={{ marginTop: 8 }}><DongHoaDon hd={invs[0]} mh22Id={invs[0].supplierInvoiceId ?? nccInvoices.find((x) => sameInvoice(x, { no: invs[0]!.no, series: invs[0]!.serial }))?.id}
                     phieu={v} dong={calc.lines} onOpen={(id) => setXemHd(id)} onCreated={() => void invQ.refetch()} /></div>}
                   {a?.invoiceQty?.missing.length ? <div className="mh-warn" style={{ fontSize: 12, marginTop: 4 }}>Chưa đối soát SL được: {a.invoiceQty.missing.join('; ')}</div> : null}
-                  {v.status === 'approved' && !stored?.adjust && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Hoá đơn sai / NCC xuất hoá đơn thay thế, điều chỉnh: bấm <b>Lập điều chỉnh</b> rồi sửa hoá đơn trên phiếu điều chỉnh (hoặc xử lý từ Xử lý hoá đơn đầu vào MH22); mọi lần thêm / bỏ / thay hoá đơn xem ở <b>Lịch sử hoá đơn</b>.</div>}
                   {/* [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — luồng hoá đơn qua chuỗi điều chỉnh (đóng góp) */}
                   {!v.id.startsWith('new-') && <LuongHoaDon id={v.id} onOpen={onOpen} />}
                   {!readOnly && !invs.length && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Thêm hoá đơn: bấm vào ô <b>Số HĐ</b> ở dòng cuối — hiện hoá đơn của NCC đã có ở MH22 (chưa gán phiếu nhập), gõ để tìm, bấm là thêm. Hoá đơn chưa có ở MH22 thì điền đủ rồi bấm <b>Thêm</b>.</div>}
@@ -3351,20 +3363,17 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
             ]} /></span>}
           {!readOnly && <button className="btn" disabled={busy || problems.length > 0} title="Lưu nháp (chưa ghi sổ)" onClick={() => void save()}>Ghi</button>}
           {!readOnly && <button className="btn" disabled={busy || problems.length > 0} title="Lưu nháp rồi đóng phiếu" onClick={async () => { if (await save()) onClose(); }}>Ghi và đóng</button>}
-          {viewing && !frozen && <button className="btn" onClick={() => setViewing(false)} title="Mở các ô để sửa (F2)">Sửa</button>}
+          {viewing && !frozen && <button className="btn" onClick={() => void moSua()} title={DANG_DUYET.has(v.status) ? 'Sửa phiếu đang duyệt — ghi lại thì quy trình duyệt chạy lại từ đầu (F2)' : 'Mở các ô để sửa (F2)'}>Sửa</button>}
+          {v.status === 'approved' && <button className="btn" disabled={busy} title="Đã ghi sổ: chỉ sửa được ghi chú (thông tin phụ)" onClick={suaGhiChu}>Sửa ghi chú</button>}
           {dcMoi && <button className="btn" disabled={busy} title="Bỏ phiếu điều chỉnh đang lập — chưa ghi gì, phiếu cũ giữ nguyên" onClick={onClose}>Huỷ thao tác</button>}
           {/* [2026-12-26 12:06 PM Nguyễn Văn Thủy] HT12-CHUAN — nút chính đổi theo khâu duyệt (NutTheoKhau) (đóng góp) */}
-          {!frozen && <NutTheoKhau id={v.id} status={v.status} onDone={() => void act(async (id) => (await purchaseApi.get(id)).doc, false)}><button className="btn btn-primary" disabled={busy || problems.length > 0 || !a}
+          {/* [2026-12-30 11:39 AM Nguyễn Văn Thủy] VFER-D1 — đang sửa thì ẩn Trình duyệt (ghi xong mới trình); xem thì có Sửa + Trình duyệt (đóng góp) */}
+          {!frozen && coQuyTrinh && viewing && <NutTheoKhau id={v.id} status={v.status} onTrinh={trinhDuyet} onDone={() => void act(async (id) => (await purchaseApi.get(id)).doc, false)} />}
+          {!frozen && !coQuyTrinh && <><button className="btn btn-primary" disabled={busy || problems.length > 0 || !a}
             title={blocking.length ? `Còn lỗi phải sửa — bấm để xem ở Trợ lý:\n${blocking.map((c) => c.text).join('\n')}` : busy ? 'Đang xử lý — chờ xong' : problems.length ? `Chưa ghi được: ${problems.join(' · ')}` : !a ? 'Đang kiểm tra phiếu — chờ xong' : v.kind === 'order' ? 'Duyệt đơn đặt hàng' : 'Ghi sổ: hạch toán, công nợ, tồn kho theo ngày hạch toán của phiếu'}
-            onClick={() => { if (v.kind === 'order') { if (!moTroLyNeuCanhBao()) void xacNhanGia0('duyệt').then((ok) => { if (ok) void act((id) => purchaseApi.approve(id)); }); } else void ghiSo(); }}>{v.kind === 'order' ? 'Duyệt đơn' : dcTruoc ? 'Ghi sổ điều chỉnh' : 'Ghi sổ'}</button></NutTheoKhau>}
-          {v.status === 'approved' && v.kind !== 'order' && !stored?.adjustedBy && onOpen && <button className="btn" disabled={busy || dirty} title="Mở phiếu điều chỉnh (bản sao để sửa). Ghi → phiếu điều chỉnh nháp số mới; Ghi sổ → phiếu này đảo bút toán, chuyển Đã được điều chỉnh. Huỷ thao tác → không có gì" onClick={lapDieuChinh}>Lập điều chỉnh</button>}
-          {/* [2026-11-15 12:00 AM Nguyễn Văn Thủy] nút sửa theo loại phiếu: đơn đặt (không ghi sổ) → Mở lại đơn; phiếu ghi sổ qua cổng chờ → Lập điều chỉnh; phiếu tiền → Huỷ ghi sổ (đóng góp) */}
-          {v.status === 'approved' && v.kind === 'order' && (() => { const pn = data.docs.filter((d) => d.kind === 'receipt' && d.status !== 'cancelled' && (d.refIds ?? []).includes(v.id)); return <span title={pn.length ? `Đơn đã có ${pn.length} phiếu nhập theo đơn (${pn.map((d) => d.docNo || '(nháp)').join(', ')}) nên không mở lại để sửa được. Muốn sửa đơn: huỷ các phiếu nhập đó trước; NCC giao thiếu thì đóng phần còn lại` : 'Mở lại đơn về nháp để sửa (đơn đặt không phát sinh kế toán) — ghi lý do'}><button className="btn" disabled={busy || pn.length > 0} onClick={() => {
-            const reason = window.prompt('Mở lại đơn để sửa — ghi lý do (vd NCC đổi số lượng giao):', '');
-            if (reason && reason.trim().length >= 5) void act((id) => purchaseApi.unapprove(id, `Mở lại đơn: ${reason.trim()}`), false); else if (reason !== null) window.alert('Ghi lý do ít nhất 5 ký tự');
-          }}>Mở lại đơn</button></span>; })()}
+            onClick={() => { if (v.kind === 'order') { if (!moTroLyNeuCanhBao()) void xacNhanGia0('duyệt').then((ok) => { if (ok) void act((id) => purchaseApi.approve(id)); }); } else void ghiSo(); }}>{v.kind === 'order' ? 'Duyệt đơn' : dcTruoc ? 'Ghi sổ điều chỉnh' : 'Ghi sổ'}</button></>}
           {stored?.adjust && <button className="btn" disabled={busy} title="Bỏ các thay đổi đang sửa, phiếu về đúng bản đã duyệt; sổ không đổi" onClick={() => { if (window.confirm('Huỷ điều chỉnh: bỏ các thay đổi, phiếu về bản đã duyệt. Tiếp tục?')) void act((id) => purchaseApi.adjustCancel(id), false); }}>Huỷ điều chỉnh</button>}
-          {v.status !== 'cancelled' && !v.id.startsWith('new-') && !stored?.adjust && !(stored?.adjustedBy && !stored.adjustedBy.posted) && <button className="btn" disabled={busy} style={{ color: '#d92d20' }} title={v.status === 'approved' ? 'Huỷ chứng từ đã ghi sổ: đảo bút toán (số âm) rồi khoá' : 'Huỷ chứng từ (khoá, vẫn giữ để tra lại)'} onClick={() => void huyPhieu()}>Huỷ</button>}
+          {v.status !== 'cancelled' && v.status !== 'approved' && !v.id.startsWith('new-') && !stored?.adjust && !(stored?.adjustedBy && !stored.adjustedBy.posted) && <button className="btn" disabled={busy} style={{ color: '#d92d20' }} title="Xoá chứng từ chưa duyệt cuối (hệ thống vẫn giữ dấu vết người xoá, lúc xoá)" onClick={() => void huyPhieu()}>Xoá</button>}
           {!dcMoi && <button className="btn" onClick={thoat}>Thoát</button>}
         </ChungTuChan>} />
   );

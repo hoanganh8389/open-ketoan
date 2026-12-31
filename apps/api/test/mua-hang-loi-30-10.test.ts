@@ -52,19 +52,14 @@ describe('Đợt test 30/10', () => {
     expect((await approve(after.id)).status).toBe('approved');
   });
 
-  it('TH13 — bỏ duyệt đơn đã duyệt ngoại lệ thì xoá dấu duyệt ngoại lệ; duyệt thường lại không mang dấu cũ', async () => {
+  // [2026-12-30 10:12 PM Nguyễn Văn Thủy] GHI-SO-CHOT — đã duyệt là chốt: không còn Bỏ duyệt; đơn duyệt ngoại lệ giữ nguyên dấu duyệt ngoại lệ (đóng góp)
+  it('TH13 — đơn đã duyệt ngoại lệ không bỏ duyệt được, giữ dấu duyệt ngoại lệ', async () => {
     await policy({ code: 'OV3010', kind: 'credit_limit', name: 'Hạn mức thử 1 triệu', scope: { partnerCode: 'NCC-OV3010' }, validFrom: '2026-10-01', rule: { limit: 1_000_000, warnPct: 90 } });
     const o = await save({ kind: 'order', docDate: '2026-10-10', branchCode: 'CN-NA', partnerCode: 'NCC-OV3010', priceIncludesVat: false, lines: [line(20, 100_000)] });
     const ov = await call(t, 'POST', `/api/v1/purchase/documents/${o.id}/override`, { reason: 'Phép thử duyệt ngoại lệ' });
     expect(ov.status, JSON.stringify(ov.body)).toBe(200);
+    expect((await call(t, 'POST', `/api/v1/purchase/documents/${o.id}/unapprove`, {})).status).not.toBe(200);
     expect((await call(t, 'GET', `/api/v1/purchase/documents/${o.id}`)).body.data.doc.override).toBeTruthy();
-    expect((await call(t, 'POST', `/api/v1/purchase/documents/${o.id}/unapprove`, {})).status).toBe(200);
-    expect((await call(t, 'GET', `/api/v1/purchase/documents/${o.id}`)).body.data.doc.override).toBeFalsy();
-    const pols = (await call(t, 'GET', '/api/v1/purchase/policies')).body.data as Policy[];
-    const p = pols.find((x) => x.code === 'OV3010')!;
-    expect((await call(t, 'PUT', `/api/v1/purchase/policies/${p.id}`, { ...p, rule: { limit: 10_000_000, warnPct: 90 }, validFrom: p.validFrom ?? null, validTo: p.validTo ?? null })).status).toBe(200);
-    await approve(o.id);
-    expect((await call(t, 'GET', `/api/v1/purchase/documents/${o.id}`)).body.data.doc.override).toBeFalsy();
   });
 
   it('TH24 — MH11 theo NCC: Còn nợ NCC trừ cả khoản thưởng chưa gắn phiếu nhập', async () => {
@@ -94,8 +89,9 @@ describe('Đợt test 30/10', () => {
     await policy({ code: 'NS3010', kind: 'gift_budget', name: 'Ngân sách quà thử 1 triệu', validFrom: '2026-10-01', validTo: '2026-12-31', rule: { program: 'P3010', amount: 1_000_000 } });
     const gift = (qty: number) => ({ kind: 'gift_in', docDate: '2026-10-05', branchCode: 'CN-NA', partnerCode: 'NCC-QA3010', priceIncludesVat: false, gift: { source: 'ncc_program', program: 'P3010', hasVat: false },
       lines: [line(qty, 100_000, { sku: QSKU, taxCode: 'KKKN', lineType: 'gift_consumer', program: 'P3010' })] });
-    // [2026-12-04 Nguyễn Văn Thủy] HD — bỏ chặn mã theo đường thuế (docs/nghiep-vu/38): mã chính vào phiếu quà không hoá đơn được (đóng góp)
-    expect((await analyze({ ...gift(1), lines: [line(1, 100_000, { taxCode: 'KKKN', lineType: 'gift_consumer', program: 'P3010' })] })).some((c) => c.code === 'tax_path_gift')).toBe(false);
+    // [2026-12-04 Nguyễn Văn Thủy] HD — (đã thay 30/12 bởi MA-Z, docs/nghiep-vu/72) (đóng góp)
+    // [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — docs/nghiep-vu/72: phiếu quà không hoá đơn chỉ nhận mã đuôi Z — mã chính bị chặn duyệt (đóng góp)
+    expect((await analyze({ ...gift(1), lines: [line(1, 100_000, { taxCode: 'KKKN', lineType: 'gift_consumer', program: 'P3010' })] })).find((c) => c.code === 'tax_path_z')?.blocking).toBe(true);
     await approve((await save(gift(8))).id); // 800.000
     const w = (await analyze(gift(3))).find((c) => c.code === 'gift_budget_over');
     expect(w?.level).toBe('warn');

@@ -24,6 +24,7 @@ const HAS = existsSync(path.join(POS, 'bizcity.module.json')) && existsSync(path
 const READS = ['bizcity_read.branches', 'bizcity_read.products', 'bizcity_read.tax_codes', 'bizcity_read.payment_methods', 'bizcity_read.partners',
   'bizcity_read.branch_prices', 'bizcity_read.stock_on_hand', 'bizcity_read.stock_on_hand_z', 'bizcity_read.warehouses'];
 const SKU = 'SUAZ01';
+const SKUZ = `${SKU}Z`; // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — hàng không hoá đơn dùng mã đuôi Z (docs/nghiep-vu/72) (đóng góp)
 const M = '/api/v1/m/phieu-ban';
 const TODAY = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
 
@@ -48,7 +49,10 @@ describe.skipIf(!HAS)('Phiếu bán — dòng bỏ tích Xuất VAT tách sang p
   const soKho = async (docNo: string) => Object.fromEntries((await sql<{ hoa_don: string; qty: string }>`
     SELECT m.hoa_don, sum(m.qty)::text AS qty FROM inventory_movements m JOIN accounting_events e ON e.id = m.event_id
      WHERE m.tenant_id = ${tenantId} AND e.payload->>'docNo' = ${docNo} GROUP BY m.hoa_don`.execute(db)).rows.map((r) => [r.hoa_don, Number(r.qty)]));
-  const quote = async () => (await req('GET', `${M}/quote?branch=CN01&skus=${SKU}`)).json().data[0] as { stock: number; stockZ: number };
+  const quote = async () => { // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — tồn theo loại = cộng mã thường + mã Z (đóng góp)
+    const rs = (await req('GET', `${M}/quote?branch=CN01&skus=${SKU},${SKUZ}`)).json().data as { stock: number; stockZ: number }[];
+    return { stock: rs.reduce((a, x) => a + x.stock, 0), stockZ: rs.reduce((a, x) => a + x.stockZ, 0) };
+  };
 
   beforeAll(async () => {
     ctx = await setupTenant();
@@ -57,14 +61,14 @@ describe.skipIf(!HAS)('Phiếu bán — dòng bỏ tích Xuất VAT tách sang p
     await runModuleMigrations('phieu-ban', path.join(PB, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:tach-z-ban', trx as never); });
     app = await buildApp();
-    expect((await call(ctx, 'PUT', '/api/v1/products', { products: [{ sku: SKU, name: 'Sữa thử Z', unit: 'Hộp' }] })).status).toBeLessThan(300);
-    expect((await call(ctx, 'PUT', `/api/v1/products/${SKU}`, { taxOutCode: 'R08' })).status).toBe(200);
+    expect((await call(ctx, 'PUT', '/api/v1/products', { products: [{ sku: SKU, name: 'Sữa thử Z', unit: 'Hộp' }, { sku: SKUZ, name: 'Sữa thử Z không hoá đơn', unit: 'Hộp' }] })).status).toBeLessThan(300);
+    for (const m of [SKU, SKUZ]) expect((await call(ctx, 'PUT', `/api/v1/products/${m}`, { taxOutCode: 'R08' })).status).toBe(200);
     expect((await call(ctx, 'POST', '/api/v1/partners', { code: 'KH001', name: 'Đại lý An' })).status).toBeLessThan(300);
     const modes = (await call(ctx, 'GET', '/api/v1/settings/posting-modes')).body.data;
     expect((await call(ctx, 'PUT', '/api/v1/settings/posting-modes', { ...modes, sale: 'auto', sale_return: 'auto' })).status).toBe(200);
     // Tồn: 10 hộp có hoá đơn + 4 hộp không hoá đơn (phiếu nhập số đuôi Z).
     await nhapTon(ctx, 'CN01', [[SKU, 10, 'Hộp']], '2026-10-01', 'NHAP-TZ-CN01');
-    await nhapTon(ctx, 'CN01', [[SKU, 4, 'Hộp']], '2026-10-01', 'NHAP-TZ-CN01Z');
+    await nhapTon(ctx, 'CN01', [[SKUZ, 4, 'Hộp']], '2026-10-01', 'NHAP-TZ-CN01Z');
   });
   afterAll(async () => {
     await app?.close();
@@ -78,14 +82,19 @@ describe.skipIf(!HAS)('Phiếu bán — dòng bỏ tích Xuất VAT tách sang p
   it('B2 NT-BH-124: BH17 "Bill Z nhận = chỉ quà 0đ" không còn chặn phiếu bán — dòng có tiền bỏ tích Xuất VAT vẫn Ghi được', async () => {
     await datCaiDat('bizcity.pos.bill_z_mode', 'gift_only');
     await datCaiDat('bizcity.phieu_ban.block_negative_stock', false);
-    const d = await luu(sale([{ lineKey: 'a', sku: SKU, qty: 1, unitPrice: 100_000, xuatVat: false }]));
+    // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — dòng bỏ tích Xuất VAT mà mã thường → chặn, nhắc mã đuôi Z (đóng góp)
+    // [2026-12-31 09:21 AM Nguyễn Văn Thủy] MA-Z — Xuất VAT không chỉnh tay: mã thường gửi xuatVat:false bị bỏ qua, dòng vẫn xuất VAT (đóng góp)
+    const thuong = await luu(sale([{ lineKey: 'a0', sku: SKU, qty: 1, unitPrice: 100_000, xuatVat: false }]));
+    expect(thuong.lines[0]!.xuatVat).not.toBe(false);
+    expect((await req('DELETE', `${M}/docs/${thuong.id}`)).statusCode).toBeLessThan(300);
+    const d = await luu(sale([{ lineKey: 'a', sku: SKUZ, qty: 1, unitPrice: 100_000, xuatVat: false }]));
     expect(d.lines[0]!.xuatVat).toBe(false);
     expect((await req('DELETE', `${M}/docs/${d.id}`)).statusCode).toBeLessThan(300);
   });
 
   let main: Doc; let zDoc: Doc;
   it('B3 phiếu 3 hộp bán + 2 hộp quà bỏ tích Xuất VAT: Ghi giữ ô; chưa tách thì không duyệt được', async () => {
-    main = await luu(sale([{ lineKey: 'b1', sku: SKU, qty: 3, unitPrice: 100_000 }, { lineKey: 'b2', sku: SKU, qty: 2, isGift: true, xuatVat: false }]));
+    main = await luu(sale([{ lineKey: 'b1', sku: SKU, qty: 3, unitPrice: 100_000 }, { lineKey: 'b2', sku: SKUZ, qty: 2, isGift: true, xuatVat: false }]));
     expect(main.lines.map((l) => l.xuatVat !== false)).toEqual([true, false]);
     const r = await req('POST', `${M}/docs/${main.id}/approve`, {});
     expect(r.statusCode).toBe(400);
@@ -99,7 +108,7 @@ describe.skipIf(!HAS)('Phiếu bán — dòng bỏ tích Xuất VAT tách sang p
     expect(r.main!.lines).toHaveLength(1);
     expect(r.z.docNo).toBe(`${main.docNo}Z`);
     expect(r.z.partner?.code).toBe('KH001');
-    expect(r.z.lines).toMatchObject([{ sku: SKU, qty: 2, isGift: true, xuatVat: false }]);
+    expect(r.z.lines).toMatchObject([{ sku: SKUZ, qty: 2, isGift: true, xuatVat: false }]);
     expect(r.z.note).toContain(main.docNo);
     main = r.main!; zDoc = r.z;
   });
@@ -115,7 +124,7 @@ describe.skipIf(!HAS)('Phiếu bán — dòng bỏ tích Xuất VAT tách sang p
   it('B6 dòng có tiền bỏ tích Xuất VAT: tiền thu giữ ở phiếu chính đủ tổng, phần dư sang phiếu Z', async () => {
     await datCaiDat('bizcity.pos.bill_z_mode', 'any');
     // 1 hộp thường 100.000 + 1 hộp Z 50.000 (trước thuế 8 %) = 108.000 + 54.000 — khách trả tiền mặt đủ 162.000.
-    const d = await luu(sale([{ lineKey: 'c1', sku: SKU, qty: 1, unitPrice: 100_000 }, { lineKey: 'c2', sku: SKU, qty: 1, unitPrice: 50_000, xuatVat: false }],
+    const d = await luu(sale([{ lineKey: 'c1', sku: SKU, qty: 1, unitPrice: 100_000 }, { lineKey: 'c2', sku: SKUZ, qty: 1, unitPrice: 50_000, xuatVat: false }],
       { payments: [{ methodCode: 'TM', amount: 162_000 }] }));
     const r = await tach(d.id);
     expect(r.main!.totals.total).toBe(108_000);
@@ -130,7 +139,7 @@ describe.skipIf(!HAS)('Phiếu bán — dòng bỏ tích Xuất VAT tách sang p
 
   it('B7 chặn bán quá tồn: bill Z 2 hộp khi tồn Z còn 1 → chặn (dù tổng tồn 7); phiếu thường 7 hộp khi có hoá đơn còn 6 → chặn', async () => {
     await datCaiDat('bizcity.phieu_ban.block_negative_stock', true);
-    const z = (await tach((await luu(sale([{ lineKey: 'd1', sku: SKU, qty: 2, unitPrice: 50_000, xuatVat: false }]))).id)).z;
+    const z = (await tach((await luu(sale([{ lineKey: 'd1', sku: SKUZ, qty: 2, unitPrice: 50_000, xuatVat: false }]))).id)).z;
     const r1 = await req('POST', `${M}/docs/${z.id}/approve`, {});
     expect(r1.statusCode).toBe(400);
     expect(r1.json().error.message).toContain('không hoá đơn (Z)');
@@ -144,7 +153,7 @@ describe.skipIf(!HAS)('Phiếu bán — dòng bỏ tích Xuất VAT tách sang p
   });
 
   it('B8 mọi dòng bỏ tích Xuất VAT: tách thì chính phiếu đổi số thành số + "Z", không sinh phiếu thứ hai', async () => {
-    const d = await luu(sale([{ lineKey: 'e1', sku: SKU, qty: 1, isGift: true, xuatVat: false }]));
+    const d = await luu(sale([{ lineKey: 'e1', sku: SKUZ, qty: 1, isGift: true, xuatVat: false }]));
     const r = await tach(d.id);
     expect(r.main).toBeNull();
     expect(r.z.id).toBe(d.id);
