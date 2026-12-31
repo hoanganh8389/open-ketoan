@@ -252,7 +252,8 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
         canApprove={tt.approve && svc.source === 'api'} approving={status.isPending} onApprove={duyet}
         {...(dcBan && (!banBuon || tt.adjust) ? { onHuy: () => huy.mutate(editing), onMoPhieu: (id: string) => { void svc.get(id).then((d) => { setStartEdit(false); setEditing(d); setFormKey((x) => x + 1); }); } } : {})}
         {...(svc.source === 'api' && editing.id ? { dinhKhoanKey: `phieu-ban:${editing.id}` } : {})}
-        {...(dcBan && editing.id ? { trinhDuyet: trinhDuyetPhieuBan(editing.id, async () => { await q.refetch(); const d = await svc.get(editing.id); setEditing(d); setFormKey((x) => x + 1); }) } : {})} />}
+        /* [2026-12-30 08:14 PM Nguyễn Văn Thủy] VONG-DOI — phiếu bán mới cũng theo quy trình trình duyệt: form không hiện Duyệt (ghi sổ), Ghi nháp rồi mới Trình duyệt (đóng góp) */
+        {...(dcBan ? { trinhDuyet: trinhDuyetPhieuBan(editing.id ?? '', async () => { await q.refetch(); if (!editing.id) return; const d = await svc.get(editing.id); setEditing(d); setFormKey((x) => x + 1); }) } : {})} />}
     </>
   );
 }

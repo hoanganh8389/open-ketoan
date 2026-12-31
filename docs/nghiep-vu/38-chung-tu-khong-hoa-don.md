@@ -1,4 +1,5 @@
 # 38. Chứng từ không hoá đơn — tài liệu triển khai xuyên suốt
+> **Thay một phần (30/12/2026):** phần mã hàng (bỏ mã Z) đã được thay bởi [72-ma-z-khong-hoa-don.md](72-ma-z-khong-hoa-don.md) — hàng không hoá đơn dùng mã đuôi Z.
 <!-- [2026-12-04 Nguyễn Văn Thủy] HD — chốt với kế toán 04/12/2026: phiếu lên thuế dải chính liền mạch, phiếu không lên thuế tách riêng dải riêng, bỏ mã hàng Z (đóng góp) -->
 
 Phạm vi: bán hàng (POS `tgs_pos` + module POS ERP), trả hàng, nhập mua, chuyển kho, xuất / nhập khác, bộ sinh số, báo cáo, hoá đơn điện tử. Tài liệu rà soát: [37](37-ra-soat-tinh-gian-danh-muc.md) mục 6.

@@ -16,6 +16,7 @@ const tok: Record<string, string> = {}, ma: Record<string, string> = {};
 const URL_CK = '/api/v1/kho/transfers';
 const ok = (r: Tra) => { expect(r.status, JSON.stringify(r.body).slice(0, 400)).toBeLessThan(300); return r.body.data; };
 const as = (u: string, method: 'GET' | 'POST' | 'PUT', url: string, payload?: unknown) => call(ctx, method, url, payload, { authorization: `Bearer ${tok[u]}` }) as Promise<Tra>;
+const SUAZ = 'BL04-SUAZ'; // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — dòng không xuất VAT dùng mã đuôi Z (docs/nghiep-vu/72) (đóng góp)
 const dong = (lineKey: string, qty: number, them: Record<string, unknown> = {}) => ({ lineKey, sku: 'BL04-SUA', name: 'Sữa thử BL-04', unit: 'hộp', qty, ...them });
 const than = (qty: number, mode?: 'draft' | 'ship', them: Record<string, unknown> = {}) => ({ docDate: '2026-10-05', fromBranchCode: 'PT', toBranchCode: 'SD', ...(mode ? { mode } : {}), lines: [dong('a', qty)], ...them });
 const nhap = async (u: string, qty = 1) => ok(await as(u, 'POST', URL_CK, than(qty, 'draft')));
@@ -77,7 +78,7 @@ describe('BL-04 — duyệt xuất phiếu nháp phải do người khác', () =
   });
 
   it('người tách hàng không xuất VAT không duyệt được phiếu chính lẫn phiếu tách', async () => {
-    const p = ok(await as('an', 'POST', URL_CK, than(2, 'draft', { lines: [dong('a', 2), dong('b', 1, { xuatVat: false })] })));
+    const p = ok(await as('an', 'POST', URL_CK, than(2, 'draft', { lines: [dong('a', 2), dong('b', 1, { xuatVat: false, sku: SUAZ })] })));
     const r = (await as('binh', 'POST', `${URL_CK}/${p.id}/split-z`, {})) as unknown as { body: { data: { main: Phieu; z: Phieu } } };
     for (const x of [r.body.data.main, r.body.data.z]) {
       expect((await duyet('binh', x.id)).status).toBe(403);
@@ -123,7 +124,7 @@ describe('BL-04 — lập và xuất luôn giữ như cũ (Q-P3-3)', () => {
   });
 
   it('có hàng không xuất VAT: chưa đồng ý tách → 400; đồng ý tách → xuất cả phiếu chính và phiếu số + "Z" trong một lần', async () => {
-    const lines = [dong('a', 2), dong('b', 1, { xuatVat: false })];
+    const lines = [dong('a', 2), dong('b', 1, { xuatVat: false, sku: SUAZ })];
     expect((await as('an', 'POST', URL_CK, than(0, 'ship', { lines }))).status).toBe(400);
     const p = ok(await as('an', 'POST', URL_CK, than(0, 'ship', { lines, tachKhongXuatVat: true })));
     expect(p).toMatchObject({ status: 'shipped', lines: [{ qty: 2 }] });
@@ -133,7 +134,7 @@ describe('BL-04 — lập và xuất luôn giữ như cũ (Q-P3-3)', () => {
   });
 
   it('mọi dòng đều không xuất VAT: chính phiếu thành phiếu Z và đã xuất', async () => {
-    const p = ok(await as('an', 'POST', URL_CK, than(0, 'ship', { lines: [dong('a', 1, { xuatVat: false })], tachKhongXuatVat: true })));
+    const p = ok(await as('an', 'POST', URL_CK, than(0, 'ship', { lines: [dong('a', 1, { xuatVat: false, sku: SUAZ })], tachKhongXuatVat: true })));
     expect(p).toMatchObject({ status: 'shipped', reasonCode: 'KHONG-HD' });
     expect(p.docNo).toMatch(/Z$/);
   });
@@ -143,7 +144,7 @@ describe('BL-04 — lập và xuất luôn giữ như cũ (Q-P3-3)', () => {
     const congTac = (value: string) => call(ctx, 'PUT', '/api/v1/settings/values/bizcity.kho.negative_stock', { key: 'bizcity.kho.negative_stock', value, validFrom: '2026-01-01', reason: 'Phép thử BL-04' });
     expect((await congTac('block')).status).toBeLessThan(300);
     const truoc = await dem();
-    expect((await as('an', 'POST', URL_CK, than(0, 'ship', { lines: [dong('a', 2), dong('b', 1, { xuatVat: false })], tachKhongXuatVat: true }))).status).toBe(400);
+    expect((await as('an', 'POST', URL_CK, than(0, 'ship', { lines: [dong('a', 2), dong('b', 1, { xuatVat: false, sku: SUAZ })], tachKhongXuatVat: true }))).status).toBe(400);
     expect(await dem()).toBe(truoc);
     await congTac('allow_warn');
   });

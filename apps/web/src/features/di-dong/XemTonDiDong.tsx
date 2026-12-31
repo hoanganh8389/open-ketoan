@@ -160,7 +160,8 @@ function NoiKhac({ sku, ds }: { sku: string; ds: { branchCode: string; branchNam
         </label>
       ) : <div key={x.branchCode}><span>{ten(x)}</span><b>{num(x.ton)}</b></div>))}
       {duocLap && ds.some((x) => x.ton > 0) && (chon.length ? (
-        <Link className="dd-nut dd-nut-nhat" to={`${GOC_DI_DONG}/dieu-chuyen/xin-hang?sku=${encodeURIComponent(sku)}&tu=${chon.map(encodeURIComponent).join(',')}`}>
+        /* [2026-12-30 04:10 PM kiennt] NT-HT-007 — tích một nơi: mở màn 3a chọn sẵn Xin hàng về, điền sẵn mã và nơi; nhiều nơi: mỗi nơi một đề nghị như cũ (đóng góp) */
+        <Link className="dd-nut dd-nut-nhat" to={`${GOC_DI_DONG}/dieu-chuyen/${chon.length === 1 ? 'tao?kieu=ve&' : 'xin-hang?'}sku=${encodeURIComponent(sku)}&tu=${chon.map(encodeURIComponent).join(',')}`}>
           {chon.length === 1 ? t('didong:xt.de_nghi_tu', { noi: mot?.branchName || chon[0]! }) : t('didong:xt.de_nghi_tu_n', { n: chon.length })}
         </Link>
       ) : <button type="button" className="dd-nut dd-nut-nhat" disabled title={t('didong:xt.tich_noi')}>{t('didong:xt.tich_noi')}</button>)}

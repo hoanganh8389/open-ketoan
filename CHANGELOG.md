@@ -14,6 +14,15 @@ Mỗi bản ghi đủ sáu mục:
 
 - 2026-12-30 — <!-- [2026-12-30 02:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-151 (đóng góp) --> Bán hàng: `GET /api/v1/m/pos/promo/quota` thêm tham số tuỳ chọn cho website shop local — `phone` trả lượt theo khách (hạn mức `@khach`) tra theo SĐT (khách chính như máy bán tra SĐT, mọi mã cùng SĐT), `lots=1` trả lô còn tồn ở kho mặc định của chi nhánh, hạn sớm trước (cùng kho / thứ tự Core dự phân lô). Máy bán tra SĐT trùng nhiều khách lấy mã nhỏ nhất (thứ tự cố định). Sổ kho theo chứng từ thêm nguồn tuỳ chọn `ghep-ma`. Không quyền mới (`catalog:read`), không migration, không ghi sổ; không gửi tham số mới thì kết quả như cũ.
 - 2026-12-30 — <!-- [2026-12-30 08:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-150 (đóng góp) --> Mua hàng: `GET /api/v1/purchase/stock-ledger/docs` — sổ kho theo chứng từ (chi tiết MH24, quyền `mua-hang:stock-ledger-read`, chỉ số lượng): chứng từ kho lập ở kế toán của chi nhánh (phiếu nhập / xuất kho khác, kiểm kê, xuất điều chỉnh, mua / trả NCC), dòng theo kho, số lượng có dấu theo ĐVT nhỏ nhất — website shop local chép về đúng kho. Không quyền mới, không migration, không ghi sổ.
+- 2026-12-30 — <!-- [2026-12-30 09:03 AM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 --> **Nâng lõi Open Backend 0.9.17 → 0.9.18** (thẻ v0.9.18 → `61c9c79c`, có chữ ký; `bizcity upgrade plan / apply`). Ghim đổi sang địa chỉ `open-backend` vì các gói lõi 0.9.18 trỏ nhau bằng địa chỉ đó.
+
+### Đổi
+- RLS của lõi đóng khi thiếu đơn vị (lõi 0039). Các đường chạy ngoài yêu cầu đã gắn đơn vị hoặc khai lý do phạm vi hệ thống: khoá cài đặt POS, số đo ghi sổ và sổ cái, đăng nhập và SSO, tạo đơn vị, lệnh đối chiếu, tra vị trí người lập khi xét số cấp duyệt. Không đổi định khoản, không đổi số trên sổ.
+- Trợ lý AI không tự xác nhận được lệnh ghi qua MCP. Một người duyệt ở phiên đăng nhập khác bằng `POST /api/v1/mcp/approve`; **app chưa có nút duyệt trên màn hình**.
+
+### Nâng cấp cần làm
+- Ba migration lõi 0037, 0038, 0039 chạy ở bước `db-migrate` như mọi lần; 0038 và 0039 áp sau migration app 0041 (khai trong `migrate-hooks.ts`).
+- **Lùi về 0.9.17:** khôi phục bản sao lưu trước nâng cấp, đặt lại múi giờ CSDL (`ALTER DATABASE <tên> SET timezone = 'Asia/Ho_Chi_Minh'`, bản sao lưu không mang theo), rồi chạy lại `db-migrate` với `APP_RUNTIME_ROLE`. Diễn tập trên dữ liệu test 201 bảng: khớp cả 201 bảng.
 
 - 2026-12-28…29 — <!-- [2026-12-29 09:36 PM Johnny Chu - Chu Hoàng Anh] NO-LANE2 --> Lane 2 (làm thay H-Joyy theo chủ chốt). Phần cần lõi mới chạy theo phát hiện tính năng trên dist lõi đang ghim (0.9.17 chưa có ⇒ giữ hành vi cũ); nợ ghi ở [THEO-DOI › Nợ chờ phát hành lõi](docs/dac-ta-nghiep-vu/chia-viec/THEO-DOI.md#nợ-chờ-phát-hành-lõi-lane-2).
 
@@ -32,7 +41,7 @@ Mỗi bản ghi đủ sáu mục:
 - Quyền theo chi nhánh đọc cả giờ phút hiệu lực của lần gán (`valid_from_at` / `valid_until`): ghế uỷ quyền hết giờ trong ngày thì rời đúng giờ, UAT63 không còn đỏ khi chạy 22–24 giờ (YC-L1-L201-1, #2931).
 
 ### Nâng cấp cần làm
-- Ghim lõi bản có open-backend #1095, #1160, #1175, #1176, #1183 (đợt phát hành chung) rồi làm các bước ở THEO-DOI › Nợ chờ phát hành lõi. Chưa ghim thì app chạy như trước.
+- Ghim lõi bản có open-backend #1095, #1160, #1175, #1176, #1183 (đợt phát hành chung) rồi làm các bước ở THEO-DOI › Nợ chờ phát hành lõi. Chưa ghim thì app chạy như trước. <!-- [2026-12-30 09:03 AM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — 0.9.18 mới có #1095 --> Lõi 0.9.18 mới có #1095; bốn PR còn lại chờ bản sau.
 
 - 2026-12-27 — <!-- [2026-12-27 11:32 PM Johnny Chu - Chu Hoàng Anh] OBM-3 --> Tài liệu: repo lõi đổi tên thành `hoanganh8389/open-backend`; khối README sinh lại để link trỏ tên mới. Ghim lõi giữ URL cũ (vẫn chuyển hướng) tới bản phát hành kế tiếp.
 

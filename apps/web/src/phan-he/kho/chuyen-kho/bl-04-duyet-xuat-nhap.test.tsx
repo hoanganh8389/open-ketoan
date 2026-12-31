@@ -45,8 +45,9 @@ describe('BL-04 — nút Duyệt xuất trên phiếu nháp đã ghi', () => {
     expect(nut(h, 'Ghi và duyệt xuất')).toBeDefined();
     expect(nut(h, 'Duyệt xuất')).toBeUndefined();
   });
-  it('còn dòng bỏ tích Xuất VAT chưa tách: nút khoá', () => {
-    expect(nut(ve(phieu({ lines: [{ lineKey: 'a', sku: 'SUA', name: 'Sữa', unit: 'hộp', qty: 2, xuatVat: false }] })), 'Duyệt xuất')).toMatch(/disabled=""/);
+  // [2026-12-31 09:29 AM Nguyễn Văn Thủy] MA-Z — Xuất VAT theo mã hàng: dòng mã đuôi Z trên phiếu thường là dòng chưa tách (đóng góp)
+  it('còn dòng mã đuôi Z (không xuất VAT) chưa tách: nút khoá', () => {
+    expect(nut(ve(phieu({ lines: [{ lineKey: 'a', sku: 'SUAZ', name: 'Sữa', unit: 'hộp', qty: 2 }] })), 'Duyệt xuất')).toMatch(/disabled=""/);
   });
 });
 

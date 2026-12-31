@@ -55,11 +55,12 @@ export function QuyTrinhDuyetTab() {
   const ds = useQuery({ queryKey: ['phan-quyen', 'approval-flows'], queryFn: () => api.get<{ items: Flow[] }>('/api/v1/approval-flows') });
   const [ban, setBan] = useState<string | null>(null);
   const [loi, setLoi] = useState<string | null>(null);
+  // [2026-12-30 06:17 PM Nguyễn Văn Thủy] APPROVAL-FLOW — hook đặt trước lệnh return sớm (lỗi React #310 lần mở đầu) (đóng góp)
+  const [doi, setDoi] = useState<Doi | null>(null);
   if (ds.isLoading) return <Loading />;
   if (ds.error) return <ErrorBox error={errorText(ds.error)} />;
   const items = ds.data?.items ?? [];
 
-  const [doi, setDoi] = useState<Doi | null>(null);
   const am = (f: Flow) => Object.fromEntries(f.levels.map((l) => [l.key, l.minAmount ?? 0]));
   const luu = async (d: Doi, reason: string) => {
     setBan(d.f.type); setLoi(null);

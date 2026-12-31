@@ -10,7 +10,8 @@
  */
 import { inSavepoint, type ActionTx } from '@bizcity/platform/core/actions';
 import { writeAudit } from '../../core/audit.js';
-import { saveProduct, shelfLifeOf, type ProductInput, type ShelfLifeInput, type UnitInput } from './catalog.service.js';
+import { laMaZ } from '@ketoan/contracts';
+import { MSG_MA_Z_QUAN_TRI, saveProduct, shelfLifeOf, type ProductInput, type ShelfLifeInput, type UnitInput } from './catalog.service.js';
 import { codeRuleOf, laMaTienTo, maTienToHopNhom, parentFromSku } from './sku-rule.js';
 import { capNhomOf, capToiThieu, doDaiMa } from './cap-nhom.js';
 import { sql } from 'kysely';
@@ -58,7 +59,8 @@ const hienMoc = (x: ShelfLifeInput | null) => (x ? (x.basis === 'mfg' ? 'NSX' : 
 
 // [2026-11-03 11:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 6 (action theo lô): cả tệp một giao dịch, mỗi dòng một SAVEPOINT
 // [2026-12-04 11:40 AM Nguyễn Văn Thủy] DM10 — bỏ nhóm hạch toán: cột / trường cũ nhận nhưng bỏ qua, không kiểm, không ghi (đóng góp)
-export async function importProducts(trx: ActionTx, tenantId: string, actor: string, rows: ImportRow[], dryRun: boolean, by?: string) {
+export async function importProducts(trx: ActionTx, tenantId: string, actor: string, rows: ImportRow[], dryRun: boolean, by?: string, opts: { taoMaZ?: boolean } = {}) {
+  // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — opts.taoMaZ: người giữ settings:write mới được tạo mã đuôi Z mới; người khác dòng đó bị bỏ qua kèm lý do (đóng góp)
   const [products, classes, taxes] = await Promise.all([
     trx.selectFrom('products').select(['sku', 'name', 'unit', 'note', 'group_code', 'industry_code', 'brand_code', 'type_code', 'tax_out_code', 'tax_in_code', 'is_active', 'barcode', 'shelf_life_value', 'shelf_life_unit', 'shelf_life_basis'])
       .where('tenant_id', '=', tenantId).execute(),
@@ -186,6 +188,7 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
     const isNew = !existing.has(sku);
     const name = r.name?.trim() ?? '';
     const unit = r.unit?.trim() ?? '';
+    if (isNew && laMaZ(sku) && !opts.taoMaZ) errors.push(MSG_MA_Z_QUAN_TRI); // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — tạo mã Z mới cần quyền quản trị danh mục (đóng góp)
     if (isNew && !name) errors.push('Mặt hàng mới phải có Tên hàng');
     if (isNew && !unit) errors.push('Mặt hàng mới phải có ĐVT');
     if (name.length > 50 && (isNew || !products.some((p) => p.sku === sku && p.name === name))) errors.push(`Tên hàng tối đa 50 ký tự (đang ${name.length})`);
@@ -340,7 +343,7 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
     const show = { values: c.values, ...(c.before ? { before: c.before } : {}) };
     if (c.errors.length || dryRun) { results.push({ row: c.row, sku: c.sku, action: c.errors.length ? 'error' : c.isNew ? 'create' : 'update', errors: c.errors, ...show }); continue; }
     const x = await inSavepoint(trx, async (t) => {
-      const kq = await saveProduct(t, tenantId, actor, c.sku, c.input, { isNew: c.isNew, source: 'excel', quiet: true, checkName: true, by });
+      const kq = await saveProduct(t, tenantId, actor, c.sku, c.input, { isNew: c.isNew, source: 'excel', quiet: true, checkName: true, by, taoMaZ: opts.taoMaZ });
       // NT-DM-034: giá mua NCC và mã NCC ghép đang ghi ĐVT cũ chuyển sang ĐVT chính mới (bỏ qua dòng sẽ trùng khoá).
       const moi = c.input.units?.find((u) => u.ratio === 1)?.unit;
       if (c.doiTu && moi) {

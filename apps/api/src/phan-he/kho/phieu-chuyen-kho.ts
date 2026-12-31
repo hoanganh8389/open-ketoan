@@ -46,7 +46,7 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { sql } from 'kysely';
-import { ingestDocumentSchema, type IngestDocument } from '@ketoan/contracts';
+import { ingestDocumentSchema, kiemMaZ, laMaZ, type IngestDocument } from '@ketoan/contracts';
 import { zodIssueTexts } from '@bizcity/platform/core/http';
 import { db, toNumber, type Db } from '../../db/client.js';
 import { authOf, documentPermissionOf, requirePermission, type AuthContext } from '../../core/auth.js';
@@ -91,8 +91,9 @@ export type TransferLine = z.infer<typeof transferLineSchema>;
  */
 export function dongTheoLyDo(lyDo: string | null | undefined, lines: TransferLine[], lyDoCu?: string | null): TransferLine[] {
   if (lyDo === 'KHONG-HD') return lines.map((l) => ({ ...l, xuatVat: false }));
-  if (lyDoCu === 'KHONG-HD') return lines.map(({ xuatVat: _x, ...l }) => l);
-  return lines;
+  // [2026-12-31 09:12 AM Nguyễn Văn Thủy] MA-Z — phiếu thường: Xuất VAT theo mã hàng, không chỉnh tay (mã đuôi Z = không xuất VAT → tách phiếu số + "Z") (đóng góp)
+  void lyDoCu;
+  return lines.map(({ xuatVat: _x, ...l }) => (laMaZ(l.sku) ? { ...l, xuatVat: false } : l));
 }
 
 export const transferInputSchema = z.object({
@@ -336,6 +337,14 @@ async function validate(trx: Db, tenantId: string, d: TransferInput) {
     if (keys.has(l.lineKey)) throw Errors.validation(`Trùng khoá dòng ${l.lineKey}`);
     keys.add(l.lineKey);
     if (l.receivedQty !== undefined && l.receivedQty > l.qty) throw Errors.validation(`Dòng ${l.sku}: số nhận (${l.receivedQty}) lớn hơn số xuất (${l.qty})`);
+  }
+  // [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — chuyển kho Z (KHONG-HD / số đuôi Z) và dòng bỏ tích Xuất VAT chỉ mã đuôi Z; dòng có hoá đơn không được mã Z (docs/nghiep-vu/72) (đóng góp)
+  //   Trừ chuyển kho Z do phần mềm tự nhận ra (hàng nhập trước chưa có chứng từ mua — tạm Z như "nhận hoá đơn sau" ở Mua hàng): không kiểm.
+  const zCua = (l: TransferLine) => d.reasonCode === 'KHONG-HD' || laMaZ(d.docNo) || l.xuatVat === false;
+  if (d.lines.some((l) => laMaZ(l.sku) !== zCua(l)) && (await lyDoTuSuy(trx, tenantId, d.fromBranchCode, [...new Set(d.lines.map((l) => l.sku))], undefined)) !== 'KHONG-HD') {
+    const coZ = new Set((await sql<{ sku: string }>`SELECT sku FROM products WHERE tenant_id = ${tenantId} AND sku = ANY(${d.lines.map((l) => `${l.sku}Z`)}::text[])`.execute(trx)).rows.map((r) => r.sku));
+    const loi = [true, false].map((z) => kiemMaZ(d.lines.filter((l) => zCua(l) === z).map((l) => l.sku), z, (s) => coZ.has(s))).filter(Boolean);
+    if (loi.length) throw Errors.validation(loi.join('; '));
   }
   return { fromWh, toWh, sameBranch: from.id === to.id };
 }

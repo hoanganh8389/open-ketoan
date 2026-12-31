@@ -113,6 +113,30 @@ export function kiemNhap(d: DauPhieu, lines: DongNhap[]): { loi: LoiNhap[]; gia0
   return { loi, gia0: lines.filter((l) => l.lineType === 'buy' && !(l.price > 0)).map((l) => l.sku) };
 }
 
+// [2026-12-30 04:38 PM kiennt] NT-HT-007 — điều kiện riêng của Gửi duyệt: đủ hoá đơn hoặc Nhận sau, đủ lô / hạn dùng với hàng theo dõi lô; Ghi nháp không chặn (đóng góp)
+export type LoiGui = 'hd_bat_buoc' | 'thieu_lo';
+const khoaLo = (l: { sku: string; lineType: string }) => `${l.sku.toUpperCase()}|${l.lineType}`;
+/** Dòng thuộc hàng phải theo dõi lô mà chưa đủ số lô và hạn dùng. */
+export const thieuLo = (l: DongNhap, canLo: ReadonlySet<string>) => canLo.has(khoaLo(l)) && !(l.lotNo?.trim() && l.expDate);
+export const phaiCoLo = (l: DongNhap, canLo: ReadonlySet<string>) => canLo.has(khoaLo(l));
+export function kiemGui(d: DauPhieu, lines: DongNhap[], o: { nhanSau: boolean; nhieuHd: boolean; canLo: ReadonlySet<string> }): LoiGui[] {
+  const h = d.invoice;
+  const duHd = !!h && !!h.no.trim() && !!h.serial?.trim() && /^\d{4}-\d{2}-\d{2}$/.test(h.date);
+  // nhiều hoá đơn: sửa ở bản máy tính, không chặn ở đây
+  return [...(!o.nhanSau && !o.nhieuHd && !duHd ? ['hd_bat_buoc' as const] : []), ...(lines.some((l) => thieuLo(l, o.canLo)) ? ['thieu_lo' as const] : [])];
+}
+/** Phiếu gửi phân tích để hỏi hàng nào phải nhập lô: mỗi mặt hàng một dòng, bỏ lô / hạn đang gõ để máy chủ báo đủ. */
+export function thanHoiLo(d: DauPhieu, lines: DongNhap[], goc?: Goc) {
+  const than = thanNhap(d, lines, goc);
+  const co = new Set<string>();
+  return { ...than, lines: than.lines.filter((l) => l.sku && !co.has(khoaLo(l)) && co.add(khoaLo(l))).map((l) => ({ ...l, qty: l.qty > 0 ? l.qty : 1, lotNo: undefined, expDate: undefined })) };
+}
+/** Kết quả phân tích → các mặt hàng phải nhập lô (cùng luật chính sách với bản máy tính). */
+export function hangCanLo(than: { lines: { lineKey: string; sku: string; lineType: string }[] }, checks: readonly { code: string; lineKey?: string }[]): ReadonlySet<string> {
+  const thieu = new Set(checks.filter((c) => c.code === 'lot_missing').map((c) => c.lineKey));
+  return new Set(than.lines.filter((l) => thieu.has(l.lineKey)).map(khoaLo));
+}
+
 // [2026-12-24 02:43 PM kiennt] NT-HT-007 — danh sách, chi tiết, sửa tiếp phiếu nháp: đọc phiếu về form và ghép phần sửa lên phiếu gốc (đóng góp)
 type Goc = Partial<StoredDoc> & Pick<StoredDoc, 'id' | 'lines'>;
 const hoaDonDau = (g: Pick<StoredDoc, 'invoice' | 'invoices'>) => g.invoices?.[0] ?? g.invoice;
@@ -182,6 +206,18 @@ function boTrong<T extends object>(o: T): T {
 
 export const TRANG_THAI_PHIEU = ['draft', 'pending_approval', 'approved', 'cancelled'] as const;
 export type TrangThaiPhieu = (typeof TRANG_THAI_PHIEU)[number];
+
+// [2026-12-31 08:30 AM kiennt] NT-HT-007 — phiếu nhập đi qua các khâu duyệt (Nhận hàng, Kiểm hoá đơn) trước khi ghi sổ (đóng góp)
+/** Đã gửi duyệt, chưa ghi sổ: kể cả phiếu đang ở khâu giữa. */
+export const dangDuyet = (s: string): boolean => s === 'pending_approval' || s === 'received' || s === 'invoice_checked';
+/** Khâu kế tiếp do máy chủ tính (GET …/documents/:id trả kèm `duyet.tiep`); null = đơn vị không bật khâu nào. */
+export interface KhauTiep { hanhDong: string; ten: string; quyen?: string }
+/** Phiếu đã gửi duyệt: ghi sổ được ngay, còn chờ khâu trước, hoặc tới khâu cuối mà người xem thiếu quyền của khâu. */
+export function buocGhiSo(tiep: KhauTiep | null | undefined, can: (q: string) => boolean): 'ghi' | 'cho_khau' | 'thieu_quyen' {
+  if (!tiep) return 'ghi';
+  if (tiep.hanhDong !== 'approve') return 'cho_khau';
+  return !tiep.quyen || can(tiep.quyen) ? 'ghi' : 'thieu_quyen';
+}
 
 /** Phiếu nhập của chi nhánh đang làm (máy chủ không lọc chi nhánh), bỏ phiếu đã xoá; mới trước. */
 export const phieuCuaCn = (ds: readonly StoredDoc[], cn: string) => ds.filter((d) => d.branchCode === cn && !d.daXoa).sort((a, b) => b.docDate.localeCompare(a.docDate) || Number(b.id) - Number(a.id));

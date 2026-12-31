@@ -37,7 +37,17 @@ if (process.platform === 'win32' && process.env.TEST_GOP_GOI !== '0') {
   if (!process.env.NODE_OPTIONS?.includes(gop)) process.env.NODE_OPTIONS = `${process.env.NODE_OPTIONS ?? ''} --import=${gop}`.trim();
 }
 
+// [2026-12-28 11:00 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — tệp trong apps/api/test import db/client nhận kết nối kiểm tra riêng (test/db-kiem.ts); mã sản phẩm không đổi, vẫn chạy với RLS đóng
+const dbKiem = {
+  name: 'okt-db-kiem', enforce: 'pre' as const,
+  resolveId(nguon: string, tu?: string) {
+    if (!tu || !/(^|\/)src\/db\/client\.js$/.test(nguon) || !/\/apps\/api\/test\//.test(tu.replace(/\\/g, '/'))) return null;
+    return path.resolve(import.meta.dirname, 'test/db-kiem.ts');
+  },
+};
+
 export default defineConfig({
+  plugins: [dbKiem],
   // Gói workspace (@bizcity/platform…) nạp thẳng mã nguồn qua điều kiện 'development' của exports — không cần build trước khi chạy test.
   resolve: { conditions: ['development'] },
   ssr: { resolve: { conditions: ['development'] } },

@@ -14,7 +14,7 @@ import { fromCents, toCents } from '@ketoan/contracts';
 import { db } from '../../../db/client.js';
 import { authOf, requireAuthenticated, type AuthContext } from '../../../core/auth.js';
 import { perm } from '../../../modules/access/permissions.js';
-import { coMotTrong } from '../../../modules/access/quyen-chi-nhanh.js';
+import { coMotTrong, thamSoChiNhanh } from '../../../modules/access/quyen-chi-nhanh.js';
 import { ok } from '../../../core/http.js';
 import { Errors } from '../../../core/errors.js';
 import { reportService } from './report.service.js';
@@ -24,8 +24,9 @@ const queryBool = z.union([z.boolean(), z.enum(['true', 'false', '1', '0'])]).tr
 
 interface AccountPart { accountCode: string; accountName: string; opening: number; debit: number; credit: number; closing: number; lines?: { date: string; docNo: string; invoiceNo: string; description: string; debit: number; credit: number }[] }
 
-export async function debtConfirmation(auth: AuthContext, q: { from: string; to: string; account: string; partnerCodes?: string[]; detail: boolean }) {
-  const bal = await reportService.partnerBalances(auth, { account: q.account, from: q.from, to: q.to });
+export async function debtConfirmation(auth: AuthContext, q: { from: string; to: string; account: string; partnerCodes?: string[]; detail: boolean; branchCodes?: string[] }) {
+  const cn = q.branchCodes?.length ? { branchCodes: q.branchCodes } : {};
+  const bal = await reportService.partnerBalances(auth, { account: q.account, from: q.from, to: q.to, ...cn });
   const wanted = q.partnerCodes?.length ? new Set(q.partnerCodes) : null;
   const rows = bal.rows.filter((r) => r.partnerCode && (!wanted || wanted.has(r.partnerCode)));
   const codes = [...new Set(rows.map((r) => r.partnerCode))];
@@ -46,7 +47,7 @@ export async function debtConfirmation(auth: AuthContext, q: { from: string; to:
         closing: fromCents(toCents(r.closingDebit) - toCents(r.closingCredit)),
       };
       if (q.detail && (r.debit || r.credit)) {
-        const led = await reportService.accountLedger(auth, { account: r.accountCode, from: q.from, to: q.to, partnerCode: p.code, kind: 'partner' });
+        const led = await reportService.accountLedger(auth, { account: r.accountCode, from: q.from, to: q.to, partnerCode: p.code, kind: 'partner', ...cn });
         part.lines = led.rows.map((l) => ({ date: l.postingDate, docNo: l.docNo, invoiceNo: l.invoiceNo ?? '', description: l.description ?? '', debit: l.debit, credit: l.credit }));
       }
       parts.push(part);
@@ -64,6 +65,8 @@ export async function debtConfirmation(auth: AuthContext, q: { from: string; to:
 export async function debtConfirmationRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
   // [2026-12-27 07:45 AM Nguyễn Văn Thủy] HT12-CHUAN — màn CN07 gác ở máy chủ: quyền báo cáo hoặc quyền xem đối chiếu công nợ (đóng góp)
+  // [2026-12-31 12:47 AM Nguyễn Văn Thủy] VFER-V6 — quét 403 31/12: KT công nợ phạm vi chi nhánh 403 ở CN07 vì lệnh không lọc được chi nhánh — khai branchCodes,
+  //   tầng phạm vi tự điền chi nhánh người xem; số dư và chi tiết chỉ lấy sổ của các chi nhánh đó (trống = toàn đơn vị như cũ) (đóng góp)
   r.get('/api/v1/reports/debt-confirmation', {
     preHandler: [requireAuthenticated(), coMotTrong('reports:read', perm('ke-toan:debt-confirmation-read'))],
     schema: {
@@ -74,6 +77,7 @@ export async function debtConfirmationRoutes(app: FastifyInstance): Promise<void
         account: z.string().default('*').transform((s) => (s.trim() === '*' ? '' : s.trim())).describe('Đầu số tài khoản (131, 331…); * = mọi tài khoản theo dõi đối tượng'),
         partnerCodes: z.string().optional().transform((s) => (s ? s.split(',').map((x) => x.trim()).filter(Boolean) : undefined)).describe('Mã đối tác cách nhau dấu phẩy; trống = mọi đối tác có số liệu'),
         detail: queryBool.describe('Kèm chi tiết chứng từ phát sinh trong kỳ'),
+        branchCodes: thamSoChiNhanh,
       }),
     },
     handler: async (req) => ok(await debtConfirmation(authOf(req), req.query)),

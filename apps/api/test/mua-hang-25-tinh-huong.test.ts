@@ -238,12 +238,13 @@ describe('25 tình huống mua hàng trên sổ thật', () => {
     expect(due.buckets.map((b: { label: string }) => b.label)).toEqual(['Chưa đến hạn', 'Đến hạn', 'Quá hạn 1–7 ngày', 'Quá hạn 8–15 ngày', 'Quá hạn 16–30 ngày', 'Quá hạn > 30 ngày']);
   });
 
+  // [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — quà có VAT mã QT-BO-TRIAN, không VAT mã đuôi Z QT-BO-TRIANZ (docs/nghiep-vu/72) (đóng góp)
   it('TH20 — quà NCC tặng 100, TGS tự mua 50 có VAT + 30 không VAT (Z); tồn có hoá đơn / tồn Z cộng theo chứng từ; ngân sách quà theo chương trình', async () => {
     const g = (await call(t, 'GET', '/api/v1/purchase/gifts')).body.data;
     const q = (f: (r: { source: string; hasVat: boolean }) => boolean) => g.rows.filter(f).reduce((s: number, r: { inQty: number }) => s + r.inQty, 0);
     expect([q((r) => r.source === 'ncc_program'), q((r) => r.source === 'self_buy' && r.hasVat), q((r) => r.source === 'self_buy' && !r.hasVat)]).toEqual([100, 50, 30]);
     // Quà là hàng thường: tồn không hoá đơn = cộng dòng sổ kho của chứng từ Z (không cần chứng từ xuất quà riêng; đưa đi bằng chuyển kho / chuyển kho Z)
-    const ton = (await call(t, 'GET', '/api/v1/kho/ton-theo-hoa-don?branchCodes=CN-ND&skus=QT-BO-TRIANZ&date=2026-10-31')).body.data as { tonCoHoaDon: number; tonZ: number }[];
+    const ton = (await call(t, 'GET', '/api/v1/kho/ton-theo-hoa-don?branchCodes=CN-ND&skus=QT-BO-TRIAN,QT-BO-TRIANZ&date=2026-10-31')).body.data as { tonCoHoaDon: number; tonZ: number }[];
     expect([ton.reduce((s, x) => s + x.tonCoHoaDon, 0), ton.reduce((s, x) => s + x.tonZ, 0)]).toEqual([50, 30]);
     const binh = (await call(t, 'GET', '/api/v1/kho/ton-theo-hoa-don?branchCodes=CN-PT&skus=QT-BINH-01Z&date=2026-10-31')).body.data as { tonZ: number }[];
     expect(binh.reduce((s, x) => s + x.tonZ, 0)).toBe(100);

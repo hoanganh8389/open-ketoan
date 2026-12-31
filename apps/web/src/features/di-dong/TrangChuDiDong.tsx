@@ -23,15 +23,18 @@ import { moDuongDan, thongBaoCall } from '@/layout/ThongBao';
 import { ckApi, type CkDoc } from '@/phan-he/kho/chuyen-kho/api';
 import { useNames, type StoredDoc } from '@/phan-he/mua-hang/du-lieu';
 import { GOC_DI_DONG, maManGoc, oDuocThay, quyenCua, useChuDiDong, type MaO } from './khung';
-import { TU_TRANG_CHU, useChiNhanhCuaToi, useTenCn } from './KhungMan';
+import { TU_TRANG_CHU, useChiNhanhCuaToi, useTenChiNhanh, useTenCn } from './KhungMan';
 import { useCaiApp } from './caiApp';
 import { nhoBanMayTinh } from './tuChuyen';
-import { phieuChoNhan } from './dieuChuyen';
+import { phieuChoNhan, phieuNhanLech } from './dieuChuyen';
 import { GOC_NHAP, usePhieuNhap, useQuyenNhap } from './NhapMuaDanhSach';
-import { KY_3_THANG } from './nhapMua';
+import { dangDuyet, KY_3_THANG } from './nhapMua';
 import { GOC_KM, useNhapKm } from './CtkmDanhSach';
 import { banCuaShop, tuNhap } from './ctkm';
 import { HinhVe, type TenHinh } from './HinhVe';
+import { useNhiemVuDem } from './KiemKeDiDong';
+import { GOC_KK } from './kiemKe';
+import { dueText } from '../../../../../modules/kiem-ke-ksnb/web/lib';
 import { NGAY_SAP_HET_HAN, loSapHetHan, soThieu, thieuHoaDon, type LoTon } from './trangChu';
 
 /** Ô đang thấy được (theo quyền + chi nhánh đang làm). */
@@ -41,11 +44,11 @@ function useCoO(): (ma: MaO) => boolean {
   return (ma) => thay.has(ma);
 }
 
-/** Phiếu chuyển kho chờ shop nhận (cùng khoá bộ đệm với màn Điều chuyển). */
+/** Phiếu chuyển kho chờ shop nhận, và phiếu nhận lệch của cả hai đầu (cùng khoá bộ đệm với màn Điều chuyển). */
 function usePhieuChoNhan(bat: boolean) {
   const { cn } = useTenCn();
   const q = useQuery({ queryKey: ['dd-ck', 'pending', cn], enabled: bat && !!cn, queryFn: () => ckApi.list({ status: 'pending', branchCodes: cn }) });
-  return { ...q, ds: phieuChoNhan(q.data ?? [], cn) };
+  return { ...q, ds: phieuChoNhan(q.data ?? [], cn), lech: phieuNhanLech(q.data ?? [], cn) };
 }
 
 /** Lô sắp hết hạn tại chi nhánh (≤ 30 ngày, còn tồn). */
@@ -143,9 +146,12 @@ function ChoXuLy() {
   const ck = usePhieuChoNhan(coO('dieu-chuyen'));
   const km = useNhapKm(duyetKm);
   const han = useLoSapHetHan(coO('xem-ton'));
-  const choGhi = ghiSo ? nm.ds.filter((d) => d.status === 'pending_approval') : [];
+  const kk = useNhiemVuDem(coO('kiem-ke'));
+  const choGhi = ghiSo ? nm.ds.filter((d) => dangDuyet(d.status)) : [];
   const thieuHd = nm.ds.filter(thieuHoaDon);
-  const lech = ck.ds.filter((d) => d.status === 'receiving');
+  // [2026-12-30 04:28 PM kiennt] NT-HT-007 — sát bản vẽ đợt 1: nhận lệch báo cả bên gửi (đóng góp)
+  const lech = ck.lech;
+  const tenCua = useTenChiNhanh();
   const chuaNhan = ck.ds.filter((d) => d.status === 'shipped');
   const choDuyet = banCuaShop(km.data ?? [], cn).filter((d) => d.status === 'pending');
   const loHan = han.ds;
@@ -158,19 +164,22 @@ function ChoXuLy() {
     phu: ds[0] ? conLai(`${ds[0].docNo}, ${ten.partnerName(ds[0].partnerCode)}`, ds.length) : '', phai: money(ds.reduce((a, d) => a + d.totals.total, 0)),
   });
   const dongCk = (k: string, ds: CkDoc[], phai?: ReactNode): Dong => ({
-    k, n: ds.length, to: ds.length === 1 ? `${GOC_DI_DONG}/dieu-chuyen/nhan/${ds[0]!.id}` : `${GOC_DI_DONG}/dieu-chuyen`, ten: t(`didong:tc.${k}`),
-    phu: ds[0] ? conLai(t('didong:tc.phieu_tu', { so: ds[0].docNo, tu: ds[0].fromBranchCode }), ds.length) : '', phai,
+    k, n: ds.length, to: ds.length === 1 ? `${GOC_DI_DONG}/dieu-chuyen/${ds[0]!.toBranchCode === cn ? 'nhan' : 'xuat'}/${ds[0]!.id}` : `${GOC_DI_DONG}/dieu-chuyen`, ten: t(`didong:tc.${k}`),
+    phu: ds[0] ? conLai((ds[0].toBranchCode === cn ? t('didong:tc.phieu_tu', { so: ds[0].docNo, tu: tenCua(ds[0].fromBranchCode) }) : t('didong:tc.phieu_den', { so: ds[0].docNo, den: tenCua(ds[0].toBranchCode) })), ds.length) : '', phai,
   });
   const km0 = choDuyet[0];
+  const kk0 = kk.ds[0];
   const dong: Dong[] = [
     dongNhap('cho_ghi_so', choGhi, 'pending_approval'),
     dongNhap('thieu_hoa_don', thieuHd, 'thieu_hd'),
     dongCk('nhan_lech', lech, <span className="dd-cam">{t('didong:tc.thieu_n', { n: num(thieu.reduce((a, x) => a + x.n, 0)), dvt: dvtLech.size === 1 ? thieu[0]!.dvt : '' }).trim()}</span>),
     dongCk('cho_nhan', chuaNhan),
+    // [2026-12-31 11:25 AM kiennt] NT-HT-007 — nhiệm vụ kiểm kê được giao, hạn sớm trước (đóng góp)
+    { k: 'kk', n: kk.ds.length, to: kk.ds.length === 1 ? `${GOC_KK}/${kk0!.code}` : GOC_KK, ten: t('didong:tc.can_dem'), phu: kk0 ? conLai(t('didong:tc.can_dem_phu', { ma: kk0.code, han: dueText(kk0.dueAt) }), kk.ds.length) : '' },
     { k: 'km', n: choDuyet.length, to: choDuyet.length === 1 ? `${GOC_KM}/nhap/${km0!.id}` : `${GOC_KM}?tt=cho`, ten: t('didong:tc.km_cho_duyet'), phu: km0 ? conLai([km0.key, tuNhap(km0, today())?.name].filter(Boolean).join(', '), choDuyet.length) : '' },
     { k: 'lo', n: loHan.length, to: `${GOC_DI_DONG}/xem-ton?loc=sap-het`, ten: t('didong:tc.lo_sap_het'), phu: t('didong:tc.trong_n_ngay', { n: NGAY_SAP_HET_HAN }) },
   ].filter((x) => x.n > 0);
-  const dangTai = nm.isLoading || ck.isLoading || km.isLoading || han.isLoading;
+  const dangTai = nm.isLoading || ck.isLoading || km.isLoading || han.isLoading || kk.isLoading;
   return (
     <section className="dd-tc-muc">
       <h2>{t('didong:tc.cho_xu_ly')}</h2>

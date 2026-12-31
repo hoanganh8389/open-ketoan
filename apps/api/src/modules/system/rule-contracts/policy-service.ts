@@ -9,6 +9,7 @@
  * evaluate nhận `lines[].price`, trả thêm `discounts[]`; chính sách của module có bộ kiểm áp được (hạn mức chi nhánh) thì lọc trước.
  */
 import { createHash } from 'node:crypto';
+import { kiemMaZ, laMaZ } from '@ketoan/contracts'; // [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — quy tắc mã đuôi Z dùng chung (đóng góp)
 import { sql } from 'kysely';
 import type { Db } from '@bizcity/platform/db/client';
 import { Errors } from '@bizcity/platform/core/errors';
@@ -294,6 +295,12 @@ export async function publishPolicy(trx: Db, who: { tenantId: string; actor: str
   if (!parsed.success) throw Errors.validation('Nội dung chính sách chưa đúng', parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })));
   const issues = contract.publishChecks(parsed.data);
   if (issues.length) throw Errors.validation('Nội dung chính sách chưa đạt kiểm phát hành', issues);
+  // [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — quà / hàng bỏ tích Xuất VAT của chính sách bán (zGifts / noVatGifts / noVatItems) phải là mã đuôi Z (docs/nghiep-vu/72) (đóng góp)
+  const maKhongVat = (['zGifts', 'noVatGifts', 'noVatItems'] as const).flatMap((k) => { const v = (parsed.data as Record<string, unknown>)[k]; return Array.isArray(v) ? v.map(String) : []; });
+  if (maKhongVat.some((s) => !laMaZ(s))) {
+    const coZ = new Set((await sql<{ sku: string }>`SELECT sku FROM products WHERE tenant_id = ${who.tenantId} AND sku = ANY(${maKhongVat.map((s) => `${s}Z`)}::text[])`.execute(trx)).rows.map((r) => r.sku));
+    throw Errors.validation(`Hàng bỏ tích Xuất VAT của chính sách: ${kiemMaZ(maKhongVat, true, (s) => coZ.has(s))}`);
+  }
   const reason = req.reason?.trim() || null;
   if (req.effectiveFrom < settingsToday() && (!reason || reason.length < 3)) throw Errors.validation('Áp lùi về trước hôm nay — cần lý do (≥ 3 ký tự)');
   const env = await publishInlinePolicy(trx, {

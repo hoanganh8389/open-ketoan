@@ -37,7 +37,7 @@ import { mountActions, defineAction, type AnyActionDef, sameTx } from '../../cor
 import { masterdataActions } from './masterdata.actions.js';
 import { checkToolPassword } from '@bizcity/platform/core/security/tool-password';
 import {
-  deletePriceList, deleteProduct, feedMeta, feedPrices, feedProducts, getProduct, importCatalog, listPriceLists, listPriceRows, sameNameProduct, saveProduct, savePriceList, savePriceRows, setPriceListBranches,
+  deletePriceList, deleteProduct, feedMeta, feedPrices, feedProducts, getProduct, importCatalog, listPriceLists, listPriceRows, sameNameProduct, saveProduct, savePriceList, QUYEN_TAO_MA_Z, savePriceRows, setPriceListBranches,
 } from './catalog.service.js';
 import { codeRuleOf, inferSkuCodes, nextPrefixSku, nextSku, SKU_RULE, tienToNhom } from './sku-rule.js';
 import { importProducts } from './catalog-import.js';
@@ -343,7 +343,7 @@ export const catalogMoreWriteActions: AnyActionDef[] = [
       // [2026-11-19 Nguyễn Văn Thủy] mỗi lần lưu ghi nhật ký kiểm (JSONL): đạt / chặn, mã quy tắc chưa đạt, mã tra cứu (đóng góp)
       const pick = (f: CatalogFinding) => ({ code: f.code, level: f.level, title: f.title, ...(f.field ? { field: f.field } : {}) });
       // Lượt bị từ chối: bộ xử lý lỗi chung ghi (mọi danh mục); ở đây ghi lượt đạt / lưu nháp.
-      await saveProduct(trx, auth.tenantId, auth.actor, input.sku, reqBody, { isNew: input.new, checkName: true, by: auth.actorName });
+      await saveProduct(trx, auth.tenantId, auth.actor, input.sku, reqBody, { isNew: input.new, checkName: true, by: auth.actorName, taoMaZ: auth.permissions.has(QUYEN_TAO_MA_Z) }); // [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — mã đuôi Z chỉ quản trị danh mục tạo (đóng góp)
       // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — lưu mặt hàng thì ghi lại giá của mã ở bảng giá tự động (0242) rồi đọc lại (đóng góp)
       await capNhatGiaTuDong(trx, auth.tenantId, auth.actor, [input.sku]);
       const product = (await getProduct(trx, auth.tenantId, input.sku))!;
@@ -383,7 +383,7 @@ export const catalogMoreWriteActions: AnyActionDef[] = [
     handler: async (ctx, input) => {
       const trx = ctx.data.tx;
       const auth = ctx.legacyAuth;
-      return await sameTx(trx, (trx) => importCatalog(trx, auth.tenantId, auth.actor, input));
+      return await sameTx(trx, (trx) => importCatalog(trx, auth.tenantId, auth.actor, input, { taoMaZ: auth.permissions.has(QUYEN_TAO_MA_Z) })); // [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z (đóng góp)
     },
   }),
 ];
@@ -411,6 +411,6 @@ export const catalogBatchActions: AnyActionDef[] = [
     expose: { http: { method: 'POST', path: '/api/v1/catalog/products/import' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'catalog' },
     handler: async (ctx, input) => {
-      const trx = ctx.data.tx; const auth = ctx.legacyAuth; return await importProducts(trx, auth.tenantId, auth.actor, input.rows, input.dryRun, auth.actorName); },
+      const trx = ctx.data.tx; const auth = ctx.legacyAuth; return await importProducts(trx, auth.tenantId, auth.actor, input.rows, input.dryRun, auth.actorName, { taoMaZ: auth.permissions.has(QUYEN_TAO_MA_Z) }); }, // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — nhập Excel tạo mã Z theo quyền (đóng góp)
   }),
 ];

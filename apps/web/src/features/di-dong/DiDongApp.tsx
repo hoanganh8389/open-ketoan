@@ -10,7 +10,7 @@
  * ============================================================================================================================
  */
 import { useEffect, useState } from 'react';
-import { Link, Navigate, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/auth';
 import { useWorkBranch, workBranch } from '@/lib/workBranch';
 import { ChonHoSoDiDong, DangNhapDiDong } from './DangNhapDiDong';
@@ -20,7 +20,8 @@ import { GOC_DI_DONG, O_TRANG_CHU, duongDanMayTinh, ganApp, oDuocThay, useChuDiD
 // [2026-12-24 11:35 AM kiennt] NT-HT-007 — GĐ2: ô Xem tồn mở màn điện thoại /m/xem-ton (cùng điều kiện quyền với ô) (đóng góp)
 import { XemTonDiDong } from './XemTonDiDong';
 // [2026-12-24 11:14 AM kiennt] NT-HT-007 — GĐ3: màn Điều chuyển (chờ nhận / nhận hàng / đề nghị) (đóng góp)
-import { DaXuatDiDong, DeNghiChiTietDiDong, DeNghiMoiDiDong, DieuChuyenDiDong, NhanHangDiDong } from './DieuChuyenDiDong';
+import { DaXuatDiDong, DeNghiChiTietDiDong, DieuChuyenDiDong, NhanHangDiDong } from './DieuChuyenDiDong';
+import { LapPhieuDiDong } from './LapPhieuDiDong';
 // [2026-12-24 11:18 AM kiennt] NT-HT-007 — GĐ3: màn Giá bán (đóng góp)
 import { GiaBanDiDong } from './GiaBanDiDong';
 // [2026-12-24 11:37 AM kiennt] NT-HT-007 — GĐ3: Bản máy tính = nhớ không tự chuyển; mở lại /m = bỏ nhớ (đóng góp)
@@ -35,6 +36,8 @@ import { CtkmDanhSach, CtkmXem, CtkmXemNhap } from './CtkmDanhSach';
 import { ToiDiDong, TrangChu } from './TrangChuDiDong';
 import { TonKhoDiDong } from './TonKhoDiDong';
 import { XinHangDiDong } from './XinHangDiDong';
+// [2026-12-31 11:25 AM kiennt] NT-HT-007 — đếm kiểm kê theo khu vực (đóng góp)
+import { KiemKeDanhSach, KiemKeNhiemVu } from './KiemKeDiDong';
 import { useChiNhanhCuaToi } from './KhungMan';
 import { HinhVe } from './HinhVe';
 import './di-dong.css';
@@ -64,7 +67,9 @@ function MatMang() {
     window.addEventListener('offline', doi);
     return () => { window.removeEventListener('online', doi); window.removeEventListener('offline', doi); };
   }, []);
-  return mat ? <div className="dd-mat-mang" role="status">{t('didong:mang.mat')}</div> : null;
+  // Màn đếm kiểm kê vẫn làm việc khi mất mạng và có lời báo riêng.
+  const dangDem = useLocation().pathname.startsWith(`${GOC_DI_DONG}/kiem-ke/`);
+  return mat && !dangDem ? <div className="dd-mat-mang" role="status">{t('didong:mang.mat')}</div> : null;
 }
 
 function CanDangNhap() {
@@ -88,7 +93,9 @@ function CanDangNhap() {
       <Route path="xem-ton" element={<CanChiNhanh><CanQuyenO ma="xem-ton"><TonHoacChiTiet /></CanQuyenO></CanChiNhanh>} />
       <Route path="dieu-chuyen" element={<CanChiNhanh><CanQuyenO ma="dieu-chuyen"><DieuChuyenDiDong /></CanQuyenO></CanChiNhanh>} />
       <Route path="dieu-chuyen/nhan/:id" element={<CanChiNhanh><CanQuyenO ma="dieu-chuyen"><NhanHangDiDong /></CanQuyenO></CanChiNhanh>} />
-      <Route path="dieu-chuyen/de-nghi-moi" element={<CanChiNhanh><CanQuyenO ma="dieu-chuyen"><DeNghiMoiDiDong /></CanQuyenO></CanChiNhanh>} />
+      {/* [2026-12-30 04:10 PM kiennt] NT-HT-007 — màn 3a lập phiếu (quyền tự kiểm theo KHO01 / KHO04); đường dẫn đề nghị cũ chuyển sang 3a chọn sẵn Xin hàng về (đóng góp) */}
+      <Route path="dieu-chuyen/tao" element={<CanChiNhanh><LapPhieuDiDong /></CanChiNhanh>} />
+      <Route path="dieu-chuyen/de-nghi-moi" element={<Navigate to="../dieu-chuyen/tao?kieu=ve" replace />} />
       <Route path="dieu-chuyen/xin-hang" element={<CanChiNhanh><XinHangDiDong /></CanChiNhanh>} />
       <Route path="dieu-chuyen/xuat/:id" element={<CanChiNhanh><CanQuyenO ma="dieu-chuyen"><DaXuatDiDong /></CanQuyenO></CanChiNhanh>} />
       <Route path="dieu-chuyen/de-nghi/:id" element={<CanChiNhanh><CanQuyenO ma="dieu-chuyen"><DeNghiChiTietDiDong /></CanQuyenO></CanChiNhanh>} />
@@ -102,6 +109,8 @@ function CanDangNhap() {
       <Route path="ctkm/xem/:key" element={<CanChiNhanh><CanQuyenO ma="ctkm"><CtkmXem /></CanQuyenO></CanChiNhanh>} />
       <Route path="ctkm/nhap/:id" element={<CanChiNhanh><CanQuyenO ma="ctkm"><CtkmXemNhap /></CanQuyenO></CanChiNhanh>} />
       <Route path="ctkm/nhap/:id/sua" element={<CanChiNhanh><CanQuyenO ma="ctkm"><CtkmSua /></CanQuyenO></CanChiNhanh>} />
+      <Route path="kiem-ke" element={<CanChiNhanh><CanQuyenO ma="kiem-ke"><KiemKeDanhSach /></CanQuyenO></CanChiNhanh>} />
+      <Route path="kiem-ke/:ma/*" element={<CanChiNhanh><CanQuyenO ma="kiem-ke"><KiemKeNhiemVu /></CanQuyenO></CanChiNhanh>} />
       <Route path=":ma" element={<CanChiNhanh><ManDiDong /></CanChiNhanh>} />
       <Route path="*" element={<ManChiMayTinh />} />
     </Routes>

@@ -132,11 +132,12 @@ describe('Đợt test KB', () => {
   });
 
   // [2026-12-12 11:00 AM Nguyễn Văn Thủy] RA25 — luồng mới: không còn phiếu xuất quà; quà là hàng thường, tồn có / không hoá đơn cộng theo chứng từ (đóng góp)
+  // [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — quà có VAT mã QT-BO-TRIAN, không VAT mã đuôi Z QT-BO-TRIANZ (docs/nghiep-vu/72) (đóng góp)
   it('KB-20 — quà nhiều nguồn: 50 bộ tri ân có VAT + 30 bộ không VAT (Z) → MH09 nhận 80, tồn có hoá đơn 50, tồn Z 30', async () => {
     const g = (await call(t, 'GET', '/api/v1/purchase/gifts')).body.data;
-    const bo = g.rows.filter((r: { sku: string; branchCode: string }) => r.sku === 'QT-BO-TRIANZ' && r.branchCode === 'CN-ND');
+    const bo = g.rows.filter((r: { sku: string; branchCode: string }) => r.sku.startsWith('QT-BO-TRIAN') && r.branchCode === 'CN-ND');
     expect(bo.reduce((s: number, r: { inQty: number }) => s + r.inQty, 0)).toBe(80);
-    const ton = (await call(t, 'GET', '/api/v1/kho/ton-theo-hoa-don?branchCodes=CN-ND&skus=QT-BO-TRIANZ&date=2026-10-31')).body.data as { tonCoHoaDon: number; tonZ: number }[];
+    const ton = (await call(t, 'GET', '/api/v1/kho/ton-theo-hoa-don?branchCodes=CN-ND&skus=QT-BO-TRIAN,QT-BO-TRIANZ&date=2026-10-31')).body.data as { tonCoHoaDon: number; tonZ: number }[];
     expect([ton.reduce((s, x) => s + x.tonCoHoaDon, 0), ton.reduce((s, x) => s + x.tonZ, 0)]).toEqual([50, 30]);
   });
 

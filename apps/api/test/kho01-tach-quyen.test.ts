@@ -98,9 +98,10 @@ describe('S028-27 — bảng quyền trước / sau theo vai trò hệ thống',
   // Quyền của từng lệnh TRƯỚC P3 (82 §5.1), chép tay để so với mã hiện tại.
   const truoc: Record<string, string> = {
     create: 'lap', update: 'sua', receive: 'nhan', return: 'lap', settle: 'nhan', unreceive: 'nhan', reject: 'huy', cancel: 'huy', ship: 'sua', 'split-z': 'lap',
-    adjust: 'sua', 'adjust-confirm': 'nhan', 'adjust-approve': 'sua', 'adjust-cancel': 'sua', einvoice: 'sua',
+    // [2026-12-30 09:18 PM Nguyễn Văn Thủy] GHI-SO-CHOT — bỏ lệnh Lập điều chỉnh (đã duyệt cuối là chốt); còn xác nhận / duyệt / huỷ điều chỉnh cũ (đóng góp)
+    'adjust-confirm': 'nhan', 'adjust-approve': 'sua', 'adjust-cancel': 'sua', einvoice: 'sua',
   };
-  it('15 lệnh đều có trong bảng', () => {
+  it('14 lệnh đều có trong bảng', () => {
     expect(transferActions.map((a) => a.id.replace('kho.transfer.', '')).sort()).toEqual(Object.keys(truoc).sort());
   });
   // Vai trò hệ thống chỉ còn Chủ đơn vị (đủ quyền) và Nhân viên (chỉ xem danh mục) — Q-P3-3 (Nhân viên thêm duyệt xuất) không còn áp dụng.

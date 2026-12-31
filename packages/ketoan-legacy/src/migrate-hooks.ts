@@ -152,6 +152,11 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   // [2026-12-27 01:58 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.16 — lõi 0.9.16 thêm 0036 (SSO-HAN: user_sessions.family_expires_at, chỉ thêm cột). user_sessions do 0021 tạo ở
   //   nhóm áp sau ⇒ 0036 phải 'chạy' như 0026; để theo số thì 0036 gặp bảng chưa có (cổng migration app trên ứng viên 0.9.16: relation "user_sessions" does not exist).
   '0036_platform_han_ho_phien.sql': 'chạy — hạn họ phiên do app đặt (user_sessions.family_expires_at, chỉ thêm cột); áp sau 0021 vì user_sessions do 0021 tạo ở nhóm áp sau (SSO-HAN)',
+  // [2026-12-28 10:26 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — 0038 / 0039 định nghĩa lại bizcity_tenant_visible (phạm vi hệ thống tường minh; thiếu đơn vị ⇒ không thấy dòng nào).
+  //   Migration app 0041 cũng CREATE OR REPLACE hàm này theo bản mở: để theo số thì trên CSDL mới 0041 áp sau và đè mất, sổ vẫn ghi 0039 đã áp (đo thật: bizcity_tenant_visible(1) = true khi thiếu đơn vị). "chạy" ⇒ runLast.
+  '0037_platform_han_khoa_api.sql': 'chạy — hạn dùng khoá API (api_keys.expires_at, chỉ thêm cột)',
+  '0038_platform_pham_vi_he_thong.sql': 'chạy — phạm vi hệ thống tường minh cho RLS (hàm bizcity_tenant_visible); áp sau migration app vì 0041 định nghĩa lại cùng hàm',
+  '0039_platform_dong_khi_thieu_don_vi.sql': 'chạy — RLS đóng khi thiếu đơn vị (hàm bizcity_tenant_visible); áp sau migration app và sau 0038 vì 0041 định nghĩa lại cùng hàm',
 };
 
 /** [2026-12-10 03:58 PM Johnny Chu - Chu Hoàng Anh] ADR-0017 — K2: migration app cần bảng của tệp lõi "chạy" (áp sau dãy app) ⇒ áp sau cùng, sau tệp lõi đó. */

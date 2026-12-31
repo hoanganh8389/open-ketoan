@@ -61,7 +61,8 @@ function viaQuyen(a: Access, permission: string, branch: string): string | null 
 }
 
 /** Người có quyền `permission` tại chi nhánh `branch` (vai trò toàn đơn vị hoặc vai trò gán tại chi nhánh, trừ bị Cấm). */
-async function aiLamDuoc(auth: AuthContext, permission: string, branch: string, accessOf: AccessFn): Promise<Waiting['users']> {
+// [2026-12-30 09:42 PM Nguyễn Văn Thủy] VFER-V6 — xuất cho bước riêng của phân hệ (chuyển kho: bước Nhận tính ở chi nhánh nhận) (giao quyền: Nguyễn Văn Thủy đóng dấu thay) (đóng góp)
+export async function aiLamDuoc(auth: AuthContext, permission: string, branch: string, accessOf: AccessFn): Promise<Waiting['users']> {
   const users = (await sql<{ id: string; full_name: string }>`SELECT id::text, full_name FROM users WHERE tenant_id = ${auth.tenantId} AND is_active ORDER BY full_name`.execute(db)).rows;
   const out: Waiting['users'] = [];
   for (const u of users) {

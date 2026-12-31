@@ -429,7 +429,8 @@ export const purchaseService = {
         await sql`UPDATE purchase_documents SET ${chayLai ? sql`status = 'draft', ` : sql``}data = data || jsonb_build_object('duyet', ${JSON.stringify([...vetCu, ...sua])}::jsonb)
           WHERE tenant_id = ${auth.tenantId} AND id = ${id}`.execute(trx);
       }
-      else newId = String((await trx.insertInto('purchase_documents').values({ tenant_id: auth.tenantId, ...values, created_by: auth.actor, created_by_name: auth.actorName }).returning('id').executeTakeFirstOrThrow()).id);
+      // [2026-12-30 07:46 PM Nguyễn Văn Thủy] VFER-D1 — chỉ phiếu mới mới chèn: 'else' treo làm mọi lần sửa phiếu chưa có vết duyệt chèn thêm bản trùng số (23505) (đóng góp)
+      if (!id) newId = String((await trx.insertInto('purchase_documents').values({ tenant_id: auth.tenantId, ...values, created_by: auth.actor, created_by_name: auth.actorName }).returning('id').executeTakeFirstOrThrow()).id);
       if (doc.kind === 'receipt' && doc.refIds?.length) await linkNewItems(trx, auth.tenantId, doc);
       // [2026-12-13 Nguyễn Văn Thủy] UXMH — chứng từ mua dịch vụ, chi phí phân bổ vào phiếu nhập: sổ chứng từ (HT18) thụt dưới phiếu nhập (attachesTo; phiếu nhập là cha) (đóng góp)
       if (doc.kind === 'receipt') {
@@ -500,6 +501,9 @@ export const purchaseService = {
       if (!d) throw Errors.notFound('chứng từ mua hàng');
       const step = wf.plan('submit', d, workflowActor(auth));
       const a = await analyze(trx, auth.tenantId, d, await loadCtx(trx, auth.tenantId, docs));
+      // [2026-12-30 09:20 PM Nguyễn Văn Thủy] MA-Z — trộn mã Z / mã thường sai đường thuế: chặn ngay khi trình duyệt (trước chỉ chặn lúc duyệt cuối, phiếu sai vẫn tới người duyệt) (đóng góp)
+      const saiMaZ = a.blocking.filter((c) => c.code === 'tax_path_z' || c.code === 'tax_path_main');
+      if (saiMaZ.length) throw Errors.conflict(saiMaZ.map((c) => c.text).join('; '), { checks: checksOf(a), canOverride: false });
       // [2026-12-30 12:25 PM Nguyễn Văn Thủy] VONG-DOI — vết "trình duyệt": các khâu tự thêm tính lại từ lần trình này (đóng góp)
       const trinh: VetDuyet = { buoc: 'trinh', hanhDong: 'trinh', tu: d.status, den: step.to, by: auth.actorName, actor: auth.actor, at: new Date().toISOString() };
       await sql`UPDATE purchase_documents SET status = ${step.to}, updated_at = now(), data = data || jsonb_build_object('duyet', COALESCE(data->'duyet', '[]'::jsonb) || ${JSON.stringify([trinh])}::jsonb) WHERE id = ${id}`.execute(trx);

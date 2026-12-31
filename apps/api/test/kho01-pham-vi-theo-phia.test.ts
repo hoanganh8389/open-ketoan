@@ -84,26 +84,15 @@ describe('KHO01 — phạm vi chi nhánh theo phía của bản ghi (công tắc
     expect((await as('binh', 'POST', `/api/v1/kho/transfers/${d.id}/ship`, {}, 'PT')).status).toBe(403);
   });
 
-  it('H5 adjust / adjust-approve: Lan (SD) + header SD mở và duyệt điều chỉnh phiếu xuất ở PT → 403', async () => {
+  // [2026-12-31 02:20 AM Nguyễn Văn Thủy] VFER-V6 — ghi sổ là chốt (30/12): lệnh mở điều chỉnh phiếu chuyển kho đã gỡ, H5–H7 chỉ còn kiểm phiếu điện tử theo phía nguồn (đóng góp)
+  it('H5 mở điều chỉnh đã gỡ: kể cả chủ đơn vị gọi /adjust → không có lệnh', async () => {
     const a = await phieu(11);
-    expect((await as('lan', 'POST', `/api/v1/kho/transfers/${a.id}/adjust`, { reason: 'Điều chỉnh thử từ bên nhận' }, 'SD')).status).toBe(403);
-    ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${a.id}/adjust`, { reason: 'Chủ mở điều chỉnh để thử duyệt' }));
-    expect((await as('lan', 'POST', `/api/v1/kho/transfers/${a.id}/adjust-approve`, {}, 'SD')).status).toBe(403);
+    expect((await call(ctx, 'POST', `/api/v1/kho/transfers/${a.id}/adjust`, { reason: 'Thử mở điều chỉnh' })).status).toBe(404);
   });
 
-  it('H6 adjust-confirm: Bình (bên xuất PT) không xác nhận thay bên nhận → 403', async () => {
-    const a = await phieu(12);
-    ok(await as('lan', 'POST', `/api/v1/kho/transfers/${a.id}/receive`, {}, 'SD'));
-    ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${a.id}/adjust`, { reason: 'Điều chỉnh hai đầu (thử)' }));
-    expect((await as('binh', 'POST', `/api/v1/kho/transfers/${a.id}/adjust-confirm`, {}, 'PT')).status).toBe(403);
-    expect((await as('lan', 'POST', `/api/v1/kho/transfers/${a.id}/adjust-confirm`, {}, 'SD')).status).toBeLessThan(300);
-  });
-
-  it('H7 einvoice / adjust-cancel: Lan (SD) + header SD sửa phiếu xuất ở PT → 403', async () => {
+  it('H7 einvoice: Lan (SD) + header SD sửa phiếu xuất ở PT → 403', async () => {
     const a = await phieu(13);
     expect((await as('lan', 'PUT', `/api/v1/kho/transfers/${a.id}/einvoice`, { no: '0000123' }, 'SD')).status).toBe(403);
-    ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${a.id}/adjust`, { reason: 'Chủ mở điều chỉnh để thử huỷ' }));
-    expect((await as('lan', 'POST', `/api/v1/kho/transfers/${a.id}/adjust-cancel`, {}, 'SD')).status).toBe(403);
   });
 
   // [2026-12-19 05:42 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-26: lập phiếu trả hàng đã nhận là việc của bên nhận (đích)
@@ -137,13 +126,8 @@ describe('KHO01 — phạm vi chi nhánh theo phía của bản ghi (công tắc
     expect((await as('lan', 'PUT', `/api/v1/kho/transfers/${a.id}/einvoice`, { no: '0000126' }, 'SD')).status).toBe(403);
   });
 
-  it('đối chứng dương bên nguồn: Bình (PT) ghi phiếu điện tử, mở / huỷ / mở lại và duyệt điều chỉnh phiếu xuất ở PT → được', async () => {
+  it('đối chứng dương bên nguồn: Bình (PT) ghi phiếu điện tử phiếu xuất ở PT → được', async () => {
     const a = await phieu(14);
     expect((await as('binh', 'PUT', `/api/v1/kho/transfers/${a.id}/einvoice`, { no: '0000124' }, 'PT')).status).toBeLessThan(300);
-    expect((await as('binh', 'POST', `/api/v1/kho/transfers/${a.id}/adjust`, { reason: 'Bên xuất điều chỉnh (thử)' }, 'PT')).status).toBeLessThan(300);
-    expect((await as('binh', 'POST', `/api/v1/kho/transfers/${a.id}/adjust-cancel`, {}, 'PT')).status).toBeLessThan(300);
-    ok(await as('binh', 'POST', `/api/v1/kho/transfers/${a.id}/adjust`, { reason: 'Bên xuất điều chỉnh lần hai' }, 'PT'));
-    const r = await as('binh', 'POST', `/api/v1/kho/transfers/${a.id}/adjust-approve`, { einvoiceReplacement: { no: '0000125' } }, 'PT');
-    expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBeLessThan(300);
   });
 });

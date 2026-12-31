@@ -16,6 +16,7 @@ import { sql } from 'kysely';
 import { db } from '../../db/client.js';
 import { rolePermissions, type AuthContext } from '../../core/auth.js';
 import { writeAudit } from '../../core/audit.js';
+import { trongDonVi } from '../../modules/auth/trong-don-vi.js';
 import { voucherService } from '../../kernel/public.js';
 
 type Log = { info: (m: string) => void; warn: (m: string) => void };
@@ -61,13 +62,21 @@ export function openingRepairDigest(items: readonly OpeningRepairItem[]): string
 
 /** Chỉ đọc: danh sách phiếu sẽ sửa (mọi đơn vị, hoặc một `tenantId`). Dry-run và apply dùng chung hàm này. */
 export async function planOpeningRepair(tenantId?: string): Promise<OpeningRepairPlan> {
+  // [2026-12-28 11:38 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — lệnh bảo trì chạy ngoài yêu cầu: đọc lần lượt TỪNG đơn vị, không mở phạm vi mọi đơn vị (RLS đóng, thiếu đơn vị thì ra 0 phiếu mà không báo lỗi)
+  const donVi = tenantId ? [tenantId] : (await sql<{ id: string }>`SELECT id::text FROM tenants ORDER BY id`.execute(db)).rows.map((t) => t.id);
+  const items: OpeningRepairItem[] = [];
+  for (const id of donVi) items.push(...await trongDonVi(id, () => phieuCanSua(id)));
+  return { items, digest: openingRepairDigest(items) };
+}
+
+async function phieuCanSua(tenantId: string): Promise<OpeningRepairItem[]> {
   const rows = await sql<{ id: string; tenant_id: string; doc_no: string; payload: any }>`
     SELECT id, tenant_id, doc_no, payload FROM accounting_events
     WHERE doc_type = 'opening' AND status = 'posted'
       AND coalesce(payload->>'balancingAccount', '') <> ''
       AND (payload->>'balancingAccount' !~ '^9' OR payload->>'balancingAccount' ~ '^911')
-      ${tenantId ? sql`AND tenant_id = ${tenantId}` : sql``}
-    ORDER BY tenant_id, id`.execute(db);
+      AND tenant_id = ${tenantId}
+    ORDER BY id`.execute(db);
   const items: OpeningRepairItem[] = [];
   for (const r of rows.rows) {
     const p = r.payload ?? {};
@@ -77,7 +86,7 @@ export async function planOpeningRepair(tenantId?: string): Promise<OpeningRepai
     if (no === co) continue;
     items.push({ eventId: String(r.id), tenantId: String(r.tenant_id), docNo: r.doc_no, debitCents: no, creditCents: co, diffCents: no - co, balancingAccount: String(p.balancingAccount) });
   }
-  return { items, digest: openingRepairDigest(items) };
+  return items;
 }
 
 export interface OpeningRepairApply {
@@ -98,6 +107,10 @@ export interface OpeningRepairResult {
 export async function applyOpeningRepair(log: Log, o: OpeningRepairApply): Promise<OpeningRepairResult> {
   if (!o.tenantId) throw new OpeningRepairError('TENANT_REQUIRED', 'Sửa số dư đầu kỳ cần chỉ rõ đơn vị (--tenant).');
   if (!o.reason?.trim()) throw new OpeningRepairError('REASON_REQUIRED', 'Cần nêu lý do sửa số dư đầu kỳ (--reason).');
+  return trongDonVi(o.tenantId, () => suaTrongDonVi(log, o));
+}
+
+async function suaTrongDonVi(log: Log, o: OpeningRepairApply): Promise<OpeningRepairResult> {
   const who = await sql<{ id: string; full_name: string; role: string }>`SELECT id, full_name, role FROM users WHERE id = ${o.approvedBy} AND tenant_id = ${o.tenantId}`.execute(db);
   const u = who.rows[0];
   const ktt = u && !(OPENING_REPAIR_APPROVER_ROLES as readonly string[]).includes(u.role)

@@ -1,6 +1,6 @@
 /** NT-BH-004 — phần tính thuần của đơn bán tại quầy (không CSDL). Phần ghi sổ: apps/api/test/nt-bh-004-pos-don-ban.test.ts. */
 import { describe, expect, it } from 'vitest';
-import { codePeriod, computeOrder, formatCode, lineMoney, parseCode, paymentKind, toOrderSnapshot, toSaleDocument, type CatalogItem, isBillZLine, splitBillZ, unsupported } from '../api/domain/order.js';
+import { codePeriod, computeOrder, formatCode, lineMoney, parseCode, paymentKind, toOrderSnapshot, toSaleDocument, type CatalogItem, isBillZLine, dongLenHoaDon, splitBillZ, unsupported } from '../api/domain/order.js';
 import { orderDraftSchema, type OrderDraft } from '../api/domain/schema.js';
 
 const ITEM_SUA = '01JC0S0A4000000000000000AA';
@@ -11,7 +11,7 @@ const catalog = new Map<string, CatalogItem>([
   ['TA01', item('TA01', 'Tã quần L', 'Gói', 'R10', 10)],
   ['CHUATHUE', item('CHUATHUE', 'Hàng chưa khai thuế', 'Cái', null, null)],
   // Mã chỉ là số: nghĩa nằm ở ô Biến thể / Gửi lên thuế, không ở chữ cuối mã.
-  ['11005100103', item('11005100103', 'Bình sữa quà tặng', 'Cái', 'R08', 8, { variant: 'internal', sendTax: false })],
+  ['11005100103Z', item('11005100103Z', 'Bình sữa quà tặng', 'Cái', 'R08', 8, { variant: 'internal', sendTax: false })],
   ['11005100102', item('11005100102', 'Bình sữa kẹp quà', 'Cái', 'R08', 8, { variant: 'clip', sendTax: false })],
   ['110051001Z', item('110051001Z', 'Mã cũ còn đuôi Z, gửi thuế', 'Cái', 'R08', 8)],
 ]);
@@ -174,7 +174,7 @@ describe('NT-BH-004 — trường hợp lệch chuẩn (tầng tính)', () => {
     const lines = [
       { lineId: 'l1', sku: 'SUA400', unitName: 'Hộp', unitQty: 2, clientUnitPrice: 324_000 },
       { lineId: 'l2', sku: 'TA01', unitName: 'Gói', unitQty: 1, clientUnitPrice: 200_000, promoDiscount: 20_000, policyRef: { key: 'CT-TA', version: 2, line: 'discount' } },
-      { lineId: 'g1', sku: '11005100103', unitName: 'Cái', unitQty: 1, clientUnitPrice: 0, isGift: true, policyRef: { key: 'CT-SUA', version: 1, line: 'gift' } },
+      { lineId: 'g1', sku: '11005100103Z', unitName: 'Cái', unitQty: 1, clientUnitPrice: 0, isGift: true, policyRef: { key: 'CT-SUA', version: 1, line: 'gift' } },
     ] as OrderDraft['lines'];
     const ok = computeOrder({ draft: draft({ lines, policyRefs: refs, clientTotal: 828_000, payment: { mode: 'cash', cashGiven: 900_000 } }), catalog, paymentMethods: methods });
     if ('problem' in ok) throw new Error(ok.problem.message);
@@ -226,19 +226,19 @@ describe('ô Gửi lên thuế / Biến thể của mặt hàng', () => {
 
   // NT-BH-019 bước 1: bill Z nhận, không chặn.
   it('hàng 0đ không gửi thuế (bill Z, mã chỉ là số): nhận; chứng từ bán ghi dòng quà 0đ, đơn trả máy sendTax = false', () => {
-    const d = draft({ lines: lines({}, { sku: '11005100103', unitName: 'Cái', clientUnitPrice: 0 }) });
+    const d = draft({ lines: lines({}, { sku: '11005100103Z', unitName: 'Cái', clientUnitPrice: 0 }) });
     const o = computeOrder({ draft: d, catalog, paymentMethods: methods });
     if ('problem' in o) throw new Error(o.problem.message);
     expect(o.total).toBe(324_000);
     expect(o.lines.map(isBillZLine)).toEqual([false, true]);
     const doc = toSaleDocument(o, { draft: d, branchCode: 'CN01', code: 'HD2611000003' });
-    expect(doc.lines[1]).toMatchObject({ sku: '11005100103', isGift: true, unitPrice: 0, amountBeforeTax: 0, discount: 0, taxAmount: 0 });
+    expect(doc.lines[1]).toMatchObject({ sku: '11005100103Z', isGift: true, unitPrice: 0, amountBeforeTax: 0, discount: 0, taxAmount: 0 });
     expect(doc.lines[0]).not.toHaveProperty('isGift');
     expect(doc.totals).toEqual({ beforeTax: 300_000, tax: 24_000, total: 324_000 });
     const snap = toOrderSnapshot(o, { draft: d, code: 'HD2611000003', branch: { code: 'CN01', name: 'CN01', taxCode: '', address: '' }, createdAt: '2026-11-09T00:00:00Z' });
     // Đơn trả máy tách bill Z (mã đơn + Z) như máy bán / POS cũ; chứng từ bán vẫn đủ hai dòng.
     expect(snap.lines.map((l) => [l.sku, l.sendTax, l.amount])).toEqual([['SUA400', true, 300_000]]);
-    expect(snap.zBill).toEqual({ code: 'HD2611000003Z', lines: [expect.objectContaining({ sku: '11005100103', sendTax: false, amount: 0, taxAmount: 0 })] });
+    expect(snap.zBill).toEqual({ code: 'HD2611000003Z', lines: [expect.objectContaining({ sku: '11005100103Z', sendTax: false, amount: 0, taxAmount: 0 })] });
   });
 
   it('tách bill Z: chỉ khi mọi dòng không gửi thuế cộng lại 0đ; có dòng thu tiền thì không tách', () => {
@@ -256,10 +256,12 @@ describe('ô Gửi lên thuế / Biến thể của mặt hàng', () => {
     expect(toSaleDocument(o, { draft: d, branchCode: 'CN01', code: 'HD2611000004' }).lines[0]).not.toHaveProperty('isGift');
   });
 
-  it('hàng Nội bộ máy gửi giá khác 0 → POS_PRICE_CHANGED (Nội bộ luôn 0đ)', () => {
-    const d = draft({ lines: lines({ sku: '11005100103', unitName: 'Cái', clientUnitPrice: 10_000 }), clientTotal: 10_000 });
+  // [2026-12-30 07:46 PM Nguyễn Văn Thủy] MA-Z — mã Z = hàng không hoá đơn, bán có giá được; dòng không lên hoá đơn (đóng góp)
+  it('mã Z bán có giá: nhận, dòng không lên hoá đơn (in bill Z)', () => {
+    const d = draft({ lines: lines({ sku: '11005100103Z', unitName: 'Cái', clientUnitPrice: 10_000 }), clientTotal: 10_000 });
     const o = computeOrder({ draft: d, catalog, paymentMethods: methods });
-    expect('problem' in o && o.problem).toMatchObject({ kind: 'conflict', reason: 'POS_PRICE_CHANGED', details: [{ sku: '11005100103', price: 0 }] });
+    expect('problem' in o).toBe(false);
+    if (!('problem' in o)) expect(o.lines.map((l) => dongLenHoaDon(l))).toEqual([false]);
   });
 
   it('mã không gửi thuế mà thu tiền: nhận như dòng bán (không tách), đơn ghi sendTax = false', () => {
@@ -272,10 +274,16 @@ describe('ô Gửi lên thuế / Biến thể của mặt hàng', () => {
     expect(snap).not.toHaveProperty('zBill');
   });
 
-  it('mã còn đuôi Z nhưng ô Gửi lên thuế bật: bán như hàng thường', () => {
+  // [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — docs/nghiep-vu/72: bill chính (có hoá đơn) không được chứa mã đuôi Z, kể cả mã Z bật Gửi lên thuế (đóng góp)
+  it('mã đuôi Z nhưng ô Gửi lên thuế bật: không vào bill chính — POS_BILL_MAIN_MA_Z', () => {
     const d = draft({ lines: lines({ sku: '110051001Z', unitName: 'Cái', clientUnitPrice: 54_000 }), clientTotal: 54_000 });
     const o = computeOrder({ draft: d, catalog, paymentMethods: methods });
-    if ('problem' in o) throw new Error(o.problem.message);
-    expect(o.lines[0]!.item.sendTax).toBe(true);
+    expect('problem' in o && o.problem).toMatchObject({ kind: 'validation', reason: 'POS_BILL_MAIN_MA_Z', message: 'Phiếu có hoá đơn không được chứa mã đuôi Z — tách sang phiếu Z: 110051001Z' });
+  });
+
+  it('MA-Z: hàng không gửi thuế mã thường vào bill Z bị chặn — POS_BILLZ_MA_Z', () => {
+    const d = draft({ lines: lines({}, { sku: '11005100102', unitName: 'Cái', clientUnitPrice: 0, zBill: true }) });
+    const o = computeOrder({ draft: d, catalog, paymentMethods: methods });
+    expect('problem' in o && o.problem).toMatchObject({ kind: 'validation', reason: 'POS_BILLZ_MA_Z' });
   });
 });

@@ -8,11 +8,15 @@ import { dieuKien, GIA_VON, LOAI_DIEU_CHINH, so, trongKy, TU_DONG_BAN, type Pham
 // [2026-12-16 Nguyễn Văn Thủy] BIEU-DO — công thức sửa đổi (kế toán gửi 16/12): khách có số điện thoại, khách mua > 2 đơn, số SP bán ra (UPT) (đóng góp)
 export type TongBan = { doanhThu: number; soSp: number; giaVon: number; soDon: number; soKhach: number; khachQuayLai: number; tienTra: number; tienBan: number; khachSdt: number; quayLaiSdt: number; spBan: number };
 
+// [2026-12-31 05:45 AM Nguyễn Văn Thủy] VFER-V8 — BH29 kỳ dài chậm (> 4 phút / khối tháng 7) dưới vai CSDL của ứng dụng: chính sách dòng theo đơn vị buộc điều kiện
+//   sku lấy từ JSON (không 'leakproof') đứng sau bộ lọc dòng → câu con giá vốn quét cả inventory_costs / inventory_movements cho từng dòng bán. Rút dòng bán ra trước
+//   (CTE vật hoá) rồi mới tính giá vốn trên cột thường → dùng được chỉ mục: tháng 7 (236 nghìn dòng) > 120 s → ~19 s, số không đổi (đóng góp)
 /** Tổng của kỳ [tu, den]: doanh thu thuần (sau CK, trước thuế, trừ trả lại), số SP, giá vốn, số đơn bán, khách. */
 export async function tongBan(pv: PhamVi, tu: string, den: string): Promise<TongBan> {
   const r = (await sql<Record<string, string> & { ma: string }>`
-    WITH x AS (SELECT l.*, d.partner_id AS kh, NULLIF(btrim(COALESCE((SELECT p.phone FROM partners p WHERE p.id = d.partner_id), '')), '') AS sdt, ${GIA_VON} AS gv ${TU_DONG_BAN}
-                WHERE ${dieuKien(pv)} AND ${trongKy(tu, den)} AND ${LOAI_DIEU_CHINH})
+    WITH x0 AS MATERIALIZED (SELECT l.*, d.partner_id AS kh, NULLIF(btrim(COALESCE((SELECT p.phone FROM partners p WHERE p.id = d.partner_id), '')), '') AS sdt ${TU_DONG_BAN}
+                WHERE ${dieuKien(pv)} AND ${trongKy(tu, den)} AND ${LOAI_DIEU_CHINH}),
+         x AS (SELECT l.*, ${GIA_VON} AS gv FROM x0 l)
     SELECT COALESCE(SUM(amount_before_tax * sign), 0) AS dt, COALESCE(SUM(qty * sign), 0) AS sp, COALESCE(SUM(gv * sign), 0) AS gv,
            COUNT(DISTINCT event_id) FILTER (WHERE sign = 1) AS don,
            COUNT(DISTINCT kh) FILTER (WHERE sign = 1) AS khach,
@@ -59,11 +63,12 @@ export type DongChieu = { ma: string; doanhThu: number; soSp: number; giaVon: nu
 /** Doanh thu / SP / giá vốn theo chiều trong kỳ. */
 export async function banTheoChieu(pv: PhamVi, chieu: Chieu, tu: string, den: string, capVung = 2): Promise<Map<string, DongChieu>> {
   const rows = (await sql<Record<string, string> & { ma: string }>`
-    ${withNhom(chieu, pv.tenantId)}
-    SELECT ${khoa(chieu, capVung)} AS ma, SUM(l.amount_before_tax * l.sign) AS dt, SUM(l.qty * l.sign) AS sp, SUM(${GIA_VON} * l.sign) AS gv,
-           COUNT(DISTINCT pr.sku) AS so_ma, COUNT(DISTINCT l.branch_id) AS so_dv
-      ${TU_DONG_BAN} ${noiNhom(chieu)}
-     WHERE ${dieuKien(pv)} AND ${trongKy(tu, den)} AND ${LOAI_DIEU_CHINH}
+    ${chieu === 'nhom' ? sql`WITH RECURSIVE ${CTE_NHOM_GOC(pv.tenantId)},` : sql`WITH`} x0 AS MATERIALIZED (
+      SELECT l.*, ${khoa(chieu, capVung)} AS ma_chieu, pr.sku AS pr_sku ${TU_DONG_BAN} ${noiNhom(chieu)}
+       WHERE ${dieuKien(pv)} AND ${trongKy(tu, den)} AND ${LOAI_DIEU_CHINH})
+    SELECT l.ma_chieu AS ma, SUM(l.amount_before_tax * l.sign) AS dt, SUM(l.qty * l.sign) AS sp, SUM(${GIA_VON} * l.sign) AS gv,
+           COUNT(DISTINCT l.pr_sku) AS so_ma, COUNT(DISTINCT l.branch_id) AS so_dv
+      FROM x0 l
      GROUP BY 1`.execute(db)).rows;
   return new Map(rows.map((r) => [r.ma, { ma: r.ma, doanhThu: so(r.dt), soSp: so(r.sp), giaVon: so(r.gv), soMa: so(r.so_ma), soDonVi: so(r.so_dv) }]));
 }

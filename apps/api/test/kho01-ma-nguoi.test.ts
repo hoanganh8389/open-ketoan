@@ -53,7 +53,7 @@ describe('S028-30 — mã người trên phiếu chuyển kho', () => {
   });
 
   it('tách hàng không xuất VAT: phiếu tách mang mã người tách, phiếu chính giữ người lập', async () => {
-    const t = than(2, 'draft'); t.lines.push({ ...t.lines[0]!, lineKey: 'b', xuatVat: false } as never);
+    const t = than(2, 'draft'); t.lines.push({ ...t.lines[0]!, lineKey: 'b', sku: 'MN-SUAZ', xuatVat: false } as never); // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — dòng không xuất VAT dùng mã đuôi Z (đóng góp)
     const p = ok(await as('an', 'POST', '/api/v1/kho/transfers', t));
     const r = ok(await as<{ z: { id: string } }>('binh', 'POST', `/api/v1/kho/transfers/${p.id}/split-z`, {}));
     expect(await nguoi(p.id)).toMatchObject({ created_actor: ma.an, edited_actor: ma.binh });

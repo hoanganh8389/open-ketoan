@@ -19,7 +19,7 @@ App cửa hàng là giao diện điện thoại của phần mềm kế toán, m
 ## Trang chủ
 <!-- [2026-12-24 05:13 PM kiennt] NT-HT-007 — theo thiết kế mới (đóng góp) -->
 - Chạm **tên chi nhánh** ở đầu màn để đổi chi nhánh ngay tại chỗ.
-- **Nghiệp vụ** có tối đa 5 ô, hiện theo quyền của bạn tại chi nhánh đang làm, giống nút trên màn máy tính:
+- **Nghiệp vụ** có tối đa 6 ô, hiện theo quyền của bạn tại chi nhánh đang làm, giống nút trên màn máy tính:
 
 | Ô | Hiện khi có quyền |
 |---|---|
@@ -28,12 +28,14 @@ App cửa hàng là giao diện điện thoại của phần mềm kế toán, m
 | Điều chuyển | Nhận hàng ở KHO01 Chuyển kho |
 | Giá bán | Thêm / sửa ở DM14 Bảng giá bán |
 | Khuyến mại | Xem ở BH18 Chương trình khuyến mại |
+| Kiểm kê | Đếm ở KK03 Đếm kiểm kê |
 
 - Ẩn ô chỉ để màn gọn: máy chủ vẫn kiểm quyền từng lệnh. Đường dẫn khác dưới /m báo "Màn này dùng trên máy tính".
 - **Chờ bạn xử lý** chỉ hiện dòng có việc, chạm để mở đúng danh sách:
 
 | Dòng | Đếm gì |
 |---|---|
+| Phiếu kiểm kê cần đếm | Nhiệm vụ đếm giao cho bạn hoặc giao chung cho cửa hàng, kèm hạn gần nhất |
 | Phiếu nhập chờ ghi sổ | Phiếu nhập chờ duyệt, 3 tháng gần đây |
 | Đã ghi sổ, thiếu hoá đơn | Phiếu đã ghi sổ chưa có số hoá đơn (trừ phiếu khai không hoá đơn), 3 tháng gần đây |
 | Phiếu chuyển nhận lệch | Phiếu mới nhận một phần, kèm số còn thiếu |
@@ -78,12 +80,17 @@ App cửa hàng là giao diện điện thoại của phần mềm kế toán, m
 - Đường dẫn có mã đang xem (/m/xem-ton?ma=…): gửi link cho đồng nghiệp là mở đúng mã.
 
 ## Điều chuyển
-- Thẻ **Chờ nhận**: phiếu chuyển kho (KHO01) đã xuất tới chi nhánh đang làm, chưa nhận đủ. Chạm phiếu để nhận hàng.
+<!-- [2026-12-30 04:31 PM kiennt] NT-HT-007 — sát bản vẽ đợt 1: hai thẻ Phiếu chuyển, Đề nghị; lập phiếu trên điện thoại (đóng góp) -->
+- Thẻ **Phiếu chuyển**: phiếu chuyển kho (KHO01) chi nhánh đang làm gửi đi và nhận về trong 3 tháng gần đây, cộng mọi phiếu chưa nhận xong dù cũ hơn. Phiếu **Chờ nhận** và **Đang nhận** tới chi nhánh này xếp trên cùng, chạm để nhận hàng. Phiếu nhận thiếu ghi rõ thiếu bao nhiêu.
+- Phiếu khác chạm để xem từng dòng: xuất, đã nhận, còn chờ, các lần nhận. Phiếu **Nháp** chỉ xem, duyệt xuất ở KHO01 trên máy tính.
 <!-- [2026-12-24 05:13 PM kiennt] NT-HT-007 — theo thiết kế mới (đóng góp) -->
 - Nhận hàng: quét hoặc gõ mã để đánh dấu đã kiểm từng dòng, sửa số thực nhận. Dòng đã kiểm lên đầu, phần còn lại nằm ở **Chưa kiểm**; đếm đủ rồi thì bấm **Đánh dấu đủ** cho cả phần đó. Còn dòng chưa kiểm thì nút ở chân màn đưa tới đúng chỗ. Nhận thiếu / thừa phải ghi chú. Ngày nhận không trước ngày xuất. **Ghi nhận hàng** là cùng lệnh Nhận hàng của KHO01.
 <!-- [2026-12-24 02:59 PM kiennt] NT-HT-007 — danh sách, chi tiết, sửa tiếp phiếu nháp; form khuyến mại đủ ô (đóng góp) -->
-- Thẻ **Đã xuất**: phiếu chi nhánh này đã chuyển đi mà bên nhận chưa nhận đủ. Chạm phiếu để xem từng dòng: xuất, đã nhận, còn chờ, các lần nhận.
-- Thẻ **Đề nghị**: đề nghị chuyển kho (KHO04) 60 ngày gần nhất, chạm để xem hàng đề nghị và phiếu chuyển đã lập. Nút **+ Đề nghị**: chọn chi nhánh nhận, quét mã, nhập số lượng (không quá tồn tại shop), gửi đề nghị.
+- Thẻ **Đề nghị**: đề nghị chuyển kho (KHO04) 60 ngày gần nhất, chạm để xem hàng đề nghị và phiếu chuyển đã lập.
+- **+ Tạo phiếu**, chọn chiều ở đầu màn:
+  - **Chuyển hàng đi**: phiếu chuyển kho từ kho mặc định của chi nhánh đang làm. Chọn **Nơi nhận**, ngày xuất, tìm hoặc quét mã, nhập số lượng (không quá tồn kho xuất). **Ghi nháp** chưa trừ tồn; **Xuất kho** trừ tồn ngay, chỉ hiện với người có quyền duyệt xuất.
+  - **Xin hàng về**: đề nghị (KHO04) nơi khác chuyển hàng về chi nhánh đang làm. Chọn **Xin hàng từ**, nhập số lượng (không quá tồn nơi đó), **Gửi đề nghị**. Đề nghị không có nháp, được duyệt mới lập phiếu chuyển.
+- Trang chủ báo **Phiếu chuyển nhận lệch** cho cả nơi gửi và nơi nhận.
 
 ## Giá bán
 - Mặc định mở bảng giá gắn chi nhánh đang làm, không có thì bảng giá công ty. Đổi bảng ở ô **Bảng giá**.
@@ -94,13 +101,15 @@ App cửa hàng là giao diện điện thoại của phần mềm kế toán, m
 ## Nhập mua
 <!-- [2026-12-24 05:13 PM kiennt] NT-HT-007 — theo thiết kế mới (đóng góp) -->
 - Mở ô Nhập mua là **danh sách phiếu** (MH11) của chi nhánh đang làm. Lọc theo trạng thái hoặc **Thiếu hoá đơn** ở hàng nút trên, bấm **Đổi kỳ** để xem tháng khác hoặc 3 tháng gần đây. Chạm phiếu để xem chi tiết.
-- Phiếu **Nháp** và **Chờ duyệt** sửa được trên điện thoại; sửa phiếu chờ duyệt thì phiếu về nháp. Phiếu chờ duyệt có nút **Ghi sổ** cho người có quyền duyệt MH11. Phiếu điều chỉnh, mua dịch vụ, có chiết khấu cả phiếu, nhận ở nhiều chi nhánh: sửa trên máy tính. Các ô điện thoại không hiện được giữ nguyên khi sửa.
+- Phiếu **Nháp** và **Chờ duyệt** sửa được trên điện thoại; sửa phiếu chờ duyệt thì phiếu về nháp. Phiếu chờ duyệt có nút **Ghi sổ** cho người có quyền duyệt MH11. Đơn vị bật các khâu duyệt phiếu nhập (nhận hàng, kiểm hoá đơn) thì nút **Ghi sổ** khoá cho tới khâu cuối, màn ghi rõ đang chờ khâu nào; các khâu giữa làm ở bản máy tính. Phiếu đang ở khâu giữa nằm trong lọc **Chờ duyệt**. Thiếu quyền làm việc nào thì nút của việc đó vẫn hiện nhưng khoá, kèm tên quyền còn thiếu để xin quản trị cấp. Phiếu điều chỉnh, mua dịch vụ, có chiết khấu cả phiếu, nhận ở nhiều chi nhánh: sửa trên máy tính. Các ô điện thoại không hiện được giữ nguyên khi sửa.
 - **+ Phiếu nhập**: chọn **Nhà cung cấp** trước để lấy đúng giá mua. Thêm hàng ở ô **Thêm mã hàng, tên hàng** hoặc bấm nút quét: camera quét liên tục, mỗi lần đưa mã vào khung thêm một dòng, quét lại cùng mã thì cộng 1.
+<!-- [2026-12-30 04:41 PM kiennt] NT-HT-007 — sát bản vẽ đợt 2: một màn cuộn, Ghi nháp · Gửi duyệt, hỏi trước khi thoát (đóng góp) -->
 - Dòng mới lấy đơn vị mua mặc định, đơn giá theo giá nhà cung cấp và thuế suất như bản máy tính. Mở dòng để sửa số lượng, số lô, hạn dùng, đơn vị, đơn giá, thuế suất hoặc bỏ dòng.
-- **Chứng từ, hoá đơn**: ngày hạch toán, ngày chứng từ, kho, diễn giải, người giao, nhân viên mua; hoá đơn có sẵn hoặc **Nhận sau**; giá gồm / chưa thuế (đổi được khi chưa có dòng).
+- Mọi thông tin nằm trên một màn cuộn. **Chứng từ**: ngày hạch toán, ngày chứng từ, kho; **Hoá đơn**: nhập đủ ký hiệu, số, ngày, hoặc tích **Nhận sau**. Hai mục gấp ở cuối: loại đơn giá gồm / chưa thuế (đổi được khi chưa có dòng); diễn giải, người giao, nhân viên mua.
+- **Số lô, hạn dùng** có dấu * khi mặt hàng thuộc chính sách mua hàng "Theo dõi lô, hạn sử dụng", như bản máy tính. Mặt hàng khác để trống được.
 - **Thanh toán**: gõ **Số ngày nợ** thì ra hạn thanh toán và ngược lại; hạn rơi vào ngày nghỉ thì sang ngày làm việc kế tiếp, như bản máy tính. Để trống thì theo điều khoản của nhà cung cấp.
-- Không gửi được khi: chưa có nhà cung cấp, chưa có dòng, dòng số lượng 0, dòng hàng mua chưa chọn thuế suất. Đơn giá 0 chỉ cảnh báo.
-- **Ghi nháp** lưu phiếu nháp. **Ghi sổ** (người có quyền duyệt MH11) hoặc **Gửi duyệt** (người có quyền gửi duyệt): máy chủ kiểm chính sách như bản máy tính, lỗi chặn hiện ngay, phiếu vẫn là nháp để sửa tiếp. Tổng tiền trên màn để xem, số ghi sổ do máy chủ tính.
+- Không ghi được khi: chưa có nhà cung cấp, chưa có dòng, dòng số lượng 0, dòng hàng mua chưa chọn thuế suất. **Gửi duyệt** cần thêm đủ hoá đơn (hoặc Nhận sau) và đủ số lô, hạn dùng của hàng bắt buộc; lý do chưa gửi được ghi ngay trên nút. Đơn giá 0 chỉ cảnh báo.
+- **Ghi nháp** lưu phiếu nháp. **Gửi duyệt** (người có quyền gửi duyệt) chuyển phiếu sang Chờ duyệt. **Ghi sổ** nằm ở phiếu chờ duyệt, cho người có quyền duyệt MH11: máy chủ kiểm chính sách như bản máy tính, lỗi chặn hiện ngay. Tổng tiền trên màn để xem, số ghi sổ do máy chủ tính.
 
 ## Khuyến mại
 <!-- [2026-12-24 05:13 PM kiennt] NT-HT-007 — theo thiết kế mới (đóng góp) -->
@@ -120,6 +129,22 @@ App cửa hàng là giao diện điện thoại của phần mềm kế toán, m
 
 - **Ghi nháp** hoặc **Gửi duyệt** mà còn thiếu thì màn cuộn tới đúng phần thiếu và nêu lỗi. Đã ghi nháp thì không đổi mã.
 
+## Kiểm kê
+<!-- [2026-12-31 11:25 AM kiennt] NT-HT-007 — đếm kiểm kê theo khu vực (đóng góp) -->
+Màn không hiện tồn sổ. Nhiệm vụ do kế toán lập ở KK01; cách đối chiếu, chốt xem [Kiểm kê trên điện thoại và kiểm soát nội bộ](kiem-ke-ksnb.md).
+
+1. Chạm ô **Kiểm kê**, chọn nhiệm vụ, bấm **Bắt đầu đếm**.
+2. Chọn khu vực (Quầy sữa, Kho sau… hoặc gõ tên khác), bấm **Bắt đầu đếm**. Một mặt hàng nằm ở nhiều khu vực thì đếm ở từng khu vực, máy cộng lại.
+3. Quét mã vạch, hoặc nhập mã hàng / 6 số cuối. Nhập số thùng và số lẻ, bấm **Lưu và quét tiếp**.
+4. Quét lại mặt hàng đã đếm ở khu vực đó thì máy hỏi **Cộng thêm số mới** hay **Đếm lại, thay số cũ**. Đếm lại chỉ thay số của khu vực đang đứng.
+5. Mặt hàng có trên kệ nhưng không thuộc nhiệm vụ: **Hàng ngoài danh sách**. Mã lạ thì phải chụp ảnh. Việc này cần có mạng.
+6. Xong một khu vực thì bấm **Lưu khu vực** rồi chọn khu vực khác. Khu vực đã lưu mở lại đếm tiếp được.
+7. Đếm hết thì bấm **Nộp kết quả**. Còn mặt hàng chưa đếm thì máy liệt kê ra: đếm nốt, hoặc bấm **Không tìm thấy** (ghi số 0). Nộp rồi thì không sửa được.
+
+- **Nhiều người cùng đếm một nhiệm vụ:** chia nhau theo khu vực. Hai người cùng đếm một mặt hàng ở cùng khu vực thì máy chỉ nhận người gửi trước và báo người sau số nào chưa được ghi.
+- **Đếm lần hai:** mặt hàng lệch nhiều do người khác đếm lại, không chia khu vực, bắt buộc chụp ảnh vị trí hàng trên kệ.
+- **Mất mạng** vẫn đếm được. Số đếm nằm trên máy, góc trên ghi còn bao nhiêu lần chờ gửi, có mạng thì tự gửi. Phải gửi hết mới nộp được. Mở lại app từ đầu lúc đang mất mạng thì chưa thấy nhiệm vụ, nhưng số đã đếm vẫn còn.
+
 ## Cài ra màn hình chính
 - Android (Chrome): bấm **Cài** trên thẻ "Cài app ra màn hình chính".
 <!-- [2026-12-24 03:39 PM kiennt] NT-HT-007 — các bước trên iPhone theo bản iOS (đóng góp) -->
@@ -130,8 +155,13 @@ App cửa hàng là giao diện điện thoại của phần mềm kế toán, m
 - iPhone đang mở bằng trình duyệt khác: trang cài app có nút chép đường dẫn để dán vào Safari.
 - Đóng thẻ thì lần sau không hiện lại trên máy đó.
 
+## Thoát khi chưa lưu
+<!-- [2026-12-30 04:41 PM kiennt] NT-HT-007 — hỏi trước khi thoát (đóng góp) -->
+- Phiếu nhập, chương trình khuyến mại, phiếu điều chuyển đang nhập dở mà bấm nút về hoặc vuốt lùi thì máy hỏi: **Ghi nháp**, **Bỏ, thoát** hoặc **Ở lại**. Chưa đủ thông tin để ghi nháp thì tấm hỏi nêu còn thiếu gì. Đề nghị xin hàng không có nháp nên chỉ có Bỏ hoặc Ở lại.
+- Tấm hỏi đang mở mà vuốt lùi thêm lần nữa là thoát, không lưu.
+
 ## Mất mạng
-- Đầu màn hiện "Mất mạng". App không giữ số liệu (tồn, giá, phiếu) trên máy: có mạng lại mới thấy số. Máy chỉ lưu phần vỏ giao diện để mở nhanh.
+- Đầu màn hiện "Mất mạng". App không giữ số liệu (tồn, giá, phiếu) trên máy: có mạng lại mới thấy số. Máy chỉ lưu phần vỏ giao diện để mở nhanh. Riêng số đếm kiểm kê chưa gửi thì giữ trên máy tới khi có mạng.
 
 ## Đăng xuất
 - Bấm **Đăng xuất** ở màn **Tôi**. Máy không giữ dữ liệu của người vừa đăng xuất.
