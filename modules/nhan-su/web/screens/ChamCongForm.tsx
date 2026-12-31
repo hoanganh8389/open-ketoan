@@ -9,7 +9,7 @@
 // [2026-12-24 11:50 AM khanhtd] PHASE-044 — B12 (S044-38): nút Lấy công từ POS + danh sách ngày cần xem (đóng góp)
 // [2026-12-21 09:21 AM khanhtd] PHASE-044 — dòng cần chú ý dùng lớp chung của khung: ct-loi (sai, lệch) / ct-cho (sắp hạn, chờ); lớp cũ không có kiểu nên không hiện màu (đóng góp)
 import { useEffect, useMemo, useState } from 'react';
-import { DataGrid, ErrorBox, Field, Modal, type GridColumn, errorText, useApi, useCan, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Field, Modal, type GridColumn, errorText, useApi, useCan, useKhoaQuyen, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
 import {
   DAY_CODE, HALF_CODES, M, P, TS_STATUS, WEEKDAY, fieldErrors, focusFirst,
   type DanhMuc, type DayCode, type HalfCode, type Shift, type Timesheet, type TsDay, type TsEmployee,
@@ -114,6 +114,7 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
 }) {
   const api = useApi();
   const can = useCan();
+  const khoa = useKhoaQuyen(); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['nhan-su', 'bang-cong', 'mot', mode.kind === 'open' ? mode.id : ''], enabled: mode.kind === 'open',
     queryFn: () => api.get<Timesheet>(`${M}/bang-cong/${mode.kind === 'open' ? mode.id : ''}`) });
@@ -143,7 +144,7 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
   const per = ts?.period ?? period;
   const autoStd = stdOf(per, weeklyOff);
   const open = ts?.status === 'open';
-  const canEdit = open && can(P.ccLap);
+  const canEdit = open && can(P.ccLap); const khoaLap = khoa(P.ccLap); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — trạng thái quyết định nút hiện, quyền chỉ khoá kèm lý do (đóng góp)
   const canDuyet = can(P.ccDuyet);
   const key = (e: string, d: string) => `${e}|${d}`;
   const dirtyList = useMemo(() => [...dirty.values()], [dirty]);
@@ -318,25 +319,22 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
   const title = ts ? `Bảng công ${ts.period} — ${ts.branchCode} · ${TS_STATUS[ts.status]}` : 'Bảng công';
   return (
     <Modal wide title={title} onClose={onClose} footer={<>
-      {canEdit && <button type="button" className="btn btn-primary" disabled={busy || !dirty.size} onClick={saveDays} title="Lưu các ngày công vừa sửa">Lưu ngày công{dirty.size ? ` (${dirty.size})` : ''}</button>}
-      {canEdit && <button type="button" className="btn" disabled={busy} onClick={layPos} title={t('nhan-su:ccpos.lay.hint')}>{t('nhan-su:ccpos.lay.button')}</button>}
-      {canEdit && <button type="button" className="btn" disabled={busy} onClick={saveCalendar} title="Lưu lịch (công chuẩn, nghỉ tuần, lễ), thêm / bỏ nhân viên theo hợp đồng hiện hành">Cập nhật lịch, nhân viên</button>}
-      {open && canDuyet && <button type="button" className="btn btn-primary" disabled={busy} title="Chốt công: bảng lương lấy công từ đây"
+      {open && <button type="button" className="btn btn-primary" disabled={(busy || !dirty.size) || !!khoaLap} onClick={saveDays} title={khoaLap ?? "Lưu các ngày công vừa sửa"}>Lưu ngày công{dirty.size ? ` (${dirty.size})` : ''}</button>}
+      {open && <button type="button" className="btn" disabled={(busy) || !!khoaLap} onClick={layPos} title={khoaLap ?? t('nhan-su:ccpos.lay.hint')}>{t('nhan-su:ccpos.lay.button')}</button>}
+      {open && <button type="button" className="btn" disabled={(busy) || !!khoaLap} onClick={saveCalendar} title={khoaLap ?? "Lưu lịch (công chuẩn, nghỉ tuần, lễ), thêm / bỏ nhân viên theo hợp đồng hiện hành"}>Cập nhật lịch, nhân viên</button>}
+      {open && <button type="button" className="btn btn-primary" disabled={(busy) || !!khoa(P.ccDuyet)} title={khoa(P.ccDuyet) ?? "Chốt công: bảng lương lấy công từ đây"}
         onClick={() => step('chot', `Đã chốt bảng công ${ts?.period}`, 'Chốt công? Bảng công bị khoá; bảng lương kỳ này phải bấm Tính lại để lấy công.')}>Chốt công</button>}
-      {ts?.status === 'closed' && canDuyet && <button type="button" className="btn" disabled={busy} title="Mở lại để sửa (nhập lý do) — chỉ khi bảng lương kỳ này còn nháp"
+      {ts?.status === 'closed' && <button type="button" className="btn" disabled={(busy) || !!khoa(P.ccDuyet)} title={khoa(P.ccDuyet) ?? "Mở lại để sửa (nhập lý do) — chỉ khi bảng lương kỳ này còn nháp"}
         onClick={() => step('mo-lai', `Đã mở lại bảng công ${ts?.period}`, 'Mở lại công? Bảng lương kỳ này phải tính lại sau khi chốt lại.')}>Mở lại công</button>}
-      {open && canDuyet && <button type="button" className="btn" disabled={busy} title="Huỷ bảng công (giữ lại, không xoá)"
+      {open && <button type="button" className="btn" disabled={(busy) || !!khoa(P.ccDuyet)} title={khoa(P.ccDuyet) ?? "Huỷ bảng công (giữ lại, không xoá)"}
         onClick={() => step('huy', `Đã huỷ bảng công ${ts?.period}`, 'Huỷ bảng công này?')}>Huỷ bảng</button>}
       <button type="button" className="btn" onClick={onClose}>Thoát</button>
     </>}>
       <div className="full" style={{ display: 'grid', gap: 10, minWidth: 0 }}>
         <ErrorBox error={q.error ? errorText(q.error) : error} />
-        {ts && <div className={`alert${open ? ' alert-warn' : ''}`} role="note">
-          {open ? 'Đang chấm — bảng lương chưa lấy công từ bảng này; chốt công rồi Tính lại bảng lương.' : ts.status === 'closed' ? `Đã chốt${ts.closedBy ? ` bởi ${ts.closedBy}` : ''} — bảng lương lấy công từ đây.` : `Đã huỷ${ts.cancelledReason ? `: ${ts.cancelledReason}` : ''}.`}
-          {ts.pendingRequests ? ` Còn ${ts.pendingRequests} đơn chờ duyệt (NSU07).` : ''}
-          {ts.staffChanged ? ' Nhân viên / hợp đồng đã đổi — bấm "Cập nhật lịch, nhân viên".' : ''}
-          {open && ts.reopenedReason ? ` Mở lại: ${ts.reopenedReason}.` : ''}
-        </div>}
+        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
+        {ts?.status === 'cancelled' && <div className="alert" role="note">Đã huỷ{ts.cancelledReason ? `: ${ts.cancelledReason}` : ''}.</div>}
+        {ts?.staffChanged && <div className="alert alert-warn" role="note">Nhân viên / hợp đồng đã đổi — bấm "Cập nhật lịch, nhân viên".</div>}
         {!!ts?.otOverCount && <div className="alert alert-bad" role="alert" data-field="ot-warn">{t('nhan-su:otw.banner', { n: ts.otOverCount, h: ts.otWarnHours ?? '' })}</div>}
         {pos && <PosResult r={pos} ts={ts} t={t} />}
         {ts && calendar}

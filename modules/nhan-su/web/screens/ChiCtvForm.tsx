@@ -7,7 +7,7 @@
 // [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 // [2026-12-21 08:29 PM khanhtd] PHASE-044 — G21 / NT-NS-011: người lập chọn lý do chi phí theo từng bảng (đóng góp)
 import { useEffect, useState } from 'react';
-import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useKhoaQuyen, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
 import { M, P, RUN_STATUS, TAX_METHOD, fieldErrors, focusFirst, money, type CtvRun, type DanhMuc, type TaxMethod } from '../lib';
 
 const dong = (...s: string[]) => s.join('\n');
@@ -94,6 +94,7 @@ export function ChiCtvLapForm({ dm, onClose, onCreated }: { dm: DanhMuc | undefi
 export function ChiCtvForm({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: (msg: string) => void }) {
   const api = useApi();
   const can = useCan();
+  const khoa = useKhoaQuyen(); // [2026-12-29 08:25 PM Nguyễn Văn Thủy] NUT-KHONG-GIAU — nút luôn hiện, thiếu quyền thì khoá kèm lý do (đóng góp)
   const qc = useQueryClient();
   const { t } = useT();
   const q = useQuery({ queryKey: ['nhan-su', 'chi-ctv', 'mot', id], queryFn: () => api.get<CtvRun>(`${M}/chi-ctv/${id}`) });
@@ -182,17 +183,13 @@ export function ChiCtvForm({ id, onClose, onChanged }: { id: string; onClose: ()
       {st === 'approved' && canDuyet && <button type="button" className="btn btn-primary" disabled={busy} title="Mỗi người một phiếu kế toán: chi phí Nợ 641 / 642 / Có 33411; thuế Nợ 33411 / Có 3335"
         onClick={() => step('ghi-so', 'Đã ghi sổ', 'Ghi sổ bảng chi? Bút toán vào sổ ngay.')}>Ghi sổ</button>}
       {/* [2026-12-30 02:54 PM Nguyễn Văn Thủy] APPROVAL-FLOW — ghi sổ rồi là chốt, không Bỏ ghi sổ (đóng góp) */}
-      {draft && can(P.blHuy) && <button type="button" className="btn" disabled={busy} title="Huỷ bảng nháp (giữ lại, không xoá)"
+      {draft && <button type="button" className="btn" disabled={(busy) || !!khoa(P.blHuy)} title={khoa(P.blHuy) ?? "Huỷ bảng nháp (giữ lại, không xoá)"}
         onClick={() => step('huy', 'Đã huỷ', 'Huỷ bảng chi nháp?')}>Huỷ bảng</button>}
       <button type="button" className="btn" onClick={onClose}>Thoát</button>
     </>}>
       <div className="full" style={{ display: 'grid', gap: 10, minWidth: 0 }}>
         <ErrorBox error={q.error ? errorText(q.error) : error} />
-        {run && <div className="alert alert-warn" role="note">
-          {draft ? 'Nháp — chưa duyệt, chưa ghi sổ.' : st === 'submitted' ? 'Chờ duyệt — bảng đã khoá.' : st === 'approved' ? 'Đã duyệt — chờ ghi sổ.'
-            : st === 'posted' ? `Đã ghi sổ (${run.docNo ?? ''}) — chi tiền, nộp thuế ở NSU05.` : st === 'paid' ? 'Đã chi đủ.' : ''}{' '}
-          Mỗi bảng là một lần chi: khấu trừ 10% trên toàn bộ số chi khi từ ngưỡng khấu trừ vãng lai của thư viện tham số pháp lý (5.000.000 đ/lần từ 01/07/2026) (người cư trú), 20% với người không cư trú, 0 khi có cam kết năm (NSU11). Không đóng bảo hiểm.
-        </div>}
+        {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
         {run?.status === 'cancelled' && <div className="alert" role="note">Đã huỷ{run.cancelledReason ? `: ${run.cancelledReason}` : ''}.</div>}
         {draft && run?.returnedReason && <div className="alert" role="note">Bị trả lại / bỏ ghi sổ: {run.returnedReason}</div>}
         {head && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px 16px' }}>

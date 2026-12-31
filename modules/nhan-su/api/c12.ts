@@ -12,7 +12,7 @@ import { LEDGER } from '@ketoan/ledger-port';
 import { unitDue } from './bao-hiem.js';
 import { FUNDS, lastDayOf } from './domain/bao-hiem.js';
 import { checkC12Amounts, compareC12, type C12Amounts } from './domain/c12.js';
-import { assertBranch, oneBlock, scopeOf, vnToday } from './service.js';
+import { assertBranch, oneBlock, chiNhanhHoi, scopeOf, vnToday } from './service.js';
 import type { Tx } from './store.js';
 import { getUnit, listUnits, type UnitRow } from './store-bh.js';
 import { acceptNotice, getNotice, insertNotice, toNotice, updateNotice, type NoticeRow } from './store-c12.js';
@@ -44,8 +44,8 @@ async function unitIn(ctx: ActionContext, tx: Tx, unitId: string, lock = false):
 }
 
 /** Không chọn đơn vị: trạng thái C12 của mọi đơn vị đang dùng trong phạm vi chi nhánh của người xem, kỳ mặc định = tháng này. */
-export async function dsC12(ctx: ActionContext, period: string) {
-  const scope = scopeOf(ctx, null);
+export async function dsC12(ctx: ActionContext, period: string, branchCodes?: string) {
+  const scope = scopeOf(ctx, chiNhanhHoi(branchCodes));
   return ctx.data.module(async (tx) => {
     const units = (await listUnits(tx, false)).filter((u) => !scope || (u.branches ?? []).every((b) => scope.includes(b)));
     const items = [];
@@ -57,9 +57,9 @@ export async function dsC12(ctx: ActionContext, period: string) {
   });
 }
 
-export async function xemC12(ctx: ActionContext, input: { unitId?: string; period?: string; accounts?: string }) {
+export async function xemC12(ctx: ActionContext, input: { unitId?: string; period?: string; accounts?: string; branchCodes?: string }) {
   const period = input.period || vnToday().slice(0, 7);
-  if (!input.unitId) return dsC12(ctx, period);
+  if (!input.unitId) return dsC12(ctx, period, input.branchCodes);
   const i = { ...input, unitId: input.unitId, period };
   const r = await ctx.data.module(async (tx) => {
     const u = await unitIn(ctx, tx, i.unitId);
