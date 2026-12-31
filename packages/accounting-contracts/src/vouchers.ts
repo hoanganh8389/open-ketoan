@@ -63,6 +63,8 @@ export const voucherLineSchema = z.object({
   // --- Chiều phân tích (mã ở các danh mục Khoản mục, Bộ phận, Hợp đồng). Bắt buộc khi tài khoản có bật theo dõi.
   costItem: z.string().trim().max(64).optional(),
   department: z.string().trim().max(64).optional(),
+  /** [2026-12-31 06:00 PM Nguyễn Văn Thủy] HT — mã hàng / dịch vụ của dòng (chứng từ mua dịch vụ, chi phí): ghi xuống sổ cái cùng item_id ở dòng Nợ / Có chính (đóng góp) */
+  productSku: z.string().trim().max(64).optional(),
   contract: z.string().trim().max(64).optional(),
   /** Nhân viên phụ trách khoản tiền / công nợ (mã ở danh mục Nhân viên). */
   employee: z.string().trim().max(64).optional(),

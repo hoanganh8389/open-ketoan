@@ -319,7 +319,8 @@ async function prepare(tx: Tx, kind: Kind, input0: DocInput, selfId?: string) {
   if (kind === 'sale_return') {
     const no = input.originalDocNo?.trim();
     original = no ? await saleByNo(tx, input.branchCode, no) : null;
-    if (!no) returnProblems.push('Phiếu trả phải chọn phiếu bán gốc (ô Phiếu gốc) — trả theo dòng của phiếu đã bán');
+    // [2026-12-31 11:35 AM Nguyễn Văn Thủy] CHUYEN-DOI — nhập chuyển đổi không có phiếu gốc: trả theo dòng gửi lên (đóng góp)
+    if (!no) { if (!input.chuyenDoi) returnProblems.push('Phiếu trả phải chọn phiếu bán gốc (ô Phiếu gốc) — trả theo dòng của phiếu đã bán'); }
     else if (!original) returnProblems.push(`Không có phiếu bán ${no} ở cửa hàng ${input.branchCode}`);
     else if (original.status !== 'approved') returnProblems.push(`Phiếu bán gốc ${original.doc_no} chưa duyệt`);
     else {
@@ -335,7 +336,7 @@ async function prepare(tx: Tx, kind: Kind, input0: DocInput, selfId?: string) {
   // [2026-12-30 06:40 PM Nguyễn Văn Thủy] MA-Z — phiếu Z / dòng bỏ tích Xuất VAT (tách sang phiếu Z) chỉ mã đuôi Z; dòng có hoá đơn không được mã Z; phiếu trả theo phiếu gốc (docs/nghiep-vu/72) (đóng góp)
   const zTra = kind === 'sale_return' && (laPhieuZ(input.docNo) || laPhieuZ(original?.doc_no));
   const laZ = (l: DocInput['lines'][number]) => (kind === 'sale' ? laPhieuZ(input.docNo) || !coXuatVat(l) : zTra);
-  if (input.lines.some((l) => laMaZ(l.sku) !== laZ(l))) {
+  if (!input.chuyenDoi && input.lines.some((l) => laMaZ(l.sku) !== laZ(l))) { // [2026-12-31 11:35 AM Nguyễn Văn Thủy] CHUYEN-DOI — nhập chuyển đổi giữ đúng dòng của chứng từ gốc (đóng góp)
     const coZ = await catalogFor(tx, input.lines.map((l) => `${l.sku}Z`));
     for (const z of [true, false]) { const m = kiemMaZ(input.lines.filter((l) => laZ(l) === z).map((l) => l.sku), z, (s) => coZ.has(s)); if (m) problems.push(m); }
   }
@@ -344,6 +345,8 @@ async function prepare(tx: Tx, kind: Kind, input0: DocInput, selfId?: string) {
 
 /** Lưu nháp: thêm (id trống) hoặc sửa phiếu nháp. Số trống → cấp theo cửa hàng; số gõ tay → không trùng trong cửa hàng + loại. */
 export async function saveDraft(ctx: ActionContext, kind: Kind, input0: DocInput, id?: string) {
+  // [2026-12-31 11:35 AM Nguyễn Văn Thủy] CHUYEN-DOI — nhập chuyển đổi chỉ cho người được Duyệt cuối phiếu bán (đóng góp)
+  if (input0.chuyenDoi && !ctx.can('phieu-ban:doc-approve')) throw Errors.forbidden('Nhập chuyển đổi chứng từ cần quyền Duyệt cuối phiếu bán');
   const input = await withChannel(ctx, input0, id);
   checkWholesale(ctx, await savedSaleType(ctx, id), input.saleType);
   // NT-BH-067 (C3): dòng khuyến mại theo kênh phải khớp kênh của phiếu ngay khi Ghi. NT-BH-079: và khớp Loại bán.

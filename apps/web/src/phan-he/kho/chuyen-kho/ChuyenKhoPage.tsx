@@ -23,6 +23,9 @@ import { useThemTuDiaChi } from '@/lib/themNhanh';
 import { useScreenActions } from '@/lib/screenActions';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
+// [2026-12-31 10:26 AM Nguyễn Văn Thủy] MAU-2 — Nhập ▾ có thêm mẫu nhập theo file báo cáo kế toán gửi (đóng góp)
+import { NhapExcelWizard } from '@/components/NhapExcelWizard';
+import { nhapLoai } from '@/lib/nhapExcel';
 import { ThanhDanhSach } from '@/components/khung/ThanhDanhSach';
 // [2026-12-15 07:50 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 §3g: chip Trạng thái → Bộ lọc; cột tích + Nhận đủ / Nhận hàng / Bỏ nhận / Từ chối / Huỷ / In → thanh "Đã chọn N" (đóng góp)
 import { useBoLoc } from '@/components/khung/LocGon';
@@ -128,6 +131,7 @@ export function ChuyenKhoPage() {
   const set = (p: Partial<typeof f>) => setF((o) => ({ ...o, ...p }));
   const [trangThai, setTrangThai] = useState('');
   const [editing, setEditing] = useState<CkDoc | null>(null);
+  const [mau2, setMau2] = useState(false);
   const [formKey, setFormKey] = useState(0);
   const [receiving, setReceiving] = useState<CkDoc | null>(null);
   const [phieuDo, setPhieuDo] = useState<NhanHangDo | undefined>(undefined); // BL-24: hộp nhận đang mở từ phiếu dở
@@ -324,8 +328,10 @@ export function ChuyenKhoPage() {
   return (
     <>
       <PageHeader title="Phiếu chuyển kho" code="KHO01" helpKey="kho-phieu-chuyen-kho" />
+      {mau2 && <NhapExcelWizard loai={nhapLoai('chuyen-kho-file-ke-toan')!} onClose={() => { setMau2(false); void q.refetch(); }} />}
       <div className="card">
         <ThanhDanhSach huongDan="kho-phieu-chuyen-kho" lamMoi={() => void q.refetch()} bang={nb}
+          nhapThem={tt.create ? [{ key: 'mau-2', label: t('ketoan:action.import_report_file'), onClick: () => setMau2(true) }] : undefined}
           chiNhanh={{ value: f.branchCodes, onChange: (branchCodes) => set({ branchCodes }), kho: { value: f.warehouses, onChange: (warehouses) => set({ warehouses }) } }}
           ky={{ from: f.from, to: f.to, onChange: (from, to) => set({ from, to }) }}
           /* [2026-12-15 07:50 AM Võ Hoàng] PHASE-047 — S047-37: chip Trạng thái → Bộ lọc; Nhận đủ phiếu đã tích (nutRieng) + việc trên phiếu chọn → thanh Đã chọn (đóng góp) */

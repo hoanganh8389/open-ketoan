@@ -8,6 +8,8 @@
 import { api } from './api';
 // [2026-11-18 10:40 AM kiennt] NT-DM-005 — các danh mục nhỏ ở tệp riêng (đóng góp)
 import { NHAP_DANH_MUC } from './nhapExcelDanhMuc';
+// [2026-12-31 10:30 AM Nguyễn Văn Thủy] MAU-2 — mẫu nhập thứ hai theo file báo cáo kế toán gửi (bán hàng, chuyển kho) (đóng góp)
+import { BAN_FILE_KE_TOAN, CHUYEN_KHO_FILE_KE_TOAN } from './nhapExcelFileKeToan';
 import { num } from '@/lib/format';
 import { fromCents, toCents } from '@ketoan/contracts';
 
@@ -714,16 +716,21 @@ const TON_KHO: NhapLoai = {
     const body = { rows: gui, zeroMissing: false, docDate: docDate || '2000-01-01' };
     const pv = gui.length ? await api.post<{ rows: Recon[] }>('/api/v1/stock/init/reconcile/preview', body) : { rows: [] as Recon[] };
     const theo = new Map(pv.rows.map((x) => [khoKey(x.kho, x.sku), x]));
-    let ghiLoi = '';
-    let phieu: { docNo: string; warehouseCode: string }[] = [];
+    const loiKho = new Map<string, string>();
+    const phieu: { docNo: string; warehouseCode: string }[] = [];
     // Dòng lỗi bỏ qua (máy chủ chỉ ghi dòng có chênh lệch); nhập lại cả tệp không sinh thêm chênh lệch.
-    if (!dryRun && pv.rows.some((x) => x.status === 'up' || x.status === 'down')) {
-      try { phieu = (await api.post<{ created: { docNo: string; warehouseCode: string }[] }>('/api/v1/stock/init/reconcile/import', body)).created; } catch (e) { ghiLoi = e instanceof Error ? e.message : String(e); }
+    // [2026-12-31 10:45 AM Nguyễn Văn Thủy] TON-DAU — ghi từng kho một lượt: cả tệp tồn (hàng chục nghìn dòng) một lệnh quá giờ chờ 504; kho lỗi chỉ đánh lỗi dòng của kho đó (đóng góp)
+    if (!dryRun) {
+      const coChenh = new Set(pv.rows.filter((x) => x.status === 'up' || x.status === 'down').map((x) => x.kho.trim().toUpperCase()));
+      for (const k of [...new Set(gui.map((g) => g.kho.toUpperCase()))].filter((k) => coChenh.has(k))) {
+        try { phieu.push(...(await api.post<{ created: { docNo: string; warehouseCode: string }[] }>('/api/v1/stock/init/reconcile/import', { ...body, rows: gui.filter((g) => g.kho.toUpperCase() === k) })).created); } catch (e) { loiKho.set(k, e instanceof Error ? e.message : String(e)); }
+      }
     }
     const out: NhapDong[] = rows.map((r) => {
       const row = Number(r._row);
       const x = theo.get(khoKey(r.kho, r.sku));
       const errors = loiDong.get(row) ?? (x?.status === 'error' ? [x.error ?? 'Lỗi'] : !x ? ['Không kiểm được dòng này'] : []);
+      const ghiLoi = loiKho.get((r.kho ?? '').trim().toUpperCase());
       if (!errors.length && ghiLoi) errors.push(ghiLoi);
       const doc = x && !errors.length && x.status !== 'same' ? phieu.find((p) => p.warehouseCode === x.warehouseCode)?.docNo : undefined;
       return { row, key: (r.sku ?? '').trim(), action: errors.length ? 'error' : 'update', errors,
@@ -875,7 +882,7 @@ const HOP_DONG_MUA: NhapLoai = {
   },
 };
 
-export const NHAP_LOAI: NhapLoai[] = [HOP_DONG_MUA, doiTuong('customer'), doiTuong('supplier'), doiTuong('employee'), doiTuong('internal'), MAT_HANG, NHOM_HANG, DON_VI_TINH, CHI_NHANH, KHO, TAI_KHOAN, ...NHAP_DANH_MUC, SO_DU, TON_KHO, TON_MAX, ...(['receipt', 'payment', 'bank_receipt', 'bank_payment', 'manual'] as const).map(phieuTien)];
+export const NHAP_LOAI: NhapLoai[] = [HOP_DONG_MUA, doiTuong('customer'), doiTuong('supplier'), doiTuong('employee'), doiTuong('internal'), MAT_HANG, NHOM_HANG, DON_VI_TINH, CHI_NHANH, KHO, TAI_KHOAN, ...NHAP_DANH_MUC, SO_DU, TON_KHO, TON_MAX, BAN_FILE_KE_TOAN, CHUYEN_KHO_FILE_KE_TOAN, ...(['receipt', 'payment', 'bank_receipt', 'bank_payment', 'manual'] as const).map(phieuTien)];
 /** Loại nhập của một loại phiếu tiền / phiếu kế toán (nút Nhập Excel ở danh sách phiếu). */
 export const nhapPhieu = (docType: string) => NHAP_LOAI.find((l) => l.id === PHIEU[docType as LoaiPhieu]?.id);
 export const nhapLoai = (id: string) => NHAP_LOAI.find((l) => l.id === id);

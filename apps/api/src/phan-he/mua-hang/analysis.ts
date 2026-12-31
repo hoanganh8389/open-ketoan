@@ -97,6 +97,8 @@ export async function resolveAccounts(trx: Db, tenantId: string, _s?: PurchaseSe
     stock: def('inventory') ?? pick('1561', '156'),
     vatIn: def('tax_input') ?? pick('1331', '133'),
     payable: def('payable') ?? pick('3312', '33111', '3311', '331'),
+    // [2026-12-31 06:00 PM Nguyễn Văn Thủy] HT — phải trả NCC của chứng từ mua không nhập kho (dịch vụ, chi phí, CCDC, TSCĐ, 242): khoá ACC41 riêng; chưa đặt thì như phải trả NCC (đóng góp)
+    payableExpense: def('payable_expense') ?? def('payable') ?? pick('3312', '33111', '3311', '331'),
     cash: methodAcc('111', ['TM']) ?? pick('1111', '111'),
     bank: methodAcc('112', ['CK', 'NH']) ?? pick('1121', '112'),
     giftIncome: pick('71153', '7118', '711'),

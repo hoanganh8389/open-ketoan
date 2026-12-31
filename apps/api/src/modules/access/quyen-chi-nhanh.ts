@@ -480,6 +480,9 @@ const DOC_CHUNG: readonly RegExp[] = [
   // [2026-12-31 01:47 AM Nguyễn Văn Thủy] VFER-V6 — bộ lọc BH29 (cây cơ cấu, nhãn, nhóm hàng) là danh mục chung — GĐ chi nhánh 403 (giao quyền: Nguyễn Văn Thủy đóng dấu thay) (đóng góp)
   /^\/api\/v1\/bieu-do\/bo-loc$/,
   /^\/api\/v1\/kho\/transfers\/so-du-kien$/, /^\/api\/v1\/purchase\/(so-du-kien|contracts|contracts\/detail|contracts\/appendices|internal-partner\/:code)$/,
+  // [2026-12-31 06:40 PM Nguyễn Văn Thủy] VFER-V6 — hoá đơn đầu vào (MH22) là sổ hoá đơn của công ty theo MST nhận, không có chi nhánh: KT hàng hoá phạm vi chi nhánh
+  //   lập được hoá đơn nhưng 403 khi mở danh sách / một hoá đơn / form phiếu nhập lấy từ hoá đơn — đọc bằng quyền tại chi nhánh đang làm (giao quyền: Nguyễn Văn Thủy đóng dấu thay) (đóng góp)
+  /^\/api\/v1\/purchase\/invoices(\/(:id|:id\/related|:id\/goi-y-thay-doi|thay-the|buyer-tax-codes|posting-options|latest-date|scan\/config|bridge\/status))?$/, /^\/api\/v1\/purchase\/invoice-aliases$/,
 ];
 const laDocChung = (req: FastifyRequest): boolean => DOC_CHUNG.some((r) => r.test(req.routeOptions?.url ?? ''));
 const MIEN_GHE: readonly RegExp[] = [/^\/api\/v1\/auth\//, /^\/api\/v1\/quyen-chi-nhanh(\/|$)/, /^\/api\/v1\/system\/loi\//, /^\/_sites\//];

@@ -64,7 +64,7 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
   const [products, classes, taxes] = await Promise.all([
     trx.selectFrom('products').select(['sku', 'name', 'unit', 'note', 'group_code', 'industry_code', 'brand_code', 'type_code', 'tax_out_code', 'tax_in_code', 'is_active', 'barcode', 'shelf_life_value', 'shelf_life_unit', 'shelf_life_basis'])
       .where('tenant_id', '=', tenantId).execute(),
-    trx.selectFrom('item_classes').select(['kind', 'code', 'name', 'parent_code', 'sku_code', 'flexible_code']).where('tenant_id', '=', tenantId).execute(),
+    trx.selectFrom('item_classes').select(['kind', 'code', 'name', 'parent_code', 'sku_code', 'flexible_code', 'group_role']).where('tenant_id', '=', tenantId).execute(),
     trx.selectFrom('tax_codes').select(['code', 'direction', 'is_active', 'is_legacy', 'replaced_by']).where('tenant_id', '=', tenantId).execute(),
   ]);
   const existing = new Map(products.map((p) => [p.sku, p.unit]));
@@ -190,7 +190,7 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
     const unit = r.unit?.trim() ?? '';
     if (isNew && laMaZ(sku) && !opts.taoMaZ) errors.push(MSG_MA_Z_QUAN_TRI); // [2026-12-30 07:00 PM Nguyễn Văn Thủy] MA-Z — tạo mã Z mới cần quyền quản trị danh mục (đóng góp)
     if (isNew && !name) errors.push('Mặt hàng mới phải có Tên hàng');
-    if (isNew && !unit) errors.push('Mặt hàng mới phải có ĐVT');
+    // [2026-12-31 04:30 PM Nguyễn Văn Thủy] DM — mã dịch vụ / chi phí không ĐVT (như thêm nhanh trên phiếu mua): ĐVT kiểm sau khi biết nhóm của dòng (đóng góp)
     if (name.length > 50 && (isNew || !products.some((p) => p.sku === sku && p.name === name))) errors.push(`Tên hàng tối đa 50 ký tự (đang ${name.length})`);
     const dvtCu = existing.get(sku) ?? '';
     const doiDvt = !isNew && Boolean(unit && dvtCu && low(unit) !== low(dvtCu));
@@ -271,6 +271,7 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
       if (nhan && isKind('brand', nhan)) input.brandCode = nhan;
     }
     const g = input.groupCode as string | undefined;
+    if (isNew && !unit && !(g && (() => { let x = groupBy.get(g); for (let n = 0; x?.parent_code && n < 50; n++) x = groupBy.get(x.parent_code); return x?.group_role === 'service'; })())) errors.push('Mặt hàng mới phải có ĐVT');
     if (!existing.has(sku) && !ps) {
       if (!g && !r.groupCode?.trim()) errors.push(giuMaNguon ? 'Mặt hàng mới phải có Nhóm hàng' : 'Mặt hàng mới phải có Nhóm hàng (tới nhóm cấp 3)');
       else if (g && !giuMaNguon && !tienTo(g) && levelOf(g) < capMin) errors.push(`Nhóm hàng "${groupBy.get(g)?.name ?? g}" mới là nhóm cấp ${levelOf(g)} — phải chọn tới nhóm cấp ${capMin}`);

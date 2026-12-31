@@ -1227,6 +1227,7 @@
     "Kế toán",
     "Mua hàng",
     "Nhân sự",
+    "Phiếu xuất điều chỉnh",
     "Quỹ",
     "Thuế",
     "Tài sản",
@@ -1761,7 +1762,10 @@
     "tra-cuu:exception-read",
     "tra-cuu:exception-work",
     "trace3:uid-read",
-    "phieu-ban:doc-approve"
+    "phieu-ban:doc-approve",
+    "phieu-ban:doc-approve-level-1",
+    "xuat-dieu-chinh:voucher-create",
+    "xuat-dieu-chinh:voucher-read"
    ]
   },
   {

@@ -87,6 +87,8 @@ function ChonKhoO({ branchCode, value, onChange, disabled, title, avoid, op, con
     if ((pick?.code ?? '') !== value) onChange(pick?.code ?? '');
   }, [branchCode, all.length, avoid, allowed?.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!branchCode) return <select className="select input" disabled title={t("bang:khoa.need_branch")}><option>— chọn chi nhánh trước —</option></select>;
+  // [2026-12-31 11:28 AM Nguyễn Văn Thủy] KHO01 — phiếu đã có kho: ô khoá (xem phiếu) hoặc danh sách kho chưa tải vẫn hiện kho đã lưu, không báo "chưa có phân kho" (đóng góp)
+  if (value && (disabled || !all.length)) { const w = all.find((x) => x.code === value); return <select className="select input" disabled title={title}><option>{w ? `${value} · ${w.name}` : value}</option></select>; }
   if (!list.length && !khoCon.length) return <select className="select input" disabled title="Chi nhánh chưa có phân kho: bấm + bên cạnh để khai (hoặc ở Danh mục kho DM12)"><option>chưa có phân kho — bấm + để khai</option></select>;
   // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — ô gõ tìm (mã kho, tên kho, mã / tên chi nhánh), kho xếp theo cây chi nhánh: chi nhánh đang chọn trước, chi nhánh con thụt vào (đóng góp)
   const items = [

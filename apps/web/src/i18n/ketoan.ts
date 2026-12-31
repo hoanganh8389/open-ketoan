@@ -430,6 +430,7 @@ export const CHU_KETOAN = {
     'vat.split_done': 'Phiếu {main} (có hoá đơn) và phiếu {z} (hàng không xuất VAT, không hoá đơn), cùng khách, cùng trạng thái.',
     'vat.split_later_note': 'Để sau thì phiếu chưa duyệt được cho tới khi tách.',
     'vat.z_doc_locked': 'Phiếu số đuôi Z — phiếu không hoá đơn, mọi dòng không xuất VAT (cố định)',
+    'action.import_report_file': 'Nhập theo file báo cáo (mẫu 2)', // [2026-12-31 Nguyễn Văn Thủy] MAU-2 (đóng góp)
     'period.recent': 'Gần đây', // [2026-12-31 09:46 AM Nguyễn Văn Thủy] KY-GAN-DAY (đóng góp)
     'period.recent_tip': 'Khoảng ngày đã chọn gần đây ở màn này — bấm để đổi ngay',
     'vat.item_code_locked': 'Theo mã hàng: mã thường = xuất VAT, mã đuôi Z = không xuất VAT (không chỉnh tay)', // [2026-12-31 09:14 AM Nguyễn Văn Thủy] MA-Z (đóng góp)
@@ -1196,6 +1197,7 @@ export const CHU_KETOAN = {
     'vat.split_done': 'Slip {main} (with invoice) and slip {z} (goods without VAT invoice, no invoice), same customer, same status.',
     'vat.split_later_note': 'If postponed, the slip cannot be approved until it is split.',
     'vat.z_doc_locked': 'Z-suffixed slip — no invoice, every line without VAT invoice (fixed)',
+    'action.import_report_file': 'Import report file (template 2)', // [2026-12-31 Nguyễn Văn Thủy] MAU-2 (đóng góp)
     'period.recent': 'Recent', // [2026-12-31 09:46 AM Nguyễn Văn Thủy] KY-GAN-DAY (đóng góp)
     'period.recent_tip': 'Date ranges recently picked on this screen — click to switch',
     'vat.item_code_locked': 'By item code: normal code = VAT invoice, Z-suffixed code = no VAT invoice (not editable)', // [2026-12-31 09:14 AM Nguyễn Văn Thủy] MA-Z (đóng góp)
