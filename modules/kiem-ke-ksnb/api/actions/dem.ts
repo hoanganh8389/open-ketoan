@@ -44,6 +44,8 @@ export const demGhi = defineAction({
       how: z.enum(['dem', 'cong', 'lai', 'khong-thay']).default('dem'),
       outer: z.coerce.number().finite().min(0, 'Số thùng phải ≥ 0').default(0), loose: z.coerce.number().finite().min(0, 'Số lẻ phải ≥ 0').default(0),
       photos: z.array(photo).max(3).default([]), note: z.string().trim().max(500).default(''),
+      // [2026-12-31 11:05 AM kiennt] NT-HT-007 — khu vực đang đếm; trống = không chia khu vực (đóng góp)
+      area: z.string().trim().max(60).transform((s) => s.replace(/\s+/g, ' ')).default(''),
       at: z.string().datetime({ offset: true }).optional(), device: z.string().trim().max(60).optional(),
     })).min(1).max(200),
   }),
@@ -87,4 +89,21 @@ export const demTraMa = defineAction({
   handler: async (ctx, i) => sv.demTraMa(ctx, i.code, i.q),
 });
 
-export default [demTasks, demGet, demGhi, demNgoai, demNop, demTraMa];
+// [2026-12-31 02:27 PM kiennt] NT-HT-007 — thẻ Đã kiểm và chi tiết phiếu đã nộp ở app /m (đóng góp)
+export const demDaNop = defineAction({
+  id: 'kiem-ke-ksnb.dem.da-nop', title: 'Phiếu đã nộp của tôi (chỉ xem)', tags,
+  permission: 'kiem-ke-ksnb:count-entry-create', effect: 'read', idempotency: 'none', errors: ['FORBIDDEN'],
+  input: z.object({ branchCodes }), output: out,
+  expose: { http: { method: 'GET', path: '/dem-da-nop' }, mcp: false, ai: 'deny' },
+  handler: async (ctx, i) => sv.demDaNop(ctx, [...new Set((i.branchCodes ?? '').split(',').map((b) => b.trim()).filter(Boolean))]),
+});
+
+export const demDaNopGet = defineAction({
+  id: 'kiem-ke-ksnb.dem.da-nop-get', title: 'Số đã đếm của một phiếu đã nộp (không có tồn sổ)', tags,
+  permission: 'kiem-ke-ksnb:count-entry-create', effect: 'read', idempotency: 'none', errors: ['NOT_FOUND', 'FORBIDDEN'],
+  input: z.object({ code, branchCode }), output: out,
+  expose: { http: { method: 'GET', path: '/dem-da-nop/:code' }, mcp: false, ai: 'deny' },
+  handler: async (ctx, i) => sv.demDaNopGet(ctx, i.code, i.branchCode),
+});
+
+export default [demTasks, demGet, demGhi, demNgoai, demNop, demTraMa, demDaNop, demDaNopGet];

@@ -308,7 +308,7 @@ export async function giaoDem2(ctx: ActionContext, code: string, person: Person)
     assertScope(ctx, r.branch_code, `Nhiệm vụ ${code}`);
     if (r.status !== 'cho-dem-2') throw Errors.conflict(`Nhiệm vụ ${code} đang "${TASK_LABEL[r.status]}" — chỉ chọn người đếm lần hai khi Chờ đếm lần hai`);
     const lines = await st.linesOf(tx, r.id);
-    const firsts = new Set([...lines.filter((l) => l.over).map((l) => l.c1_by ?? ''), ...(r.counters ?? []).map((c) => c.id)]);
+    const firsts = new Set([...lines.filter((l) => l.over).flatMap((l) => [l.c1_by ?? '', ...l.area_by, ...l.add_by]), ...(r.counters ?? []).map((c) => c.id)]);
     if (firsts.has(person.id)) throw fail('Người đếm lần hai phải khác người đã đếm lần một.', 'counter2', 'KK_SAME_COUNTER');
     const p = { id: person.id, name: person.name || person.id };
     await st.setTask(tx, r.id, { counter2: p }, me(ctx));
@@ -329,6 +329,7 @@ export async function traLai(ctx: ActionContext, code: string, skus: string[], r
       const l = await st.lineOf(tx, r.id, sku, true);
       if (!l) throw fail(`Không có SKU ${sku} trong nhiệm vụ.`, 'skus', 'KK_SKU_UNKNOWN');
       await st.setLine(tx, l.id, { c1: null, c1_by: null, c1_at: null, c2: null, c2_by: null, c2_at: null, over: false, not_found: false, book_qty: null, book_at: null });
+      await st.clearAreas(tx, r.id, sku);
       await st.log(tx, ctx.tenant.id, r.id, { sku, actor: me(ctx), action: st.TRA_LAI, value: st.traLaiValue(fmtQty(st.toLine(l).c2 ?? st.toLine(l).c1), reason.trim()) });
     }
     await st.setTask(tx, r.id, { status: 'dang-dem', submitted_at: null, submitted2_at: null, counter2: null }, me(ctx));
@@ -395,7 +396,7 @@ export async function luuBienBan(ctx: ActionContext, code: string, rows: Record<
 
 type Full = Awaited<ReturnType<typeof fullTask>>;
 /** Nhiệm vụ giao cho cửa hàng: người đếm lần một là những người đã ghi số thật, lấy theo nhật ký. */
-const shopCounters = (f: Full) => [...new Set(f.logs.filter((l) => (Object.values(HOW_TEXT) as string[]).includes(l.action)).map((l) => l.who))].map((name) => ({ name }));
+const shopCounters = (f: Full) => [...new Set(f.logs.filter((l) => (Object.values(st.HOW_TEXT) as string[]).includes(l.action)).map((l) => l.who))].map((name) => ({ name }));
 /** Khuôn biên bản kiểm kê KHO02 nháp từ nhiệm vụ đã chốt (số theo sổ đã chụp, số đếm cuối); null khi còn thiếu nguyên nhân / giải trình. */
 function bienBanKho02(f: Full) {
   const e = f.reportErrors;
@@ -479,7 +480,7 @@ export async function anhDong(ctx: ActionContext, code: string, sku: string, cla
 type Mode = 1 | 2;
 // [2026-12-23 09:36 AM kiennt] NT-KHO-020 — nhiệm vụ giao cho cửa hàng: ai có quyền đếm ở cửa hàng cũng đếm được; lần hai do người chưa đếm lần một nhận (đóng góp)
 /** Người đã đếm lần một các dòng phải đếm lại — không được đếm lần hai (GĐ-01). */
-const firstCounters = (lines: readonly st.Line[]) => new Set(lines.filter((l) => l.over && l.c1By).map((l) => l.c1By!));
+const firstCounters = (lines: readonly st.Line[]) => new Set(lines.filter((l) => l.over).flatMap((l) => [...(l.c1By ? [l.c1By] : []), ...l.areaBy, ...l.addBy]));
 function modeFor(r: TaskRow, who: Person, lines: readonly st.Line[]): Mode | null {
   const shop = st.forShop(r);
   if (r.status === 'cho-dem-2') {
@@ -545,23 +546,82 @@ export async function demTasks(ctx: ActionContext, branches: readonly string[] =
   });
 }
 
+/** Khu vực đã có số đếm: số mặt hàng, những người đếm, lần đếm gần nhất. */
+function areaSummary(rows: readonly st.AreaRow[]) {
+  const g = new Map<string, { name: string; items: number; by: string[]; at: string }>();
+  for (const a of rows) {
+    const e = g.get(a.area) ?? { name: a.area, items: 0, by: [], at: a.at };
+    e.items++;
+    if (!e.by.includes(a.byName)) e.by.push(a.byName);
+    if (a.at > e.at) e.at = a.at;
+    g.set(a.area, e);
+  }
+  return [...g.values()];
+}
 export async function demGet(ctx: ActionContext, code: string, claimed?: string) {
   return ctx.data.module(async (tx) => {
     const { r, mode } = await myTask(ctx, tx, code, false, claimed);
     const all = (await st.linesOf(tx, r.id)).map(st.toLine);
-    const lines = (mode === 2 ? all.filter((l) => l.over) : all).map((l) => blindLine(l, mode));
+    // [2026-12-31 11:05 AM kiennt] NT-HT-007 — số đếm theo khu vực (chỉ lần một: lần hai không được thấy số lần một), mã vạch để tra khi mất mạng (đóng góp)
+    const areas = mode === 1 ? await st.areasOf(tx, r.id) : [];
+    const pick = mode === 2 ? all.filter((l) => l.over) : all;
+    const codes = await st.barcodesOf(tx, pick.map((l) => l.sku));
+    const lines = pick.map((l) => ({
+      ...blindLine(l, mode), barcodes: codes.get(l.sku) ?? [], areas: areas.filter((a) => a.sku === l.sku).map((a) => ({ area: a.area, qty: a.qty, by: a.byName, mine: a.byId === me(ctx).id })),
+    }));
     return {
       code: r.code, branchCode: r.branch_code, branchName: await st.branchName(tx, r.branch_code), warehouseCode: r.warehouse_code, kind: r.kind, dueAt: r.due_at,
-      status: r.status, mode, note: r.note, lines, outside: mode === 1 ? await st.outsideOf(tx, r.id) : [],
+      status: r.status, mode, note: r.note, me: me(ctx), lines, areas: areaSummary(areas), outside: mode === 1 ? await st.outsideOf(tx, r.id) : [],
       returned: mode === 1 ? (await st.returnedOf(tx, [r.id])).get(r.id) ?? [] : [],
     };
   });
 }
 
+// [2026-12-31 02:27 PM kiennt] NT-HT-007 — phiếu đã kiểm: xem lại số đã đếm sau khi nộp, không có tồn sổ, chênh lệch hay giá trị (đóng góp)
+export const DA_KIEM_NGAY = 90;
+const DA_KIEM_TOI_DA = 100;
+/** Đang chờ đếm lần hai thì chỉ người đếm lần một xem được: những người khác còn có thể được giao đếm lần hai (BR-01). */
+const thayDaNop = (r: TaskRow, who: Person, lines: readonly st.Line[]) =>
+  r.status !== 'cho-dem-2' || (r.counters ?? []).some((c) => c.id === who.id) || firstCounters(lines).has(who.id);
+export async function demDaNop(ctx: ActionContext, branches: readonly string[] = []) {
+  const who = me(ctx);
+  for (const b of branches) assertScope(ctx, b, 'Chi nhánh');
+  return ctx.data.module(async (tx) => {
+    const rows: TaskRow[] = [];
+    for (const r of await st.submittedTasks(tx, who.id, branches.length ? branches : ctx.branchScope ?? [], DA_KIEM_NGAY, DA_KIEM_TOI_DA)) {
+      if (thayDaNop(r, who, r.status === 'cho-dem-2' ? (await st.linesOf(tx, r.id)).map(st.toLine) : [])) rows.push(r);
+    }
+    const ids = rows.map((r) => r.id);
+    const [stats, info] = [await st.taskStats(tx, ids), await st.submitInfo(tx, ids)];
+    return {
+      days: DA_KIEM_NGAY,
+      items: rows.map((r) => ({ code: r.code, branchCode: r.branch_code, status: r.status, total: stats.get(r.id)?.total ?? 0, counted: stats.get(r.id)?.counted ?? 0, submittedAt: info.get(r.id)?.at ?? r.submitted_at, submittedBy: info.get(r.id)?.by ?? '' })),
+    };
+  });
+}
+export async function demDaNopGet(ctx: ActionContext, code: string, claimed?: string) {
+  const who = me(ctx);
+  return ctx.data.module(async (tx) => {
+    const r = await st.getTask(tx, code);
+    const shop = st.forShop(r);
+    if (shop) assertScope(ctx, r.branch_code, `Nhiệm vụ ${code}`, claimed);
+    if (!shop && r.counter2?.id !== who.id && !(r.counters ?? []).some((c) => c.id === who.id)) throw Errors.forbidden(`Nhiệm vụ ${code} không giao cho bạn đếm`);
+    if (!st.DA_NOP.includes(r.status)) throw Errors.forbidden(`Nhiệm vụ ${code} chưa nộp kết quả`);
+    const lines = (await st.linesOf(tx, r.id)).map(st.toLine);
+    if (!thayDaNop(r, who, lines)) throw Errors.forbidden(`Nhiệm vụ ${code} đang chờ đếm lần hai — xem được sau khi đếm lần hai xong`);
+    const info = (await st.submitInfo(tx, [r.id])).get(r.id);
+    const xong2 = r.status !== 'cho-dem-2';
+    return {
+      code: r.code, branchCode: r.branch_code, status: r.status, submittedAt: info?.at ?? r.submitted_at, submittedBy: info?.by ?? '', first: info?.first ?? [], second: xong2 ? info?.second ?? [] : [],
+      lines: lines.map((l) => { const lan2 = xong2 && l.c2 != null; return { sku: l.sku, name: l.name, baseUnit: l.baseUnit, counted: lan2 ? l.c2 : l.c1, notFound: !lan2 && l.notFound }; }),
+      outside: await st.outsideOf(tx, r.id),
+    };
+  });
+}
+
 export type GhiItem = {
-  clientId: string; sku: string; how: 'dem' | 'cong' | 'lai' | 'khong-thay'; outer: number; loose: number; photos: string[]; note: string; at?: string; device?: string;
+  clientId: string; sku: string; how: 'dem' | 'cong' | 'lai' | 'khong-thay'; outer: number; loose: number; photos: string[]; note: string; at?: string; device?: string; area?: string;
 };
-const HOW_TEXT = { dem: 'Đếm', cong: 'Cộng thêm', lai: 'Đếm lại', 'khong-thay': 'Không tìm thấy hàng' } as const;
 // [2026-12-30 09:34 AM kiennt] NT-KHO-020 — lần hai chụp lại tồn lúc đếm; số gửi muộn vì mất mạng tính tồn ở lúc đếm (đóng góp)
 type BookNow = { qty: Map<string, number> | null; at: Record<string, string> };
 /** Lần ghi này phải chụp tồn sổ: lần quét đầu của mã ở mỗi lượt đếm — cửa hàng vẫn bán giữa hai lượt nên lần hai so với tồn lúc đếm lần hai. */
@@ -619,21 +679,34 @@ export async function demGhi(ctx: ActionContext, code: string, items: GhiItem[])
       if (!photos.every(isPhoto)) { results.push({ clientId: it.clientId, sku: it.sku, ok: false, error: PHOTO_BAD }); continue; }
       // Lần đầu ghi số đếm lần hai của dòng phải kèm ảnh mới — không tính ảnh của lần một hay của vòng trước khi bị trả lại.
       if (mode === 2 && l.c2 == null && !photos.length) { results.push({ clientId: it.clientId, sku: it.sku, ok: false, error: 'Vui lòng chụp ảnh vị trí hàng trên kệ trước khi lưu.' }); continue; }
-      const before = mode === 1 ? l.c1 : l.c2;
+      const total = mode === 1 ? l.c1 : l.c2;
+      // [2026-12-31 11:05 AM kiennt] NT-HT-007 — đếm theo khu vực: `before` là số của riêng khu vực đang đếm; ghi xong thì tổng của mã đổi đúng phần chênh của khu vực đó (đóng góp)
+      const area = mode === 1 && it.area ? await st.areaName(tx, r.id, it.area) : '';
+      const here = area ? await st.areaOf(tx, r.id, l.sku, area) : null;
+      const before = area ? here?.qty ?? null : total;
+      const beforeBy = area ? here?.byId : l.c1By;
+      if (mode === 1 && it.how === 'khong-thay' && (total ?? 0) > 0 && (area || l.areaBy.length || l.c1By !== who.id)) {
+        results.push({ clientId: it.clientId, sku: it.sku, ok: false, error: `Mã này đã đếm được ${fmtQty(total)} — không ghi Không tìm thấy hàng. Đếm sai thì chọn Đếm lại ở khu vực đã đếm`, counted: total }); continue;
+      }
       // Hai người cùng đếm: số "đếm mới" không đè số người khác vừa ghi — phải chọn Cộng thêm hay Đếm lại.
-      if (mode === 1 && it.how === 'dem' && before != null && l.c1By && l.c1By !== who.id) {
-        results.push({ clientId: it.clientId, sku: it.sku, ok: false, error: `Người khác vừa đếm mã này (${fmtQty(before)}) — chọn Cộng thêm hoặc Đếm lại`, counted: before }); continue;
+      if (mode === 1 && it.how === 'dem' && before != null && beforeBy && beforeBy !== who.id) {
+        results.push({ clientId: it.clientId, sku: it.sku, ok: false, error: `Người khác vừa đếm mã này${area ? ` ở ${area}` : ''} (${fmtQty(before)}) — chọn Cộng thêm hoặc Đếm lại`, counted: before }); continue;
       }
       const qty = it.how === 'khong-thay' ? 0 : quyDoi(it.outer, it.loose, l.outerRatio, it.how === 'cong' ? (before ?? 0) : 0);
       if (!(qty >= 0)) { results.push({ clientId: it.clientId, sku: it.sku, ok: false, error: 'Số đếm phải ≥ 0' }); continue; }
       const set: Record<string, unknown> = {};
+      let sum = qty; // số đếm của cả mã sau lần ghi này
       if (mode === 1) {
         if (l.bookAt == null) {
           // GĐ-02: chụp tồn sổ và giá vốn ở lần quét đầu của mã.
           const cost = await st.costOf(tx, r.branch_code, [l.sku]);
           Object.assign(set, await snapshot(tx, r, book, l.sku), { unit_cost: cost.get(l.sku) ?? 0 });
         }
-        Object.assign(set, { c1: qty, c1_by: who.id, c1_at: 'now()', not_found: it.how === 'khong-thay' });
+        if (area && it.how !== 'khong-thay') {
+          await st.setArea(tx, ctx.tenant.id, r.id, l.sku, area, qty, who, it.how === 'cong');
+          sum = quyDoi(0, qty, 1, (total ?? 0) - (before ?? 0));
+        } else if (it.how !== 'cong') await st.clearAreas(tx, r.id, l.sku); // thay cả số của mã
+        Object.assign(set, { c1: sum, c1_by: who.id, c1_at: 'now()', not_found: it.how === 'khong-thay' });
       } else {
         if (needsBook(l, mode)) {
           const s = await snapshot(tx, r, book, l.sku);
@@ -647,11 +720,11 @@ export async function demGhi(ctx: ActionContext, code: string, items: GhiItem[])
       await st.setLine(tx, row.id, set);
       for (const p of photos) await st.addPhoto(tx, ctx.tenant.id, r.id, l.sku, p, who.id);
       await st.log(tx, ctx.tenant.id, r.id, {
-        sku: l.sku, actor: who, action: `${mode === 2 ? 'Đếm lần hai — ' : ''}${HOW_TEXT[it.how]}`, value: `${fmtQty(before)} → ${fmtQty(qty)}${photos.length ? ` · ${photos.length} ảnh` : ''}`,
+        sku: l.sku, actor: who, action: `${mode === 2 ? 'Đếm lần hai — ' : ''}${st.HOW_TEXT[it.how]}`, value: `${fmtQty(before)} → ${fmtQty(qty)}${area ? ` · ${area}` : ''}${photos.length ? ` · ${photos.length} ảnh` : ''}`,
         device: it.device?.slice(0, 60), clientId: it.clientId, at: it.at ?? null,
       });
       started = true;
-      results.push({ clientId: it.clientId, sku: it.sku, ok: true, counted: qty });
+      results.push({ clientId: it.clientId, sku: it.sku, ok: true, counted: sum });
     }
     // Nhiệm vụ của cửa hàng: người đầu tiên ghi được số lần hai là người đếm lần hai.
     if (started && mode === 2 && !r.counter2) {
