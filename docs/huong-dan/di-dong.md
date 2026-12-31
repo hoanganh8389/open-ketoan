@@ -99,13 +99,15 @@ App cửa hàng là giao diện điện thoại của phần mềm kế toán, m
 ## Nhập mua
 <!-- [2026-12-24 05:13 PM kiennt] NT-HT-007 — theo thiết kế mới (đóng góp) -->
 - Mở ô Nhập mua là **danh sách phiếu** (MH11) của chi nhánh đang làm. Lọc theo trạng thái hoặc **Thiếu hoá đơn** ở hàng nút trên, bấm **Đổi kỳ** để xem tháng khác hoặc 3 tháng gần đây. Chạm phiếu để xem chi tiết.
-- Phiếu **Nháp** và **Chờ duyệt** sửa được trên điện thoại; sửa phiếu chờ duyệt thì phiếu về nháp. Phiếu chờ duyệt có nút **Ghi sổ** cho người có quyền duyệt MH11. Phiếu điều chỉnh, mua dịch vụ, có chiết khấu cả phiếu, nhận ở nhiều chi nhánh: sửa trên máy tính. Các ô điện thoại không hiện được giữ nguyên khi sửa.
+- Phiếu **Nháp** và **Chờ duyệt** sửa được trên điện thoại; sửa phiếu chờ duyệt thì phiếu về nháp. Phiếu chờ duyệt có nút **Ghi sổ** cho người có quyền duyệt MH11. Đơn vị bật các khâu duyệt phiếu nhập (nhận hàng, kiểm hoá đơn) thì nút **Ghi sổ** khoá cho tới khâu cuối, màn ghi rõ đang chờ khâu nào; các khâu giữa làm ở bản máy tính. Phiếu đang ở khâu giữa nằm trong lọc **Chờ duyệt**. Thiếu quyền làm việc nào thì nút của việc đó vẫn hiện nhưng khoá, kèm tên quyền còn thiếu để xin quản trị cấp. Phiếu điều chỉnh, mua dịch vụ, có chiết khấu cả phiếu, nhận ở nhiều chi nhánh: sửa trên máy tính. Các ô điện thoại không hiện được giữ nguyên khi sửa.
 - **+ Phiếu nhập**: chọn **Nhà cung cấp** trước để lấy đúng giá mua. Thêm hàng ở ô **Thêm mã hàng, tên hàng** hoặc bấm nút quét: camera quét liên tục, mỗi lần đưa mã vào khung thêm một dòng, quét lại cùng mã thì cộng 1.
+<!-- [2026-12-30 04:41 PM kiennt] NT-HT-007 — sát bản vẽ đợt 2: một màn cuộn, Ghi nháp · Gửi duyệt, hỏi trước khi thoát (đóng góp) -->
 - Dòng mới lấy đơn vị mua mặc định, đơn giá theo giá nhà cung cấp và thuế suất như bản máy tính. Mở dòng để sửa số lượng, số lô, hạn dùng, đơn vị, đơn giá, thuế suất hoặc bỏ dòng.
-- **Chứng từ, hoá đơn**: ngày hạch toán, ngày chứng từ, kho, diễn giải, người giao, nhân viên mua; hoá đơn có sẵn hoặc **Nhận sau**; giá gồm / chưa thuế (đổi được khi chưa có dòng).
+- Mọi thông tin nằm trên một màn cuộn. **Chứng từ**: ngày hạch toán, ngày chứng từ, kho; **Hoá đơn**: nhập đủ ký hiệu, số, ngày, hoặc tích **Nhận sau**. Hai mục gấp ở cuối: loại đơn giá gồm / chưa thuế (đổi được khi chưa có dòng); diễn giải, người giao, nhân viên mua.
+- **Số lô, hạn dùng** có dấu * khi mặt hàng thuộc chính sách mua hàng "Theo dõi lô, hạn sử dụng", như bản máy tính. Mặt hàng khác để trống được.
 - **Thanh toán**: gõ **Số ngày nợ** thì ra hạn thanh toán và ngược lại; hạn rơi vào ngày nghỉ thì sang ngày làm việc kế tiếp, như bản máy tính. Để trống thì theo điều khoản của nhà cung cấp.
-- Không gửi được khi: chưa có nhà cung cấp, chưa có dòng, dòng số lượng 0, dòng hàng mua chưa chọn thuế suất. Đơn giá 0 chỉ cảnh báo.
-- **Ghi nháp** lưu phiếu nháp. **Ghi sổ** (người có quyền duyệt MH11) hoặc **Gửi duyệt** (người có quyền gửi duyệt): máy chủ kiểm chính sách như bản máy tính, lỗi chặn hiện ngay, phiếu vẫn là nháp để sửa tiếp. Tổng tiền trên màn để xem, số ghi sổ do máy chủ tính.
+- Không ghi được khi: chưa có nhà cung cấp, chưa có dòng, dòng số lượng 0, dòng hàng mua chưa chọn thuế suất. **Gửi duyệt** cần thêm đủ hoá đơn (hoặc Nhận sau) và đủ số lô, hạn dùng của hàng bắt buộc; lý do chưa gửi được ghi ngay trên nút. Đơn giá 0 chỉ cảnh báo.
+- **Ghi nháp** lưu phiếu nháp. **Gửi duyệt** (người có quyền gửi duyệt) chuyển phiếu sang Chờ duyệt. **Ghi sổ** nằm ở phiếu chờ duyệt, cho người có quyền duyệt MH11: máy chủ kiểm chính sách như bản máy tính, lỗi chặn hiện ngay. Tổng tiền trên màn để xem, số ghi sổ do máy chủ tính.
 
 ## Khuyến mại
 <!-- [2026-12-24 05:13 PM kiennt] NT-HT-007 — theo thiết kế mới (đóng góp) -->
@@ -134,6 +136,11 @@ App cửa hàng là giao diện điện thoại của phần mềm kế toán, m
   3. Có mục **Mở dưới dạng ứng dụng web (Open as Web App)** thì để bật, rồi bấm **Thêm (Add)**.
 - iPhone đang mở bằng trình duyệt khác: trang cài app có nút chép đường dẫn để dán vào Safari.
 - Đóng thẻ thì lần sau không hiện lại trên máy đó.
+
+## Thoát khi chưa lưu
+<!-- [2026-12-30 04:41 PM kiennt] NT-HT-007 — hỏi trước khi thoát (đóng góp) -->
+- Phiếu nhập, chương trình khuyến mại, phiếu điều chuyển đang nhập dở mà bấm nút về hoặc vuốt lùi thì máy hỏi: **Ghi nháp**, **Bỏ, thoát** hoặc **Ở lại**. Chưa đủ thông tin để ghi nháp thì tấm hỏi nêu còn thiếu gì. Đề nghị xin hàng không có nháp nên chỉ có Bỏ hoặc Ở lại.
+- Tấm hỏi đang mở mà vuốt lùi thêm lần nữa là thoát, không lưu.
 
 ## Mất mạng
 - Đầu màn hiện "Mất mạng". App không giữ số liệu (tồn, giá, phiếu) trên máy: có mạng lại mới thấy số. Máy chỉ lưu phần vỏ giao diện để mở nhanh.

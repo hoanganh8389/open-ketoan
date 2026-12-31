@@ -28,7 +28,7 @@ import { useCaiApp } from './caiApp';
 import { nhoBanMayTinh } from './tuChuyen';
 import { phieuChoNhan, phieuNhanLech } from './dieuChuyen';
 import { GOC_NHAP, usePhieuNhap, useQuyenNhap } from './NhapMuaDanhSach';
-import { KY_3_THANG } from './nhapMua';
+import { dangDuyet, KY_3_THANG } from './nhapMua';
 import { GOC_KM, useNhapKm } from './CtkmDanhSach';
 import { banCuaShop, tuNhap } from './ctkm';
 import { HinhVe, type TenHinh } from './HinhVe';
@@ -143,7 +143,7 @@ function ChoXuLy() {
   const ck = usePhieuChoNhan(coO('dieu-chuyen'));
   const km = useNhapKm(duyetKm);
   const han = useLoSapHetHan(coO('xem-ton'));
-  const choGhi = ghiSo ? nm.ds.filter((d) => d.status === 'pending_approval') : [];
+  const choGhi = ghiSo ? nm.ds.filter((d) => dangDuyet(d.status)) : [];
   const thieuHd = nm.ds.filter(thieuHoaDon);
   // [2026-12-30 04:28 PM kiennt] NT-HT-007 — sát bản vẽ đợt 1: nhận lệch báo cả bên gửi (đóng góp)
   const lech = ck.lech;
