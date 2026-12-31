@@ -17,6 +17,8 @@ Mỗi bản ghi đủ sáu mục:
 - 2026-12-30 — <!-- [2026-12-30 09:03 AM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 --> **Nâng lõi Open Backend 0.9.17 → 0.9.18** (thẻ v0.9.18 → `61c9c79c`, có chữ ký; `bizcity upgrade plan / apply`). Ghim đổi sang địa chỉ `open-backend` vì các gói lõi 0.9.18 trỏ nhau bằng địa chỉ đó.
 
 ### Đổi
+
+- <!-- [2027-01-01 12:03 AM Johnny Chu - Chu Hoàng Anh] README-OWNER-FIRST --> README viết lại cho chủ doanh nghiệp (tự chủ, ba dòng tầm nhìn và thư chủ, cách chọn và bắt đầu); phần chi tiết chuyển sang docs/GIOI-THIEU-CHI-TIET.md và docs/DETAILS.en.md; bỏ FAQ, bảng chỉ số, khối chiến dịch và khối liên hệ cuối.
 - RLS của lõi đóng khi thiếu đơn vị (lõi 0039). Các đường chạy ngoài yêu cầu đã gắn đơn vị hoặc khai lý do phạm vi hệ thống: khoá cài đặt POS, số đo ghi sổ và sổ cái, đăng nhập và SSO, tạo đơn vị, lệnh đối chiếu, tra vị trí người lập khi xét số cấp duyệt. Không đổi định khoản, không đổi số trên sổ.
 - Trợ lý AI không tự xác nhận được lệnh ghi qua MCP. Một người duyệt ở phiên đăng nhập khác bằng `POST /api/v1/mcp/approve`; **app chưa có nút duyệt trên màn hình**.
 
