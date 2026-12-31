@@ -269,3 +269,4 @@ Hai đợt sát bản vẽ còn phải thử khi nghiệm thu: điện thoại t
 | 30/12/2026 | Làm xong đợt 2 sát bản vẽ (Nhập mua một màn cuộn, điều kiện gửi duyệt, hỏi trước khi thoát); chờ vào dev |
 | 31/12/2026 | Nhập mua theo quy trình duyệt phiếu nhập nhiều khâu (dev bật sẵn): nút Ghi sổ khoá tới khâu cuối, thiếu quyền thì nút khoá kèm lý do thay vì ẩn, tên trạng thái Đã nhận hàng, Đã kiểm hoá đơn; làm từng khâu ngay trên điện thoại chưa có, làm ở máy tính |
 | 31/12/2026 | Thêm phần Đếm kiểm kê có chia khu vực trong app /m (KK03–KK05 của NT-KHO-020) |
+| 31/12/2026 | Đếm kiểm kê có chia khu vực vào dev (#2995); chờ thử trên điện thoại thật: quét mã, chụp ảnh, nhiệm vụ bị trả lại, số ở KK06 |
