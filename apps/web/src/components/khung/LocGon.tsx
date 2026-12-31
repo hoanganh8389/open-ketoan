@@ -52,11 +52,11 @@ function docGan(): KyGan[] {
   try {
     const v = JSON.parse(localStorage.getItem(KHOA_GAN()) ?? '[]') as KyGan[];
     return Array.isArray(v) ? v.filter((x) => x && NGAY_HL.test(x.from ?? '') && NGAY_HL.test(x.to ?? '')).slice(0, 3) : [];
-  } catch { return []; }
+  } catch { return []; } // nuot-loi: dữ liệu Gần đây hỏng / bị chặn thì coi như chưa có
 }
 function ghiGan(k: KyGan) {
   if (!NGAY_HL.test(k.from) || !NGAY_HL.test(k.to) || k.from > k.to) return;
-  try { localStorage.setItem(KHOA_GAN(), JSON.stringify([k, ...docGan().filter((x) => x.from !== k.from || x.to !== k.to)].slice(0, 3))); } catch { /* bộ nhớ trình duyệt đầy / bị chặn: bỏ qua */ }
+  try { localStorage.setItem(KHOA_GAN(), JSON.stringify([k, ...docGan().filter((x) => x.from !== k.from || x.to !== k.to)].slice(0, 3))); } catch { /* nuot-loi: bộ nhớ trình duyệt đầy / bị chặn — chỉ mất danh sách Gần đây */ }
 }
 export function OKyGon({ from, to, onChange, chiDen }: { from: string; to: string; onChange: (from: string, to: string) => void; /** Báo cáo tại một ngày: chỉ chọn "đến ngày". */ chiDen?: boolean }) {
   const { t } = useT();
