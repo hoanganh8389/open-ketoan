@@ -12,6 +12,12 @@
       "since": "0.2.0",
       "reversible": false,
       "sha256": "49bdb27a92c21a0c6c8ee68a4323ef404270acc8b84f5db5cb3a88dac0915d80"
+    },
+    {
+      "file": "0003_dem_theo_khu_vuc.sql",
+      "since": "0.3.0",
+      "reversible": false,
+      "sha256": "5de66e39b5c311d077b5068bdde841e4917819b3ed0cfe993f318b07970ddc45"
     }
   ]
 }

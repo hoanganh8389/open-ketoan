@@ -20,6 +20,12 @@ const NET = {
   'dieu-chuyen': <path d="M7 7h13l-4-4M17 17H4l4 4" />,
   'gia-ban': <><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" /><circle cx="7.5" cy="7.5" r="1.5" /></>,
   ctkm: <path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z" />,
+  // [2026-12-31 11:25 AM kiennt] NT-HT-007 — hình của màn Kiểm kê (đóng góp)
+  'kiem-ke': <><path d="M9 4H6a1 1 0 0 0-1 1v15h14V5a1 1 0 0 0-1-1h-3" /><path d="M9 3h6v4H9zM9 14l2 2 4-4" /></>,
+  'may-anh': <><path d="M4 8h3l2-3h6l2 3h3v12H4z" /><circle cx="12" cy="13.5" r="3.5" /></>,
+  'danh-sach': <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />,
+  bot: <path d="M5 12h14" />,
+  them: <path d="M12 5v14M5 12h14" />,
   // [2026-12-24 03:39 PM kiennt] NT-HT-007 — hình nút của Safari ở trang cài app (đóng góp)
   'chia-se': <><path d="M12 15V3M8 7l4-4 4 4" /><path d="M8 10H5v11h14V10h-3" /></>,
   'ba-cham': <path d="M5.5 12h.01M12 12h.01M18.5 12h.01" strokeWidth={3.5} strokeLinecap="round" />,

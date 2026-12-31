@@ -3,7 +3,7 @@
  * ============================================================================================================================
  * KHUNG APP CỬA HÀNG TRÊN ĐIỆN THOẠI (/m)
  * ----------------------------------------------------------------------------------------------------------------------------
- * Năm ô trang chủ, mỗi ô trỏ về màn máy tính gốc trong sổ màn (src/screens) và nút cần có của màn đó. Ô hiện khi người dùng
+ * Sáu ô trang chủ, mỗi ô trỏ về màn máy tính gốc trong sổ màn (src/screens) và nút cần có của màn đó. Ô hiện khi người dùng
  * có quyền của nút đó tại chi nhánh đang làm (cùng `can()` với bản máy tính) — không viết cứng mã quyền ở đây.
  * Ẩn ô chỉ để gọn: máy chủ vẫn kiểm quyền và chi nhánh từng lệnh.
  * ============================================================================================================================
@@ -12,11 +12,12 @@ import { useMemo } from 'react';
 import { makeT, useT, type ShellT } from '@bizcity/web-shell/i18n';
 import { screenById } from '../../screens';
 import { CHU_DI_DONG } from './messages';
+import { CHU_KIEM_KE } from './kiemKeChu';
 
 /** Gốc đường dẫn của app điện thoại. */
 export const GOC_DI_DONG = '/m';
 
-export type MaO = 'xem-ton' | 'nhap-mua' | 'dieu-chuyen' | 'gia-ban' | 'ctkm';
+export type MaO = 'xem-ton' | 'nhap-mua' | 'dieu-chuyen' | 'gia-ban' | 'ctkm' | 'kiem-ke';
 
 export interface ODiDong {
   ma: MaO;
@@ -35,6 +36,8 @@ export const O_TRANG_CHU: readonly ODiDong[] = [
   { ma: 'dieu-chuyen', ten: 'o.dieu_chuyen', can: [{ man: 'kho.chuyen-kho', nut: 'receive' }], giaiDoan: 4 },
   { ma: 'gia-ban', ten: 'o.gia_ban', can: [{ man: 'he-thong.bang-gia', nut: 'update' }], giaiDoan: 5 },
   { ma: 'ctkm', ten: 'o.ctkm', can: [{ man: 'pos.khuyen-mai', nut: 'read' }], giaiDoan: 6 },
+  // [2026-12-31 11:25 AM kiennt] NT-HT-007 — ô Kiểm kê (KK03), hiện cho người có quyền đếm (đóng góp)
+  { ma: 'kiem-ke', ten: 'o.kiem_ke', can: [{ man: 'kiem-ke-ksnb.dem', nut: 'create' }], giaiDoan: 8 },
 ];
 
 /** Mã màn máy tính gốc của ô (MH11, ACC83…), theo sổ màn. */
@@ -56,10 +59,13 @@ export function duongDanMayTinh(o: ODiDong, can: (p: string) => boolean): string
   return c ? screenById(c.man)?.path : undefined;
 }
 
+/** Chữ vùng didong: bộ chung và bộ của màn Kiểm kê. */
+export const CHU = { vi: { ...CHU_DI_DONG.vi, ...CHU_KIEM_KE.vi }, en: { ...CHU_DI_DONG.en, ...CHU_KIEM_KE.en } };
+
 /** `t` của vùng didong theo ngôn ngữ đang chọn (bộ chữ để cạnh màn, không đăng ký ở i18n/chu.ts). */
 export function useChuDiDong(): ShellT {
   const { locale } = useT();
-  return useMemo(() => makeT(locale, { vi: { didong: CHU_DI_DONG.vi }, en: { didong: CHU_DI_DONG.en } }), [locale]);
+  return useMemo(() => makeT(locale, { vi: { didong: CHU.vi }, en: { didong: CHU.en } }), [locale]);
 }
 
 /** Đường dẫn manifest và service worker của app (đặt trong public/m, phạm vi /m/). */
