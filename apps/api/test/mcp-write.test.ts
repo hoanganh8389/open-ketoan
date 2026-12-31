@@ -6,7 +6,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db } from '../src/db/client.js';
-import { call, saleDoc, setupTenant, type TestCtx } from './helpers.js';
+import { duyetMcp, call, saleDoc, setupTenant, type TestCtx } from './helpers.js';
 import { listActions } from '../src/core/actions.js';
 
 let ctx: TestCtx;
@@ -57,6 +57,7 @@ describe('MCP ghi — chỉ đề xuất', () => {
     expect(lines.reduce((s, l) => s + l.debit, 0)).toBe(lines.reduce((s, l) => s + l.credit, 0));
     expect(await eventOf(doc.docKey)).toBeUndefined();
 
+    await duyetMcp(ctx, p.structuredContent.data.confirm_token, 'accounting.document.create_draft', { document: doc });
     const done = await tool('accounting.document.create_draft', { document: doc }, { confirm_token: p.structuredContent.data.confirm_token, client: 'claude' });
     expect(done.structuredContent).toMatchObject({ success: true, data: { status: 'done', result: { docKey: doc.docKey, status: 'pending', entries: [] } } });
     expect(await eventOf(doc.docKey)).toMatchObject({ status: 'pending', posted_version: null });
@@ -77,6 +78,7 @@ describe('MCP ghi — chỉ đề xuất', () => {
     expect(p.structuredContent.data.preview.willReverse.length).toBeGreaterThan(0);
     expect(await eventOf(doc.docKey)).toMatchObject({ status: 'posted', cancel_requested_at: null });
 
+    await duyetMcp(ctx, p.structuredContent.data.confirm_token, 'accounting.entry.reverse', args);
     const done = await tool('accounting.entry.reverse', args, { confirm_token: p.structuredContent.data.confirm_token });
     expect(done.structuredContent.data).toMatchObject({ status: 'done', result: { requested: true } });
     const ev = await eventOf(doc.docKey);

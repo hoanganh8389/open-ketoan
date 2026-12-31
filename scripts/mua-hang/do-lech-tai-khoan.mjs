@@ -21,6 +21,7 @@
 import { writeFile } from 'node:fs/promises';
 import { sql } from 'kysely';
 import { db, closeDb } from '../../apps/api/src/db/client.js';
+import { trongDonVi } from '../../apps/api/src/modules/auth/trong-don-vi.js';
 import { loadSettings, resolveAccounts } from '../../apps/api/src/phan-he/mua-hang/analysis.js';
 import { postingConfigRepository } from '../../packages/kernel/src/modules/posting-config/posting-config.repository.js';
 
@@ -100,7 +101,8 @@ const tenants = await db.selectFrom('tenants').select(['id', 'code']).$if(Boolea
 if (!tenants.length) { console.error(ONLY ? `Không có đơn vị mã "${ONLY}"` : 'Không có đơn vị nào'); await closeDb(); process.exit(2); }
 
 const results = [];
-for (const t of tenants) results.push(await measure(t));
+// [2026-12-28 11:38 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — đo từng đơn vị trong đúng đơn vị đó (RLS đóng khi thiếu đơn vị)
+for (const t of tenants) results.push(await trongDonVi(t.id, () => measure(t)));
 
 if (AS_JSON) {
   console.log(JSON.stringify(results, null, 2));

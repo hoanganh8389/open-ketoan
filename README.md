@@ -48,7 +48,7 @@ Mục tiêu là anh em bắt đầu với 90% đã xong.
 >
 > **Định hướng kiến trúc:** *Accounting Core ổn định — Module mở rộng — Hợp đồng rõ ràng — Dữ liệu do người dùng kiểm soát.*
 >
-> Lõi Open Silk đang dùng: <!-- bizcity:core-version -->0.9.17<!-- /bizcity:core-version --> <!-- [2026-12-27 10:46 AM Johnny Chu - Chu Hoàng Anh] L1 nâng lõi 0.9.16 — FND-03: `bizcity doctor` (check core-readme) đối chiếu số này với lõi đã cài; nâng lõi thì đổi cùng số ghim trong package.json -->
+> Lõi Open Silk đang dùng: <!-- bizcity:core-version -->0.9.18<!-- /bizcity:core-version --> <!-- [2026-12-27 10:46 AM Johnny Chu - Chu Hoàng Anh] L1 nâng lõi 0.9.16 — FND-03: `bizcity doctor` (check core-readme) đối chiếu số này với lõi đã cài; nâng lõi thì đổi cùng số ghim trong package.json -->
 
 <!-- [2026-12-10 12:45 AM Johnny Chu - Chu Hoàng Anh] RETAIL-KEYWORDS — opensilk-growth registry/keywords.json: retail clusters for this repo (owner retail leadership positioning 2026-12-09) -->
 **Cho chuỗi bán lẻ:** open-ketoan là đầu sổ cái của luồng **từ đơn hàng đến sổ cái** (order-to-ledger), xây cho **tự động hóa kế toán bán lẻ** (retail accounting automation): đơn bán, trả hàng, xuất nhập kho và thanh toán từ POS, sàn TMĐT và ứng dụng khác ghi vào một bộ sổ đúng. Đây là **kế toán bán lẻ mã nguồn mở** (open source retail accounting) của Việt Nam, anh em tự cài, tự làm chủ; hệ sinh thái hướng tới 100.000 đơn/ngày, là mục tiêu, chưa đo.
