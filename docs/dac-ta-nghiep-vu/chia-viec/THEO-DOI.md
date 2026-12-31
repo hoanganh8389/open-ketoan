@@ -34,6 +34,8 @@ Nguồn 3, 4 chỉ giữ khoảng hai mươi commit gần nhất, nguồn 5 ch�
 
 ### Nợ chờ phát hành lõi (lane 2)
 
+<!-- [2026-12-30 09:03 AM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — đã ghim 0.9.18 --> App đã ghim lõi **0.9.18: chỉ có #1095** (việc 1 làm được). #1160, #1175, #1176, #1183 chưa có trong 0.9.18, chờ bản lõi sau (việc 2, 3, 4).
+
 Lõi open-backend đã merge, chưa phát hành: #1095 (bộ lọc dùng chung nhận vị trí), #1160 + #1175 (SUC-06b khung thẻ / thanh cửa sổ / nháp máy chủ), #1176 (`DutyDef.alsoSeeWith`), #1183 (`DateInput.inputClassName`, CSS `:where()`). Khi app ghim bản có đủ năm PR này:
 
 | # | Việc | Bước | Tệp / ca |

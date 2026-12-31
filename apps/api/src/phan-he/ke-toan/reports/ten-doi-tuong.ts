@@ -10,6 +10,7 @@
  */
 import { sql } from 'kysely';
 import { db } from '../../../db/client.js';
+import { withKnownTenant } from '@bizcity/platform/core/security/tenant-bind';
 
 export interface PartnerAt { id: string; code: string; name: string }
 
@@ -17,10 +18,11 @@ export interface PartnerAt { id: string; code: string; name: string }
 export async function partnerNamesAt(tenantId: string, ids: readonly string[], asOf: string): Promise<Map<string, PartnerAt>> {
   const out = new Map<string, PartnerAt>();
   if (!ids.length) return out;
-  const r = await sql<PartnerAt>`
+  // [2026-12-29 12:48 AM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — đơn vị tường minh: gắn khi gọi ngoài yêu cầu (RLS đóng ⇒ đọc rỗng ⇒ báo cáo lặng lẽ dùng tên khác)
+  const r = await withKnownTenant(db, tenantId, () => sql<PartnerAt>`
     SELECT p.id::text AS id, p.code, COALESCE((bizcity_entity_attr_at(p.tenant_id, 'partner', p.id, ${asOf}::date)).name, p.name) AS name
       FROM partners p
-     WHERE p.tenant_id = ${tenantId} AND p.id IN (${sql.join(ids.map((v) => sql`${v}::bigint`))})`.execute(db);
+     WHERE p.tenant_id = ${tenantId} AND p.id IN (${sql.join(ids.map((v) => sql`${v}::bigint`))})`.execute(db));
   for (const x of r.rows) out.set(x.id, x);
   return out;
 }

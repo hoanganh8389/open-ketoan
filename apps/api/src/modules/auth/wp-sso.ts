@@ -14,6 +14,7 @@ import { readFileSync } from 'node:fs';
 import { db } from '../../db/client.js';
 import { env } from '../../config/env.js';
 import { Errors } from '../../core/errors.js';
+import { trongDonVi } from './trong-don-vi.js';
 // [2026-11-10 09:10 PM Võ Hoàng] POS-W1 — vé nhận cả quyền do module khai (manifest permissions[], vd pos:sell): isKnownPermission thay danh sách quyền Core (đề xuất P-MP-7, đóng góp)
 import { isKnownPermission } from '../../core/auth.js';
 import { hashPassword } from '../../core/security/password.js';
@@ -188,8 +189,19 @@ export function maQuyenMoi(key: string): string {
   return doiMa.get(key) ?? key;
 }
 
+// [2026-12-28 10:29 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.18 — vé đã kiểm chữ ký thì biết đơn vị ⇒ mọi câu đọc / ghi sau đó chạy trong đơn vị ấy; RLS lõi đóng khi thiếu đơn vị (0039) nên không gắn là không thấy chi nhánh / người dùng nào
+/** Chạy `fn` trong đơn vị của vé (chữ ký + hạn kiểm trước). Không tìm được đơn vị ⇒ chạy như cũ để matchWpTicket báo lỗi quen thuộc. */
+async function trongDonViCuaVe<T>(raw: string, fn: () => Promise<T>): Promise<T> {
+  const tenant = await findTenant(verifyTicket(raw).tenant);
+  if (!tenant) return fn();
+  return trongDonVi(tenant.id, fn);
+}
+
 /** Khuôn cũ: vé không phiên (ngừng dùng — route gắn `Deprecation`). Đăng xuất không thu hồi được vé này. */
-export async function loginWithWpTicket(raw: string): Promise<{ token: string; user: SessionUser }> {
+export function loginWithWpTicket(raw: string): Promise<{ token: string; user: SessionUser }> {
+  return trongDonViCuaVe(raw, () => dangNhapBangVe(raw));
+}
+async function dangNhapBangVe(raw: string): Promise<{ token: string; user: SessionUser }> {
   const { tenant, user, email, fullName, perms, chiNhanh } = await matchWpTicketTheoChiNhanh(raw);
   await authRepository.touchLogin(db, user.id);
   const sign = () => signSession({ sub: user.id, tid: tenant.id, role: user.role, name: fullName, perms, sv: Number(user.session_version) });
@@ -212,7 +224,10 @@ export async function loginWithWpTicket(raw: string): Promise<{ token: string; u
  * vé truy cập 30 phút có ssn, vé làm mới xoay). Quyền SSO lưu ở phiên, mỗi lần làm mới lõi ký lại đúng danh sách đó.
  * Lõi ghi last_login_at + bằng chứng `core.auth.external` (không email / vé / danh sách quyền).
  */
-export async function wpTicketCoreSession(raw: string, o: { http?: ActionHttp; transport?: 'cookie' | 'body'; requestId?: string } = {}): Promise<LoginResult> {
+export function wpTicketCoreSession(raw: string, o: { http?: ActionHttp; transport?: 'cookie' | 'body'; requestId?: string } = {}): Promise<LoginResult> {
+  return trongDonViCuaVe(raw, () => moPhienLoiBangVe(raw, o));
+}
+async function moPhienLoiBangVe(raw: string, o: { http?: ActionHttp; transport?: 'cookie' | 'body'; requestId?: string }): Promise<LoginResult> {
   const { tenant, user, perms, chiNhanh } = await matchWpTicketTheoChiNhanh(raw);
   // [2026-12-22 08:15 PM Võ Hoàng] SEC-08 — phiên lõi chưa mang được chi nhánh (issueExternalSession không có ô phạm vi): vé gắn chi nhánh
   // không đổi lấy phiên lõi, để không cấp phiên mất phạm vi; máy bán dùng khuôn { token } (đóng góp)

@@ -15,7 +15,7 @@ import { LEDGER_DIAGNOSTICS } from '@ketoan/kernel/modules/ledger/ledger.diagnos
 import { voucherService } from '../src/kernel/public.js';
 import type { AuthContext } from '../src/core/auth.js';
 import { db } from '../src/db/client.js';
-import { call, saleDoc, setupTenant, type TestCtx } from './helpers.js';
+import { duyetMcp, call, saleDoc, setupTenant, type TestCtx } from './helpers.js';
 
 const WF = (sod: string) => parseWorkflow(`type: thu.phieu
 states:
@@ -93,6 +93,7 @@ describe('T029-SOD — luồng thật', () => {
       payload: { jsonrpc: '2.0', id: ++seq, method: 'tools/call', params: { name: 'accounting.journal.post', arguments: args, ...(meta ? { _meta: meta } : {}) } } as never })).json().result;
     const args = { voucher: { ...voucher, docNo: 'PK-SOD-AI', description: 'AI đề xuất' } };
     const p = await tool(args);
+    await duyetMcp(ctx, p.structuredContent.data.confirm_token, 'accounting.journal.post', args);
     await tool(args, { confirm_token: p.structuredContent.data.confirm_token, client: 'claude' });
     const ev = await db.selectFrom('accounting_events').select(['id', 'doc_key', 'created_by']).where('tenant_id', '=', tenantId).where('doc_no', '=', 'PK-SOD-AI').executeTakeFirstOrThrow();
     expect(ev.created_by).toBe(me.actor);
