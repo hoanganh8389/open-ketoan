@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Cẩm nang hạch toán nội bộ cho lập trình viên</title>
+<style>
+  @page { size: A4; margin: 14mm 13mm 14mm 13mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10pt; color: #1d2733; line-height: 1.45; }
+  h1 { font-size: 17pt; color: #0b4f8a; margin: 0 0 3px; }
+  .sub { color: #5a6775; font-size: 9pt; margin-bottom: 12px; }
+  h2 { font-size: 13pt; color: #0b4f8a; border-bottom: 2px solid #0b4f8a; padding-bottom: 2px; margin: 18px 0 7px; page-break-after: avoid; }
+  h3 { font-size: 10.8pt; margin: 12px 0 5px; page-break-after: avoid; color: #12395e; }
+  p { margin: 3px 0 7px; }
+  ul, ol { margin: 3px 0 8px 18px; padding: 0; } li { margin: 2px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 5px 0 11px; font-size: 9pt; }
+  tr { page-break-inside: avoid; } thead { display: table-header-group; }
+  th { background: #e8f0f8; color: #0b3c66; text-align: left; font-weight: 600; }
+  th, td { border: 1px solid #b9c6d3; padding: 3px 6px; vertical-align: top; }
+  .m { font-family: Consolas, monospace; font-size: 8.6pt; background: #f1f4f8; padding: 0 2px; border-radius: 2px; }
+  pre { font-family: Consolas, monospace; font-size: 8.6pt; background: #f6f9fc; border: 1px solid #d5dee8; padding: 7px 9px; white-space: pre-wrap; margin: 5px 0 10px; page-break-inside: avoid; }
+  .box { border-left: 4px solid #0b4f8a; background: #f6f9fc; padding: 6px 10px; margin: 6px 0 10px; page-break-inside: avoid; }
+  .dev { border-left-color: #6b3fa0; background: #f6f2fb; }
+  .warn { border-left-color: #b3261e; background: #fdf3f2; }
+  .ok { color: #1c7a3a; font-weight: 600; } .sua { color: #b36b00; font-weight: 600; } .moi { color: #b3261e; font-weight: 600; }
+  .tag { display: inline-block; font-size: 8pt; padding: 0 5px; border-radius: 3px; background: #e8f0f8; color: #0b3c66; }
+  .pb { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<h1>Cẩm nang hạch toán nội bộ cho lập trình viên</h1>
+<div class="sub">19/12/2026 · Dành cho dev chưa rành nghiệp vụ kế toán · Đọc kèm: 61-luong-hach-toan-noi-bo-ky-thuat.pdf (sửa phần định khoản) và giao-dich-noi-bo-bctc-tong-hop.pdf (thiết kế đối chiếu, BCTC tổng hợp)</div>
+
+<div class="box"><b>Đọc tài liệu này để biết ba điều:</b> (1) kế toán tối thiểu cần hiểu để code phần nội bộ, giải thích bằng ngôn ngữ lập trình; (2) TGS đang làm thế nào, phần mềm mình đang sai ở đâu; (3) mình sẽ làm những việc gì, theo thứ tự nào, mỗi việc xong là thế nào, và sẽ gặp khó ở đâu.</div>
+
+<h2>1. Kế toán tối thiểu, nói bằng ngôn ngữ dev</h2>
+
+<h3>1.1. Bút toán = một giao dịch cân bằng</h3>
+<p>Mỗi nghiệp vụ được ghi thành một <b>bút toán</b>: một vài dòng, mỗi dòng có <b>tài khoản</b>, bên <b>Nợ</b> hoặc bên <b>Có</b>, và số tiền. Luật duy nhất: <b>tổng Nợ = tổng Có</b>.</p>
+<div class="box dev"><b>Như trong code:</b> sổ cái là một <i>event log chỉ thêm (append-only)</i>. Mỗi bút toán là một transaction phải "cân" như chuyển tiền giữa các ví: tiền rời ví này thì phải vào ví khác. Tài khoản là "ví" (bucket). Sửa sai không update dòng cũ mà ghi một bút toán đảo, giống <i>compensating event</i>. Ở ERP: <span class="m">ledger_entries</span> (đầu bút toán) và <span class="m">ledger_lines</span> (các dòng).</div>
+<p>Đừng hiểu Nợ là "nợ người ta". Nợ / Có chỉ là hai cột. Với tài khoản tài sản (tiền, hàng, phải thu) thì <b>Nợ là tăng, Có là giảm</b>. Với nợ phải trả, doanh thu thì ngược lại.</p>
+<pre>Bán hàng thu tiền mặt 100:     Nợ 1111 Tiền mặt   100   (tiền tăng)
+                               Có 511  Doanh thu  100   (doanh thu tăng)
+Xuất kho giá vốn 60:           Nợ 632  Giá vốn     60
+                               Có 156  Hàng hoá    60   (hàng giảm)</pre>
+
+<h3>1.2. Tài khoản hay gặp trong phần nội bộ</h3>
+<table>
+<thead><tr><th style="width:12%">TK</th><th style="width:30%">Tên</th><th>Hiểu theo kiểu dev</th></tr></thead>
+<tbody>
+<tr><td>1111, 112</td><td>Tiền mặt, tiền gửi ngân hàng</td><td>Số dư ví tiền thật</td></tr>
+<tr><td>156</td><td>Hàng hoá</td><td>Giá trị hàng đang nằm trong kho</td></tr>
+<tr><td>1579</td><td>Hàng gửi đi / đang đi đường <b>trong cùng đơn vị</b></td><td>Hàng đã rời kho A, chưa vào kho B; cả hai kho cùng một "sổ"</td></tr>
+<tr><td>11319</td><td>Tiền đang chuyển <b>trong cùng đơn vị</b></td><td>Tiền đã rời quỹ A, chưa vào quỹ B, cùng một sổ</td></tr>
+<tr><td>13681</td><td>Phải thu nội bộ</td><td>"Đơn vị kia đang nợ mình" (mình đã giao hàng / tiền sang, họ chưa trả)</td></tr>
+<tr><td>33681</td><td>Phải trả nội bộ</td><td>"Mình đang nợ đơn vị kia"</td></tr>
+<tr><td>1361 / 3361</td><td>Vốn kinh doanh cấp cho đơn vị phụ thuộc</td><td>Công ty cấp vốn hẳn cho chi nhánh. TGS gần như không dùng</td></tr>
+<tr><td>131, 1311</td><td>Phải thu khách hàng</td><td>Khách còn nợ</td></tr>
+<tr><td>511, 51116</td><td>Doanh thu, doanh thu bán nội bộ</td><td>51116 chỉ dùng khi "bán" cho đơn vị cùng công ty</td></tr>
+<tr><td>632, 6326</td><td>Giá vốn, giá vốn bán nội bộ</td><td>Đi kèm 511 / 51116</td></tr>
+</tbody>
+</table>
+<p>Trong ERP không viết cứng số tài khoản. Code gọi theo <b>khoá</b> (ví dụ <span class="m">internal_receivable</span> → 13681, <span class="m">goods_in_transit</span> → 1579), kế toán khai số ở màn Quy tắc hạch toán (ACC41), bảng <span class="m">posting_defaults</span>.</p>
+
+<h3>1.3. Đối tượng trên dòng sổ</h3>
+<p>Dòng ghi vào tài khoản công nợ (131, 331, 1368, 336…) <b>bắt buộc có đối tượng</b>: nợ ai, ai nợ. Với 13681 / 33681 thì đối tượng là <b>đơn vị nội bộ bên kia</b>. Không có đối tượng thì không đối chiếu được.</p>
+<div class="box dev"><b>Như trong code:</b> đối tượng là khoá ngoại <span class="m">partner_id</span> trên <span class="m">ledger_lines</span>. Số dư 13681 theo từng đối tượng chính là <span class="m">GROUP BY partner</span>.</div>
+
+<h2>2. TGS về mặt pháp lý: vì sao có chuyện "nội bộ"</h2>
+<h3>2.1. Một công ty, nhiều sổ</h3>
+<ul>
+<li>TGS là <b>một pháp nhân</b>, mã số thuế gốc <span class="m">0106933743</span>.</li>
+<li>Mỗi <b>chi nhánh cấp tỉnh</b> có mã số thuế con (Nghệ An <span class="m">0106933743-014</span>, Hà Tĩnh <span class="m">0106933743-020</span>…). Hiện có khoảng 32 mã.</li>
+<li>Mỗi chi nhánh có mã số thuế là một <b>đơn vị hạch toán phụ thuộc</b>: có sổ sách riêng, kê khai thuế riêng, lập báo cáo riêng.</li>
+<li>Shop (hơn 400 shop đang hoạt động) <b>không có mã số thuế riêng</b>. Shop thuộc sổ của chi nhánh tỉnh quản lý nó.</li>
+<li>Miền, vùng chỉ là cấp quản lý, <b>không phải</b> đơn vị hạch toán.</li>
+</ul>
+<div class="box dev"><b>Như trong code:</b> hình dung mỗi đơn vị hạch toán là một <i>service có database riêng</i>. Bên trong một service (giữa các shop cùng tỉnh), chuyển hàng / tiền chỉ là đổi chỗ trong cùng DB: dùng 1579 / 11319. Giữa hai service (hai tỉnh), mỗi bên phải ghi vào DB của mình một khoản "nợ nhau": 13681 / 33681. Cuối tháng phải đối soát hai bên có khớp không, như đối soát log giữa hai hệ thống.</div>
+
+<h3>2.2. Cùng đơn vị hay khác đơn vị: câu hỏi quyết định tài khoản</h3>
+<table>
+<thead><tr><th style="width:24%">Trường hợp</th><th style="width:38%">Ví dụ</th><th>Tài khoản trung gian</th></tr></thead>
+<tbody>
+<tr><td>Cùng đơn vị hạch toán</td><td>Shop Vinh 1 chuyển hàng cho shop Vinh 2 (cùng CN Nghệ An)</td><td>1579 (hàng), 11319 (tiền). Không sinh công nợ nội bộ</td></tr>
+<tr><td>Khác đơn vị hạch toán</td><td>CN Nghệ An chuyển hàng cho CN Hà Tĩnh; Trụ sở chuyển tiền cho CN</td><td>13681 ở bên giao, 33681 ở bên nhận. Có công nợ nội bộ, cuối tháng phải đối chiếu</td></tr>
+</tbody>
+</table>
+<div class="box warn"><b>Lỗi gốc của phần mềm hiện tại.</b> ERP quyết "cùng hay khác" bằng cột <span class="m">branches.accounting_unit_id</span>. Nhưng cột này đang khai ở <b>cấp chi nhánh vùng</b> (17 đơn vị), ví dụ CN Nghệ An gồm cả Nghệ An và Hà Tĩnh. Nên hàng đi Nghệ An → Hà Tĩnh bị coi là "cùng đơn vị", đi qua 1579, không sinh 13681 / 33681. Đây đúng là lời phàn nàn của kế toán: "không tách được công nợ nội bộ giữa các mã số thuế".<br>Không sửa bằng cách đổi cột này, vì <b>giá vốn đang tính theo nhóm của chính cột này</b>. Đổi là tách nhỏ nhóm giá vốn, sai công thức đã chốt. HTsoft cũng tách hai trường (<span class="m">SDTCID</span> cho nội bộ, <span class="m">SDTCID2</span> cho giá vốn). Cách sửa: thêm trường mới <span class="m">legal_unit_id</span> (đơn vị pháp lý theo mã số thuế), giữ nguyên cột cũ cho giá vốn.</div>
+
+<h2 class="pb">3. Từng nghiệp vụ nội bộ: đúng thì ghi thế nào, mình đang ghi thế nào</h2>
+<p>Ví dụ dùng ba đơn vị: <b>TS</b> (Trụ sở), <b>NA</b> (CN Nghệ An), <b>HT</b> (CN Hà Tĩnh). Đối tượng ghi trong ngoặc.</p>
+
+<h3>3.1. Chuyển kho khác đơn vị (KHO01): NA chuyển cho HT hàng giá vốn 100</h3>
+<pre>Bên NA (khi xuất):     Nợ 13681 (HT)   100  /  Có 156  100      HT đang "nợ" NA lô hàng
+Bên HT (khi nhận):     Nợ 156          100  /  Có 33681 (NA) 100   HT ghi mình nợ NA</pre>
+<p><span class="sua">Đang sai hai chỗ:</span> (1) NA và HT bị coi là cùng đơn vị nên đi 1579, không ra 13681 / 33681; (2) khi khác đơn vị thật, bên nhận đang ghi <b>Có 13681</b> thay vì Có 33681. Về số học vẫn cân, nhưng kế toán xem báo cáo công nợ nội bộ theo tài khoản sẽ thấy lệch dấu, khó đọc.</p>
+<p>Hàng đã xuất ở NA mà HT chưa bấm nhận đến cuối tháng: đó là <b>hàng đang đi đường</b>. Hai bên chênh nhau, nhưng không phải lỗi.</p>
+
+<h3>3.2. Chuyển tiền khác đơn vị (Q2): HT nộp 500 về TS</h3>
+<pre>Bên HT (khi chuyển):          Nợ 33681 (TS) 500  /  Có 112  500     trả nợ nội bộ
+Bên TS (khi xác nhận nhận):   Nợ 112        500  /  Có 13681 (HT) 500</pre>
+<p><span class="ok">Luật đã có sẵn và đúng</span>, chỉ hỏng vì điều kiện "khác đơn vị" (mục 2.2). Tiền HT đã chuyển mà TS chưa xác nhận là <b>tiền đang chuyển</b>, cũng giải thích được chênh.</p>
+
+<h3>3.3. Khách trả bằng QR / thẻ vào tài khoản ngân hàng của công ty</h3>
+<p>Khách mua ở shop thuộc NA, quét QR, tiền 200 về tài khoản <b>của Trụ sở</b>. Shop bán, nhưng công ty cầm tiền: công ty <b>thu hộ</b> cho NA.</p>
+<pre>Bên NA:  Nợ 13681 (TS) 200  /  Có (phải thu khách / doanh thu) 200     TS đang cầm tiền của NA
+Bên TS:  Nợ 112        200  /  Có 33681 (NA) 200                      TS nợ NA khoản tiền đó</pre>
+<p><span class="moi">Đang thiếu:</span> ERP chỉ ghi bên NA, <b>không ghi bên TS</b>. Hậu quả: tiền ngân hàng công ty thiếu trên báo cáo, và mọi cặp TS ↔ chi nhánh lệch đúng bằng tiền QR. Khối lượng rất lớn: HTsoft năm 2026 có khoảng 1,06 triệu dòng loại này, sinh tự động theo lô.</p>
+
+<h3>3.4. Bán nội bộ (lý do XCN): NA "bán" cho HT theo giá vốn 100</h3>
+<pre>Bên NA (bán):  Nợ 13681 (HT) 100 / Có 51116 100;   Nợ 6326 100 / Có 156 100
+Bên HT (mua):  Nợ 156 100 / Có 33681 (NA) 100</pre>
+<p><span class="moi">Đang thiếu:</span> chỉ ghi bên bán. Bên HT không có hàng, không có nợ. Tài liệu thiết kế của anh đề xuất <b>chặn hẳn</b> lý do này giữa hai đơn vị, bắt đi chuyển kho (Q4). Việc này phải hỏi kế toán trước, vì HTsoft vẫn đang dùng XCN.</p>
+
+<h3>3.5. Thu hộ, trả hộ</h3>
+<p>Shop NA thu tiền giúp khách của HT, hoặc TS trả tiền nhà cung cấp giúp chi nhánh. Cùng nguyên tắc: bên làm hộ ghi 13681 (bên kia), bên được làm hộ ghi 33681. <span class="ok">Luật đã có</span>, chỉ phụ thuộc điều kiện "khác đơn vị".</p>
+
+<h3>3.6. PXKKVCNB: tờ giấy thuế đi theo hàng</h3>
+<p><b>Phiếu xuất kho kiêm vận chuyển nội bộ</b> là chứng từ thuế (giống hoá đơn điện tử) phải lập khi hàng đi giữa hai đơn vị có mã số thuế khác nhau. Không lập thì sổ thuế hai tỉnh không khớp hàng. <span class="sua">Hiện ERP chỉ cho gõ tay số phiếu</span> vào phiếu chuyển kho, không sinh dòng nào trong sổ thuế. Đây là nhận xét số 3 của kế toán.</p>
+
+<div class="box"><b>Tóm tắt mục 3:</b> phần ghi sổ hiện tại "đúng nửa": luật đã có nhưng sai điều kiện cùng / khác đơn vị, và thiếu một vế ở QR và bán nội bộ. Sửa phần này trước. Đó là việc của tài liệu 61.</div>
+
+<h2 class="pb">4. Cuối tháng: đối chiếu, loại trừ, báo cáo tổng hợp</h2>
+<p>Phần này là thiết kế trong <b>giao-dich-noi-bo-bctc-tong-hop.pdf</b>. Giải thích từng khái niệm:</p>
+
+<h3>4.1. Khoá sổ</h3>
+<p>Mỗi đơn vị tính giá vốn, kết chuyển, rồi <b>khoá kỳ</b> (ACC2). Sau khi khoá, không ai ghi thêm vào tháng đó. Muốn sửa thì điều chỉnh ở tháng sau.</p>
+
+<h3>4.2. Đối chiếu theo cặp (màn mới ACC61D)</h3>
+<p>Lấy từng cặp đơn vị (TS ↔ NA, NA ↔ HT…). Tính "A thấy B nợ mình bao nhiêu" và "B thấy mình nợ A bao nhiêu" (số thuần trên cả 1368 và 336). Hai số phải bằng nhau, ngược dấu.</p>
+<pre>Chênh      = số tại A + số tại B
+Còn lệch   = Chênh − hàng đang đi đường − tiền đang chuyển
+Còn lệch = 0  → cặp khớp, hai bên ký biên bản</pre>
+<div class="box dev"><b>Như trong code:</b> giống đối soát hai hệ thống thanh toán. Các message còn "in-flight" (đã gửi chưa nhận) không phải lỗi; trừ chúng ra mà vẫn lệch mới là lỗi thật (ví dụ ghi một phía, sai đối tượng). Muốn ghép được hai phía thì mỗi dòng 136 / 336 phải mang <b>khoá giao dịch nội bộ</b> và <b>đơn vị bên kia</b>: thiết kế của anh gọi là <span class="m">dims.icKey</span>, <span class="m">dims.counterUnit</span>; tài liệu 61 gọi là <span class="m">counter_legal_uid</span>. <b>Hai bên cần thống nhất một tên.</b></div>
+<p>Số khoảng 32–35 đơn vị thì có tới vài trăm cặp có thể, nhưng thực tế chỉ vài chục cặp có phát sinh.</p>
+
+<h3>4.3. Loại trừ</h3>
+<p>Khi cộng sổ mọi đơn vị thành báo cáo cả công ty, khoản "NA nợ TS" và "TS được NA nợ" là <b>công ty tự nợ chính mình</b>, phải gạch đi. Tương tự doanh thu bán nội bộ, tiền chuyển qua lại. Những dòng gạch đi đó là <b>bút toán loại trừ</b>, mã E01–E05 trong thiết kế:</p>
+<table>
+<thead><tr><th style="width:8%">Mã</th><th style="width:34%">Gạch cái gì</th><th>Ghi chú cho TGS</th></tr></thead>
+<tbody>
+<tr><td>E01</td><td>Vốn cấp cho chi nhánh (1361 / 3361)</td><td>TGS gần như không dùng</td></tr>
+<tr><td>E02</td><td>Phải thu – phải trả nội bộ theo cặp</td><td>Phần chính, dùng nhiều nhất</td></tr>
+<tr><td>E03</td><td>Phí dịch vụ nội bộ (51136 / 6427)</td><td>Nên bỏ đợt đầu: TGS không có 51136</td></tr>
+<tr><td>E04</td><td>Doanh thu, giá vốn bán nội bộ (51116 / 6326)</td><td>Phụ thuộc quyết định chặn XCN</td></tr>
+<tr><td>E05</td><td>Hàng đi đường, tiền đang chuyển: xếp lại thành hàng tồn / tiền</td><td>Vẫn là tài sản của công ty, chỉ đổi chỗ trên báo cáo</td></tr>
+</tbody>
+</table>
+<div class="box dev"><b>Như trong code:</b> giống tính tổng một đồ thị mà bỏ các cạnh nội bộ. Bút toán loại trừ <b>không ghi vào sổ cái</b>; chỉ nằm trong "bộ báo cáo tổng hợp" (bảng mới <span class="m">consolidation_eliminations</span>). Sổ từng đơn vị giữ nguyên.</div>
+
+<h3>4.4. Ba báo cáo tài chính</h3>
+<table>
+<thead><tr><th style="width:12%">Mẫu</th><th style="width:28%">Tên</th><th>Nói gì</th></tr></thead>
+<tbody>
+<tr><td>B01</td><td>Bảng cân đối kế toán</td><td>Ảnh chụp cuối kỳ: có gì (tài sản) = nợ ai + vốn. Chỉ tiêu 133 phải thu nội bộ, 317 phải trả nội bộ: sau loại trừ phải về 0</td></tr>
+<tr><td>B02</td><td>Kết quả kinh doanh</td><td>Cả tháng bán được bao nhiêu, lãi lỗ. Sau loại trừ chỉ còn bán cho bên ngoài</td></tr>
+<tr><td>B03</td><td>Lưu chuyển tiền tệ</td><td>Tiền vào, ra vì lý do gì. Tiền chuyển nội bộ phải bị loại</td></tr>
+</tbody>
+</table>
+<p>ACC99 hiện đã lập được ba báo cáo này theo chi nhánh. Việc mới: thêm phạm vi <b>"Tổng hợp toàn công ty, loại trừ nội bộ"</b>, có cột từng đơn vị, cột Cộng, Loại trừ, Tổng hợp; rồi duyệt.</p>
+
+<h3>4.5. Hai bộ sổ</h3>
+<p>ERP có <b>sổ nội bộ</b> (quản trị, mọi nghiệp vụ) và <b>sổ thuế</b> (chỉ chứng từ có hoá đơn, dùng nộp thuế). Báo cáo nộp cơ quan thuế lấy từ sổ thuế. Thiết kế của anh chưa nói tổng hợp trên bộ sổ nào: <b>cần hỏi kế toán</b>.</p>
+
+<h2>5. Bản đồ việc: ai làm gì, thứ tự nào</h2>
+<div class="box">Ghép hai tài liệu: <b>tài liệu 61 làm móng</b> (ghi sổ đúng), <b>thiết kế của anh làm phần trên</b> (đối chiếu, loại trừ, báo cáo). Phần trên đặt trên móng sai thì màn hình vẫn chạy nhưng số ra sai.</div>
+
+<table>
+<thead><tr><th style="width:5%">#</th><th style="width:22%">Việc</th><th style="width:30%">Nghiệp vụ là gì</th><th style="width:25%">Code chạm đâu</th><th>Xong khi</th></tr></thead>
+<tbody>
+<tr><td colspan="5"><b>Giai đoạn A – Sửa nền (tài liệu 61). Ước 2–3 tuần</b></td></tr>
+<tr><td>A1</td><td>Đơn vị pháp lý theo mã số thuế</td><td>Biết mỗi shop thuộc sổ của tỉnh nào</td><td>migration <span class="m">branches.legal_unit_id</span>; dọn cây (HOTGS nằm ngoài cây, 2 gốc Công ty, mã số thuế khai lẻ trên shop)</td><td>Mỗi shop đang hoạt động ra đúng một đơn vị; NA và HT là hai đơn vị khác nhau</td></tr>
+<tr><td>A2</td><td>Điều kiện cùng / khác đơn vị</td><td>Mục 2.2</td><td><span class="m">document.service.ts</span> <span class="m">stockContext()</span> so <span class="m">legal_unit_id</span></td><td>Chuyển kho NA → HT ra 13681 / 33681; giá vốn không đổi</td></tr>
+<tr><td>A3</td><td>Bên nhận ghi Có 33681</td><td>Mục 3.1</td><td><span class="m">rules/stock.rule.ts</span>, khoá mới <span class="m">internal_payable_goods</span></td><td>Phiếu mới bên nhận ra 33681</td></tr>
+<tr><td>A4</td><td>Cột đơn vị đối ứng + khoá nội bộ trên dòng 136 / 336</td><td>Mục 4.2</td><td><span class="m">ledger_lines</span>; thống nhất tên với <span class="m">icKey</span> / <span class="m">counterUnit</span> của anh; lệnh điền bù dòng cũ</td><td>Mọi dòng 136 / 336 khác đơn vị có đủ hai trường</td></tr>
+<tr><td>A5</td><td>QR ghi phía công ty</td><td>Mục 3.3</td><td><span class="m">rules/sale.rule.ts</span> thêm part ở HOTGS; <span class="m">payment_methods</span> biết tài khoản của ai</td><td>Một đơn QR sinh hai bút toán, TS ↔ NA khớp</td></tr>
+<tr><td>A6</td><td>Bán nội bộ ghi phía mua</td><td>Mục 3.4</td><td><span class="m">sale.rule.ts</span> part thứ hai; hợp đồng dữ liệu cần chi nhánh mua</td><td>Chờ kế toán quyết: làm hoặc chặn</td></tr>
+<tr><td colspan="5"><b>Giai đoạn B – Đối chiếu (thiết kế của anh, FR01–FR05). Ước 1–2 tuần</b></td></tr>
+<tr><td>B1</td><td>Đánh dấu Trụ sở, bắt buộc gắn đơn vị</td><td>FR01</td><td>DM02, DM16</td><td>Báo được shop có phát sinh chưa gắn đơn vị</td></tr>
+<tr><td>B2</td><td>Màn ACC61D</td><td>Mục 4.2, FR03</td><td>bảng <span class="m">ic_reconciliations</span>, API, màn web</td><td>Cặp NA ↔ HT tháng 9 hiện chênh, đi đường, đang chuyển, còn lệch</td></tr>
+<tr><td>B3</td><td>Biên bản cặp, bảng kiểm khoá kỳ</td><td>FR04, FR05</td><td>ACC61D, ACC2</td><td>In biên bản; ACC2 nhắc cặp lệch</td></tr>
+<tr><td colspan="5"><b>Giai đoạn C – Báo cáo tổng hợp (thiết kế của anh, FR06–FR12). Ước 2–3 tuần</b></td></tr>
+<tr><td>C1</td><td>Phạm vi tổng hợp ở ACC99</td><td>Mục 4.4, FR06</td><td><span class="m">lapbctc.ts</span>, bảng <span class="m">consolidation_runs</span></td><td>Cột từng đơn vị, Cộng, Loại trừ, Tổng hợp</td></tr>
+<tr><td>C2</td><td>Sinh loại trừ E02, E04, E05 (+ điều chỉnh tay)</td><td>Mục 4.3, FR07, FR08</td><td>bảng <span class="m">consolidation_eliminations</span></td><td>Nợ = Có; 133, 317 về 0</td></tr>
+<tr><td>C3</td><td>B03 bỏ tiền nội bộ</td><td>FR09</td><td>ACC13</td><td>Tiền cuối B03 = tiền B01</td></tr>
+<tr><td>C4</td><td>Kiểm tra, duyệt, quyền, lọc theo đơn vị</td><td>FR10–FR12</td><td>ACC99, <span class="m">bizcity.authz.json</span></td><td>Còn lệch thì khoá Gửi duyệt</td></tr>
+<tr><td colspan="5"><b>Giai đoạn D – Thử bằng dữ liệu thật. Ước 1–2 tuần, rủi ro nhất</b></td></tr>
+<tr><td>D1</td><td>Nạp tháng 9/2026 Nghệ An + Hà Tĩnh</td><td>Dữ liệu kế toán cung cấp</td><td>cầu nối / nhập liệu</td><td>Số dư 13681 / 33681 từng tỉnh khớp HTsoft</td></tr>
+<tr><td>D2</td><td>Chạy đối chiếu và tổng hợp</td><td>Cặp NA ↔ HT, TS ↔ NA, TS ↔ HT</td><td>—</td><td>Kế toán xác nhận đúng</td></tr>
+</tbody>
+</table>
+<p>Tổng ước <b>6–10 tuần</b> nếu một người làm, tuỳ tốc độ kế toán trả lời câu hỏi và độ "bẩn" của dữ liệu thật. Nếu anh làm song song giai đoạn B, C thì rút được 2–3 tuần.</p>
+
+<h2>6. Những gì sẽ trải qua (và cách đỡ)</h2>
+<table>
+<thead><tr><th style="width:30%">Sẽ gặp</th><th>Cách xử lý</th></tr></thead>
+<tbody>
+<tr><td>Chờ kế toán trả lời, bị chặn việc</td><td>Hỏi sớm (mục 7), làm A1–A5 trước vì không phụ thuộc câu trả lời</td></tr>
+<tr><td>Dữ liệu cây tổ chức bẩn (shop thiếu tỉnh, mã số thuế khai lẻ, đơn vị đổi giữa kỳ)</td><td>Viết truy vấn liệt kê shop lỗi trước khi code; đơn vị đổi giữa kỳ tính theo ngày chứng từ dựa vào lịch sử <span class="m">org_link_versions</span></td></tr>
+<tr><td>Số không khớp HTsoft khi thử tháng 9</td><td>Đối chiếu từng cặp, từng tài khoản; thường do ghi một phía hoặc sai đối tượng. Lưu kết quả từng lần chạy</td></tr>
+<tr><td>Sửa điều kiện cùng / khác đơn vị làm đổi giá vốn</td><td>Không động vào <span class="m">accounting_unit_id</span>; có phép kiểm giá vốn trước / sau giống hệt</td></tr>
+<tr><td>Dòng sổ cũ thiếu cột đối ứng</td><td>Lệnh điền bù chạy được nhiều lần không trùng; không đảo bút toán cũ</td></tr>
+<tr><td>Trùng việc với anh</td><td>Thống nhất tên cột đối ứng và ranh giới: mình làm A, anh làm B–C</td></tr>
+<tr><td>Khối lượng QR rất lớn</td><td>Sinh bút toán phía công ty theo lô (ngày / tài khoản), không mỗi đơn một bút toán</td></tr>
+</tbody>
+</table>
+
+<h2>7. Câu cần kế toán chốt</h2>
+<table>
+<thead><tr><th style="width:5%">#</th><th>Câu hỏi</th><th style="width:28%">Ảnh hưởng việc</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Đơn vị hạch toán là chi nhánh có mã số thuế cấp tỉnh (khoảng 32 + Trụ sở), đúng không?</td><td>A1, toàn bộ phía sau</td></tr>
+<tr><td>2</td><td>Bên nhận chuyển kho khác đơn vị ghi 33681 cho chứng từ mới được không?</td><td>A3</td></tr>
+<tr><td>3</td><td>Bán nội bộ (XCN) giữa hai tỉnh: giữ và ghi thêm phía mua, hay chặn và chuyển qua chuyển kho?</td><td>A6, E04</td></tr>
+<tr><td>4</td><td>BCTC tổng hợp lập trên sổ nội bộ, sổ thuế, hay cả hai?</td><td>C1</td></tr>
+<tr><td>5</td><td>PXKKVCNB làm đợt này hay đợt sau?</td><td>Phạm vi</td></tr>
+<tr><td>6</td><td>Có thu phí dịch vụ nội bộ, cấp vốn 1361 không? (đề xuất: không)</td><td>Bỏ E01, E03</td></tr>
+</tbody>
+</table>
+<p class="sub">Hỏi gộp khi gặp trực tiếp, không gửi bảng hỏi dài.</p>
+
+<h2>8. Từ điển nhanh</h2>
+<table>
+<thead><tr><th style="width:25%">Thuật ngữ</th><th style="width:42%">Nghĩa</th><th>Trong code / màn</th></tr></thead>
+<tbody>
+<tr><td>Đơn vị hạch toán phụ thuộc</td><td>Chi nhánh có sổ và mã số thuế riêng, thuộc cùng công ty</td><td><span class="m">legal_unit_id</span> (mới)</td></tr>
+<tr><td>Nhóm giá vốn</td><td>Nhóm kho tính chung giá bình quân</td><td><span class="m">accounting_unit_id</span> (giữ)</td></tr>
+<tr><td>Định khoản / bút toán</td><td>Quyết dòng Nợ, Có, tài khoản cho một chứng từ</td><td><span class="m">rules/*.rule.ts</span>, <span class="m">ledger_entries</span></td></tr>
+<tr><td>Part</td><td>Một chứng từ sinh nhiều bút toán, mỗi bút toán ở một chi nhánh</td><td><span class="m">PostingPart.branchId</span></td></tr>
+<tr><td>Ghi một phía</td><td>Chỉ một đơn vị ghi, đơn vị kia không ghi gì</td><td>Lỗi QR, XCN hiện nay</td></tr>
+<tr><td>Hàng đi đường / tiền đang chuyển</td><td>Đã gửi chưa nhận lúc cuối kỳ</td><td>KHO01 chưa nhận, Q2 chưa xác nhận</td></tr>
+<tr><td>Đối chiếu cặp</td><td>So hai đơn vị xem nợ nhau có khớp</td><td>ACC61D (mới)</td></tr>
+<tr><td>Loại trừ</td><td>Gạch phần công ty tự nợ chính mình khi cộng báo cáo</td><td>E01–E05, ngoài sổ cái</td></tr>
+<tr><td>BCTC tổng hợp</td><td>Báo cáo cả công ty sau loại trừ</td><td>ACC99 phạm vi tổng hợp</td></tr>
+<tr><td>Khoá kỳ</td><td>Chốt tháng, không ghi thêm</td><td>ACC2</td></tr>
+<tr><td>PXKKVCNB</td><td>Phiếu xuất kho kiêm vận chuyển nội bộ, chứng từ thuế đi theo hàng</td><td><span class="m">stock_transfer_docs.einvoice</span> (đang gõ tay)</td></tr>
+<tr><td>Sổ nội bộ / sổ thuế</td><td>Hai bộ sổ: quản trị và nộp thuế</td><td><span class="m">BOOK_MODE</span></td></tr>
+</tbody>
+</table>
+
+</body>
+</html>

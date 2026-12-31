@@ -115,7 +115,9 @@ export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoaiChan; onClose
       const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
       // [2026-12-30 06:38 PM Nguyễn Văn Thủy] SO-DU — ô số định dạng General hiện dạng 2,10189E+12 / 4E-04: chữ hiển thị làm tròn mất số, nên ô số
       // không định dạng riêng lấy giá trị thật (số tiền lớn, số lẻ nhỏ nhập đúng từng đồng) (đóng góp)
-      const soThat = (ws: import('xlsx').WorkSheet) => { for (const k of Object.keys(ws)) { const c = ws[k] as import('xlsx').CellObject | undefined; if (k[0] !== '!' && c?.t === 'n' && (!c.z || c.z === 'General') && typeof c.v === 'number') { const t = String(c.v); c.w = /^-?\d{1,3}(\.\d{3})+$/.test(t) ? `${t}0` : t; } } return ws; }; // 1.234 (số lẻ) không bị hiểu là một nghìn hai trăm
+      // [2026-12-31 12:30 PM Nguyễn Văn Thủy] MAU-2 — sửa lệch múi giờ ô ngày có giờ (đóng góp)
+      // [2026-12-31 10:53 AM Nguyễn Văn Thủy] MAU-2 — ô ngày (kể cả ngày có giờ, định dạng m/d/yy h:mm) đọc thành yyyy-mm-dd: trước đây giữ chữ hiển thị kiểu Mỹ nên ngày không đọc được (đóng góp)
+      const soThat = (ws: import('xlsx').WorkSheet) => { for (const k of Object.keys(ws)) { const c = ws[k] as import('xlsx').CellObject | undefined; if (k[0] !== '!' && c?.t === 'n' && (!c.z || c.z === 'General') && typeof c.v === 'number') { const t = String(c.v); c.w = /^-?\d{1,3}(\.\d{3})+$/.test(t) ? `${t}0` : t; } else if (k[0] !== '!' && c?.t === 'd') { delete c.w; c.z = 'yyyy-mm-dd'; } } return ws; }; // ô ngày: để thư viện tự định dạng (Date của thư viện theo giờ UTC — đọc bằng giờ máy lệch +7h, bill sau 17h nhảy sang hôm sau) // 1.234 (số lẻ) không bị hiểu là một nghìn hai trăm
       const b: Book = { name: file.name, sheets: wb.SheetNames, read: (s) => XLSX.utils.sheet_to_json<string[]>(soThat(wb.Sheets[s]!), { header: 1, raw: false, defval: '', dateNF: 'yyyy-mm-dd' }) };
       // [2026-11-18 02:00 PM kiennt] NT-DM-007 — loại có khai sheet (vd tệp Xuất 4 sheet của DM16): chọn sẵn sheet trùng tên (đóng góp)
       const gon = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();

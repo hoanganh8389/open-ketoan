@@ -18,6 +18,9 @@ import { api, errorText } from '@/lib/api';
 import { defaultTo } from '@/lib/format';
 import { KIND_INFO, emptyDoc, tradeApi, type TradeDoc, type TradeKind } from '@/lib/tradeDocs';
 import { PageHeader } from '@/components/PageHeader';
+// [2026-12-31 10:26 AM Nguyễn Văn Thủy] MAU-2 — Nhập ▾ có thêm mẫu nhập theo file báo cáo kế toán gửi (đóng góp)
+import { NhapExcelWizard } from '@/components/NhapExcelWizard';
+import { nhapLoai } from '@/lib/nhapExcel';
 // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: bố cục chung khuôn MH11 (ThanhDanhSach + DataGrid gọn trong một thẻ), bỏ FilterLayout / CatalogToolbar (đóng góp)
 import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
 // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 §3g: Trạng thái / Tìm vào Bộ lọc, Sửa / In phiếu vào thanh "Đã chọn N" (đóng góp)
@@ -89,6 +92,7 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
   // [2026-11-21 Võ Hoàng] NGHIEM-THU — NT-BH-036: form có khung riêng (cùng mẫu phiếu mua) — nút Sửa của danh sách mở thẳng chế độ sửa
   // bằng cờ startEdit (thay openNextInEdit của khung hộp thoại chung); ghi xong / bấm đúp thì mở ở chế độ xem như trước (đóng góp)
   const [startEdit, setStartEdit] = useState(false);
+  const [mau2, setMau2] = useState(false);
   // [2026-11-26 06:10 PM Nguyễn Văn Thủy] DOCK — tải lại trang / mất điện: mở lại phiếu hàng đang dở đúng nội dung (đóng góp)
   const loc = useLocation();
   const [khoiPhuc, setKhoiPhuc] = useState<GiuPhieuHang | undefined>();
@@ -208,6 +212,7 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
       <PageHeader title={banBuon ? 'Bán buôn' : info.label} code={code} helpKey={helpKey}
         subtitle={subtitle ?? `Thêm, sửa, duyệt ${info.label.toLowerCase()}`} />
       {the}
+      {mau2 && <NhapExcelWizard loai={nhapLoai('ban-hang-file-ke-toan')!} onClose={() => { setMau2(false); void q.refetch(); }} />}
       {svc.source === 'mock' && (
         <div className="alert alert-info" style={{ marginBottom: 8 }}>
           <b>DỮ LIỆU GIẢ</b> — màn đang chạy bằng dữ liệu mẫu lưu ở trình duyệt này (chưa vào sổ kế toán), chờ API thật.
@@ -221,6 +226,7 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
         {/* [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: thanh ThanhDanhSach khuôn MH11 — Chi nhánh · Kỳ · Trạng thái · Tìm | Thêm · Sửa · In phiếu · Làm mới · Xuất Excel · In · Cột · Hướng dẫn;
             chi nhánh / kỳ / trạng thái áp ngay khi đổi. Vẫn không có Xoá: chứng từ không xoá (§7) (đóng góp) */}
         <ThanhDanhSach huongDan={helpKey} lamMoi={() => void q.refetch()} bang={tt.export ? nb : undefined}
+          nhapThem={tt.create && kind === 'sale' && !banBuon && svc.source === 'api' ? [{ key: 'mau-2', label: t('ketoan:action.import_report_file'), onClick: () => setMau2(true) }] : undefined}
           chiNhanh={{ value: f.branchCodes, onChange: (v) => setF((x) => ({ ...x, branchCodes: v })) }}
           ky={{ from: f.from, to: f.to, onChange: (from, to) => setF((x) => ({ ...x, from, to })) }}
           /* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Trạng thái / Tìm → Bộ lọc; Sửa (chọn 1) / In phiếu (các dòng đã chọn) → thanh Đã chọn; bỏ nutRieng (đóng góp) */

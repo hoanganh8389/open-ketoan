@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Luồng hạch toán nội bộ – đề xuất xin duyệt</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm 16mm 14mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; color: #1d2733; line-height: 1.45; }
+  h1 { font-size: 17pt; color: #0b4f8a; margin: 0 0 4px; }
+  .sub { color: #5a6775; font-size: 9.5pt; margin-bottom: 14px; }
+  h2 { font-size: 13pt; color: #0b4f8a; border-bottom: 2px solid #0b4f8a; padding-bottom: 3px; margin: 20px 0 8px; page-break-after: avoid; }
+  h3 { font-size: 11pt; color: #1d2733; margin: 14px 0 6px; page-break-after: avoid; }
+  p { margin: 4px 0 8px; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 9.3pt; page-break-inside: auto; }
+  tr { page-break-inside: avoid; }
+  thead { display: table-header-group; }
+  th { background: #e8f0f8; color: #0b3c66; text-align: left; font-weight: 600; }
+  th, td { border: 1px solid #b9c6d3; padding: 4px 6px; vertical-align: top; }
+  td.tk { white-space: nowrap; }
+  .ok { color: #1c7a3a; font-weight: 600; }
+  .lech { color: #b36b00; font-weight: 600; }
+  .thieu { color: #b3261e; font-weight: 600; }
+  .box { border: 1px solid #b9c6d3; background: #f6f9fc; padding: 8px 12px; margin: 8px 0 12px; }
+  .tree { font-family: Consolas, monospace; font-size: 9.5pt; background: #f6f9fc; border: 1px solid #d5dee8; padding: 8px 12px; white-space: pre; }
+  .ky td { height: 60px; }
+  .nho { font-size: 9pt; color: #5a6775; }
+</style>
+</head>
+<body>
+
+<h1>Luồng hạch toán: cơ cấu tổ chức và nghiệp vụ nội bộ</h1>
+<div class="sub">Phòng Phần mềm · 19/12/2026 · Tài liệu đối chiếu, xin ý kiến duyệt trước khi triển khai</div>
+
+<div class="box">
+<b>Mục đích.</b> Sau buổi demo, phòng Kế toán nhận xét phần mềm mới chưa tách được phải thu / phải trả nội bộ giữa các mã số thuế, chưa rõ luồng chuyển hàng, chuyển tiền giữa shop – tỉnh – chi nhánh – HO. Tài liệu này đối chiếu cách HTsoft đang hạch toán với phần mềm mới, chỉ rõ chỗ đúng, chỗ lệch, chỗ còn thiếu, và đề xuất cách sửa. Phòng Phần mềm chỉ bắt đầu làm sau khi các đề xuất ở <b>mục 7</b> được duyệt.
+</div>
+
+<h2>1. Tóm tắt</h2>
+<table>
+<thead><tr><th style="width:4%">#</th><th>Nội dung</th><th style="width:13%">Hiện trạng</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Các nghiệp vụ thông thường (mua, bán, trả hàng, thu chi, xuất dùng, huỷ hàng, giá vốn cuối tháng) đã hạch toán giống HTsoft.</td><td class="ok">Đúng</td></tr>
+<tr><td>2</td><td>Mã số thuế phụ thuộc nằm ở <b>cấp tỉnh</b> (Nghệ An 0106933743-014, Hà Tĩnh 0106933743-020), nhưng phần mềm đang coi <b>cả chi nhánh vùng</b> là một đơn vị hạch toán. Vì vậy hàng, tiền đi giữa Nghệ An và Hà Tĩnh chỉ ghi qua 1579 / 11319, <b>không ra 136 / 336</b> giữa hai mã số thuế.</td><td class="lech">Lệch – cần sửa trước</td></tr>
+<tr><td>3</td><td>Bán hàng nội bộ cho chi nhánh khác: mới ghi <b>bên bán</b> (Nợ 13681 / Có 51116, giá vốn 6326). <b>Bên mua</b> chưa ghi nhập kho và 33681.</td><td class="thieu">Thiếu</td></tr>
+<tr><td>4</td><td>Tiền khách trả bằng QR / POS về tài khoản ngân hàng <b>của công ty</b>: mới ghi phía shop (Nợ 13681 công ty / Có 1311). Phía công ty (Nợ 112 công ty / Có 33681 chi tiết đơn vị) chưa ghi.</td><td class="thieu">Thiếu</td></tr>
+<tr><td>5</td><td>Chuyển kho khác đơn vị: bên nhận đang ghi Có <b>13681</b> (HTsoft cũng vậy). Đề xuất bên nhận ghi Có <b>33681</b> để hai phía đối xứng.</td><td class="lech">Lệch</td></tr>
+<tr><td>6</td><td>Điều chuyển CCDC / tài sản giữa chi nhánh, trả hàng chi nhánh, phiếu xuất kho kiêm vận chuyển nội bộ (PXKKVCNB): chưa ghi sổ / chưa sinh chứng từ.</td><td class="thieu">Thiếu</td></tr>
+<tr><td>7</td><td>Chưa có báo cáo đối chiếu công nợ nội bộ cuối kỳ (13681 bên này so với 33681 bên kia).</td><td class="thieu">Thiếu</td></tr>
+</tbody>
+</table>
+
+<h2>2. Tài khoản của một bút toán được lấy từ đâu</h2>
+<p>HTsoft tìm tài khoản theo thứ tự dưới đây, gặp nơi có khai báo thì dùng nơi đó. Phần mềm mới giữ cùng nguyên tắc nhưng gom về ít chỗ khai báo hơn.</p>
+<table>
+<thead><tr><th style="width:4%">Bước</th><th style="width:28%">HTsoft</th><th style="width:34%">Dùng để quyết định</th><th>Phần mềm mới</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><b>Lý do của từng dòng</b> trên phiếu nhập (khoản mục dòng)</td><td>Dòng mua thẳng vào chi phí: CP marketing 64284, đào tạo 64185, tặng thưởng 64113…</td><td>Mục đích mua trên từng dòng + 3 cột tài khoản kế toán sửa được trên dòng</td></tr>
+<tr><td>2</td><td><b>Lý do của phiếu</b></td><td>TK đối ứng (1311, 3312, 13681…), TK doanh thu, TK giá vốn, khoản mục. Lý do quyết định bản chất: bán thường, bán nội bộ, xuất dùng, huỷ…</td><td>Lý do chỉ để phân loại; tài khoản lấy theo Quy tắc hạch toán (ACC41) và mục đích xuất</td></tr>
+<tr><td>3</td><td><b>Mặt hàng</b> (TK kho, giá vốn, doanh thu, hàng bán trả lại, loại thuế)</td><td>Khi lý do không khai tài khoản riêng</td><td>Khai một lần ở Quy tắc hạch toán, không khai trên từng mặt hàng</td></tr>
+<tr><td>4</td><td><b>Kho</b></td><td>Kho CCDC, vật tư dùng 153 thay cho 156</td><td>Loại kho của phân kho</td></tr>
+<tr><td>5</td><td><b>Ngân hàng / hình thức thanh toán</b></td><td>Phía tiền: 1111, 112 chi tiết từng tài khoản, QR / POS công ty hay chi nhánh</td><td>Danh mục hình thức thanh toán + tài khoản ngân hàng</td></tr>
+<tr><td>6</td><td><b>Tài khoản ngầm định</b></td><td>Thuế ra 33311, thuế vào 1331, tiền đang chuyển 11319, hàng lưu chuyển 1579, phải thu / phải trả nội bộ 13681 / 33681, giá vốn nội bộ…</td><td>Quy tắc hạch toán (ACC41)</td></tr>
+</tbody>
+</table>
+<p>Ghi nội bộ hay không phụ thuộc vào việc hai nơi có <b>cùng đơn vị hạch toán</b> hay không. Đây là điểm đang đặt sai cấp (mục 3).</p>
+
+<h2>3. Cơ cấu tổ chức và mã số thuế</h2>
+<h3>3.1. Hiện trạng trên phần mềm</h3>
+<div class="tree">Công ty / Miền Trung / Chi nhánh Nghệ An          ← đang là ĐƠN VỊ HẠCH TOÁN
+     ├─ Tỉnh Nghệ An  (48 shop)   MST 0106933743-014
+     └─ Tỉnh Hà Tĩnh  (13 shop)   MST 0106933743-020</div>
+<p>Toàn hệ thống: 3 miền, 13 chi nhánh vùng, 35 tỉnh, khoảng 750 shop. Mã số thuế đang khai trên từng shop (31 mã khác nhau), cấp tỉnh để trống. HO đang nằm tách ngoài cây Công ty.</p>
+
+<h3>3.2. Mô hình đề xuất</h3>
+<table>
+<thead><tr><th style="width:16%">Cấp</th><th>Vai trò trên sổ</th><th style="width:16%">Có lập chứng từ</th><th style="width:20%">Mã số thuế</th></tr></thead>
+<tbody>
+<tr><td>Công ty (HO)</td><td>Sổ tổng hợp toàn công ty; khi lập báo cáo toàn công ty thì loại trừ 136 / 336</td><td>Có (mua tập trung, ngân hàng công ty, chi phí HO)</td><td>0106933743</td></tr>
+<tr><td>Miền</td><td>Chỉ để gom báo cáo</td><td>Không</td><td>–</td></tr>
+<tr><td>Chi nhánh vùng</td><td>Gom báo cáo; phạm vi tính giá vốn chung (giữ như đã chốt)</td><td>Có (kho logistic, quỹ chi nhánh)</td><td>Theo tỉnh nơi đặt</td></tr>
+<tr><td><b>Tỉnh</b></td><td><b>Đơn vị hạch toán</b>: mọi bút toán 136 / 336 đặt ở ranh giới này</td><td>Có (quỹ, ngân hàng tỉnh)</td><td>-014, -020…</td></tr>
+<tr><td>Shop</td><td>Doanh thu, kho, quỹ shop</td><td>Có</td><td>Theo tỉnh</td></tr>
+</tbody>
+</table>
+
+<h3>3.3. Tài khoản trung gian giữa hai đơn vị</h3>
+<table>
+<thead><tr><th style="width:26%">Quan hệ giữa hai nơi</th><th>Hàng</th><th>Tiền</th><th style="width:20%">Chi tiết đối tượng</th></tr></thead>
+<tbody>
+<tr><td>Cùng shop, cùng loại kho</td><td>Không ghi</td><td>Không ghi</td><td>–</td></tr>
+<tr><td>Cùng shop, khác loại kho (156 ↔ 153)</td><td>Nợ TK kho nhận / Có TK kho xuất</td><td>–</td><td>–</td></tr>
+<tr><td>Khác shop, <b>cùng mã số thuế</b></td><td>1579 hàng lưu chuyển</td><td>11319 tiền đang chuyển</td><td>Shop bên kia</td></tr>
+<tr><td>Khác <b>mã số thuế</b> (Nghệ An ↔ Hà Tĩnh, tỉnh ↔ HO)</td><td>Bên gửi Nợ 13681 · bên nhận Có 33681</td><td>Bên gửi Nợ 13681 · bên nhận Có 33681</td><td>Đơn vị (mã số thuế) bên kia</td></tr>
+</tbody>
+</table>
+
+<h2>4. Bút toán theo từng nghiệp vụ</h2>
+<p class="nho">Trạng thái: <span class="ok">Đúng</span> – phần mềm mới đã ghi như HTsoft; <span class="lech">Lệch</span> – có ghi nhưng sai tài khoản hoặc sai phía; <span class="thieu">Thiếu</span> – chưa ghi.</p>
+
+<h3>4.1. Bán hàng và thu tiền</h3>
+<table>
+<thead><tr><th style="width:24%">Nghiệp vụ</th><th>Bút toán (nơi ghi)</th><th style="width:11%">Trạng thái</th></tr></thead>
+<tbody>
+<tr><td>Bán lẻ tại shop (XBA)</td><td>Shop: Nợ 1311 / Có 51111 (sau chiết khấu); Nợ 1311 / Có 33311; Nợ 6321 / Có 1561 (giá vốn cuối tháng ghi đè)</td><td class="ok">Đúng</td></tr>
+<tr><td>Hàng khuyến mại, quà tặng</td><td>Shop: Nợ 64184 / Có 1561</td><td class="ok">Đúng</td></tr>
+<tr><td>Thu tiền mặt</td><td>Shop: Nợ 1111 / Có 1311</td><td class="ok">Đúng</td></tr>
+<tr><td>QR / POS về ngân hàng <b>chi nhánh</b></td><td>Shop: Nợ 112 chi nhánh / Có 1311</td><td class="ok">Đúng</td></tr>
+<tr><td>QR / POS về ngân hàng <b>công ty</b> (công ty thu hộ)</td><td>Shop: Nợ 13681 (công ty) / Có 1311<br>Công ty: <b>Nợ 112 công ty / Có 33681 (đơn vị bán)</b></td><td class="thieu">Thiếu phía công ty</td></tr>
+<tr><td>Hàng bán trả lại (NTH1)</td><td>Nợ 52131 / Có 1311; Nợ 33311 / Có 1311; Nợ 1561 / Có 6321</td><td class="ok">Đúng</td></tr>
+<tr><td>Chi nhánh A thu hộ công nợ của B</td><td>A: Nợ tiền / Có 33681 (B) · B: Nợ 13681 (A) / Có 1311</td><td class="ok">Đúng</td></tr>
+<tr><td>Bill Z</td><td>Như bán lẻ, chỉ vào sổ nội bộ, không sang sổ thuế</td><td class="ok">Đúng</td></tr>
+</tbody>
+</table>
+
+<h3>4.2. Mua hàng</h3>
+<table>
+<thead><tr><th style="width:24%">Nghiệp vụ</th><th>Bút toán</th><th style="width:11%">Trạng thái</th></tr></thead>
+<tbody>
+<tr><td>Mua có hoá đơn (NMH1)</td><td>Nợ 1561, Nợ 1331 / Có 3312</td><td class="ok">Đúng</td></tr>
+<tr><td>Mua hoá đơn chưa về (NMH4)</td><td>Nợ 1561 / Có 13881 → khi có hoá đơn: Nợ 13881 / Có 3312</td><td class="ok">Đúng</td></tr>
+<tr><td>Mua không hoá đơn (NMH9)</td><td>Nợ 1561 / Có 3312, không thuế, chỉ sổ nội bộ</td><td class="ok">Đúng</td></tr>
+<tr><td>Dòng mua vào chi phí</td><td>Nợ TK chi phí của dòng / Có 3312</td><td class="ok">Đúng</td></tr>
+<tr><td>Trả hàng NCC (XTR1)</td><td>Nợ 3312 / Có 1561, Có 1331</td><td class="ok">Đúng</td></tr>
+<tr><td>Trả tiền NCC; A trả hộ B</td><td>Nợ 3312 / Có tiền · trả hộ: A Nợ 13681 (B) / Có tiền; B Nợ 3312 / Có 33681 (A)</td><td class="ok">Đúng</td></tr>
+<tr><td>HO mua tập trung, giao thẳng về shop khác mã số thuế</td><td>HO nhập kho rồi chuyển kho nội bộ kèm PXKKVCNB theo giá vốn (đề xuất ở mục 7)</td><td class="lech">Cần chốt</td></tr>
+</tbody>
+</table>
+
+<h3>4.3. Hàng hoá nội bộ</h3>
+<table>
+<thead><tr><th style="width:22%">Nghiệp vụ</th><th>Bên gửi</th><th>Bên nhận</th><th style="width:11%">Trạng thái</th></tr></thead>
+<tbody>
+<tr><td>Chuyển kho khác shop, cùng mã số thuế</td><td>Nợ 1579 / Có 1561 (ghi khi xuất)</td><td>Nợ 1561 / Có 1579 (ghi khi xác nhận nhận)</td><td class="ok">Đúng</td></tr>
+<tr><td>Chuyển kho khác mã số thuế</td><td>Nợ 13681 / Có 1561</td><td>Nợ 1561 / Có <b>33681</b> (đang ghi Có 13681)</td><td class="lech">Lệch</td></tr>
+<tr><td>Chuyển kho khác mã số thuế kèm PXKKVCNB</td><td>Như trên + PXKKVCNB vào sổ thuế</td><td>Nhập theo số PXKKVCNB</td><td class="thieu">Thiếu</td></tr>
+<tr><td>Bán nội bộ có hoá đơn (XCN / MCN)</td><td>Nợ 13681 / Có 51116, Có 33311; Nợ 6326 / Có 1561 (giá vốn = giá bán)</td><td>Nợ 1561, Nợ 1331 / Có 33681</td><td class="thieu">Thiếu bên nhận</td></tr>
+<tr><td>Trả lại hàng nội bộ (XCN3)</td><td>Ngược bút toán bán nội bộ</td><td>Ngược bút toán nhận</td><td class="thieu">Thiếu</td></tr>
+<tr><td>Điều chuyển CCDC / TS (XNB1 – NNB1, XNB3 – NNB3)</td><td>Nợ 13688 / Có 153, 242</td><td>Nợ 153, 242 / Có 33688</td><td class="thieu">Thiếu</td></tr>
+</tbody>
+</table>
+
+<h3>4.4. Tiền nội bộ</h3>
+<table>
+<thead><tr><th style="width:26%">Nghiệp vụ</th><th>Bên chuyển</th><th>Bên nhận</th><th style="width:11%">Trạng thái</th></tr></thead>
+<tbody>
+<tr><td>Nộp tiền quỹ vào ngân hàng, rút tiền (cùng nơi)</td><td colspan="2">Nợ 112 / Có 1111 (hoặc ngược lại)</td><td class="ok">Đúng</td></tr>
+<tr><td>Shop nộp tiền về tỉnh / chi nhánh, cùng mã số thuế</td><td>Nợ 11319 / Có 1111</td><td>Nợ tiền / Có 11319 (khi xác nhận)</td><td class="ok">Đúng</td></tr>
+<tr><td>Tỉnh nộp tiền về HO, HO cấp tiền xuống</td><td>Nợ 13681 / Có tiền</td><td>Nợ tiền / Có 33681</td><td class="ok">Đúng</td></tr>
+<tr><td>Trả nợ nội bộ (thu tiền bán hàng các chi nhánh khác)</td><td>Nợ 33681 / Có tiền</td><td>Nợ tiền / Có 13681</td><td class="ok">Đúng</td></tr>
+<tr><td>Shop Nghệ An nộp tiền về tài khoản đặt ở Hà Tĩnh</td><td>Đúng là 13681</td><td>Đúng là 33681</td><td class="lech">Lệch – đang ra 11319</td></tr>
+</tbody>
+</table>
+
+<h3>4.5. Kho khác và cuối kỳ</h3>
+<table>
+<thead><tr><th style="width:34%">Nghiệp vụ</th><th>Bút toán</th><th style="width:11%">Trạng thái</th></tr></thead>
+<tbody>
+<tr><td>Huỷ hàng hỏng · mất mát</td><td>Nợ 6328 · Nợ 8115 / Có 1561</td><td class="ok">Đúng</td></tr>
+<tr><td>Xuất dùng bộ phận bán hàng · quản lý</td><td>Nợ 64128 · Nợ 64232 / Có 1561</td><td class="ok">Đúng</td></tr>
+<tr><td>Kiểm kê thừa · thiếu chưa xử lý</td><td>Nợ 1561 / Có 3381 · Nợ 1381 / Có 1561</td><td class="ok">Đúng</td></tr>
+<tr><td>Giá vốn cuối tháng</td><td>Tính theo chi nhánh vùng, ghi vào dòng giá vốn của từng phiếu</td><td class="ok">Đúng</td></tr>
+<tr><td>Đối chiếu nội bộ cuối kỳ</td><td>Số dư 13681 (A, chi tiết B) phải bằng số dư 33681 (B, chi tiết A)</td><td class="thieu">Thiếu báo cáo</td></tr>
+</tbody>
+</table>
+
+<h2>5. Sổ nhật ký chung và sổ cái</h2>
+<table>
+<thead><tr><th style="width:22%">Nội dung</th><th>HTsoft</th><th>Phần mềm mới</th></tr></thead>
+<tbody>
+<tr><td>Một phiếu nội bộ</td><td>Một chứng từ kế toán, dòng ghi thêm chi nhánh đối ứng</td><td>Mỗi đơn vị một bút toán riêng, chi tiết đối tượng là đơn vị bên kia</td></tr>
+<tr><td>Chi tiết theo dõi</td><td colspan="2">Đơn vị, đối tượng, mặt hàng, kho, bộ phận, khoản mục, loại thuế, phần bút toán (tiền hàng / thuế / giá vốn) — hai bên tương đương</td></tr>
+<tr><td>Sửa chứng từ</td><td>Xoá bút toán cũ, định khoản lại ban đêm</td><td>Giữ bút toán cũ, ghi bút toán đảo + bút toán mới</td></tr>
+<tr><td>Sổ nội bộ và sổ thuế</td><td>Hai dữ liệu; sổ thuế chỉ nhận chứng từ có số hoá đơn</td><td>Hai bộ sổ, cùng nguyên tắc</td></tr>
+<tr><td>Bảng cân đối phát sinh</td><td>Theo chi nhánh</td><td>Theo bất kỳ cấp nào trên cây; theo mã số thuế sau khi sửa mục 3</td></tr>
+</tbody>
+</table>
+
+<h2>6. Việc phòng Phần mềm sẽ làm sau khi được duyệt</h2>
+<table>
+<thead><tr><th style="width:4%">#</th><th>Việc</th><th style="width:34%">Giải quyết nhận xét</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Đặt đơn vị hạch toán theo mã số thuế (cấp tỉnh); giữ phạm vi tính giá vốn ở chi nhánh vùng</td><td>Không tách được phải thu / phải trả nội bộ giữa các MST</td></tr>
+<tr><td>2</td><td>Chuyển kho khác mã số thuế: bên nhận ghi Có 33681</td><td>Đối chiếu, loại trừ nội bộ</td></tr>
+<tr><td>3</td><td>Bán nội bộ tự sinh phiếu nhập bên mua; ghi sổ trả hàng nội bộ, điều chuyển CCDC / TS</td><td>Nhập kho mã chi nhánh phụ; nghiệp vụ nội bộ</td></tr>
+<tr><td>4</td><td>Tiền QR / POS về ngân hàng công ty: tự ghi phía công ty</td><td>Thu – chi nội bộ</td></tr>
+<tr><td>5</td><td>Chuyển kho khác mã số thuế tự sinh PXKKVCNB, đưa sang sổ thuế</td><td>Kết nối PXKKVCNB giữa sổ nội bộ và sổ thuế</td></tr>
+<tr><td>6</td><td>Báo cáo đối chiếu nội bộ: đơn vị gửi × đơn vị nhận, số đang treo trên 1579 / 11319 theo số ngày</td><td>Báo cáo quản trị nội bộ</td></tr>
+<tr><td>7</td><td>Sắp lại cây tổ chức: HO vào dưới Công ty, khai mã số thuế ở cấp tỉnh</td><td>Nhìn rõ sơ đồ tổ chức</td></tr>
+<tr><td>8</td><td>Nạp số liệu tháng 9/2026 của Nghệ An và Hà Tĩnh, chạy lại toàn bộ bảng mục 4 trên số thật, gửi phòng Kế toán kiểm</td><td>Thấy liên kết mua bán – kế toán – báo cáo</td></tr>
+</tbody>
+</table>
+
+<h2>7. Đề xuất cần duyệt</h2>
+<table>
+<thead><tr><th style="width:4%">#</th><th style="width:36%">Nội dung</th><th style="width:30%">Phương án phòng Phần mềm đề xuất</th><th>Ý kiến phòng Kế toán</th></tr></thead>
+<tbody class="ky">
+<tr><td>1</td><td>Đơn vị hạch toán (nơi phát sinh 136 / 336)</td><td>Mỗi tỉnh có mã số thuế phụ thuộc là một đơn vị hạch toán</td><td></td></tr>
+<tr><td>2</td><td>Tài khoản giữa HO và các tỉnh</td><td>13681 / 33681 như HTsoft (không dùng 1361 vốn kinh doanh)</td><td></td></tr>
+<tr><td>3</td><td>HO mua tập trung, giao thẳng về shop khác mã số thuế</td><td>HO nhập kho, chuyển kho nội bộ kèm PXKKVCNB theo giá vốn; bán nội bộ (XCN) chỉ dùng khi có hoá đơn bán thật</td><td></td></tr>
+<tr><td>4</td><td>Bên nhận chuyển kho khác mã số thuế</td><td>Ghi Có 33681 (HTsoft đang ghi Có 13681)</td><td></td></tr>
+</tbody>
+</table>
+
+<table style="margin-top:18px">
+<tbody class="ky">
+<tr><td style="width:50%; text-align:center"><b>Phòng Phần mềm</b><br><span class="nho">(ký, ghi rõ họ tên)</span></td><td style="text-align:center"><b>Phòng Kế toán duyệt</b><br><span class="nho">(ký, ghi rõ họ tên, ngày)</span></td></tr>
+</tbody>
+</table>
+
+</body>
+</html>

@@ -660,6 +660,7 @@ function fromVoucher(input: VoucherInput): ManualDoc {
           accountCode, debit, credit, pairNo, part, taxCode, description,
           partnerId: tracksPartner(accounts.get(accountCode)) ? (credit > 0 ? creditPartnerId : partnerId) : null,
           dims: lineDims,
+          ...(l.productSku ? { productSku: l.productSku } : {}), // [2026-12-31 06:00 PM Nguyễn Văn Thủy] HT — mã hàng của dòng xuống sổ cái (đóng góp)
         });
         pairNo += 1;
         lines.push(side(l.debitAccount, l.amount, 0, 'other', l.taxCode ?? null), side(l.creditAccount, 0, l.amount, 'other', l.taxCode ?? null));
