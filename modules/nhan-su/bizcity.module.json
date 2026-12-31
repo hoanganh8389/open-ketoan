@@ -224,14 +224,17 @@
     "tables": ["employees", "dependents", "contracts", "payroll_runs", "payroll_lines", "payroll_payments", "shifts", "timesheets", "timesheet_days", "leave_requests", "leave_entries",
       "bonus_accruals", "employee_tax_years", "pit_settlements", "pit_settlement_lines", "terminations",
       "productivity_funds", "productivity_fund_lines", "employee_bank_changes", "payroll_orders", "payroll_order_lines",
-      "insurance_units", "insurance_unit_branches", "insurance_remits", "pit_declarations", "wage_zones", "pay_rounds", "positions", "attendance_punches", "wp_account_requests"],
+      "insurance_units", "insurance_unit_branches", "insurance_remits", "pit_declarations", "wage_zones", "pay_rounds", "positions", "attendance_punches", "wp_account_requests", "insurance_notices", "insurance_benefits", "pit_declaration_openings",
+      "pit_certificates", "payroll_cost_splits"],
     "reads": ["bizcity_read.branches", "bizcity_read.dimensions", "bizcity_read.partners", "bizcity_read.ledger_entries", "bizcity_read.ledger_lines"]
   },
   "libraries": [
     {
       "id": "vn.tham-so-phap-ly",
       "at": "docDate",
-      "required": true
+      "required": true,
+      "version": "1.0.0",
+      "contentHash": "sha256:bebd189444d9d90c6b043e34680b330d93e1527b284e2b2dca48a3d4f74d6d2e"
     }
   ],
   "actions": [
@@ -435,6 +438,8 @@
     "bizcity.nhan_su.reason_cost_split_out", "bizcity.nhan_su.reason_cost_split_in", "bizcity.nhan_su.tax_hq_province",
     "bizcity.nhan_su.advance_max", "bizcity.nhan_su.cost_split_min_hours", "bizcity.nhan_su.reason_cost_split_ins_out", "bizcity.nhan_su.reason_cost_split_ins_in",
     "bizcity.nhan_su.remit_union_fee", "bizcity.nhan_su.pit_account"],
+  "ports": { "requires": [{ "name": "ledger", "version": "^0.1.0" }, { "name": "approval", "version": "^0.1.0" }] },
+  "degradation": { "ledger": "block", "ledger.submit": "block", "ledger.cancel": "block", "ledger.query": "block" },
   "extensions": {},
   "events": {
     "subscribes": [
