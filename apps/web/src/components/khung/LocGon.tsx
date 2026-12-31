@@ -42,11 +42,37 @@ function useHopNoi() {
 // [2026-12-30 10:59 AM Nguyễn Văn Thủy] VFER-D1 — thanh dài quá rớt hàng: kỳ thu về MỘT nút nhỏ "01/12/2026 – 30/12/2026 ▾"; bấm mới mở hộp:
 //   trái là kỳ chọn nhanh (tháng này, quý này, năm nay…), phải là hai ô Từ ngày / Đến ngày gõ thẳng — đủ chức năng mà thanh vẫn một hàng (đóng góp)
 const ngay = (iso: string) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '…');
+
+// [2026-12-31 09:46 AM Nguyễn Văn Thủy] KY-GAN-DAY — nhớ 3 khoảng ngày chọn gần nhất của TỪNG màn (theo đường dẫn), hiện ở hộp kỳ để bấm đổi ngay;
+//   tải lại trang vẫn về kỳ mặc định của màn, chỉ danh sách "Gần đây" được giữ (localStorage) (đóng góp)
+type KyGan = { from: string; to: string };
+const KHOA_GAN = () => `ketoan.ky-gan-day:${window.location.pathname}`;
+const NGAY_HL = /^\d{4}-\d{2}-\d{2}$/;
+function docGan(): KyGan[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(KHOA_GAN()) ?? '[]') as KyGan[];
+    return Array.isArray(v) ? v.filter((x) => x && NGAY_HL.test(x.from ?? '') && NGAY_HL.test(x.to ?? '')).slice(0, 3) : [];
+  } catch { return []; }
+}
+function ghiGan(k: KyGan) {
+  if (!NGAY_HL.test(k.from) || !NGAY_HL.test(k.to) || k.from > k.to) return;
+  try { localStorage.setItem(KHOA_GAN(), JSON.stringify([k, ...docGan().filter((x) => x.from !== k.from || x.to !== k.to)].slice(0, 3))); } catch { /* bộ nhớ trình duyệt đầy / bị chặn: bỏ qua */ }
+}
 export function OKyGon({ from, to, onChange, chiDen }: { from: string; to: string; onChange: (from: string, to: string) => void; /** Báo cáo tại một ngày: chỉ chọn "đến ngày". */ chiDen?: boolean }) {
   const { t } = useT();
   const h = useHopNoi();
   const p = chiDen ? undefined : PERIOD_PRESETS.find((x) => x.key === presetOf(from, to));
   const nhan = chiDen ? `${t('period.to')} ${ngay(to)}` : `${ngay(from)} – ${ngay(to)}`;
+  // Đóng hộp mà khoảng ngày khác lúc mở → ghi vào "Gần đây" của màn này.
+  const lucMo = useRef<KyGan | null>(null);
+  const [gan, setGan] = useState<KyGan[]>([]);
+  useEffect(() => {
+    if (chiDen) return;
+    if (h.mo) { lucMo.current = { from, to }; setGan(docGan()); return; }
+    const m = lucMo.current; lucMo.current = null;
+    if (m && (m.from !== from || m.to !== to)) ghiGan({ from, to });
+  }, [h.mo]); // eslint-disable-line react-hooks/exhaustive-deps
+  const chonGan = (k: KyGan) => { onChange(k.from, k.to); h.setMo(false); };
   return (
     <>
       <button ref={h.nut} type="button" className="ct-ky-nut" onClick={() => h.bat()} aria-expanded={h.mo} aria-label={t('period.label')} title={p ? `${t('period.label')}: ${p.label}` : t('period.label')}>
@@ -60,6 +86,10 @@ export function OKyGon({ from, to, onChange, chiDen }: { from: string; to: strin
           <div className="ct-ky-ngay">
             {!chiDen && <label><span className="muted">{t('period.from')}</span><NgayInput className="input" value={from} onValueChange={(v) => onChange(v, to)} aria-label={t('period.from')} /></label>}
             <label><span className="muted">{t('period.to')}</span><NgayInput className="input" value={to} onValueChange={(v) => onChange(chiDen ? '' : from, v)} aria-label={t('period.to')} /></label>
+            {gan.length > 0 && <div className="ct-ky-gan">
+              <span className="muted">{t('ketoan:period.recent')}</span>
+              {gan.map((k) => <button key={`${k.from}|${k.to}`} type="button" className={k.from === from && k.to === to ? 'on' : undefined} title={t('ketoan:period.recent_tip')} onClick={() => chonGan(k)}>{ngay(k.from)} – {ngay(k.to)}</button>)}
+            </div>}
           </div>
         </div>,
         document.body,
