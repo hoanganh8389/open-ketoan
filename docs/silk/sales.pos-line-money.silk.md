@@ -43,7 +43,7 @@ Máy bán và sổ phải ra cùng một số đến từng đồng: tiền dòn
 | R02 | invariant | Tổng đơn = cộng chưa thuế và thuế của các dòng đã làm tròn; không làm tròn lại tổng | `modules/pos/api/domain/order.ts#computeOrder` |
 | R03 | invariant | Hoàn một phần dòng = làm tròn (tiền dòng × SL trả ÷ SL bán), tính riêng từng lần; lần trả nốt hoàn đúng phần còn lại (tiền dòng − đã hoàn), nên tổng các lần hoàn bằng tiền dòng | `modules/pos/api/domain/returns.ts#refundFor` |
 | R04 | invariant | Tách tiền hoàn: lần trả nốt lấy phần chưa thuế còn lại của dòng; lần khác chưa thuế = làm tròn (tiền hoàn ÷ (1 + thuế suất)); thuế = tiền hoàn − chưa thuế | `modules/pos/api/domain/returns.ts#splitRefund` |
-| R05 | decision | **Đã duyệt 01/01/2027, chưa có mã (KT-MOI-E-2).** Máy bán tính từ giá trước thuế: giá khách trả = giá trước thuế × (1 + mức thuế tại ngày bán), làm tròn theo luật của bảng giá. Giữ R02: làm tròn từng dòng, tổng là cộng các dòng. Trả hàng theo giá và mức thuế đã chụp trên đơn gốc. Kế toán và Kiot phải đổi cùng bộ mẫu từng đồng | [open-kiot ADR-0013](https://github.com/hoanganh8389/open-kiot/blob/main/docs/adr/ADR-0013-gia-goc-truoc-thue.md) |
+| R05 | decision | **Đã duyệt 01/01/2027, chưa có mã (KT-MOI-E-2).** Máy bán tính từ giá trước thuế: giá khách trả = giá trước thuế × (1 + mức thuế tại ngày bán), làm tròn theo luật của bảng giá. Giữ R02: làm tròn từng dòng, tổng là cộng các dòng. Trả hàng theo giá và mức thuế đã chụp trên đơn gốc. Kế toán và Kiot phải đổi cùng bộ mẫu từng đồng | [open-kiot ADR-0013](https://github.com/hoanganh8389/open-kiot/blob/main/docs/adr/ADR-0013-gia-goc-truoc-thue.md) · hàm phải đổi: `modules/pos/api/domain/order.ts#lineMoney` |
 
 ## Cảnh báo
 
