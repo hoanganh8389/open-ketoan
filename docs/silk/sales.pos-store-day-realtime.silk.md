@@ -1,24 +1,26 @@
 ---
 silk: bizcity_silk_thread@1
 id: sales.pos-store-day-realtime
-title: Store Day realtime — nhận chứng từ POS ngay ở ACC14, ghi sổ sau khi chốt ngày khớp
+title: Store Day realtime — nhận chứng từ POS ngay ở ACC14, ghi sổ sau khi chốt ngày khớp; phạm vi nguồn ngoài POS
 intent: Chứng từ POS vào danh sách chờ ghi sổ ACC14 ngay khi phát sinh; kho, doanh thu, công nợ quản trị cập nhật ngay; cuối ngày Store Day kiểm khớp, cửa hàng trưởng đóng ngày và khoá tập chứng từ, Kernel mới ghi Nợ/Có hàng loạt.
-keywords: [Store Day, chốt ngày, BH31, ACC14, chờ ghi sổ, ghi sổ cuối ngày, cổng ghi sổ, POS, realtime]
-version: 0.9.0
+keywords: [Kiot, nguồn bán lẻ, cổng chốt ngày, giờ cắt ngày, bảng kê ngày, store day gate, retail source, Store Day, chốt ngày, BH31, ACC14, chờ ghi sổ, ghi sổ cuối ngày, cổng ghi sổ, POS, realtime]
+version: 0.10.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 300cd3a703a8ae4c036f8dd86c383633ba2a6716
-updated: 2026-12-27
+commit: 6ebfa3d6881574eb9cec942f63bafbe320756f9e
+updated: 2027-01-01
 origin: native
-spec: proposed
+spec: mixed
 implementation: partial
 verification: run
 runs: [20261224T091841182Z-8d04605096800be3, 20261225T013416138Z-019190344124babd, 20261225T013523150Z-827fd45088259cf1, 20261226T021038142Z-4f6f63f184d79533, 20261226T172253996Z-bb4661a55b278ea6]
 acceptance: not-recorded
 sharing: repo
-related: []
-contributors: [Võ Hoàng]
+related: [accounting.posting-traceability]
+contributors: [Võ Hoàng, Johnny Chu - Chu Hoàng Anh]
 ---
+
+<!-- [2027-01-01 05:46 PM Johnny Chu - Chu Hoàng Anh] OSFL-D — EVOLVE 0.10.0: cổng đối với nguồn ngoài POS (Kiot) hôm nay và ba quyết định 01/01/2027 chưa có mã -->
 
 # Silk — Store Day realtime: nhận chứng từ POS ngay ở ACC14, ghi sổ sau khi chốt ngày khớp
 
@@ -46,6 +48,11 @@ Chứng từ POS vào danh sách chờ ghi sổ ACC14 ngay khi phát sinh; kho, 
 | R14 | Dữ liệu muộn hoặc huỷ chứng từ của ngày đã ký ⇒ Kernel phát `ke-toan.store-day.late`, nghĩa vụ chuyển "cần kiểm lại" (giữ chữ ký, không đảo chứng từ, không mở kỳ) — mục R06 của tài liệu hội tụ | `packages/kernel/src/modules/store-day/gate.ts#storeDayOnCancel` |
 | R15 | Nghĩa vụ lõi `pos.close-day` do module POS khai, **tắt mặc định** (`bizcity.pos.close_day_enabled`; tắt ⇒ lõi báo "chưa đo"): mỗi cửa hàng × ngày một nghĩa vụ; ca còn mở (`POS-SHIFT-OPEN`) và mỗi ca chênh két khác 0 (`POS-CASH-DIFF`, không bù trừ giữa các ca) chặn ký; QR chưa về quá `bizcity.pos.qr_wait_hours` (`POS-QR-OVERDUE`) chặn, chưa quá thì chỉ báo (`POS-QR-WAITING`); ký cần `pos:close-day`, mở lại cần `pos:close-day-reopen`, hai quyền tách nhau | `docs/dac-ta-nghiep-vu/van-hanh-chuoi/BA-G3-1-DONG-NGAY-BAN-LAM-VIEC.md` §2, §6 |
 | R16 | "Hôm nay" của chốt ngày và của đơn QR là **ngày kinh doanh của cửa hàng** theo mốc cắt (`bizcity.pos.day_cutoff` / `day_cutoff_by_shop`, giờ +07:00 cố định), không phải ngày lịch: không chốt ngày kinh doanh chưa tới; việc cần làm chỉ đếm ngày kinh doanh đã qua; làm mới mã QR chỉ trong ngày kinh doanh của ngày bán. Mốc 04:00, lúc 01:30 ngày 15 ⇒ ngày 14; mốc 00:00 cùng giờ ⇒ ngày 15 (L2-H9, BL-30-HOI-TU §4) | `modules/pos/api/actions/chot-ngay.ts#chotNgayClose` |
+| R17 | **Mã hôm nay:** cổng chưa giữ chứng từ nào của Kiot. Ngoài bộ thử không nơi nào gọi `registerStoreDayScope`, mà chưa đăng ký thì cổng cho qua, không báo. Đăng ký bằng phạm vi có sẵn cũng chỉ nhận tiền tố `pos:`, mã `kiot.` vẫn qua | `packages/kernel/src/modules/store-day/gate.ts#inScope` · `apps/api/src/phan-he/ke-toan/dong-ngay/pham-vi.ts#posStoreDayScope` |
+| R18 | **Mã hôm nay:** chế độ duyệt của loại chứng từ xét **trước** cổng. Chứng từ chờ duyệt nằm `pending`, không có mã `SD-HOLD`. Chứng từ Kiot đang chờ là nhờ chế độ duyệt: kế toán bấm ghi thì sổ nhận ngay, dù ngày chưa chốt | `packages/kernel/src/modules/documents/document.service.ts#needsApproval` · `packages/kernel/src/modules/store-day/gate.ts#storeDayGate` |
+| R19 | **Đã duyệt 01/01/2027, chưa có mã (V2-D-2).** Nguồn đã khai có chốt ngày mà thiếu phạm vi hoặc cấu hình: giữ chờ và báo; quầy vẫn bán. Thay hành vi cho qua ở R17 đối với nguồn đã khai; nguồn chưa khai giữ như cũ | `docs/dac-ta-nghiep-vu/van-hanh-chuoi/STORE-DAY.md` §7 dòng 16 |
+| R20 | **Đã duyệt 01/01/2027, chưa có mã (V2-D-3).** Giờ cắt ngày của cửa hàng Kiot do Kiot giữ, gửi kèm bảng kê ngày; Kế toán thấy khác thì báo. R16 chỉ áp cho POS | `docs/dac-ta-nghiep-vu/van-hanh-chuoi/STORE-DAY.md` §7 dòng 17 |
+| R21 | **Đã duyệt 01/01/2027, chưa có mã (V2-D-4).** Thiếu đơn so với bảng kê thì không ai được chốt vượt. Đơn mất mạng đã khai lý do tính là "muộn" (theo R06), không phải "thiếu" | `docs/dac-ta-nghiep-vu/van-hanh-chuoi/STORE-DAY.md` §7 dòng 18 |
 
 ## Quyết định
 
@@ -66,8 +73,18 @@ Võ Hoàng tự quyết định ngày 24/12/2026 (sếp hoanganh8389 giao xử l
 ## Chưa quyết
 
 - Q06 — thời điểm bật L2-H2 (POS gửi ngay lúc bán): chờ sếp; đề xuất gộp cùng L1-H4 (D-SDRT-8).
+- Q08 (V2-D-1) — đơn chờ tiền QR có chờ chốt ngày mới vào sổ không. Chủ dự án đồng ý hướng "có" ngày 01/01/2027, **chờ kế toán trưởng ký**; ký xong mới sửa dòng 11 của `docs/dac-ta-nghiep-vu/van-hanh-chuoi/STORE-DAY.md` §7. Mã hôm nay: đơn có tiền thu nhỏ hơn tổng đơn được coi là ghi nợ và ghi ngay (`postsNowByPolicy`), nên khi bật cổng thì đơn chờ QR của Kiot, vốn không gửi phần QR trong tiền thu, cũng lọt.
 - Q07 — kế toán huỷ ở ACC14 chứng từ POS của ngày chưa đóng: hỏi Lane 1 (đề xuất Kernel chặn trong phạm vi cổng).
 
+
+## Việc phải đi cùng khi mở cho Kiot
+
+Thêm tiền tố `kiot.` một mình là chưa đủ và có thể làm chứng từ kẹt. Danh sách việc KT-MOI-D-1…7 và các ca thử: [trang 41 của Kiot](https://github.com/hoanganh8389/open-kiot/blob/main/docs/phases/P9-QUAN-TRI-CUA-HANG/41-CHUNG-TU-VA-NGAY-CUA-HANG.md) §3.4, §9. Ca của bán hàng, ca quầy ở sợi của Kiot: [retail.sale-receipt](https://github.com/hoanganh8389/open-kiot/blob/main/docs/silk/retail.sale-receipt.silk.md), [retail.shift-cash](https://github.com/hoanganh8389/open-kiot/blob/main/docs/silk/retail.shift-cash.silk.md). Đóng ca và khoá sổ ở Kiot không phải chốt ngày.
+
+Còn hai điểm hở, đọc mã mà suy ra, **chưa chạy thử**:
+
+- Chứng từ muộn ở chế độ duyệt dừng trước cổng (R18), nên ngày đã đóng không được đánh dấu cần kiểm lại như R14. Sau đó bấm ghi thì bị từ chối vì phải qua lần chuyển, mà lần chuyển đã cấp không có chứng từ này. Gỡ bằng cách mở lại rồi đóng lại ngày.
+- Hợp đồng nguồn bán lẻ (`docs/contracts/BIZCITY-RETAIL-SOURCE-v1.md`) còn là nháp. R19–R21 cần phần khai nguồn và bảng kê ngày của hợp đồng đó.
 
 ## Màn và mockup
 
@@ -91,9 +108,12 @@ Võ Hoàng tự quyết định ngày 24/12/2026 (sếp hoanganh8389 giao xử l
 - 2026-12-25: 0.7.0 (EVOLVE) — theo hội tụ của chủ dự án (L2-H7): R03 nguồn cổng Kernel (có mã, chưa bật), thêm R13 (một cơ chế qua nghĩa vụ lõi), R14 (huỷ / muộn ngày đã ký ⇒ kiểm lại); thêm Q06, Q07. <!-- [2026-12-25 04:44 PM Võ Hoàng] BH31 — L2-H7: theo hội tụ đóng ngày của chủ dự án (BL-30-HOI-TU-LANE-2.md, STORE-DAY §7 dòng 15) (đóng góp) -->
 - 2026-12-26: 0.8.0 (EVOLVE) — BA-G3-1 (L2-H3 + L2-H4) có mã @0de5348ae (PR #2802 vào `dev`, chưa lên `main`): thêm R15 (nghĩa vụ `pos.close-day` tắt mặc định, phát hiện ca mở / chênh két từng ca / QR quá giờ chờ, hai quyền ký và mở lại tách nhau); 8 ca BA-G3-1 cùng b1, b3, chốt ngày, BL-30 (run xanh `20261226T021038142Z-4f6f63f184d79533`). Chỗ hở: HT12 chưa gán được mục đích `approve` nên cửa hàng trưởng thật chưa ký được — chờ Lane 1. <!-- [2026-12-26 09:21 AM Võ Hoàng] BA-G3-1 — 0.8.0 (đóng góp) -->
 - 2026-12-27: 0.9.0 (EVOLVE) — L2-H9 phần còn lại có mã @300cd3a70: thêm R16 (chốt ngày, việc cần làm, làm mới mã QR theo ngày kinh doanh của cửa hàng); test `apps/api/test/l2-h9-ngay-kinh-doanh.test.ts` cùng bộ chốt ngày, BA-G3-1, BL-30, L1-C18/C20/C26, QR (run xanh `20261226T172253996Z-bb4661a55b278ea6`). Xác nhận QR tay (`order-qr-confirm.ts`) và hoá đơn chờ trễ chưa đổi: tệp thuộc dòng HT12-CHUAN, chờ nhường. <!-- [2026-12-27 12:55 AM Võ Hoàng] L2-H9 — 0.9.0 (đóng góp) -->
+- 2027-01-01: 0.10.0 (EVOLVE, hồi cứu phần R17, R18) — đọc lại cổng tại `d07c537ef`; #2658 và #2706 ghi NO-OP, hẹn nâng sợi sau. Thêm R19–R21 theo quyết định của chủ dự án 01/01/2027, Q08 chờ kế toán trưởng. Không đổi mã, không chạy thử; `verification` và `runs` giữ nguyên cho phần POS. <!-- [2027-01-01 05:46 PM Johnny Chu - Chu Hoàng Anh] OSFL-D — 0.10.0 -->
 
 ## Nguồn
 
+- `packages/kernel/src/modules/documents/document.service.ts`
+- `apps/api/src/phan-he/ke-toan/dong-ngay/pham-vi.ts`
 - `docs/dac-ta-nghiep-vu/van-hanh-chuoi/BL-30-HOI-TU-LANE-2.md`
 - `docs/dac-ta-nghiep-vu/van-hanh-chuoi/BA-G3-1-DONG-NGAY-BAN-LAM-VIEC.md`
 - `packages/kernel/src/modules/store-day/gate.ts`
