@@ -652,6 +652,25 @@ const countGate = (auth: AuthContext, op: 'create' | 'cancel'): void => {
 };
 /** Thao tác sinh / huỷ chứng từ điều chỉnh, chuyển kho cách ly, phiếu kế toán — còn đòi quyền của phiếu điều chỉnh kho; lưu nháp, xác minh thì không (PHAN-QUYEN bản thử). */
 const SINH_CHUNG_TU = new Set(['kho:stock-count-record', 'kho:stock-count-unrecord', 'kho:stock-count-decide', 'kho:stock-count-decide-cancel']);
+// [2027-01-01 09:53 AM Võ Hoàng] BL-23 — UAT67: lệnh ghi kiểm kê chỉ ghi ở chi nhánh mà ghế mang quyền ghi đó (ctx.branchScope), không mượn ghế chi nhánh khác (đóng góp)
+/**
+ * Chặn ghi ở chi nhánh nằm ngoài nơi của ghế mang quyền `permission`.
+ * Lệnh khai `seat: 'optional'`: gọi không kèm ghế thì lõi lấy quyền từ MỌI ghế của người đó và đặt `ctx.branchScope` = chi nhánh của các
+ * ghế có quyền này (gửi kèm ghế: chi nhánh của ghế đó); `null` = không giới hạn. Chi nhánh của lệnh = `branchCode` trong thân (lập, sửa)
+ * và chi nhánh của biên bản theo mã (sửa, ghi nhận, xác minh, quyết định…) — sửa đổi chi nhánh thì xét cả hai.
+ * Ném 403 FORBIDDEN (thiếu quyền tại chi nhánh đó, không phải BRANCH_OUT_OF_SCOPE). Chỉ đọc `stock_counts`, không ghi.
+ */
+async function requireSeatBranch(trx: Db, tenantId: string, scope: readonly string[] | null, permission: string, i: { id?: string | number; branchCode?: string }): Promise<void> {
+  if (!scope) return;
+  const places = new Set<string>();
+  if (i.branchCode) places.add(i.branchCode);
+  if (i.id != null) {
+    const r = (await sql<{ branch_code: string }>`SELECT branch_code FROM stock_counts WHERE tenant_id = ${tenantId} AND id = ${String(i.id)}::bigint`.execute(trx)).rows[0];
+    if (r) places.add(r.branch_code); // không thấy biên bản: để thân lệnh báo "không tìm thấy" như cũ
+  }
+  const outside = [...places].filter((c) => !scope.includes(c));
+  if (outside.length) throw Errors.forbidden(`Bạn không có quyền ${permission} tại chi nhánh ${outside.join(', ')} — ghế của bạn ở chi nhánh đó không có quyền này`);
+}
 const act = (id: string, title: string, method: 'POST' | 'PUT', path: string, input: z.ZodObject, permission: string, fn: (trx: Db, auth: AuthContext, i: never) => Promise<unknown>) =>
   defineAction({
     // [2026-11-13 05:30 PM kiennt] PHAN-QUYEN — bản thử: mỗi lệnh kiểm kê gác theo thao tác của màn KHO02 (đóng góp)
@@ -661,6 +680,8 @@ const act = (id: string, title: string, method: 'POST' | 'PUT', path: string, in
     evidence: { objectType: 'stock_count', objectId: (i: { id?: string | number; docNo?: string }) => String(i.id ?? i.docNo ?? 'new') },
     handler: async (ctx, i) => {
       await workspaceWhere(ctx, perm(permission), { branch: 'branch_id' });
+      // [2027-01-01 09:53 AM Võ Hoàng] BL-23 — UAT67: workspaceWhere ở trên chỉ đánh dấu đã lọc nơi (kết quả không dùng); nơi ghi xét thật ở đây (đóng góp)
+      await requireSeatBranch(ctx.data.tx, ctx.legacyAuth.tenantId, ctx.branchScope, perm(permission), i as { id?: string | number; branchCode?: string });
       if (SINH_CHUNG_TU.has(permission)) countGate(ctx.legacyAuth, permission === 'kho:stock-count-unrecord' || permission === 'kho:stock-count-decide-cancel' ? 'cancel' : 'create');
       return fn(ctx.data.tx, ctx.legacyAuth, i as never);
     },
