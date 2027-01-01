@@ -4,7 +4,7 @@ id: sales.pos-store-day-realtime
 title: Store Day realtime — nhận chứng từ POS ngay ở ACC14, ghi sổ sau khi chốt ngày khớp; phạm vi nguồn ngoài POS
 intent: Chứng từ POS vào danh sách chờ ghi sổ ACC14 ngay khi phát sinh; kho, doanh thu, công nợ quản trị cập nhật ngay; cuối ngày Store Day kiểm khớp, cửa hàng trưởng đóng ngày và khoá tập chứng từ, Kernel mới ghi Nợ/Có hàng loạt.
 keywords: [Kiot, nguồn bán lẻ, cổng chốt ngày, giờ cắt ngày, bảng kê ngày, store day gate, retail source, Store Day, chốt ngày, BH31, ACC14, chờ ghi sổ, ghi sổ cuối ngày, cổng ghi sổ, POS, realtime]
-version: 0.10.0
+version: 0.10.1
 language: vi
 repo: hoanganh8389/open-ketoan
 commit: 6ebfa3d6881574eb9cec942f63bafbe320756f9e
@@ -12,7 +12,7 @@ updated: 2027-01-01
 origin: native
 spec: mixed
 implementation: partial
-verification: run
+verification: reported
 runs: [20261224T091841182Z-8d04605096800be3, 20261225T013416138Z-019190344124babd, 20261225T013523150Z-827fd45088259cf1, 20261226T021038142Z-4f6f63f184d79533, 20261226T172253996Z-bb4661a55b278ea6]
 acceptance: not-recorded
 sharing: repo
@@ -98,6 +98,7 @@ Còn hai điểm hở, đọc mã mà suy ra, **chưa chạy thử**:
 
 ## Lịch sử
 
+- 2027-01-01: 0.10.1 — `verification` hạ từ `run` xuống `reported`: các lượt chạy 24–26/12 có trước khi `chot-ngay.ts` và `order.ts` đổi, và không lượt nào thử R17–R21. Mã lượt giữ lại làm lịch sử. Luật không đổi. <!-- [2027-01-01 07:21 PM Johnny Chu - Chu Hoàng Anh] OSFL-F — sửa theo lượt soát độc lập -->
 - 2026-12-24: tạo nháp (native) cùng bản đồ S0 @d65170e1a; chưa có mã thực thi cổng, chưa nghiệm thu.
 - 2026-12-24: 0.2.0 (EVOLVE) — chốt D-SDRT-1…6, thêm phiếu NT-BH-141; chưa có mã, chưa nghiệm thu.
 - 2026-12-24: 0.3.0 (EVOLVE) — sửa D-SDRT-2 cho khớp chốt của chủ dự án (bill đến muộn ghi ngay + kiểm lại), thêm R08 / D-SDRT-8 (một cờ, bước 2 chờ API đăng ký BL-30).
