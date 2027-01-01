@@ -669,6 +669,7 @@ async function requireSeatBranch(trx: Db, tenantId: string, scope: readonly stri
     if (r) places.add(r.branch_code); // không thấy biên bản: để thân lệnh báo "không tìm thấy" như cũ
   }
   const outside = [...places].filter((c) => !scope.includes(c));
+  // i18n: miễn — câu lỗi máy chủ trả (API tiếng Việt cố định, như mọi câu lỗi khác của tệp này)
   if (outside.length) throw Errors.forbidden(`Bạn không có quyền ${permission} tại chi nhánh ${outside.join(', ')} — ghế của bạn ở chi nhánh đó không có quyền này`);
 }
 const act = (id: string, title: string, method: 'POST' | 'PUT', path: string, input: z.ZodObject, permission: string, fn: (trx: Db, auth: AuthContext, i: never) => Promise<unknown>) =>
