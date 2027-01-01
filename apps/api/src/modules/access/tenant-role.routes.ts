@@ -89,6 +89,11 @@ export async function tenantRoleReadRoutes(app: FastifyInstance): Promise<void> 
   // [2026-12-26 02:18 PM Nguyễn Văn Thủy] HT12-CHUAN — tệp nền đổi derived → permissions, bỏ baseRole (đóng góp)
     handler: async () => ok(vaiTroNen().map(({ permissions: _p, ...v }) => v)),
   });
+  // [2026-12-31 06:54 PM Johnny Chu - Chu Hoàng Anh] VAI-TRO-NEN-DUYET — bản cập nhật chờ áp dụng, HT12 hiện trước khi người có quyền bấm
+  r.get('/api/v1/roles/vai-tro-nen/xem-truoc', {
+    preHandler: admin, schema: { tags, summary: 'Xem trước bản cập nhật vai trò nền: mỗi vai thêm / bớt quyền gì, mấy người giữ (không ghi)' },
+    handler: async (req) => ok(await tenantRoleService.xemTruocNen(authOf(req))),
+  });
   registerActions([roleCreateLegacy, roleUpdateLegacy, rolesCreateAction, rolesUpdateAction, rolesGetAction]);
 }
 
@@ -119,14 +124,15 @@ const roleUpdateLegacy: AnyActionDef = defineAction({
 const dongBoNen: AnyActionDef = defineAction({
     id: 'core.role.base-sync', title: 'Cập nhật vai trò nền theo chuẩn', tags,
     permission: 'users:write', effect: 'write', seat: 'optional', sideEffects: ['settings'], idempotency: 'natural',
-    input: z.object({}), output: anyOut,
+    // [2026-12-31 06:54 PM Johnny Chu - Chu Hoàng Anh] VAI-TRO-NEN-DUYET — bắt buộc lý do và dấu của bản đã xem trước
+    input: z.object({ dau: z.string().length(32), reason: tenantRuleRemoveSchema.shape.reason, confirmPassword: z.string().min(1).max(200).optional() }).strict(), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/roles/vai-tro-nen/dong-bo' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'tenant_role' },
     // [2026-12-26 11:35 AM Nguyễn Văn Thủy] HT12-CHUAN — khai ghế (SC-ACT-3) thì phải lọc nơi: việc cả đơn vị nên cần quyền toàn đơn vị (đóng góp)
-    handler: async (ctx) => {
+    handler: async (ctx, input) => {
       await workspaceWhere(ctx, 'users:write', { branch: 'branch_id' });
       if (!ctx.legacyAuth.permissions.has('users:write')) throw Errors.forbidden('Cập nhật vai trò nền là việc của cả đơn vị — cần quyền quản trị người dùng toàn đơn vị');
-      return tenantRoleService.dongBoNenIn(ctx.data.tx, ctx.legacyAuth);
+      return tenantRoleService.dongBoNenIn(ctx.data.tx, ctx.legacyAuth, input);
     },
 });
 
