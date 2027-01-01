@@ -69,7 +69,7 @@
 | [S044-37](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L47) | PHASE-044 | tong-hop · cong-no | G24 — chi phí nhân sự / doanh thu; tách phiếu nộp đoàn phí (Q044-10); chỉ tiêu [23], [36], [45] | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-38](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L48) | PHASE-044 | tong-hop · cong-no | B12 — nối chấm công POS (tgstimeattendance → bridge → nhân sự): màn Chấm công POS, Lấy công từ POS ở NSU06; t… | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S047-25](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L37) | PHASE-047 | — | i18n: thành phần chung (components, layout, ui-kit) hết chữ thẳng: 1 453 chỗ ở app | P1 | H-Joyy (s047-view) · `feat/s047-25-lat-2` |
-| [S047-49](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L61) | PHASE-047 | — | SUC-05 — DOCUMENT: một phiếu thử (mua / bán / quỹ) sang document-kit + LineGrid; chuyển trạng thái chứng từ d… | P2 | hoanganh8389 (phiên Claude, s047; nhận từ Võ Hoàng) · `lane1/s047-49` |
+| [S047-49](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L61) | PHASE-047 | — | SUC-05 — DOCUMENT: một phiếu thử (mua / bán / quỹ) sang document-kit + LineGrid; chuyển trạng thái chứng từ d… | P2 | Võ Hoàng · `feat/s047-49-lat-5` |
 
 ## Chờ merge (0)
 
