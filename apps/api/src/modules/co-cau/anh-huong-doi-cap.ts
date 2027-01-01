@@ -88,7 +88,7 @@ export async function anhHuongDoiCap(trx: Db, auth: AuthContext, code: string, i
       SELECT a.id::text FROM branches n JOIN branches a ON a.tenant_id = n.tenant_id AND (a.id = n.id OR left(n.unit_path, length(a.unit_path) + 1) = a.unit_path || '/')
        WHERE n.id = ${id}`.execute(trx)).rows.map((r) => r.id) : [];
     const cu = new Set(await toTien(chaTruoc.id)), moi = new Set(await toTien(chaSau.id));
-    // [2027-01-01 01:35 AM Johnny Chu - Chu Hoàng Anh] CORE-0.9.19 L-347 — lõi 0043 đổi scope_id / seat_scope_id thành text: so chữ với chữ, mảng id gửi dạng text[] (đúng cả trên lõi 0.9.18 lẫn 0.9.19)
+    // [2027-01-01 01:35 AM Johnny Chu - Chu Hoàng Anh] CORE-0.9.19-L-347 — lõi 0043 đổi scope_id / seat_scope_id thành text: so chữ với chữ, mảng id gửi dạng text[] (đúng cả trên lõi 0.9.18 lẫn 0.9.19)
     const ai = async (nut: string[]) => nut.length ? (await sql<Ng>`
       SELECT DISTINCT a.user_id::text AS "userId", COALESCE(NULLIF(u.full_name, ''), u.email, a.user_id::text) AS ten,
              COALESCE(tr.label, a.role) AS "vaiTro", n.code AS vung

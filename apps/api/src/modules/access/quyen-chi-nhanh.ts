@@ -759,7 +759,7 @@ export async function gheCuaToi(tenantId: string, userId: string): Promise<{ hom
            (extract(epoch FROM least(${nuaDemVN(sql`a.valid_to + 1`)}, ${denLuc})) * 1000)::float8 AS den_ms
       FROM user_role_assignments a
       LEFT JOIN tenant_roles r ON r.id = a.tenant_role_id AND r.tenant_id = a.tenant_id
-      -- [2027-01-01 01:35 AM Johnny Chu - Chu Hoàng Anh] CORE-0.9.19 L-347 — lõi 0043 đổi scope_id thành text: so chữ với chữ (đúng cả trên lõi 0.9.18 lẫn 0.9.19)
+      -- [2027-01-01 01:35 AM Johnny Chu - Chu Hoàng Anh] CORE-0.9.19-L-347 — lõi 0043 đổi scope_id thành text: so chữ với chữ (đúng cả trên lõi 0.9.18 lẫn 0.9.19)
       LEFT JOIN branches b ON a.scope_type IN ('branch', 'org_unit') AND b.tenant_id = a.tenant_id AND b.id::text = a.scope_id::text
       LEFT JOIN warehouses w ON a.scope_type = 'warehouse' AND w.tenant_id = a.tenant_id AND w.id::text = a.scope_id::text
       LEFT JOIN branches wb ON wb.tenant_id = w.tenant_id AND wb.id = w.branch_id

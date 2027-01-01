@@ -1,5 +1,5 @@
 -- [2027-01-01 02:13 AM Johnny Chu - Chu Hoàng Anh] HT — duyệt migration 0282 trigger chặn xoá / ngừng đơn vị so phạm vi bằng chữ (chủ dự án duyệt 2027-01-01, "đồng ý cách a")
--- [2027-01-01 02:13 AM Johnny Chu - Chu Hoàng Anh] CORE-0.9.19 L-347 — lõi 0043 đổi user_role_assignments.scope_id thành text: trigger so phạm vi bằng chữ
+-- [2027-01-01 02:13 AM Johnny Chu - Chu Hoàng Anh] CORE-0.9.19-L-347 — lõi 0043 đổi user_role_assignments.scope_id thành text: trigger so phạm vi bằng chữ
 -- =============================================================================
 -- 0282 Trigger chặn xoá / ngừng dùng đơn vị còn lần gán vai trò theo đơn vị (0174) so phạm vi bằng chữ
 --   Lõi Open Backend 0.9.19, migration 0043: user_role_assignments.scope_id đổi bigint → text (id đơn vị của cây có thể là ULID chữ).
