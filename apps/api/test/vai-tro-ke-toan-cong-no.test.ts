@@ -131,24 +131,31 @@ describe('Câu 7 đã chốt — người lập không tự duyệt', () => {
   });
 });
 
-describe('Hiện trạng chờ BA quyết — không phải mong đợi đã duyệt', () => {
-  it('câu 1: giữ vai trò toàn đơn vị thì thêm, đổi tên được chi nhánh; ở một chi nhánh thì không', async () => {
-    expect((await as('congNoToan', 'POST', '/api/v1/branches', { code: 'CN09', name: 'Chi nhánh 09' })).status).toBe(201);
-    expect((await as('congNoToan', 'PATCH', '/api/v1/branches/CN09', { name: 'Đổi tên' })).status).toBe(200);
-    expect((await as('congNoA', 'POST', '/api/v1/branches', { code: 'CN08', name: 'Chi nhánh 08' })).status).toBe(403);
+// [2027-01-01 10:12 AM Johnny Chu - Chu Hoàng Anh] QUYEN-CONG-NO-GON — câu 1, 2 đã chốt 01/01/2027: ba ca hiện trạng "ghi được danh mục chung" đổi thành luật chặn
+describe('Câu 1, 2 đã chốt — Kế toán công nợ không ghi danh mục chung', () => {
+  it('câu 1: không thêm, sửa, xoá chi nhánh, kể cả khi giữ vai trò toàn đơn vị', async () => {
+    for (const ai of ['congNoToan', 'congNoA']) {
+      expect((await as(ai, 'POST', '/api/v1/branches', { code: 'CN09', name: 'Chi nhánh 09' })).status).toBe(403);
+      expect((await as(ai, 'PATCH', '/api/v1/branches/CN01', { name: 'Đổi tên' })).status).toBe(403);
+      expect((await call(ctx, 'DELETE', '/api/v1/branches/CN01', undefined, { authorization: `Bearer ${tok[ai]}` })).status).toBe(403);
+    }
   });
 
-  it('câu 1: ở một chi nhánh vẫn lập được thẻ tài sản của chi nhánh đó', async () => {
+  it('câu 1: không lập được thẻ tài sản, không sinh thẻ', async () => {
     const the = { code: 'TS-CN', name: 'Thẻ thử', kind: 'fixed_asset', branchCode: 'CN01', originalCost: 50_000_000, usefulLifeMonths: 60,
       inServiceDate: '2026-12-01', startDate: '2026-12-01', assetAccount: '2111', depreciationAccount: '2141', expenseAccount: '6424' };
-    expect((await as('congNoA', 'POST', '/api/v1/assets', the)).status).toBe(201);
+    for (const ai of ['congNoToan', 'congNoA']) expect((await as(ai, 'POST', '/api/v1/assets', the)).status).toBe(403);
+    // Cùng thân dữ liệu, người có quyền vẫn lập được: 403 ở trên là do quyền, không do dữ liệu sai.
+    expect((await chu('POST', '/api/v1/assets', the)).status).toBe(201);
   });
 
-  it('câu 2: giữ vai trò toàn đơn vị thì thêm được nhà cung cấp; ở một chi nhánh thì không', async () => {
-    expect((await as('congNoToan', 'PUT', '/api/v1/partners/NCC-MOI', { name: 'NCC mới', kind: 'supplier' })).status).toBe(200);
-    expect((await as('congNoA', 'PUT', '/api/v1/partners/NCC-MOI2', { name: 'NCC mới 2', kind: 'supplier' })).status).toBe(403);
+  it('câu 2: không thêm được nhà cung cấp, vẫn đọc được danh sách', async () => {
+    for (const ai of ['congNoToan', 'congNoA']) expect((await as(ai, 'PUT', '/api/v1/partners/NCC-MOI', { name: 'NCC mới', kind: 'supplier' })).status).toBe(403);
+    expect((await as('congNoToan', 'GET', '/api/v1/partners')).status).toBe(200);
   });
+});
 
+describe('Hiện trạng chờ BA quyết — không phải mong đợi đã duyệt', () => {
   it('câu 3, 4: không nhập được hoá đơn đầu vào, không lập được yêu cầu thanh toán', async () => {
     const hoaDon = { partnerCode: 'NCC-CN', form: '1', series: 'C26TCN', no: '1', date: '2026-12-10', sellerTaxCode: '0101234567', totalBeforeTax: 1_000_000, totalTax: 80_000, total: 1_080_000, source: 'excel',
       lines: [{ nccSku: 'x', nccName: 'x', nccUnit: 'LON', qty: 10, price: 100_000, amount: 1_000_000, taxRate: 8, taxAmount: 80_000 }] };

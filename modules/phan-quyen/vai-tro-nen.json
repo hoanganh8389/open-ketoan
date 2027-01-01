@@ -553,7 +553,6 @@
     "Quỹ"
    ],
    "permissions": [
-    "catalog:write",
     "he-thong:account-read",
     "he-thong:bank-account-read",
     "ke-toan:debt-confirmation-read",
