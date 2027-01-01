@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 36
+      "count": 35
     },
     {
       "key": "merging",
@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 101
+      "count": 102
     },
     {
       "key": "paused",
@@ -12973,14 +12973,8 @@
       "title": "SUC-05 — DOCUMENT: một phiếu thử (mua / bán / quỹ) sang document-kit + LineGrid; chuyển trạng thái chứng từ do nguồn lệnh quyết, giao diện không tự suy (C); lõ…",
       "priority": "P2",
       "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "Võ Hoàng",
-        "branch": "feat/s047-49-lat-5",
-        "state": "đang làm",
-        "since": "2027-01-01",
-        "dot": "PHASE-047 · S047-49 lát 5 — lát 5: thay ruột khung chứng từ chung sang document-kit của lõi, MH11 n…"
-      },
+      "column": "partial",
+      "claim": null,
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
