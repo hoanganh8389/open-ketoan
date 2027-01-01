@@ -15,7 +15,7 @@
  *   Đơn vị     bật / tắt (HT12 › Quy trình duyệt) — chính sách APPROVAL_FLOW.<LOẠI>, params { on, levels{ key: bool } }.
  *   Ai duyệt   người có quyền của cấp tại chi nhánh phiếu (vai trò được tích dòng đó) — không cấu hình người / bộ phận.
  *   Vết        [{ step: 'submit' | 'edit' | <mã cấp>, by, at }] lưu trên phiếu.
- *   API        GET /api/v1/approval-flows · PUT /api/v1/approval-flows/:type { on, levels, amounts, reason } · GET /api/v1/approval-flows/people?permission=
+ *   API        GET /api/v1/approval-flows · PUT /api/v1/approval-flows/:type { on, levels, amounts, selfApprove, reason } · GET /api/v1/approval-flows/people?permission=
  * ============================================================================================================================
  */
 import { z } from 'zod';
@@ -42,8 +42,13 @@ export interface Flow {
   submit: { label: string; permission: string };
   levels: FlowLevel[];
   final: FlowFinal;
+  // [2026-12-31 10:20 PM Johnny Chu - Chu Hoàng Anh] NGUOI-LAP-KHONG-DUYET — chỉ có ở loại chứng từ máy chủ chặn người lập tự duyệt
+  /** true = đơn vị cho người lập / người sửa cuối tự duyệt; false = chặn (mặc định); không có = loại này không áp luật. */
+  selfApprove?: boolean;
 }
-type Decl = Omit<Flow, 'on' | 'saved' | 'levels'> & { levels: Omit<FlowLevel, 'on'>[] };
+/** Loại chứng từ chặn người lập tự duyệt (thi hành ở phan-he/mua-hang/nguoi-lap.ts). Hợp đồng, chính sách mua có luật riêng. */
+const CHAN_TU_DUYET = new Set(['mua-hang.order', 'mua-hang.receipt', 'mua-hang.cost', 'mua-hang.return', 'mua-hang.exchange', 'mua-hang.rebate']);
+type Decl = Omit<Flow, 'on' | 'saved' | 'levels' | 'selfApprove'> & { levels: Omit<FlowLevel, 'on'>[] };
 
 const labelOf = (permission: string, fallback: string) => permissionDef(permission)?.label ?? fallback;
 let cache: Map<string, Decl> | null = null;
@@ -82,7 +87,7 @@ export async function resolveFlow(trx: Db, tenantId: string, type: string): Prom
   const s = await savedSwitch(trx, tenantId, type);
   const on = s ? s.on : d.defaultOn;
   // [2026-12-30 03:31 PM Johnny Chu - Chu Hoàng Anh] APPROVAL-FLOW — hạn mức đơn vị đã sửa thắng giá trị khởi tạo (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
-  return { ...d, on, saved: !!s, levels: d.levels.map((l) => {
+  return { ...d, on, saved: !!s, ...(CHAN_TU_DUYET.has(type) ? { selfApprove: s?.selfApprove ?? false } : {}), levels: d.levels.map((l) => {
     const { minAmount: goc, ...rest } = l;
     const min = s?.amounts?.[l.key] ?? goc;
     return { ...rest, on: s?.levels[l.key] ?? true, ...(min ? { minAmount: min } : {}), ...(goc ? { defaultMinAmount: goc } : {}) };
@@ -167,7 +172,7 @@ export const approvalFlowActions = [
     description: 'Lưu bật / tắt quy trình và từng cấp của một loại chứng từ (approval.lifecycle@1, mã APPROVAL_FLOW.<LOẠI>). Các cấp khai trong code, không thêm / bớt ở đây.',
     permission: 'settings:write', effect: 'write', seat: 'optional', sideEffects: ['settings'], idempotency: 'natural',
     input: z.object({ type: z.string().trim().min(1).max(60), on: z.boolean(), levels: z.record(z.string(), z.boolean()).default({}),
-      amounts: z.record(z.string(), z.number().int().min(0).max(1e15)).default({}), reason: z.string().trim().min(3, 'Ghi lý do thay đổi').max(500) }),
+      amounts: z.record(z.string(), z.number().int().min(0).max(1e15)).default({}), selfApprove: z.boolean().optional(), reason: z.string().trim().min(3, 'Ghi lý do thay đổi').max(500) }),
     output: z.record(z.string(), z.unknown()),
     expose: { http: { method: 'PUT', path: '/api/v1/approval-flows/:type' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'policy', objectId: (input) => flowPolicyKey(input.type) },
@@ -180,8 +185,11 @@ export const approvalFlowActions = [
       const la = [...Object.keys(input.levels), ...Object.keys(input.amounts)].filter((k) => !d.levels.some((l) => l.key === k));
       if (la.length) throw Errors.validation(`${d.label} không có cấp ${la.join(', ')}`);
       const cu = await resolveFlow(ctx.data.tx, ctx.tenant.id, input.type);
+      // [2026-12-31 10:20 PM Johnny Chu - Chu Hoàng Anh] NGUOI-LAP-KHONG-DUYET — không gửi ⇒ giữ như đang lưu
+      if (input.selfApprove !== undefined && cu.selfApprove === undefined) throw Errors.validation(`${d.label} không có cài đặt người lập tự duyệt`);
+      const selfApprove = input.selfApprove ?? cu.selfApprove;
       const amounts = Object.fromEntries(d.levels.flatMap((l) => { const v = input.amounts[l.key] ?? cu.levels.find((x) => x.key === l.key)?.minAmount ?? 0; return v !== (l.minAmount ?? 0) ? [[l.key, v]] : []; }));
-      const params: ApprovalLifecycleParams = { on: input.on, levels: Object.fromEntries(d.levels.map((l) => [l.key, input.levels[l.key] ?? true])), ...(Object.keys(amounts).length ? { amounts } : {}) };
+      const params: ApprovalLifecycleParams = { on: input.on, levels: Object.fromEntries(d.levels.map((l) => [l.key, input.levels[l.key] ?? true])), ...(Object.keys(amounts).length ? { amounts } : {}), ...(selfApprove ? { selfApprove } : {}) };
       await publishPolicy(ctx.data.tx, { tenantId: ctx.tenant.id, actor: ctx.legacyAuth.actor }, {
         key: flowPolicyKey(input.type), ruleContract: approvalLifecycle.id, params, effectiveFrom: settingsToday(), reason: input.reason,
       });

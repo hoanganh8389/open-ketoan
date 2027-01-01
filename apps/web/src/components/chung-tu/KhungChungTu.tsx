@@ -15,6 +15,10 @@
  * Tên theo `document-kit` của @bizcity/web-shell (lát 5 của S047-49 thay ruột sang lõi, chữ ký ở đây giữ nguyên):
  *   KhungChungTu ≈ khung làm việc · ChungTuHeader ≈ DocumentHeader · ChungTuFieldGroup ≈ FieldGroup · ChungTuTabs ≈ DocumentTabs
  *   ChungTuSummary ≈ DocumentSummary · footer (ChanChungTu) ≈ DocumentActionBar. AttachmentPanel: chưa hiện (NT-BH-136 mục 3).
+ * [2027-01-01 09:55 AM Võ Hoàng] S047-49 — lát 5 (lõi 0.9.18): chân (`ChanChungTu`) giải lệnh bằng mô hình lệnh của lõi (`ActionDef` + `resolveActions`,
+ *   bộ não của DocumentActionBar); dòng tổng (`DongTong`) theo khuôn `SummaryLine` của document-kit. Phần vẽ (DocumentHeader / FieldGroup / DocumentTabs /
+ *   DocumentSummary / DocumentActionBar) chưa thay được: lõi vẽ DOM riêng (`header.bz-doc-head`, `fieldset.bz-doc-group`, thẻ giữ khung thẻ, `dl`, `footer.bz-doc-actions`)
+ *   không có chỗ cắm lớp / cách vẽ, nên thay là đổi DOM của MH11 — đề xuất chỗ cắm ở lõi, chưa vá lõi (đóng góp)
  *
  * Trợ lý: gắn vào thanh mép phải như MH11 (`useOGanThem`, NT-MH-052). `side` (cột Trợ lý trong thân) chỉ còn cho lớp chuyển
  * `KhungPhieu` / `DocSheet` của module — DOM giữ y như trước để màn module không đổi.
@@ -33,6 +37,7 @@ import { HelpDrawer } from '@/components/HelpDrawer';
 import { modalHelpKey } from '@/components/ui';
 import { useT } from '@bizcity/web-shell/i18n';
 import { num } from '@/lib/format';
+import type { SummaryLine } from '@bizcity/web-shell/document-kit';
 import '../phieu-hang/khung-phieu.css';
 import './khung-chung-tu.css';
 
@@ -314,8 +319,11 @@ export function ChungTuFieldGroup({ cot, children }: { cot: 1 | 2 | 3; children:
   return <div className={`cx-cot cx-c${cot}`}>{children}</div>;
 }
 
-/** Một dòng của khối tổng — số do màn đã định dạng (khung không tính tiền). */
-export interface DongTong { key: string; label: ReactNode; value: ReactNode; strong?: boolean; title?: string }
+/**
+ * Một dòng của khối tổng — số do màn đã định dạng (khung không tính tiền).
+ * [2027-01-01 09:55 AM Võ Hoàng] S047-49 — lát 5: theo khuôn `SummaryLine` của document-kit (key, strong); nhãn / giá trị nhận ReactNode vì màn đã định dạng (đóng góp)
+ */
+export interface DongTong extends Omit<SummaryLine, 'label' | 'value'> { label: ReactNode; value: ReactNode; title?: string }
 
 /** Khối tổng dưới lưới (≈ DocumentSummary), như khối tổng của MH11. */
 export function ChungTuSummary({ lines }: { lines: DongTong[] }) {
