@@ -1,0 +1,67 @@
+{
+  "schema_version": "bizcity_native_intake_start@1",
+  "task_id": "OSFL-D",
+  "ref": "quyết định chủ dự án 01/01/2027; PR #3016 #3019 #3028 #2658",
+  "target_branch": "main",
+  "base_sha": "d07c537ef8ea2d7d37b1f2623d2e57fdbf9f0714",
+  "discovery": [
+    {
+      "op": "silk.find",
+      "query": "giữ chứng từ nguồn bán lẻ tới khi chốt ngày; voucher đổi điểm là thanh toán; giá gốc trước thuế; người lập không tự duyệt",
+      "status": "NOT_FOUND",
+      "ids": [],
+      "result_digest": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "at": "2027-01-01T10:43:58.456Z"
+    },
+    {
+      "op": "silk.dupes",
+      "query": "giữ chứng từ nguồn bán lẻ tới khi chốt ngày; voucher đổi điểm là thanh toán; giá gốc trước thuế; người lập không tự duyệt",
+      "status": "OK",
+      "ids": [],
+      "result_digest": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "at": "2027-01-01T10:43:58.456Z"
+    },
+    {
+      "op": "library.search",
+      "query": "giữ chứng từ nguồn bán lẻ tới khi chốt ngày; voucher đổi điểm là thanh toán; giá gốc trước thuế; người lập không tự duyệt",
+      "status": "NOT_FOUND",
+      "ids": [],
+      "result_digest": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "at": "2027-01-01T10:43:58.456Z"
+    }
+  ],
+  "initial_decision": {
+    "decision": "EVOLVE",
+    "ids": []
+  },
+  "asset_decisions": [
+    {
+      "id": "sales.pos-store-day-realtime",
+      "decision": "EVOLVE"
+    },
+    {
+      "id": "loyalty.sale-doc-points",
+      "decision": "EVOLVE"
+    },
+    {
+      "id": "pricing.fixed-selling-price",
+      "decision": "EVOLVE"
+    },
+    {
+      "id": "sales.pos-line-money",
+      "decision": "EVOLVE"
+    },
+    {
+      "id": "sales.no-invoice-lines",
+      "decision": "EVOLVE"
+    },
+    {
+      "id": "trust.action-authorization",
+      "decision": "EVOLVE"
+    },
+    {
+      "id": "purchasing.document-approval",
+      "decision": "CREATE"
+    }
+  ]
+}
