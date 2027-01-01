@@ -19,6 +19,11 @@ export const messages = {
     'nen.rui_ro': 'rủi ro cao',
     'nen.ghi_chu': 'Người đang giữ vai trò được thêm hoặc mất quyền ngay khi áp dụng. Vai trò biến thể và luật Cấm không đổi.',
     'menu.group': 'Phân quyền',
+    // [2026-12-31 10:20 PM Johnny Chu - Chu Hoàng Anh] NGUOI-LAP-KHONG-DUYET — công tắc cho người lập tự duyệt
+    'tu_duyet.nhan': 'Người lập được tự duyệt',
+    'tu_duyet.goi_y': 'Tắt: người lập và người sửa cuối phải nhờ người khác duyệt. Chỉ bật khi đơn vị có một người vừa lập vừa duyệt',
+    'tu_duyet.bat': 'Cho người lập tự duyệt: {loai}',
+    'tu_duyet.tat': 'Chặn người lập tự duyệt: {loai}',
     'menu.editor': 'Quản lý người dùng',
     // [2026-12-30 10:51 PM Johnny Chu - Chu Hoàng Anh] HT12-NHAP-COT
     'nhap.nut_goi_y': 'Chọn tệp Xuất Excel đã tích: điền tick theo cột của vai trò này, tệp nhiều vai trò thì hỏi lấy cột nào. Xem lại rồi Lưu',
@@ -42,6 +47,10 @@ export const messages = {
     'nen.rui_ro': 'high risk',
     'nen.ghi_chu': 'Holders gain or lose these permissions as soon as you apply. Custom roles and Deny rules do not change.',
     'menu.group': 'Permissions',
+    'tu_duyet.nhan': 'Creator may approve',
+    'tu_duyet.goi_y': 'Off: the creator and the last editor need someone else to approve. Turn on only when one person both creates and approves',
+    'tu_duyet.bat': 'Let creators approve their own: {loai}',
+    'tu_duyet.tat': 'Stop creators approving their own: {loai}',
     'menu.editor': 'User management',
     'nhap.nut_goi_y': 'Choose a ticked Excel export: fills the ticks from this role’s column, or asks which column when the file has several roles. Review, then Save',
     'nhap.khong_doc_duoc': 'No readable cell in the file',

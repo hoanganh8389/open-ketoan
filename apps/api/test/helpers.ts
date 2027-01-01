@@ -83,6 +83,11 @@ export async function setupTenant(): Promise<TestCtx> {
   for (const type of ['mua-hang.receipt', 'phieu-ban.doc']) {
     await app.inject({ method: 'PUT', url: `/api/v1/approval-flows/${type}`, payload: { type, on: false, levels: {}, reason: 'Phép thử nghiệp vụ cũ duyệt thẳng' }, headers: { authorization: `Bearer ${token}`, 'idempotency-key': `setup-${type}-${suffix}` } });
   }
+  // [2026-12-31 10:20 PM Johnny Chu - Chu Hoàng Anh] NGUOI-LAP-KHONG-DUYET — phép thử nghiệp vụ mua cũ dùng một người vừa lập vừa duyệt → cho phép tự duyệt; mặc định CHẶN kiểm riêng ở nguoi-lap-khong-duyet.test.ts
+  for (const type of ['order', 'receipt', 'cost', 'return', 'exchange', 'rebate'].map((k) => `mua-hang.${k}`)) {
+    const r = await app.inject({ method: 'PUT', url: `/api/v1/approval-flows/${type}`, payload: { type, on: false, levels: {}, selfApprove: true, reason: 'Phép thử nghiệp vụ cũ một người' }, headers: { authorization: `Bearer ${token}`, 'idempotency-key': `setup-tu-duyet-${type}-${suffix}` } });
+    if (r.statusCode >= 300) throw new Error(`Không đặt được quy trình ${type}: ${r.body}`);
+  }
   const { db } = await import('../src/db/client.js');
   await sql`UPDATE tenants SET settings = coalesce(settings, '{}'::jsonb) || jsonb_build_object('pos', coalesce(settings->'pos', '{}'::jsonb) || '{"posting_mode": "ngay"}'::jsonb)
              WHERE code = ${tenantCode}`.execute(db);
