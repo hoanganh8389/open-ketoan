@@ -88,11 +88,12 @@ export async function anhHuongDoiCap(trx: Db, auth: AuthContext, code: string, i
       SELECT a.id::text FROM branches n JOIN branches a ON a.tenant_id = n.tenant_id AND (a.id = n.id OR left(n.unit_path, length(a.unit_path) + 1) = a.unit_path || '/')
        WHERE n.id = ${id}`.execute(trx)).rows.map((r) => r.id) : [];
     const cu = new Set(await toTien(chaTruoc.id)), moi = new Set(await toTien(chaSau.id));
+    // [2027-01-01 01:35 AM Johnny Chu - Chu Hoàng Anh] CORE-0.9.19-L-347 — lõi 0043 đổi scope_id / seat_scope_id thành text: so chữ với chữ, mảng id gửi dạng text[] (đúng cả trên lõi 0.9.18 lẫn 0.9.19)
     const ai = async (nut: string[]) => nut.length ? (await sql<Ng>`
       SELECT DISTINCT a.user_id::text AS "userId", COALESCE(NULLIF(u.full_name, ''), u.email, a.user_id::text) AS ten,
              COALESCE(tr.label, a.role) AS "vaiTro", n.code AS vung
-        FROM user_role_assignments a JOIN branches n ON n.id = a.scope_id LEFT JOIN users u ON u.id = a.user_id LEFT JOIN tenant_roles tr ON tr.id = a.tenant_role_id
-       WHERE a.tenant_id = ${tid} AND a.scope_type = 'org_unit' AND a.scope_id = ANY(${nut}::bigint[]) AND a.revoked_at IS NULL
+        FROM user_role_assignments a JOIN branches n ON n.id::text = a.scope_id::text LEFT JOIN users u ON u.id = a.user_id LEFT JOIN tenant_roles tr ON tr.id = a.tenant_role_id
+       WHERE a.tenant_id = ${tid} AND a.scope_type = 'org_unit' AND a.scope_id::text = ANY(${nut}::text[]) AND a.revoked_at IS NULL
          AND (a.valid_to IS NULL OR a.valid_to >= ${ngay}::date) ORDER BY 4, 2`.execute(trx)).rows : [];
     matPhamVi = await ai([...cu].filter((id) => !moi.has(id)));
     themPhamVi = await ai([...moi].filter((id) => !cu.has(id)));
@@ -104,8 +105,8 @@ export async function anhHuongDoiCap(trx: Db, auth: AuthContext, code: string, i
 
   const viecMo = (await sql<AnhHuong['viecMo'][number]>`
     SELECT t.id::text, t.title AS "tieuDe", COALESCE(t.seat_role, '') || COALESCE(' @ ' || t.seat_scope_type || ':' || b.code, '') AS ghe, t.due_at::text AS han
-      FROM entity_tasks t LEFT JOIN branches b ON b.id = t.seat_scope_id
-     WHERE t.tenant_id = ${tid} AND t.status = 'open' AND t.seat_scope_type IN ('branch', 'org_unit') AND t.seat_scope_id = ANY(${ids}::bigint[]) ORDER BY t.id`.execute(trx)).rows;
+      FROM entity_tasks t LEFT JOIN branches b ON b.id::text = t.seat_scope_id::text
+     WHERE t.tenant_id = ${tid} AND t.status = 'open' AND t.seat_scope_type IN ('branch', 'org_unit') AND t.seat_scope_id::text = ANY(${ids}::text[]) ORDER BY t.id`.execute(trx)).rows;
 
   const hangDangDi = (await sql<{ doc_no: string; doc_date: string; from_branch_code: string; to_branch_code: string; status: string; sku: string; unit: string; qty_pending: string }>`
     SELECT doc_no, to_char(doc_date, 'YYYY-MM-DD') AS doc_date, from_branch_code, to_branch_code, status, sku, unit, qty_pending::text
