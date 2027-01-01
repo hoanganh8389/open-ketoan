@@ -6,7 +6,7 @@ id: trust.action-authorization
 title: Action của open-ketoan thiếu quyền thì bị từ chối, không đổi dữ liệu; quyền không mượn chéo chi nhánh và không tự đổi
 intent: Mọi action có quyền của open-ketoan từ chối người gọi thiếu quyền hoặc gọi qua trợ lý tới action không mở, và không để lại hiệu ứng.
 keywords: [vai trò nền, kiểm soát chéo chi nhánh, mượn quyền, ghế, UAT67, migration 0282, L-347, SI-02, phân quyền, quyền, từ chối, FORBIDDEN, trợ lý, authorization, permission, inherit]
-version: 0.3.0
+version: 0.3.1
 language: vi
 repo: hoanganh8389/open-ketoan
 commit: 6ebfa3d6881574eb9cec942f63bafbe320756f9e
@@ -52,7 +52,7 @@ open-ketoan kế thừa bất biến SI-02 của lõi: action không được c�
 ## Phạm vi áp dụng
 
 - Mọi action có quyền ≠ `public` mà open-ketoan đăng ký khi dựng app thử, trên đơn vị thử mới tạo, CSDL thử cách ly.
-- Lõi: @bizcity/platform 0.9.7 (ghim trong package.json). Bản 0.1.0 của sợi đo trên 0.9.4.
+- Lõi: lượt đo gần nhất trên @bizcity/platform 0.9.7. package.json nay ghim 0.9.18, chưa đo lại. Bản 0.1.0 của sợi đo trên 0.9.4.
 - SI-02 (R01, R02) **không** gồm phạm vi theo chi nhánh hay theo phía của bản ghi. SI-02 chỉ nói "có quyền hay không", không nói "quyền đó ở chi nhánh nào". Luật phạm vi nằm ở `inventory.stock-transfer` R07, `cash.internal-transfer` R06 và R05 ở đây (chỉ kiểm kê). Cổng SI-02 xanh không chứng minh phạm vi chi nhánh đúng.
 - Người lập không tự duyệt chứng từ mua là luật nghiệp vụ, ở `purchasing.document-approval`.
 
@@ -79,6 +79,7 @@ Chạy lại 20/12/2026 trên lõi 0.9.7 đã ghim, CSDL test mới: 2/2. Ca âm
 
 ## Lịch sử
 
+- 01/01/2027: 0.3.1, ghi đúng bản lõi: lượt đo SI-02 chạy trên 0.9.7, bản đang ghim là 0.9.18 và chưa đo lại. Luật không đổi. <!-- [2027-01-01 07:21 PM Johnny Chu - Chu Hoàng Anh] OSFL-F — sửa theo lượt soát độc lập -->
 - 01/01/2027: 0.3.0 (EVOLVE, hồi cứu): thêm R05 (#3028), R06 (#3016), R07 (#3027); cập nhật cảnh báo chuyển tiền. R01–R04 không đổi, không đo lại.
 - 20/12/2026: 0.2.0, đo lại trên lõi 0.9.7, thêm phần ngoài phạm vi. Quy tắc R01–R04 không đổi.
 - 17/12/2026: 0.1.0, bản đầu trên lõi 0.9.4.

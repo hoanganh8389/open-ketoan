@@ -1290,7 +1290,7 @@
         "line money",
         "refund rounding"
       ],
-      "version": "0.2.0",
+      "version": "0.2.1",
       "spec": "mixed",
       "implementation": "partial",
       "verification": "none",
@@ -1344,10 +1344,10 @@
         "POS",
         "realtime"
       ],
-      "version": "0.10.0",
+      "version": "0.10.1",
       "spec": "mixed",
       "implementation": "partial",
-      "verification": "run",
+      "verification": "reported",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
@@ -1436,7 +1436,7 @@
         "permission",
         "inherit"
       ],
-      "version": "0.3.0",
+      "version": "0.3.1",
       "spec": "proposed",
       "implementation": "partial",
       "verification": "reported",

@@ -4,7 +4,7 @@ id: sales.pos-line-money
 title: Tiền một dòng bán tại quầy và tiền hoàn
 intent: Giá niêm yết đã gồm VAT; mỗi dòng tách chưa thuế / thuế theo đồng, tổng đơn cộng các dòng; hoàn từng phần không bao giờ lệch tổng dòng.
 keywords: [giá gốc trước thuế, price before tax, POS, bán lẻ, VAT, giá gồm thuế, làm tròn, tiền hoàn, trả hàng, line money, refund rounding]
-version: 0.2.0
+version: 0.2.1
 language: vi
 repo: hoanganh8389/open-ketoan
 commit: 6ebfa3d6881574eb9cec942f63bafbe320756f9e
@@ -61,10 +61,11 @@ Không thấy phiếu nghiệm thu riêng cho phần tiền.
 
 ## Dùng lại
 
-open-kiot (hoanganh8389/open-kiot, gói retail-kernel, tệp money.ts) dùng cùng R01, R02; R03 khác cách làm tròn từng lần (xem sợi `retail.line-money` của open-kiot).
+open-kiot (hoanganh8389/open-kiot, gói retail-kernel, tệp money.ts) dùng cùng R01, R02, R03 (xem sợi `retail.line-money` của open-kiot). Trước 26/12/2026 Kiot hoàn theo luỹ kế; nay hoàn từng lần như R03.
 
 ## Lịch sử
 
+- 01/01/2027: 0.2.1, sửa mục Dùng lại: Kiot đã hoàn từng lần như R03 từ 26/12/2026. Luật không đổi. <!-- [2027-01-01 07:21 PM Johnny Chu - Chu Hoàng Anh] OSFL-F — sửa theo lượt soát độc lập -->
 - 01/01/2027: 0.2.0 (EVOLVE), theo quyết định của chủ dự án: thêm R05. Không đổi mã, không chạy lại test.
 - 16/12/2026: 0.1.1, R02 dẫn đúng hàm `computeOrder` thay cả tệp (tệp đổi vì NT-BH-127 cờ Xuất VAT, không chạm R02). Ghim lại `de439d59d` (main).
 - 16/12/2026: 0.1.0, trích từ mã tại `a39d30389`.
