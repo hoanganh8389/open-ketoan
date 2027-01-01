@@ -9,7 +9,7 @@
 | Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / mô hình / chưa chạy | Làm được ngay | Đánh giá |
 |---|---:|---:|---:|---:|---|---|
 | [1 · hoanganh8389](lane-1-hoanganh8389.md) | **52,2** | 19 / 19 | 0 | 11 / 0 / 0 / 15 | — | Ghi xong nhưng ca chưa đạt: L1-02, L1-03, L1-04, L1-05, L1-06, L1-07, L1-08, L1-09, L1-11, L1-12, L1-13, L1-14, BL-30, L1-17 |
-| [2 · H-Joyy](lane-2-h-joyy.md) | **89,7** | 11 / 15 | 4 | 11 / 1 / 0 / 0 | — | Ghi xong nhưng ca chưa đạt: BL-23 |
+| [2 · H-Joyy](lane-2-h-joyy.md) | **94,7** | 11 / 15 | 4 | 12 / 0 / 0 / 0 | — | Đang chạy |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **85,5** | 12 / 12 | 0 | 22 / 0 / 0 / 7 | — | Ghi xong nhưng ca chưa đạt: BL-02, BL-25 |
 | [4 · TrongKien125](lane-4-trongkien125.md) | **81,5** | 11 / 11 | 0 | 18 / 0 / 0 / 8 | — | Ghi xong nhưng ca chưa đạt: BL-17, BL-04, BL-16, BL-01 |
 
@@ -61,7 +61,7 @@ Làm trước những việc ở đầu bảng.
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
 | A. VFER, UIF/View | chưa giao | 75 | 3 / 6 | 0 / 0 |
-| B. Không gian làm việc: khung thẻ, ghế, phiếu dở | chưa giao | 92,8 | 8 / 9 | 11 / 12 |
+| B. Không gian làm việc: khung thẻ, ghế, phiếu dở | chưa giao | 97,8 | 8 / 9 | 12 / 12 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
@@ -74,7 +74,7 @@ Làm trước những việc ở đầu bảng.
 | BL-20 | ✅ | — | UAT81 đạt |
 | BL-21 | ✅ | — | UAT72 đạt |
 | BL-22 | ✅ | — | L2-C02 đạt |
-| BL-23 | ✅ | — | UAT66 đạt, UAT67 **đỏ** |
+| BL-23 | ✅ | — | UAT66 đạt, UAT67 đạt |
 | L2-01 | ✅ | — | UAT63 đạt |
 | BL-24 | ✅ | — | UAT68 đạt, UAT70 đạt, UAT71 đạt, UAT82 đạt |
 | BL-26 | ✅ | — | UAT69 đạt |
@@ -145,8 +145,8 @@ Làm trước những việc ở đầu bảng.
 | UAT34 | **CŨ** (đổi sau lần chạy: useViec.ts) | apps/api/test/bl-01-uat34-nguon-that.test.ts @ 2885a123c | 2026-12-27 04:23 PM |
 | UAT81 | ĐẠT | apps/api/test/bl-20-uat81-phieu-do-may-chu.test.ts, apps/web/src/layout/bl-20-tach-phieu-do.test.ts @ 07125bb37 | 2027-01-01 03:51 AM |
 | UAT72 | ĐẠT | apps/api/test/bl-21-uat72-gioi-han-the-may-chu.test.ts @ 07125bb37 | 2027-01-01 03:51 AM |
-| UAT66 | ĐẠT | apps/api/test/bl-23-ghe-cua-toi.test.ts, apps/api/test/yc-l1-bl23-1-d7-ghe-trong-khoa.test.ts, apps/api/test/yc-l1-bl23-1-mot-ghe.test.ts, apps/web/src/lib/bl-23-ghe.test.ts @ 07125bb37 | 2027-01-01 03:51 AM |
-| UAT67 | **ĐỎ** | apps/api/test/uat67-bl-23-doi-ghe-may-chu.test.ts, apps/web/src/lib/bl-23-ghe.test.ts @ 07125bb37 | 2027-01-01 03:51 AM |
+| UAT66 | ĐẠT | apps/api/test/bl-23-ghe-cua-toi.test.ts, apps/api/test/yc-l1-bl23-1-d7-ghe-trong-khoa.test.ts, apps/api/test/yc-l1-bl23-1-mot-ghe.test.ts, apps/web/src/lib/bl-23-ghe.test.ts @ 9bfbf8699 | 2027-01-01 11:12 AM |
+| UAT67 | ĐẠT | apps/api/test/uat67-bl-23-doi-ghe-may-chu.test.ts, apps/api/test/uat67-kiem-ke-ghe-chi-nhanh.test.ts, apps/web/src/lib/bl-23-ghe.test.ts @ 9bfbf8699 | 2027-01-01 11:12 AM |
 | UAT69 | ĐẠT | apps/api/test/uat69-bl-26-ghe-kho-may-chu.test.ts @ 07125bb37 | 2027-01-01 03:51 AM |
 | UAT22 | ĐẠT | bl-14-trung-tam-kiem-soat.test.ts | 2026-12-21 07:19 PM |
 | UAT23 | ĐẠT | apps/api/test/bl-14-uat23-so-that.test.ts @ 2885a123c | 2026-12-27 04:23 PM |
@@ -230,7 +230,6 @@ Làm trước những việc ở đầu bảng.
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-27 10:30 PM | 100 | 82 | 94,6 | 100 |
 | 2026-12-27 11:43 PM | 100 | 82 | 96,7 | 100 |
 | 2026-12-27 11:43 PM | 100 | 82 | 100 | 100 |
 | 2026-12-28 06:29 PM | 100 | 87 | 100 | 100 |
@@ -240,3 +239,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-29 03:24 PM | 100 | 89,7 | 100 | 100 |
 | 2027-01-01 03:44 AM | 52,2 | 64,7 | 85,5 | 81,5 |
 | 2027-01-01 03:56 AM | 52,2 | 89,7 | 85,5 | 81,5 |
+| 2027-01-01 11:15 AM | 52,2 | 94,7 | 85,5 | 81,5 |
