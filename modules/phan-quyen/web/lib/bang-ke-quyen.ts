@@ -82,14 +82,30 @@ const docO = (v: ExcelO): boolean | null | 'na' => {
   return null;
 };
 
-/** Đọc một cột vai trò của bảng kê (cột có mã `ma`, không có thì cột đầu): trả tick từng mã quyền để điền lên màn. */
+// [2026-12-30 10:51 PM Johnny Chu - Chu Hoàng Anh] HT12-NHAP-COT — tệp nhiều vai trò: không tự lấy cột đầu (bảng tổng 17 vai trò ⇒ vai nào cũng ra quyền Thu ngân); màn hỏi lấy cột nào
+export interface CotVai { ma: string; ten: string; batDau: number }
+const dongTieuDe = (rows: readonly ExcelO[][]): number => rows.findIndex((r) => String(r?.[1] ?? '').trim() === 'Mã chức năng');
+/** Các cột vai trò trong tệp (tiêu đề "Tên [mã]"), theo thứ tự trái sang phải. */
+export function cotVaiTro(rows: readonly ExcelO[][]): CotVai[] {
+  return (rows[dongTieuDe(rows)] ?? []).flatMap((v, c) => { const k = /\[([^\]]+)\]\s*$/.exec(String(v ?? ''))?.[1]; return k ? [{ ma: k, ten: String(v), batDau: c }] : []; });
+}
+/** Cột phải lấy khi không cần hỏi: đúng mã `ma`, hoặc tệp chỉ có một cột. `undefined` = người dùng phải chọn. */
+export const cotTuChon = (cot: readonly CotVai[], ma?: string): CotVai | undefined => cot.find((x) => x.ma === ma) ?? (cot.length === 1 ? cot[0] : undefined);
+
+/** Quyền của hệ thống mà tệp không nói tới (quyền chung của lõi, dòng bị xoá, ô không đọc được): tick trên màn giữ nguyên, người nhập phải tự xem. */
+export function ngoaiTep<T extends { key: string }>(quyen: readonly T[], kq: KetQuaNhap): T[] {
+  const co = new Set(kq.tick.map(([k]) => k));
+  return quyen.filter((p) => !co.has(p.key));
+}
+
+/** Đọc một cột vai trò của bảng kê (cột có mã `ma`; tệp một cột thì cột đó): trả tick từng mã quyền để điền lên màn. */
 export function docCotVai(rows: readonly ExcelO[][], tep: readonly TepQuyen[], ma?: string): KetQuaNhap {
   const loi: string[] = [];
-  const h = rows.findIndex((r) => String(r?.[1] ?? '').trim() === 'Mã chức năng');
+  const h = dongTieuDe(rows);
   if (h < 0 || !rows[h + 1]) return { cot: '', tick: [], loi: ['Không thấy dòng tiêu đề \'Mã chức năng\' — dùng đúng tệp Xuất Excel ở Danh sách vai trò'] };
-  const cotVai = rows[h]!.flatMap((v, c) => { const k = /\[([^\]]+)\]\s*$/.exec(String(v ?? ''))?.[1]; return k ? [{ ma: k, ten: String(v), batDau: c }] : []; });
-  const chon = cotVai.find((x) => x.ma === ma) ?? cotVai[0];
-  if (!chon) return { cot: '', tick: [], loi: ['Tệp không có cột vai trò nào'] };
+  const cotVai = cotVaiTro(rows);
+  const chon = cotTuChon(cotVai, ma);
+  if (!chon) return { cot: '', tick: [], loi: [cotVai.length ? 'Tệp có nhiều vai trò — chọn cột cần lấy' : 'Tệp không có cột vai trò nào'] };
   const theoMa = new Map(dongBangKe(tep).map((d) => [d.ma, d]));
   const tick = new Map<string, boolean>();
   for (let i = h + 2; i < rows.length; i++) {

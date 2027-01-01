@@ -6,13 +6,15 @@
  * Quy trình duyệt. Đọc: GET /api/v1/approval-flows. Lưu: PUT /api/v1/approval-flows/:type { on, levels, amounts, reason }. Người dùng liên quan: GET /api/v1/approval-flows/people?permission=.
  */
 import { useState, type ReactNode } from 'react';
-import { ErrorBox, Loading, Modal, errorText, useApi, useKhoaQuyen, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { ErrorBox, Loading, Modal, errorText, useApi, useKhoaQuyen, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
 
 interface Level { key: string; label: string; permission: string; minAmount?: number; defaultMinAmount?: number; on: boolean }
 /** Một thay đổi đang chờ ghi lý do. `sua` = mã cấp đang sửa hạn mức. */
-interface Doi { f: Flow; on: boolean; levels: Record<string, boolean>; amounts: Record<string, number>; tieuDe: string; sua?: string }
+interface Doi { f: Flow; on: boolean; levels: Record<string, boolean>; amounts: Record<string, number>; selfApprove?: boolean; tieuDe: string; sua?: string }
 interface Flow {
   type: string; label: string; moduleLabel: string; on: boolean; saved: boolean;
+  // [2026-12-31 10:20 PM Johnny Chu - Chu Hoàng Anh] NGUOI-LAP-KHONG-DUYET — không có = loại chứng từ không áp luật người lập không tự duyệt
+  selfApprove?: boolean;
   submit: { label: string; permission: string }; levels: Level[]; final: { label: string; permission: string; posts: boolean };
 }
 const tien = (n: number) => (n >= 1_000_000 && n % 1_000_000 === 0 ? `${(n / 1_000_000).toLocaleString('vi-VN')} triệu` : `${n.toLocaleString('vi-VN')} đ`);
@@ -50,6 +52,7 @@ const Mui = () => <span className="muted" style={{ alignSelf: 'center' }}>→</s
 
 export function QuyTrinhDuyetTab() {
   const api = useApi();
+  const { t } = useT();
   const qc = useQueryClient();
   const khoa = useKhoaQuyen()('settings:write');
   const ds = useQuery({ queryKey: ['phan-quyen', 'approval-flows'], queryFn: () => api.get<{ items: Flow[] }>('/api/v1/approval-flows') });
@@ -65,7 +68,7 @@ export function QuyTrinhDuyetTab() {
   const luu = async (d: Doi, reason: string) => {
     setBan(d.f.type); setLoi(null);
     try {
-      await api.put(`/api/v1/approval-flows/${encodeURIComponent(d.f.type)}`, { type: d.f.type, on: d.on, levels: d.levels, amounts: d.amounts, reason });
+      await api.put(`/api/v1/approval-flows/${encodeURIComponent(d.f.type)}`, { type: d.f.type, on: d.on, levels: d.levels, amounts: d.amounts, ...(d.selfApprove === undefined ? {} : { selfApprove: d.selfApprove }), reason });
       await qc.invalidateQueries({ queryKey: ['phan-quyen', 'approval-flows'] });
       setDoi(null);
     } catch (e) { setLoi(errorText(e)); } finally { setBan(null); }
@@ -102,6 +105,13 @@ export function QuyTrinhDuyetTab() {
                 ))}
                 <Mui />
                 <Buoc nhan={f.final.label} vai={<NguoiLienQuan k={f.final.permission} />} />
+                {f.selfApprove === undefined ? null : (
+                  <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13, cursor: khoa ? 'default' : 'pointer' }} title={khoa ?? t('phan-quyen:tu_duyet.goi_y')}>
+                    <input type="checkbox" checked={f.selfApprove} disabled={!!khoa || ban === f.type}
+                      onChange={(e) => setDoi({ f, on: f.on, levels: lv(f), amounts: am(f), selfApprove: e.target.checked, tieuDe: t(e.target.checked ? 'phan-quyen:tu_duyet.bat' : 'phan-quyen:tu_duyet.tat', { loai: f.label }) })} />
+                    {t('phan-quyen:tu_duyet.nhan')}
+                  </label>
+                )}
               </div>
             </div>
           ))}

@@ -12,7 +12,7 @@ import { collectLedgerMetrics } from '@ketoan/kernel/modules/ledger/ledger.metri
 import { collectTenantMetrics } from '@ketoan/kernel/modules/documents/posting.metrics';
 import { db } from '../src/db/client.js';
 import { env } from '../src/config/env.js';
-import { dongBoNenMoiDonVi } from '../src/modules/access/tenant-role.service.js';
+import { dongBoNenMoiDonVi, vaiTroNen } from '../src/modules/access/tenant-role.service.js';
 import { call, saleDoc, setupTenant, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx;
@@ -37,18 +37,16 @@ describe.runIf(!!env.DB_SET_ROLE)('Lõi 0.9.18 — RLS đóng, app vẫn chạy 
     expect(await dem('warehouse_types')).toBeGreaterThan(0);
   });
 
-  it('khởi động: đồng bộ vai trò nền ghi được vai của đơn vị, không cảnh báo', async () => {
-    await sql`UPDATE tenants SET settings = settings - 'vaiTroNen' WHERE id = ${tenantId}`.execute(db);
-    await sql`UPDATE tenant_roles SET label = 'Nhãn cũ', version = version + 1, updated_by = 'test', updated_at = now()
-      WHERE id = (SELECT min(id) FROM tenant_roles WHERE tenant_id = ${tenantId} AND created_by = 'system:vai-tro-nen')`.execute(db);
-    const { resetVaiTroNen } = await import('../src/modules/access/tenant-role.service.js');
-    resetVaiTroNen();
+  // [2026-12-31 06:55 PM Johnny Chu - Chu Hoàng Anh] VAI-TRO-NEN-DUYET — đơn vị đang dùng không tự đổi quyền; chỉ đơn vị chưa có vai trò nền mới được tạo lúc khởi động
+  it('khởi động: đơn vị chưa có vai trò nền thì ghi được đủ vai, không cảnh báo', async () => {
+    const moi = await sql<{ id: string }>`INSERT INTO tenants (code, name) VALUES (${`rls${Date.now()}`}, 'Đơn vị chưa có vai trò') RETURNING id::text`.execute(db);
+    const id = moi.rows[0]!.id;
     const canhBao: unknown[] = [];
-    await (await dongBoNenMoiDonVi({ warn: (o) => { if ((o as { tenantId?: string }).tenantId === tenantId) canhBao.push(o); }, info: () => undefined })).nen;
+    await (await dongBoNenMoiDonVi({ warn: (o) => { if ((o as { tenantId?: string }).tenantId === id) canhBao.push(o); }, info: () => undefined })).nen;
     expect(canhBao).toEqual([]);
-    const r = await sql<{ cu: string; bam: string | null }>`SELECT (SELECT count(*) FROM tenant_roles WHERE tenant_id = ${tenantId} AND label = 'Nhãn cũ') AS cu,
-      (SELECT settings->>'vaiTroNen' FROM tenants WHERE id = ${tenantId}) AS bam`.execute(db);
-    expect(Number(r.rows[0]!.cu)).toBe(0);
+    const r = await sql<{ n: number; bam: string | null }>`SELECT (SELECT count(*)::int FROM tenant_roles WHERE tenant_id = ${id} AND created_by = 'system:vai-tro-nen') AS n,
+      (SELECT settings->>'vaiTroNen' FROM tenants WHERE id = ${id}) AS bam`.execute(db);
+    expect(r.rows[0]!.n).toBe(vaiTroNen().length);
     expect(r.rows[0]!.bam).toBeTruthy();
   });
 

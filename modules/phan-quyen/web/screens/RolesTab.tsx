@@ -10,6 +10,7 @@ import { WriteDialog } from './WriteDialog';
 import { MOI, RoleEditor, XemQuyen, type TickSan } from './RoleEditor';
 import { NutCaiDat, NutLamMoi, OChucNang, cotChucNang } from './NutChung';
 import { NutBangKeQuyen } from './BangKeQuyen';
+import { CapNhatVaiTroNen } from '../vai-tro-nen/CapNhatVaiTroNen'; // [2026-12-31 06:54 PM Johnny Chu - Chu Hoàng Anh] VAI-TRO-NEN-DUYET
 import { CaiDatPhanQuyen } from './CaiDatPhanQuyen';
 import { SoSanhTab } from './SoSanhTab'; // [2026-12-22 03:45 PM Nguyễn Văn Thủy] HT12-CHUAN — tiện ích So sánh quyền (đóng góp)
 // [2026-12-22 11:55 PM Nguyễn Văn Thủy] HT12-CHUAN — làm đơn giản: bỏ hẳn Nhập / Xuất JSON (đóng góp)
@@ -60,6 +61,7 @@ export function RolesTab() {
     ...(bienThe.length ? bienThe.map((role): Row => ({ kind: 'tenant', role })) : [nhat('bien-the-empty', 'Chưa có — bấm + Thêm hoặc Nhân bản một vai trò nền.')]),
   ];
   // [2026-12-30 03:31 PM Nguyễn Văn Thủy] HT12 — bỏ nút Cập nhật vai trò nền: vai trò nền là lõi (vai-tro-nen.json), máy chủ tự đồng bộ khi khởi động (đóng góp)
+  //   Từ VAI-TRO-NEN-DUYET (31/12/2026): chỉ đơn vị mới tự nạp; đơn vị đang dùng xem trước rồi áp dụng (CapNhatVaiTroNen)
   /** Mã nhóm ở bảng quyền: nhóm của đơn vị dạng tenant:<id>, nhóm mặc định giữ id gốc. */
   const idOf = (x: Exclude<Row, { kind: 'group' }>) => (x.kind === 'tenant' ? `tenant:${x.role.id}` : x.role.id);
   const tenOf = (x: Exclude<Row, { kind: 'group' }>) => (x.kind === 'tenant' ? x.role.label : roleLabel(x.role));
@@ -80,6 +82,8 @@ export function RolesTab() {
         {/* [2026-12-23 04:15 PM Nguyễn Văn Thủy] HT12-CHUAN — bỏ Dùng mẫu có sẵn (đã có vai trò mặc định để Nhân bản) (đóng góp) */}
         <button type="button" className="btn btn-sm btn-primary" onClick={() => setEditing({ id: MOI })}>+ Thêm</button>
       </div>
+      {/* [2026-12-31 06:54 PM Johnny Chu - Chu Hoàng Anh] VAI-TRO-NEN-DUYET — máy chủ không tự đổi quyền của đơn vị đang dùng: có bản mới thì hiện ở đây, xem trước rồi áp dụng */}
+      <CapNhatVaiTroNen onDone={() => refresh()} />
       {roles.isLoading ? <Loading /> : roles.error ? <ErrorBox error={errorText(roles.error)} /> : (
         <DataGrid<Row> rows={rows} rowKey={(x) => (x.kind === 'group' ? `g:${x.key}` : `${x.kind}:${x.role.id}`)} footerLabel={false} maxHeight="none" gon={false} storageKey="ht12-phan-quyen"
           rowKind={(x) => (x.kind === 'group' ? 'group' : 'data')} groupLabel={(x) => (x.kind === 'group' ? x.label : null)}
