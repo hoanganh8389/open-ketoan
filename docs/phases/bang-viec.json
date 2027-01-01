@@ -12975,11 +12975,11 @@
       "status": "partial",
       "column": "doing",
       "claim": {
-        "who": "hoanganh8389 (phiên Claude, s047; nhận từ Võ Hoàng)",
-        "branch": "lane1/s047-49",
+        "who": "Võ Hoàng",
+        "branch": "feat/s047-49-lat-5",
         "state": "đang làm",
-        "since": "2026-12-29",
-        "dot": "PHASE-047 · S047-49 lát 4 — MH11 (phiếu mua) vào khung chứng từ chung; hộp thoại hợp đồng mua dùng …"
+        "since": "2027-01-01",
+        "dot": "PHASE-047 · S047-49 lát 5 — lát 5: thay ruột khung chứng từ chung sang document-kit của lõi, MH11 n…"
       },
       "modules": [],
       "facet": "F1",
