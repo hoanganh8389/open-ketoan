@@ -62,7 +62,6 @@ export interface CkDoc {
   createdBy?: string;
   updatedBy?: string;
   /** [2026-12-24 04:56 PM kiennt] BL-04 — vì sao người đang xem không duyệt xuất được phiếu nháp này (người lập, người sửa gần nhất, phiếu cũ thiếu mã người lập); trống = được (đóng góp) */
-  khongDuyetXuat?: string;
   createdAt?: string;
   updatedAt?: string;
   totalQty: number;
