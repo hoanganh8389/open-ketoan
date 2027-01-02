@@ -5,6 +5,7 @@
  *   Lập phiếu bù → phiếu nháp SH → TK 2 (lô xuất sau cùng trả trước: L2), nối hai chiều; lập lần hai → chặn.
  *   Phiếu khác nhận thừa (thực nhận 10 / 8) → phiếu bù TK → SH 2, dòng `<dòng>+1`.
  *   Sổ thuế: cùng / khác MST.
+ * Bản đồ lỗi: KHO01N-01, KHO01N-02, KHO01N-03 (hộp Duyệt nhận), KHO01-BB-01, KHO01-BB-02 (lệch thực nhận → phiếu chuyển bù, thay biên bản).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
