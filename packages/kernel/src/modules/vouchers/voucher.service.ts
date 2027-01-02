@@ -749,7 +749,7 @@ function fromOpening(input: OpeningInput): ManualDoc {
     total: fromCents(Math.max(debit, credit)),
     payload: input,
     partnerCodes: input.lines.map((l) => l.partnerCode ?? ''),
-    buildLines({ accounts, partners }) {
+    buildLines({ accounts, partners, dims }) {
       // Doanh thu, chi phí (loại 5–8) và 911 không có số dư đầu kỳ: lãi lỗ luỹ kế trước khi dùng phần mềm nhập vào 4212.
       // [2026-12-30 06:25 PM Nguyễn Văn Thủy] SO-DU — chốt giữa năm (không phải 31/12) thì TK 5–8 còn số luỹ kế chưa kết chuyển: nhập đúng như sổ (đóng góp)
       const profitLoss = [...new Set([...input.lines.map((l) => l.accountCode), input.balancingAccount ?? ''].filter(isProfitLossAccount))];
@@ -763,31 +763,43 @@ function fromOpening(input: OpeningInput): ManualDoc {
       if (soAm.length) {
         throw Errors.validation(`Tài khoản ${[...new Set(soAm)].join(', ')} là tiền (111 tiền mặt, 112 tiền gửi): chỉ có số dư Nợ (số tiền đang có), không nhập Dư Có. Thấu chi ngân hàng ghi ở 341 (vay).`);
       }
-      const thieuDT = input.lines.filter((l) => tracksPartner(accounts.get(l.accountCode)) && !(l.partnerCode ?? '').trim()).map((l) => l.accountCode);
-      if (thieuDT.length) {
-        throw Errors.validation(`Tài khoản ${[...new Set(thieuDT)].join(', ')} theo dõi theo đối tượng (khách hàng, nhà cung cấp, nhân viên): mỗi dòng cần Mã đối tượng để sổ công nợ có số dư đầu kỳ của từng đối tượng.`);
-      }
+      // [2027-01-02 10:00 AM Nguyễn Văn Thủy] SO-DU — số dư chuyển đổi nhận y tệp: dòng TK theo dõi đối tượng mà tệp để trống mã thì giữ trống, không chặn (đóng góp)
       const saiDT = input.lines.filter((l) => (l.partnerCode ?? '').trim() && tracksPartner(accounts.get(l.accountCode)) && !partners.get(l.partnerCode!.trim())).map((l) => l.partnerCode!.trim());
       if (saiDT.length) {
         throw Errors.validation(`Mã đối tượng ${[...new Set(saiDT)].join(', ')} chưa có trong danh mục khách hàng / nhà cung cấp / nhân viên — khai báo đối tượng trước rồi nhập số dư.`);
       }
+      // [2027-01-02 09:30 AM Nguyễn Văn Thủy] SO-DU — khoản mục / bộ phận của dòng số dư phải có trong danh mục (đóng góp)
+      const saiChieu = input.lines.flatMap((l) => [
+        ...(l.costItem && !dims.cost_item.has(l.costItem) ? [`khoản mục ${l.costItem}`] : []),
+        ...(l.department && !dims.department.has(l.department) ? [`bộ phận ${l.department}`] : []),
+        ...(l.employee && !dims.employee.has(l.employee) ? [`nhân viên ${l.employee}`] : []),
+        ...(l.contract && !dims.contract.has(l.contract) ? [`hợp đồng ${l.contract}`] : []),
+      ]);
+      if (saiChieu.length) throw Errors.validation(`Mã ${[...new Set(saiChieu)].join(', ')} chưa có trong danh mục — khai báo trước rồi nhập số dư.`);
       const diff = debit - credit;
       // [2026-11-27 10:30 AM Nguyễn Văn Thủy] SO-DU — phần lệch Nợ / Có của phiếu (nhập riêng từng chi nhánh) LUÔN vào TK trung gian 9xx
       // (mặc định 999, tự tạo nếu chưa có); KHÔNG cho chọn TK thật — trước để người dùng chọn 1111 làm TK cân đối, tiền mặt bị ghi bên Có (đóng góp)
       const bal = tkCanDoi(input);
       if (diff !== 0 && !accounts.get(bal)) throw Errors.validation(`Chưa có tài khoản trung gian ${bal} để ghi phần lệch số dư đầu kỳ — thêm ở Danh mục tài khoản`);
       // Mỗi dòng một số cặp riêng: số dư đầu không có tài khoản đối ứng.
-      const lines: DraftLine[] = input.lines.map((l, i) => ({
-        accountCode: l.accountCode,
-        debit: l.debit,
-        credit: l.credit,
-        pairNo: i + 1,
-        part: 'other' as const,
-        partnerId: tracksPartner(accounts.get(l.accountCode)) ? partners.get(l.partnerCode ?? '') ?? null : null,
-        description: 'Số dư đầu kỳ',
-      }));
+      // [2027-01-02 10:00 AM Nguyễn Văn Thủy] SO-DU — dòng dưới 1 xu (số chuyển đổi 0,0002…) giữ trên phiếu nhưng không ghi sổ (sổ tính tới xu); số tiền làm tròn xu khi ghi (đóng góp)
+      const lines: DraftLine[] = input.lines.flatMap((l, i) => {
+        const no = toCents(l.debit), co = toCents(l.credit);
+        if (!no && !co) return [];
+        const chieu = { ...(l.costItem ? { costItem: l.costItem } : {}), ...(l.department ? { department: l.department } : {}), ...(l.employee ? { employee: l.employee } : {}), ...(l.contract ? { contract: l.contract } : {}) };
+        return [{
+          accountCode: l.accountCode,
+          debit: fromCents(no),
+          credit: fromCents(co),
+          pairNo: i + 1,
+          part: 'other' as const,
+          partnerId: tracksPartner(accounts.get(l.accountCode)) ? partners.get(l.partnerCode ?? '') ?? null : null,
+          description: 'Số dư đầu kỳ',
+          ...(Object.keys(chieu).length ? { dims: chieu } : {}),
+        }];
+      });
       if (diff !== 0) {
-        lines.push({ accountCode: bal, debit: diff < 0 ? fromCents(-diff) : 0, credit: diff > 0 ? fromCents(diff) : 0, pairNo: lines.length + 1, part: 'other', description: 'Cân đối số dư đầu kỳ' });
+        lines.push({ accountCode: bal, debit: diff < 0 ? fromCents(-diff) : 0, credit: diff > 0 ? fromCents(diff) : 0, pairNo: input.lines.length + 1, part: 'other', description: 'Cân đối số dư đầu kỳ' });
       }
       return lines;
     },

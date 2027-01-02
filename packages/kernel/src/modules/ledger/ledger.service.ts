@@ -61,7 +61,8 @@ function validateLines(entry: DraftEntry, accounts: Map<string, Account>): void 
       // [2026-11-11 Nguyễn Văn Thủy] tài khoản ngoài bảng (loại 0) ghi đơn, không vào bút toán Nợ / Có: ghi kép làm Báo cáo tình hình tài chính lệch (đóng góp)
       // Bút toán đảo vẫn cho qua để huỷ được chứng từ đã lỡ ghi.
       if (/^0/.test(l.accountCode) && !entry.isReversal) problems.push(`Tài khoản ${l.accountCode} là tài khoản ngoài bảng (loại 0), không dùng trên bút toán Nợ / Có`);
-      if ((acc.track_partner || acc.is_debt) && !l.partnerId) problems.push(`Tài khoản ${l.accountCode} bắt buộc phải chọn đối tượng`);
+      // [2027-01-02 10:40 AM Nguyễn Văn Thủy] SO-DU — số dư đầu kỳ chuyển đổi ghi y tệp: dòng tệp để trống đối tượng thì giữ trống (chỉ riêng phiếu số dư) (đóng góp)
+      if ((acc.track_partner || acc.is_debt) && !l.partnerId && entry.docType !== 'opening') problems.push(`Tài khoản ${l.accountCode} bắt buộc phải chọn đối tượng`);
     }
   });
   if (problems.length) throw Errors.posting('Bút toán không hợp lệ', [...new Set(problems)]);
