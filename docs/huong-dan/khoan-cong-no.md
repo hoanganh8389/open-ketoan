@@ -16,6 +16,10 @@ Tổng **còn lại** của các khoản bên Nợ trừ bên Có của một đ
 ## Xem danh sách
 
 Lọc theo đối tượng, tài khoản, bên (Nợ / Có), trạng thái (còn mở / đã đối trừ hết / tất cả), hạn thanh toán đến ngày, số chứng từ. Dòng trên bảng hiện tổng còn lại hai bên và phần đã quá hạn. Cột **Quá hạn (ngày)** tính đến hôm nay.
+
+<!-- [2027-01-02 05:58 PM Johnny Chu - Chu Hoàng Anh] LOI-KHOA-HOC — F15 -->
+Phần **đã quá hạn** chỉ tính khoản phải thu, phải trả. Khoản góp vốn của chủ sở hữu (tài khoản loại 4, ví dụ 41111), khoản đầu tư (nhóm 22) và khoản theo dõi ngoài bảng (loại 0) vẫn có trong danh sách nhưng không tính quá hạn.
+
 <!-- [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-072: màn mở được từ menu Bán hàng → Công nợ phải thu (đóng góp) -->
 
 Màn này mở từ nhóm **Kế toán → Công nợ** hoặc nhóm **Bán hàng → Công nợ phải thu**. Máy bán POS không bán ghi nợ (thu đủ tiền mỗi đơn); công nợ khách của cửa hàng xem và đối trừ ở đây, cấn trừ ở BT03.

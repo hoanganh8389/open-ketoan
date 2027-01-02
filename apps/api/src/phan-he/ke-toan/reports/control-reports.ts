@@ -334,7 +334,8 @@ export async function debtByTerm(a: { tenantId: string; from: string; to: string
         const c = incSide === 'debit' ? paid : amt;
         debit += d;
         credit += c;
-        docs.push({ ...base, kind: 'doc', termDays: term, dueDate: term ? i.due_date : '', debit: fromCents(d), credit: fromCents(c) });
+        // [2027-01-02 05:30 PM Johnny Chu - Chu Hoàng Anh] LOI-KHOA-HOC-F38 — luôn ghi ngày phải thanh toán: khách không khai hạn thì hạn = ngày chứng từ, như CN01 (trước đây để trống)
+        docs.push({ ...base, kind: 'doc', termDays: term, dueDate: i.due_date, debit: fromCents(d), credit: fromCents(c) });
         for (const x of pays) {
           docs.push({ ...blank, kind: 'pay', partnerCode: first.code, partnerName: i.name_doc, payNo: x.item.doc_no, payDate: x.item.doc_date, payAmount: fromCents(x.amount), branchCode: x.item.branch_code });
           totals.payAmount += x.amount;
