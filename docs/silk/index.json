@@ -1327,6 +1327,10 @@
       "title": "Store Day realtime — nhận chứng từ POS ngay ở ACC14, ghi sổ sau khi chốt ngày khớp; phạm vi nguồn ngoài POS",
       "intent": "Chứng từ POS vào danh sách chờ ghi sổ ACC14 ngay khi phát sinh; kho, doanh thu, công nợ quản trị cập nhật ngay; cuối ngày Store Day kiểm khớp, cửa hàng trưởng đóng ngày và khoá tập chứng từ, Kernel mới ghi Nợ/Có hàng loạt.",
       "keywords": [
+        "Open CRM",
+        "nguồn không quầy",
+        "COD",
+        "KH-HOLD",
         "Kiot",
         "nguồn bán lẻ",
         "cổng chốt ngày",
@@ -1344,14 +1348,14 @@
         "POS",
         "realtime"
       ],
-      "version": "0.10.1",
+      "version": "0.11.0",
       "spec": "mixed",
       "implementation": "partial",
       "verification": "reported",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "6ebfa3d6881574eb9cec942f63bafbe320756f9e",
+      "commit": "1c79aaa544d5d15a3ffcdccc2d5f3c0a3f62b988",
       "path": "docs/silk/sales.pos-store-day-realtime.silk.md",
       "relations": {
         "requires": [],
