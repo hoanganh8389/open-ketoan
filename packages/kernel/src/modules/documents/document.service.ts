@@ -72,7 +72,7 @@ import { countLibraryUsage } from '../intake/library-check.js';
 // [2026-12-20 11:32 PM Johnny Chu - Chu Hoàng Anh] BL-03 — một lần thu chỉ ghi tiền một lần
 import { claimCollections, collectionCheckStrict, suspectedDuplicates } from '../intake/collection.js';
 // [2026-12-24 02:40 PM Johnny Chu - Chu Hoàng Anh] BL-30 — cổng ghi sổ Store Day (BL-30-CONG-GHI-SO.md §3): một lời gọi trước bước định khoản
-import { storeDayGate, storeDayOnCancel } from '../store-day/gate.js';
+import { admitAtDoor, heldNote, heldSourceCancelNow, heldSourceGate, storeDayGate, storeDayOnCancel } from '../store-day/gate.js';
 import { sql } from 'kysely';
 
 // [2026-11-01 03:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-010 — cửa nạp không import adapter kết nối: adapter đăng ký bộ chuẩn hoá chứng từ đẩy vào (registerIncomingPreparer ở app.ts)
@@ -382,7 +382,7 @@ export async function requestCancelIn(trx: Db, auth: AuthContext, docKey: string
   if (!row) throw Errors.notFound(`chứng từ ${docKey}`);
   if (row.status === 'cancelled') return { requested: false, reversed: 0 };
   await storeDayOnCancel(trx, auth.tenantId, row); // [2026-12-24 05:10 PM Johnny Chu - Chu Hoàng Anh] BL-30 — huỷ chứng từ của ngày đã đóng: bắt đánh giá lại, dừng lần chuyển
-  if (!opts.hold && (await isAutoMode(trx, auth.tenantId, row.doc_type))) {
+  if (!opts.hold && (heldSourceCancelNow(row) ?? (await isAutoMode(trx, auth.tenantId, row.doc_type)))) { // [2027-01-02 01:40 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — nguồn phải giữ: chưa ghi sổ thì huỷ luôn, đã ghi thì chờ kế toán
     const reversed = await reverseActiveEntries(trx, auth.tenantId, auth.actor, row.id, `Huỷ chứng từ: ${reason}`);
     await taxInvoiceRepository.removeForDocument(trx, row.id);
     await inventoryMovementRepository.removeForDocument(trx, row.id);
@@ -470,6 +470,7 @@ async function postDocumentInner(trx: Db, auth: AuthContext, doc: IngestDocument
   // Khoá app ngoài tiến trình (ADR-0011 mức 2): như module mức 1, chỉ nộp / sửa chứng từ mang tiền tố của app. Đặt ở đây để
   // mọi cửa (POST /documents, /documents/submit, nhận theo lô) cùng một luật.
   if (auth.app) doc = ownDocument(auth.app, doc, 'app');
+  await admitAtDoor(trx, auth, doc, opts); // [2027-01-02 01:40 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — nguồn phải giữ (Open CRM) chưa bật / sai mã thì từ chối trước khi chạm danh mục; nguồn khác: không làm gì
   // [2026-11-03 09:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — S024-29: Commit Guard — nguồn gửi dấu cấu hình lúc Kiểm thử; cấu hình đã đổi thì chạy lại tiền kiểm MỘT lần, còn lỗi chặn → IN-GUARD-001.
   if (opts.guard) {
     const pf = await preflight(trx, auth, doc, { guard: opts.guard });
@@ -515,7 +516,7 @@ async function postDocumentInner(trx: Db, auth: AuthContext, doc: IngestDocument
         );
       }
       // [2026-12-24 05:14 PM Johnny Chu - Chu Hoàng Anh] L-233A — cùng nội dung mà có `post` thì đi tiếp như cũ (ghi sổ lại bản đã nhận); không `post` thì "unchanged"
-      if (!opts.post) return { docKey: doc.docKey, version: doc.version, status: 'unchanged' as const };
+      if (!opts.post) return { docKey: doc.docKey, version: doc.version, status: 'unchanged' as const, ...heldNote(existing) }; // [2027-01-02 01:40 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — kèm mã đang chờ cho nguồn phải giữ
     }
   }
   // [2026-12-24 05:14 PM Johnny Chu - Chu Hoàng Anh] L-233A — §7.3: `force` ghi đè bản đã nhận cùng phiên bản mà nội dung khác → để lại dấu vết (băm cũ, băm mới), không nội dung
@@ -567,19 +568,23 @@ async function postDocumentInner(trx: Db, auth: AuthContext, doc: IngestDocument
   const suspectNote = suspects.length ? `Cần xác minh: có thể trùng lần thu đã ghi ở ${suspects.join(', ')} (IN-BIZ-010)` : undefined;
   const suspectOnHold = Boolean(suspectNote) && !opts.post && (await collectionCheckStrict(trx, auth.tenantId));
 
+  // [2027-01-02 01:40 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — nguồn phải giữ: cổng ngày xét trước chế độ duyệt (ADR-0041 điểm 5); nguồn khác nhận null, đi đường cũ
+  const gateOf = { branchId, docId, explicit: Boolean(opts.post), newVersion, preview: opts.preview };
+  const held = await heldSourceGate(trx, auth, doc, gateOf);
+
   // Chưa định khoản: chờ ở trạm ACC14.
   // hold: chứng từ kéo về từ hệ thống kết nối luôn chờ, không theo chế độ định khoản của loại chứng từ.
-  if (!opts.post && (opts.hold || policyOnHold || suspectOnHold || (await needsApproval(trx, auth.tenantId, doc.docType)))) {
+  if (!held && !opts.post && (opts.hold || policyOnHold || suspectOnHold || (await needsApproval(trx, auth.tenantId, doc.docType)))) {
     await documentRepository.update(trx, docId, { status: 'pending', error_code: suspectOnHold ? 'IN-BIZ-010' : null, error_message: suspectOnHold ? suspectNote! : null });
     if (newVersion) await log('receive', existing?.posted_version ? { message: `Phiên bản mới; sổ đang theo phiên bản ${existing.posted_version}` } : {});
     return { docKey: doc.docKey, version: doc.version, status: 'pending' as const };
   }
   // [2026-12-24 02:40 PM Johnny Chu - Chu Hoàng Anh] BL-30 — cổng Store Day: trong phạm vi mà ngày chưa đóng ⇒ nhận thì giữ chờ ở ACC14, ghi thì từ chối (409); sổ cái không đổi.
-  const gate = await storeDayGate(trx, auth, doc, { branchId, docId, explicit: Boolean(opts.post), newVersion, preview: opts.preview });
+  const gate = held ?? (await storeDayGate(trx, auth, doc, gateOf));
   if (!gate.pass) {
     await documentRepository.update(trx, docId, { status: 'pending', error_code: gate.code, error_message: gate.message });
     if (newVersion) await log('receive', { message: gate.message });
-    return { docKey: doc.docKey, version: doc.version, status: 'pending' as const };
+    return { docKey: doc.docKey, version: doc.version, status: 'pending' as const, ...(held ? { error: { code: gate.code, message: gate.message } } : {}) };
   }
 
   // Đổi trả chỉ trong cùng một shop: phiếu hoàn được đối trừ phải cùng chi nhánh với đơn bán.

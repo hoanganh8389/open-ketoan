@@ -190,7 +190,7 @@ Trả về theo từng dòng, dòng sai không chặn dòng khác:
 
 ### 7.1. Open CRM là nguồn bán không quầy
 
-Chủ dự án quyết 2027-01-01; thay câu cũ "CRM không đăng ký hợp đồng này". **Chưa có mã.** [Chốt thiết kế](../dac-ta-nghiep-vu/van-hanh-chuoi/NGUON-CRM-STORE-DAY.md).
+Chủ dự án quyết 2027-01-01; thay câu cũ "CRM không đăng ký hợp đồng này". **Kernel đã nhận ra nguồn và từ chối khi chưa bật (409, `details.retailSource.code = RETAIL_SOURCE_NOT_ACTIVE`); chưa có cách bật, chưa có API trạng thái và bảng kê.** <!-- [2027-01-02 01:42 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — đợt 1 có mã --> [Chốt thiết kế](../dac-ta-nghiep-vu/van-hanh-chuoi/NGUON-CRM-STORE-DAY.md).
 
 | | |
 |---|---|

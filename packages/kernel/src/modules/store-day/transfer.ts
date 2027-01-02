@@ -16,7 +16,8 @@ import type { AuthContext } from '@bizcity/platform/core/auth';
 import type { Db } from '@bizcity/platform/db/client';
 import { ingestDocumentSchema, type IngestDocument } from '@ketoan/contracts';
 import { postDocumentIn } from '../documents/document.service.js';
-import { lockDay, storeDayScopeOf, TRANSFER_SETTING, type DayRow, type GateReason } from './gate.js';
+import { dayPrefixes } from './day.js'; // [2027-01-02 01:35 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — phần ngày
+import { lockDay, TRANSFER_SETTING, type DayRow, type GateReason } from './gate.js';
 
 const reason = (code: string, message: string, hint: string): GateReason => ({ code, message, hint, help_code: `store_day_${code.toLowerCase()}` });
 const reject = (r: GateReason) => Errors.conflict(`${r.message} (${r.code})`, { storeDay: r });
@@ -41,13 +42,13 @@ async function dayDocs(trx: Db, tenantId: string, branchId: string, date: string
 }
 
 /** Cấp lần chuyển cho quyết định đóng hiện hành. Đã có ⇒ trả lần chuyển đó (idempotent theo ngày × rev). */
-export async function grantTransfer(trx: Db, auth: AuthContext, branchId: string, date: string): Promise<string> {
-  const day = await lockDay(trx, auth.tenantId, branchId, date);
+// [2027-01-02 01:35 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — cấp lần chuyển cho một phần ngày
+export async function grantTransfer(trx: Db, auth: AuthContext, branchId: string, date: string, dayPart = ''): Promise<string> {
+  const day = await lockDay(trx, auth.tenantId, branchId, date, dayPart);
   assertDayTransferable(day, date);
   const found = (await sql<{ id: string }>`SELECT id::text AS id FROM store_day_transfers WHERE store_day_id = ${day.id} AND decision_rev = ${day.rev}`.execute(trx)).rows[0];
   if (found) return found.id;
-  const scope = await storeDayScopeOf(trx, auth.tenantId);
-  const docs = await dayDocs(trx, auth.tenantId, branchId, date, scope?.prefixes ?? [], ['pending', 'error']);
+  const docs = await dayDocs(trx, auth.tenantId, branchId, date, await dayPrefixes(trx, auth.tenantId, dayPart), ['pending', 'error']);
   const t = (await sql<{ id: string }>`INSERT INTO store_day_transfers (tenant_id, store_day_id, decision_rev, tong, cap_boi)
     VALUES (${auth.tenantId}, ${day.id}, ${day.rev}, ${docs.length}, ${auth.actor}) RETURNING id::text AS id`.execute(trx)).rows[0]!;
   if (docs.length) {
@@ -72,19 +73,21 @@ function assertDayTransferable(day: DayRow, date: string): void {
  * Chứng từ chờ ghi trước, chứng từ lỗi thử lại sau, để chứng từ lỗi không chặn tiến độ.
  */
 export async function runTransfer(trx: Db, auth: AuthContext, transferId: string, opts: { limit?: number } = {}): Promise<TransferView> {
-  const t = (await sql<{ store_day_id: string; decision_rev: number; trang_thai: TransferState; branch_id: string; business_date: string }>`
-    SELECT t.store_day_id::text AS store_day_id, t.decision_rev, t.trang_thai, d.branch_id::text AS branch_id, to_char(d.business_date, 'YYYY-MM-DD') AS business_date
+  const t = (await sql<{ store_day_id: string; decision_rev: number; trang_thai: TransferState; branch_id: string; business_date: string; phan_ngay: string }>`
+    SELECT t.store_day_id::text AS store_day_id, t.decision_rev, t.trang_thai, d.branch_id::text AS branch_id, to_char(d.business_date, 'YYYY-MM-DD') AS business_date, d.phan_ngay
       FROM store_day_transfers t JOIN store_days d ON d.id = t.store_day_id WHERE t.id = ${transferId} AND t.tenant_id = ${auth.tenantId}`.execute(trx)).rows[0];
   if (!t) throw Errors.notFound('lần chuyển sổ');
-  const day = await lockDay(trx, auth.tenantId, t.branch_id, t.business_date);
+  const day = await lockDay(trx, auth.tenantId, t.branch_id, t.business_date, t.phan_ngay);
   if (t.trang_thai === 'dung' || t.decision_rev !== day.rev) {
     throw reject(reason('STORE_DAY_DECISION_STALE', `Lần chuyển ${transferId} đã dừng hoặc quyết định đóng đã đổi`, 'Kiểm lại và đóng lại ngày, rồi chuyển sổ bằng lần chuyển mới.'));
   }
   assertDayTransferable(day, t.business_date);
   if (t.trang_thai !== 'da-ghi-du') {
     await sql`UPDATE store_day_transfers SET trang_thai = 'dang-ghi', chay_luc = now() WHERE id = ${transferId}`.execute(trx);
+    // [2027-01-02 01:35 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — phần ngày của nguồn: đơn bán, phiếu trả, phiếu thu (phiếu trả ghi trước đơn gốc thì mất liên kết bút toán); quầy giữ thứ tự cũ
+    const order = t.phan_ngay ? sql`(trang_thai = 'loi'), (SELECT CASE e.doc_type WHEN 'sale' THEN 0 WHEN 'sale_return' THEN 1 ELSE 2 END FROM accounting_events e WHERE e.id = event_id), event_id` : sql`(trang_thai = 'loi'), event_id`;
     const todo = (await sql<{ event_id: string; version: number }>`SELECT event_id::text AS event_id, version FROM store_day_transfer_docs
-      WHERE transfer_id = ${transferId} AND trang_thai <> 'da-ghi' ORDER BY (trang_thai = 'loi'), event_id
+      WHERE transfer_id = ${transferId} AND trang_thai <> 'da-ghi' ORDER BY ${order}
       ${opts.limit ? sql`LIMIT ${opts.limit}` : sql``}`.execute(trx)).rows;
     for (const d of todo) await postOne(trx, auth, transferId, d.event_id, d.version);
     await finish(trx, transferId);
@@ -183,12 +186,13 @@ export async function transfersOfDay(trx: Db, tenantId: string, dayId: string): 
 }
 
 /** Chứng từ trong phạm vi của ngày theo trạng thái sổ (đọc cho màn hình): pending / posted / error là ba danh sách riêng. */
-export async function docsOfDay(trx: Db, tenantId: string, branchId: string, date: string) {
-  const scope = await storeDayScopeOf(trx, tenantId);
+// [2027-01-02 01:35 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — đọc theo phần ngày
+export async function docsOfDay(trx: Db, tenantId: string, branchId: string, date: string, dayPart = '') {
+  const prefixes = await dayPrefixes(trx, tenantId, dayPart);
   const rows = (await sql<{ doc_key: string; doc_no: string; doc_type: string; version: number; status: string; posted_version: number | null; total: string; error_code: string | null; error_message: string | null }>`
     SELECT doc_key, doc_no, doc_type, version, status, posted_version, total::text AS total, error_code, error_message FROM accounting_events
      WHERE tenant_id = ${tenantId} AND branch_id = ${branchId} AND doc_date = ${date}
-       AND (${scope?.prefixes.length ? sql.join(scope.prefixes.map((p) => sql`doc_key LIKE ${`${p.replace(/[\\%_]/g, (m) => `\\${m}`)}%`}`), sql` OR `) : sql`false`})
+       AND (${prefixes.length ? sql.join(prefixes.map((p) => sql`doc_key LIKE ${`${p.replace(/[\\%_]/g, (m) => `\\${m}`)}%`}`), sql` OR `) : sql`false`})
      ORDER BY id`.execute(trx)).rows;
   const one = (r: (typeof rows)[number]) => ({ docKey: r.doc_key, docNo: r.doc_no, docType: r.doc_type, version: r.version, postedVersion: r.posted_version, total: Number(r.total), code: r.error_code, message: r.error_message });
   return {

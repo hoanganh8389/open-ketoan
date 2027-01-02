@@ -1,7 +1,8 @@
 # Open CRM là nguồn bán: giữ sổ tới khi đóng ngày
 <!-- [2027-01-01 10:40 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — chốt thiết kế trước mã (RULE-FLOW §3: chạm cổng ghi sổ của Kernel, hợp đồng nguồn bán, migration) -->
 
-> **Trạng thái:** đề xuất, **chưa có mã**. Có hiệu lực khi chủ dự án gộp tài liệu này vào `main`.
+<!-- [2027-01-02 01:42 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — đợt 1 có mã -->
+> **Trạng thái:** thiết kế đã vào `main`. **Đợt 1 có mã, tắt ở mọi sổ**: cổng theo nguồn và phần ngày ở Kernel, chưa có nút bật. Đợt 2 tới 6 chưa có mã.
 > **Chủ dự án đã quyết (2027-01-01):** đơn của Open CRM là đơn độc lập, song song với Open Kiot, đi thẳng Open CRM → Open-Kế toán. Kế toán nhận qua phễu Store Day như với Open Kiot, theo chuẩn chứng từ và chuẩn định danh khách, **trước khi ghi sổ**.
 > **Đọc mã tại:** `main` `8f2340d44`. Chỉ đọc mã, chưa chạy thử ca nào.
 > **Quyết định kiến trúc:** [ADR-0041](../../adr/ADR-0041-giu-so-theo-nguon-ban.md) · **Chính sách ngày:** [STORE-DAY §7](STORE-DAY.md) · **Cổng hiện có:** [BL-30-CONG-GHI-SO](BL-30-CONG-GHI-SO.md) · **Hợp đồng:** [`bizcity_retail_source@1`](../../contracts/BIZCITY-RETAIL-SOURCE-v1.md) · **Phiếu:** [NT-BH-153](../../nghiem-thu/ban-hang/NT-BH-153-don-open-crm-cho-dong-ngay.md)
@@ -74,7 +75,7 @@ Bước 3 đứng trước bước 4 vì sai khách là lỗi nặng nhất vớ
 Kernel giữ một danh sách. Mỗi nguồn một mục, khai sau không đè mục khác:
 
 ```ts
-// đề xuất, chưa có mã — packages/kernel/src/modules/store-day/
+// packages/kernel/src/modules/store-day/sources.ts (bản thiết kế; khác mã ở đoạn dưới khối này)
 interface HeldSource {
   source: string;                     // 'cake'
   prefixes: Record<string, DocType>;  // 'cake.order:' → sale, 'cake.receipt:' → customer_payment, 'cake.return:' → sale_return
@@ -83,6 +84,9 @@ interface HeldSource {
   windows(trx, tenantId): Promise<{ branchCode: string; from: string; until: string | null }[] | null>; // null = chưa bật
 }
 ```
+
+<!-- [2027-01-02 01:42 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — đợt 1: chỗ mã khác bản thiết kế -->
+Mã đợt 1 khác khối trên ba chỗ. `windows` không nằm trong mục khai: ứng dụng đăng ký hàm đọc riêng bằng `registerHeldSourceWindows(source, fn)`. Danh sách chỉ nhận `hold: 'all'`; quầy vẫn đi đường `registerStoreDayScope`, Kiot thêm vào sau. `sourceSystem` phải đúng `cake`, bỏ trống cũng bị từ chối.
 
 | Luật | |
 |---|---|
@@ -112,7 +116,7 @@ Ví dụ: ngày 05/01 chi nhánh A bán quầy 10.000.000đ và CRM 1.500.000đ.
 
 "Ngày của chi nhánh đã xong" trên màn = **mọi** phần ngày có chứng từ đã đóng và ghi đủ. Đây là phép đọc, không lưu thêm trạng thái. Điểm này thay câu "gộp theo cửa hàng × ngày" của 06 §5.2 đối với nguồn không quầy.
 
-**Migration** (đề xuất, chưa có mã; số lấy lúc viết bằng `scripts/so-tiep-theo.mjs`, hiện là 0283): bảng `store_days` thêm `phan_ngay text NOT NULL DEFAULT ''` và `bang_ke jsonb NOT NULL DEFAULT '[]'`; chỉ mục duy nhất thành (`tenant_id`, `branch_id`, `business_date`, `phan_ngay`). Không đổi bảng sổ cái, không đổi dòng đã có, không thêm bảng. RLS của bảng giữ nguyên.
+**Migration** (`db/migrations/0283_store_day_phan_ngay.sql`): bảng `store_days` thêm `phan_ngay text NOT NULL DEFAULT ''` và `bang_ke jsonb NOT NULL DEFAULT '[]'`; chỉ mục duy nhất thành (`tenant_id`, `branch_id`, `business_date`, `phan_ngay`). Không đổi bảng sổ cái, không đổi dòng đã có, không thêm bảng. RLS của bảng giữ nguyên.
 
 ## 6. Ngày không có quầy, không có ca
 
@@ -310,6 +314,9 @@ Mỗi đợt một PR, test đỏ trước. Tệp test mới đều chưa có: `
 | **Đ6 — thử thật** | Một chi nhánh chạy thử | Chỉ cấu hình và bằng chứng | — |
 
 Đ4 phải xong **trước khi bật thật** (Đ6), dù Đ2 đã có nút bật: thiếu Đ4 thì khách mơ hồ vẫn bị tạo trùng. Tới lúc đó phễu trả `off` cho mọi sổ ngoài môi trường thử.
+
+<!-- [2027-01-02 01:42 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — đợt 1: hai việc để lại -->
+**Đợt 1 để lại hai việc.** (1) Lời gọi ở `preflight.ts`: hàm `heldSourceFindings` đã có, chưa nơi nào gọi, nên nút Kiểm thử chưa báo "nguồn chưa bật" dù cửa nạp từ chối. (2) Mã riêng trong danh mục IN-* cho "nguồn chưa bật": danh mục là tệp của dòng khác, hàm trên tạm dùng `IN-BIZ-003`.
 
 ### Thứ tự bật
 

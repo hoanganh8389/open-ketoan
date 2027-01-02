@@ -1,7 +1,7 @@
 # ADR-0041 · Giữ sổ theo nguồn bán: mỗi nguồn một phạm vi, nguồn không quầy có phần ngày riêng
 <!-- [2027-01-01 10:42 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — ADR-0041: mở cổng Store Day cho nhiều nguồn, Open CRM là nguồn đầu tiên giữ toàn bộ -->
 
-- **Trạng thái:** Đề xuất. Có hiệu lực khi chủ dự án gộp PR chứa tệp này vào `main` (R-FLOW-2, R-FLOW-7). Chưa có mã.
+- **Trạng thái:** Đề xuất. Có hiệu lực khi chủ dự án gộp PR chứa tệp này vào `main` (R-FLOW-2, R-FLOW-7). Đợt 1 có mã (cổng theo nguồn, phần ngày), tắt ở mọi sổ; đợt 2 tới 6 chưa có mã. <!-- [2027-01-02 01:42 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — đợt 1 có mã -->
 - **Ngày:** 2027-01-01 · **Người quyết:** Johnny Chu – Chu Hoàng Anh · **Mức Kernel:** K2 (đổi hành vi ghi sổ cho chứng từ mới của một nguồn mới; chứng từ đã ghi và nguồn đang chạy không đổi).
 - **Luật, hợp đồng:** [R-KER](../rules/RULE-KERNEL.md), [R-FLOW](../rules/RULE-FLOW.md), [`bizcity_ledger_intake@1`](../contracts/BIZCITY-LEDGER-INTAKE-v1.md) (không đổi), [`bizcity_retail_source@1`](../contracts/BIZCITY-RETAIL-SOURCE-v1.md).
 - **Nền:** [ADR-0039](ADR-0039-moi-so-la-mot-phap-nhan.md), [ADR-0040](ADR-0040-document-framework-lean.md), [BL-30-CONG-GHI-SO](../dac-ta-nghiep-vu/van-hanh-chuoi/BL-30-CONG-GHI-SO.md).
