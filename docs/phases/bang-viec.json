@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 36
+      "count": 35
     },
     {
       "key": "merging",
@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 101
+      "count": 102
     },
     {
       "key": "paused",
@@ -12973,14 +12973,8 @@
       "title": "SUC-05 — DOCUMENT: một phiếu thử (mua / bán / quỹ) sang document-kit + LineGrid; chuyển trạng thái chứng từ do nguồn lệnh quyết, giao diện không tự suy (C); lõ…",
       "priority": "P2",
       "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, s047; nhận từ Võ Hoàng)",
-        "branch": "lane1/s047-49",
-        "state": "đang làm",
-        "since": "2026-12-29",
-        "dot": "PHASE-047 · S047-49 lát 4 — MH11 (phiếu mua) vào khung chứng từ chung; hộp thoại hợp đồng mua dùng …"
-      },
+      "column": "partial",
+      "claim": null,
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",

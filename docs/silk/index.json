@@ -198,7 +198,8 @@
           "accounting.document-adjustment",
           "accounting.shared-cost-allocation",
           "cash.internal-transfer",
-          "sales.pos-einvoice-hold-adjustment"
+          "sales.pos-einvoice-hold-adjustment",
+          "sales.pos-store-day-realtime"
         ],
         "superseded_by": [],
         "derived_by": [],
@@ -533,7 +534,7 @@
         "thu hồi quyền",
         "revoke access on termination"
       ],
-      "version": "0.12.0",
+      "version": "0.15.0",
       "spec": "mixed",
       "implementation": "partial",
       "verification": "run",
@@ -937,8 +938,13 @@
     {
       "id": "loyalty.sale-doc-points",
       "title": "Điểm thành viên trên phiếu bán BH10 / phiếu trả BH11 (NT-BH-130)",
-      "intent": "Khớp điểm theo mã đối tượng của phiếu như máy bán: tích, đổi quà / voucher; voucher đổi điểm là chiết khấu thương mại 5211; bỏ duyệt thì đảo; phiếu trả hoàn theo tỉ lệ.",
+      "intent": "Khớp điểm theo mã đối tượng của phiếu như máy bán: tích, đổi quà / voucher; bỏ duyệt thì đảo; phiếu trả hoàn theo tỉ lệ. Voucher đổi điểm hôm nay là chiết khấu thương mại 5211; đã duyệt đổi sang hình thức thanh toán (3387), chưa có mã.",
       "keywords": [
+        "voucher đổi điểm là thanh toán",
+        "3387",
+        "doanh thu chờ phân bổ",
+        "NT-BH-091",
+        "points as tender",
         "tích điểm",
         "đổi điểm",
         "voucher đổi điểm",
@@ -949,20 +955,21 @@
         "BH11",
         "hoàn điểm"
       ],
-      "version": "0.1.0",
-      "spec": "proposed",
+      "version": "0.2.0",
+      "spec": "mixed",
       "implementation": "partial",
       "verification": "none",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "d1f40e738757ced33116383efb16f7caea370836",
+      "commit": "6ebfa3d6881574eb9cec942f63bafbe320756f9e",
       "path": "docs/silk/loyalty.sale-doc-points.silk.md",
       "relations": {
         "requires": [],
         "extends": [],
         "related": [
-          "sales.manual-sale-doc"
+          "sales.manual-sale-doc",
+          "sales.pos-line-money"
         ],
         "supersedes": [],
         "derived_from": [],
@@ -971,7 +978,10 @@
       "inbound": {
         "required_by": [],
         "extended_by": [],
-        "related_by": [],
+        "related_by": [
+          "sales.no-invoice-lines",
+          "sales.pos-line-money"
+        ],
         "superseded_by": [],
         "derived_by": [],
         "composed_into": []
@@ -982,6 +992,10 @@
       "title": "Giá bán cố định theo giá mua NCC hoặc giá vốn và tỷ lệ lãi (TU-DONG)",
       "intent": "Khai tỷ lệ lãi ở mặt hàng, phần mềm tự tính giá bán cố định gồm thuế cho từng đơn vị tính từ giá mua NCC cao nhất (chưa có thì giá vốn) và ghi vào bảng giá tự động; một giá toàn quốc hoặc mỗi chi nhánh một bảng.",
       "keywords": [
+        "giá trước thuế",
+        "giá gốc trước thuế",
+        "giá niêm yết",
+        "price before tax",
         "giá bán",
         "giá bán cố định",
         "bảng giá",
@@ -1001,14 +1015,14 @@
         "TU-DONG-<chi nhánh>",
         "NT-DM-028"
       ],
-      "version": "0.3.0",
-      "spec": "decided",
+      "version": "0.4.0",
+      "spec": "mixed",
       "implementation": "partial",
       "verification": "none",
       "acceptance": "pending",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "de439d59d7e9e9eccca094a0076262223c00f668",
+      "commit": "6ebfa3d6881574eb9cec942f63bafbe320756f9e",
       "path": "docs/silk/pricing.fixed-selling-price.silk.md",
       "relations": {
         "requires": [],
@@ -1016,6 +1030,54 @@
         "related": [
           "catalog.item-identity",
           "inventory.fifo-costing"
+        ],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [
+          "sales.pos-line-money"
+        ],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "purchasing.document-approval",
+      "title": "Duyệt chứng từ mua — người lập và người sửa cuối không tự duyệt",
+      "intent": "Một chứng từ mua phải qua tay người thứ hai trước khi ghi sổ; đơn vị ít người được cho phép tự duyệt theo từng loại chứng từ, có lý do và nhật ký.",
+      "keywords": [
+        "người lập không tự duyệt",
+        "người sửa cuối",
+        "tách nhiệm vụ",
+        "tự duyệt",
+        "trình duyệt",
+        "chứng từ mua",
+        "HT12",
+        "Quy trình duyệt",
+        "maker checker",
+        "segregation of duties",
+        "self approval"
+      ],
+      "version": "0.1.0",
+      "spec": "decided",
+      "implementation": "implemented",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/open-ketoan",
+      "commit": "6ebfa3d6881574eb9cec942f63bafbe320756f9e",
+      "path": "docs/silk/purchasing.document-approval.silk.md",
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [
+          "purchasing.purchase-policy",
+          "trust.action-authorization"
         ],
         "supersedes": [],
         "derived_from": [],
@@ -1066,7 +1128,9 @@
       "inbound": {
         "required_by": [],
         "extended_by": [],
-        "related_by": [],
+        "related_by": [
+          "purchasing.document-approval"
+        ],
         "superseded_by": [],
         "derived_by": [],
         "composed_into": []
@@ -1123,6 +1187,9 @@
       "title": "Dòng không lên hoá đơn: ô Xuất VAT, bill Z, thuế gộp doanh thu (NT-BH-127, NT-BH-128)",
       "intent": "Ô Xuất VAT ở chương trình bán quyết định dòng nào lên hoá đơn ở mọi kênh; dòng có thu tiền mà không lên hoá đơn thì cả tiền gồm thuế vào doanh thu, không 33311.",
       "keywords": [
+        "thuế quà tặng",
+        "nguồn quà",
+        "GIA-Q4",
         "Xuất VAT",
         "bill Z",
         "hoá đơn điện tử",
@@ -1133,20 +1200,21 @@
         "máy bán",
         "POS"
       ],
-      "version": "0.1.0",
+      "version": "0.2.0",
       "spec": "proposed",
       "implementation": "partial",
       "verification": "none",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "d1f40e738757ced33116383efb16f7caea370836",
+      "commit": "6ebfa3d6881574eb9cec942f63bafbe320756f9e",
       "path": "docs/silk/sales.no-invoice-lines.silk.md",
       "relations": {
         "requires": [],
         "extends": [],
         "related": [
-          "sales.pos-line-money"
+          "sales.pos-line-money",
+          "loyalty.sale-doc-points"
         ],
         "supersedes": [],
         "derived_from": [],
@@ -1210,6 +1278,8 @@
       "title": "Tiền một dòng bán tại quầy và tiền hoàn",
       "intent": "Giá niêm yết đã gồm VAT; mỗi dòng tách chưa thuế / thuế theo đồng, tổng đơn cộng các dòng; hoàn từng phần không bao giờ lệch tổng dòng.",
       "keywords": [
+        "giá gốc trước thuế",
+        "price before tax",
         "POS",
         "bán lẻ",
         "VAT",
@@ -1220,19 +1290,22 @@
         "line money",
         "refund rounding"
       ],
-      "version": "0.1.1",
-      "spec": "decided",
-      "implementation": "implemented",
+      "version": "0.2.1",
+      "spec": "mixed",
+      "implementation": "partial",
       "verification": "none",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "0b3716a1934f2c0b8221926ce8c47583eee31ad7",
+      "commit": "6ebfa3d6881574eb9cec942f63bafbe320756f9e",
       "path": "docs/silk/sales.pos-line-money.silk.md",
       "relations": {
         "requires": [],
         "extends": [],
-        "related": [],
+        "related": [
+          "pricing.fixed-selling-price",
+          "loyalty.sale-doc-points"
+        ],
         "supersedes": [],
         "derived_from": [],
         "composed_of": []
@@ -1241,6 +1314,7 @@
         "required_by": [],
         "extended_by": [],
         "related_by": [
+          "loyalty.sale-doc-points",
           "sales.no-invoice-lines"
         ],
         "superseded_by": [],
@@ -1250,9 +1324,16 @@
     },
     {
       "id": "sales.pos-store-day-realtime",
-      "title": "Store Day realtime — nhận chứng từ POS ngay ở ACC14, ghi sổ sau khi chốt ngày khớp",
+      "title": "Store Day realtime — nhận chứng từ POS ngay ở ACC14, ghi sổ sau khi chốt ngày khớp; phạm vi nguồn ngoài POS",
       "intent": "Chứng từ POS vào danh sách chờ ghi sổ ACC14 ngay khi phát sinh; kho, doanh thu, công nợ quản trị cập nhật ngay; cuối ngày Store Day kiểm khớp, cửa hàng trưởng đóng ngày và khoá tập chứng từ, Kernel mới ghi Nợ/Có hàng loạt.",
       "keywords": [
+        "Kiot",
+        "nguồn bán lẻ",
+        "cổng chốt ngày",
+        "giờ cắt ngày",
+        "bảng kê ngày",
+        "store day gate",
+        "retail source",
         "Store Day",
         "chốt ngày",
         "BH31",
@@ -1263,19 +1344,21 @@
         "POS",
         "realtime"
       ],
-      "version": "0.9.0",
-      "spec": "proposed",
+      "version": "0.10.1",
+      "spec": "mixed",
       "implementation": "partial",
-      "verification": "run",
+      "verification": "reported",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "300cd3a703a8ae4c036f8dd86c383633ba2a6716",
+      "commit": "6ebfa3d6881574eb9cec942f63bafbe320756f9e",
       "path": "docs/silk/sales.pos-store-day-realtime.silk.md",
       "relations": {
         "requires": [],
         "extends": [],
-        "related": [],
+        "related": [
+          "accounting.posting-traceability"
+        ],
         "supersedes": [],
         "derived_from": [],
         "composed_of": []
@@ -1333,9 +1416,16 @@
     },
     {
       "id": "trust.action-authorization",
-      "title": "Action của open-ketoan thiếu quyền thì bị từ chối, không đổi dữ liệu",
+      "title": "Action của open-ketoan thiếu quyền thì bị từ chối, không đổi dữ liệu; quyền không mượn chéo chi nhánh và không tự đổi",
       "intent": "Mọi action có quyền của open-ketoan từ chối người gọi thiếu quyền hoặc gọi qua trợ lý tới action không mở, và không để lại hiệu ứng.",
       "keywords": [
+        "vai trò nền",
+        "kiểm soát chéo chi nhánh",
+        "mượn quyền",
+        "ghế",
+        "UAT67",
+        "migration 0282",
+        "L-347",
         "SI-02",
         "phân quyền",
         "quyền",
@@ -1346,14 +1436,14 @@
         "permission",
         "inherit"
       ],
-      "version": "0.2.0",
+      "version": "0.3.1",
       "spec": "proposed",
       "implementation": "partial",
       "verification": "reported",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "08ce6714f7f9c00a0401006b814df609d9685fb7",
+      "commit": "6ebfa3d6881574eb9cec942f63bafbe320756f9e",
       "path": "docs/silk/trust.action-authorization.silk.md",
       "kind": "trust",
       "property_refs": [
@@ -1372,7 +1462,9 @@
       "inbound": {
         "required_by": [],
         "extended_by": [],
-        "related_by": [],
+        "related_by": [
+          "purchasing.document-approval"
+        ],
         "superseded_by": [],
         "derived_by": [],
         "composed_into": []

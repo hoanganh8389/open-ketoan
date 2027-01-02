@@ -157,6 +157,12 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   '0037_platform_han_khoa_api.sql': 'chạy — hạn dùng khoá API (api_keys.expires_at, chỉ thêm cột)',
   '0038_platform_pham_vi_he_thong.sql': 'chạy — phạm vi hệ thống tường minh cho RLS (hàm bizcity_tenant_visible); áp sau migration app vì 0041 định nghĩa lại cùng hàm',
   '0039_platform_dong_khi_thieu_don_vi.sql': 'chạy — RLS đóng khi thiếu đơn vị (hàm bizcity_tenant_visible); áp sau migration app và sau 0038 vì 0041 định nghĩa lại cùng hàm',
+  // [2027-01-01 01:30 AM Johnny Chu - Chu Hoàng Anh] CORE-0.9.19 — lõi 0.9.19 thêm 0040, 0042, 0043; cả ba sửa thứ do migration app tạo ⇒ "chạy" ⇒ runLast (cổng L-203 trên ứng viên 0.9.19 đo:
+  //   0040 theo số hỏng "relation module_registry does not exist" — module_registry do app 0052 tạo). 0042 định nghĩa lại bizcity_tenant_visible như 0038 / 0039 (app 0041 đè nếu theo số);
+  //   0043 đổi kiểu cột của user_role_assignments / entity_tasks (bảng do app tạo).
+  '0040_platform_quyen_moi_cho_duyet.sql': 'chạy — quyền module mới chờ duyệt (module_registry.permissions_seen, chỉ thêm cột); áp sau migration app vì module_registry do app 0052 tạo',
+  '0042_platform_vai_pham_vi_he_thong.sql': 'chạy — vai hệ thống của CSDL, chỉ thành viên mở được phạm vi hệ thống (hàm bizcity_tenant_visible); áp sau migration app và sau 0039 vì 0041 định nghĩa lại cùng hàm',
+  '0043_platform_pham_vi_chu.sql': 'chạy — mã phạm vi của vai / ghế thành chữ (user_role_assignments.scope_id, entity_tasks.seat_scope_id: bigint → text); áp sau migration app vì hai bảng do app tạo',
 };
 
 /** [2026-12-10 03:58 PM Johnny Chu - Chu Hoàng Anh] ADR-0017 — K2: migration app cần bảng của tệp lõi "chạy" (áp sau dãy app) ⇒ áp sau cùng, sau tệp lõi đó. */

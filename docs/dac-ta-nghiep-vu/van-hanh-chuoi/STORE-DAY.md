@@ -109,4 +109,19 @@ Cổng chỉ giữ chứng từ POS sinh khi bán (khoá `pos:`) ở cửa hàng
 
 Kết quả (ca API `apps/api/test/bl-30-cua-hang-truong.test.ts`): xem và đóng được ngày cửa hàng mình; không xem, không đóng được cửa hàng khác (kể cả khai header chi nhánh đang làm); không mở lại; không chuyển sổ.
 
+### Nguồn bán lẻ ngoài POS (Kiot), chốt 01/01/2027
+
+<!-- [2027-01-01 05:44 PM Johnny Chu - Chu Hoàng Anh] OSFL-D — ghi quyết định của chủ dự án cho nguồn bán lẻ ngoài POS; chưa có mã -->
+Ba điểm dưới đây chủ dự án **đã duyệt, chưa có mã**. Mã câu theo [trang 41 của Kiot](https://github.com/hoanganh8389/open-kiot/blob/main/docs/phases/P9-QUAN-TRI-CUA-HANG/41-CHUNG-TU-VA-NGAY-CUA-HANG.md).
+
+| # | Mã | Quyết định |
+|---|---|---|
+| 16 | V2-D-2 | Nguồn đã khai có chốt ngày mà thiếu phạm vi hoặc cấu hình: **giữ chờ và báo**, không cho qua. Quầy vẫn bán |
+| 17 | V2-D-3 | Giờ cắt ngày của cửa hàng Kiot do **Kiot giữ** và gửi kèm bảng kê ngày. Kế toán thấy khác thì báo. Dòng 9 vẫn đúng cho POS |
+| 18 | V2-D-4 | Thiếu đơn so với bảng kê: **không ai được chốt vượt**. Đơn mất mạng đã khai lý do tính là "muộn" (dòng 4, 7), không phải "thiếu" |
+
+**Chờ kế toán trưởng ký, chưa áp dụng (V2-D-1):** đơn chờ tiền QR cũng chờ chốt ngày mới vào sổ. Chủ dự án đồng ý hướng này. Ký xong mới sửa dòng 11; tới lúc đó dòng 11 giữ nguyên.
+
+**Hôm nay cổng chưa giữ chứng từ nào của Kiot.** Xem R17, R18 ở sợi `sales.pos-store-day-realtime`.
+
 Thứ tự làm sau chốt: viết ca API U30 theo từng dòng; nối mô hình BL-30 vào luồng chốt ngày của POS chỉ sau G1 + G2 (ERP10K §3).

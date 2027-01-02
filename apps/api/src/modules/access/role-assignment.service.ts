@@ -125,10 +125,11 @@ export const roleAssignmentService = {
       if (allow.some(isHighPermission)) await assertConfirmPassword(trx, auth, input.confirmPassword, `Vai trò ${role.code} có quyền rủi ro cao`);
       label = role.code;
     }
+    // [2027-01-01 01:35 AM Johnny Chu - Chu Hoàng Anh] CORE-0.9.19-L-347 — lõi 0043 đổi scope_id thành text: so chữ với chữ (đúng cả trên lõi 0.9.18 lẫn 0.9.19)
     const { rows: open } = await sql<{ id: string }>`
       SELECT id FROM user_role_assignments
        WHERE tenant_id = ${auth.tenantId} AND user_id = ${userId} AND role IS NOT DISTINCT FROM ${input.role ?? null} AND tenant_role_id IS NOT DISTINCT FROM ${input.tenantRoleId ?? null}
-         AND scope_type = ${scopeType} AND scope_id IS NOT DISTINCT FROM ${scopeId}::bigint AND purpose = 'operate' AND revoked_at IS NULL`.execute(trx);
+         AND scope_type = ${scopeType} AND scope_id::text IS NOT DISTINCT FROM ${scopeId}::text AND purpose = 'operate' AND revoked_at IS NULL`.execute(trx);
     if (open.length) throw Errors.conflict(`Người này đang có vai trò bổ sung ${label} (dòng ${open[0]!.id}) — thu hồi dòng cũ trước khi gán lại`);
     const { rows } = await sql<{ id: string }>`
       INSERT INTO user_role_assignments (tenant_id, user_id, role, tenant_role_id, scope_type, scope_id, valid_from, valid_to, reason, granted_by)
