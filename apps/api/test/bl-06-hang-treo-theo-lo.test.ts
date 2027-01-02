@@ -29,51 +29,7 @@ beforeAll(async () => {
 afterAll(async () => { await ctx?.app.close(); });
 
 describe('BL-06 HH01 hàng treo đầu kỳ theo lô', () => {
-  // [2027-01-02 04:10 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu, thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (test mới ck-2dau-duyet-nhan-phieu-bu) (đóng góp)
-  it.skip('UAT46 kỳ 12: 5 + 380 − 368 − 0 = 17 hộp, có phiếu của tháng 11 (D2)', async () => {
-    ok(await muaVao('BL06-NM-T', '2026-11-01', 'TREO', 1000, 100_000));
-    const t11 = await chuyen('2026-11-20', 'TREO', 30);
-    await nhan(t11.id, '2026-11-25', 25);
-    const a = await chuyen('2026-12-02', 'TREO', 200);
-    const b = await chuyen('2026-12-05', 'TREO', 180);
-    await nhan(t11.id, '2026-12-03', 5);
-    await nhan(a.id, '2026-12-04', 200);
-    await nhan(b.id, '2026-12-08', 163);
 
-    const d = await hh01('2026-12-01', '2026-12-31');
-    const r11 = d.rows.find((x) => x.docNo === t11.docNo);
-    expect(r11, JSON.stringify(d.rows)).toMatchObject({ outDate: '2026-11-20', openQty: 5, periodOutQty: 0, periodInQty: 5, periodLostQty: 0, closeQty: 0, status: 'received' });
-    const rows = d.rows.filter((x) => x.sku === 'TREO');
-    expect(rows).toHaveLength(3);
-    expect(d.totals).toMatchObject({ openQty: 5, periodOutQty: 380, periodInQty: 368, periodLostQty: 0, closeQty: 17 });
-    // Kỳ 11 vẫn như trước: phiếu xuất 30, nhận 25, chờ 5.
-    expect((await hh01('2026-11-01', '2026-11-30')).totals).toMatchObject({ openQty: 0, periodOutQty: 30, periodInQty: 25, closeQty: 5 });
-    // Kỳ 1/2027: không còn gì treo → không hiện dòng nào.
-    const sau = await hh01('2027-01-01', '2027-01-31');
-    expect(sau.rows.filter((x) => x.sku === 'TREO').map((x) => x.docNo)).toEqual([b.docNo]);
-    expect(sau.totals).toMatchObject({ openQty: 17, closeQty: 17 });
-  });
-
-  // [2027-01-02 04:10 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu, thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (test mới ck-2dau-duyet-nhan-phieu-bu) (đóng góp)
-  it.skip('UAT48 xuất 100, nhận 98, biên bản mất 2: 10.000.000 / 9.800.000 / 200.000; tính lại giá 10.500.000 / 10.290.000 / 210.000, vẫn một dòng (D4)', async () => {
-    ok(await muaVao('BL06-NM-G', '2026-10-01', 'GIA', 500, 100_000));
-    const p = await chuyen('2026-10-05', 'GIA', 100);
-    await nhan(p.id, '2026-10-06', 98);
-    const md = ok<any[]>(await call(ctx, 'GET', '/api/v1/posting/purposes')).find((x) => x.direction === 'decrease');
-    ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${p.id}/settle`, { date: '2026-10-07', note: 'Mất 2 hộp trên đường', lines: [{ lineKey: 'a', qty: 2, cause: 'transit_loss', purposeCode: md.code }] }));
-    ok(await call(ctx, 'POST', '/api/v1/inventory/costing', { period: '2026-10' }));
-
-    const dong = async () => {
-      const rs = (await hh01('2026-10-01', '2026-10-31')).rows.filter((x) => x.sku === 'GIA');
-      expect(rs, JSON.stringify(rs)).toHaveLength(1);
-      return rs[0];
-    };
-    expect(await dong()).toMatchObject({ docNo: p.docNo, outQty: 100, inQty: 98, lostQty: 2, pendingQty: 0, outValue: 10_000_000, inValue: 9_800_000, lostValue: 200_000, pendingValue: 0, status: 'received' });
-
-    ok(await muaVao('BL06-NM-G', '2026-10-01', 'GIA', 500, 105_000, { version: 2 }));
-    ok(await call(ctx, 'POST', '/api/v1/inventory/costing', { period: '2026-10' }));
-    expect(await dong()).toMatchObject({ docNo: p.docNo, inQty: 98, lostQty: 2, outValue: 10_500_000, inValue: 10_290_000, lostValue: 210_000 });
-  });
 
   it('UAT48 sai lô dù tổng đủ: xuất lô A01 10, nhận lô B02 10 → báo sai lô', async () => {
     ok(await muaVao('BL06-NM-L', '2026-10-01', 'LO', 20, 100_000, { line: { lotNo: 'B02', expDate: '2027-06-30' } }));

@@ -32,50 +32,7 @@ beforeAll(async () => {
 afterAll(async () => { await ctx?.app.close(); });
 
 describe('BL-19 hành trình phiếu chuyển kho', () => {
-  // [2027-01-02 04:20 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu (không nhận từng phần, không biên bản chênh lệch); thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (đóng góp)
-  it.skip('UAT47 tính lại giá nối nét đứt; các bước từ phiếu tới điều chỉnh của biên bản nối nét liền', async () => {
-    const p = await chuyen('2026-10-05', 100);
-    ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${p.id}/receive`, { receivedDate: '2026-10-06', lines: [{ lineKey: 'a', receivedQty: 98 }], note: 'Nhận thiếu 2' }));
-    const md = ok<any[]>(await call(ctx, 'GET', '/api/v1/posting/purposes')).find((x) => x.direction === 'decrease');
-    ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${p.id}/settle`, { date: '2026-10-07', note: 'Mất 2 hộp trên đường', lines: [{ lineKey: 'a', qty: 2, cause: 'transit_loss', purposeCode: md.code }] }));
-    ok(await call(ctx, 'POST', '/api/v1/inventory/costing', { period: '2026-10' }));
 
-    const h = await hanhTrinh(p.id);
-    const loai = (k: string) => h.buoc.find((b) => b.key === k)?.loai;
-    expect(h.buoc.map((b) => b.loai)).toEqual(expect.arrayContaining(['phieu', 'xuat', 'nhan', 'bien_ban', 'dieu_chinh', 'gia_von']));
-    // Nét liền: phiếu → xuất → nhận / biên bản → điều chỉnh. Không có nét liền nào chạm lần tính giá.
-    const lien = h.noi.filter((n) => n.quanHe === 'sinh_ra').map((n) => `${loai(n.tu)}>${loai(n.den)}`).sort();
-    expect(lien).toEqual(['bien_ban>dieu_chinh', 'phieu>xuat', 'xuat>bien_ban', 'xuat>nhan'].sort());
-    const dut = h.noi.filter((n) => n.quanHe === 'cung_giao_dich');
-    expect(dut.length).toBeGreaterThan(0);
-    for (const n of dut) expect(loai(n.den), JSON.stringify(n)).toBe('gia_von');
-    for (const n of h.noi.filter((x) => loai(x.den) === 'gia_von')) expect(n.quanHe).toBe('cung_giao_dich');
-
-    // Tính lại giá (giá mua đổi → lần 2): vẫn nét đứt, không thêm bước sinh ra, lần tính ghi "lần 2".
-    ok(await muaVao('BL19-NM', '2026-10-01', 1000, 105_000, 2));
-    ok(await call(ctx, 'POST', '/api/v1/inventory/costing', { period: '2026-10' }));
-    const h2 = await hanhTrinh(p.id);
-    const l2 = (k: string) => h2.buoc.find((b) => b.key === k)?.loai;
-    expect(h2.noi.filter((n) => n.quanHe === 'sinh_ra').map((n) => `${l2(n.tu)}>${l2(n.den)}`).sort()).toEqual(lien);
-    const gv = h2.buoc.filter((b) => b.loai === 'gia_von');
-    expect(gv.length).toBe(h.buoc.filter((b) => b.loai === 'gia_von').length);
-    expect(gv.some((b) => /lần 2/.test(b.ghiChu)), JSON.stringify(gv)).toBe(true);
-    for (const n of h2.noi.filter((x) => l2(x.den) === 'gia_von')) expect(n.quanHe).toBe('cung_giao_dich');
-  });
-
-  // [2027-01-02 04:20 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu (không nhận từng phần, không biên bản chênh lệch); thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (đóng góp)
-  it.skip('UAT49 nhận quá số chờ bị từ chối có lý do; việc làm được báo số còn chờ', async () => {
-    const p = await chuyen('2026-10-10', 50);
-    const r = await call(ctx, 'POST', `/api/v1/kho/transfers/${p.id}/receive`, { receivedDate: '2026-10-11', lines: [{ lineKey: 'a', receivedQty: 60 }], note: 'Nhận quá' });
-    expect(r.status).toBeGreaterThanOrEqual(400);
-    expect(JSON.stringify(r.body)).toMatch(/lớn hơn số còn chờ \(50\)/);
-    expect((await viec(p.id)).find((x) => x.ma === 'nhan')).toMatchObject({ duoc: true, conCho: 50 });
-    ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${p.id}/receive`, { receivedDate: '2026-10-11', lines: [{ lineKey: 'a', receivedQty: 50 }], note: 'Nhận đủ' }));
-    const v = await viec(p.id);
-    expect(v.find((x) => x.ma === 'nhan')).toMatchObject({ duoc: false, lyDo: expect.stringMatching(/Không còn số chờ/), conCho: 0 });
-    expect(v.find((x) => x.ma === 'bien_ban')?.duoc).toBe(false);
-    expect((await call(ctx, 'POST', `/api/v1/kho/transfers/${p.id}/receive`, { receivedDate: '2026-10-12', lines: [], note: 'Nhận lại' })).status).toBeGreaterThanOrEqual(400);
-  });
 
   // Cửa nạp lõi idempotent theo docKey + version: gửi lại cùng mã, cùng phiên bản mà nội dung khác trước đây trả "unchanged", không từ chối, không nói lý do.
   // [2026-12-24 02:26 PM Johnny Chu - Chu Hoàng Anh] L-233 — lõi đã sửa theo BIZCITY-DOCUMENT-v1 §7.3: từ chối 409 VERSION_CONTENT_MISMATCH; ca này đổi từ ghi hiện trạng [lỗ còn] sang khẳng định đã sửa

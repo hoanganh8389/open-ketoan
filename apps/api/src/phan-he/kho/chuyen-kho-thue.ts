@@ -16,7 +16,13 @@ import { sql } from 'kysely';
 import { laMaZ } from '@ketoan/contracts';
 import type { Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
-import { normalizeTaxCode } from '../../modules/partners/tra-mst.js';
+/** MST chuẩn 10 / 13 số (10-3); khác thì coi như không có. */
+function normalizeTaxCode(raw: string): string | null {
+  const s = raw.replace(/[\s.]/g, '');
+  if (/^\d{10}$/.test(s) || /^\d{12}$/.test(s) || /^\d{10}-\d{3}$/.test(s)) return s;
+  if (/^\d{13}$/.test(s)) return `${s.slice(0, 10)}-${s.slice(10)}`;
+  return null;
+}
 
 export interface ChiNhanhThue { code: string; name: string; companyName: string; address: string; mst: string | null }
 export type CachLenThue = 'noi-bo' | 'ban-buon' | 'khong-len-thue';

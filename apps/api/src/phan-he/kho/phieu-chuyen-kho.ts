@@ -1415,11 +1415,14 @@ export const transferActions: AnyActionDef[] = [
   // [2027-01-02 02:00 PM Nguyễn Văn Thủy] CK-2DAU — lập phiếu chuyển bù theo gợi ý (nhân viên shop / thủ kho hai đầu đều lập được, một lần) (đóng góp)
   defineAction({
     id: 'kho.transfer.goi-y-bu', title: 'Lập phiếu chuyển bù thiếu / thừa theo thực nhận (phiếu nháp, nối hai chiều với phiếu gốc)', tags,
-    get permission() { return perm('kho:transfer-receive'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural', errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND'],
+    get permission() { return perm('kho:transfer-receive'); }, effect: 'write', seat: 'optional', sideEffects: ['documents', 'ledger'], idempotency: 'natural', errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'PERIOD_LOCKED'],
     input: z.object({ docDate: day.optional() }).merge(idParamSchema), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/kho/transfers/:id/goi-y-bu' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'stock_transfer', objectId: (i) => String(i.id) },
-    handler: (ctx, i) => goiYBuTransfer(ctx.data.tx, ctx.legacyAuth, String(i.id), i.docDate),
+    handler: async (ctx, i) => {
+      await workspaceWhere(ctx, perm('kho:transfer-receive'), { branch: 'branch_id' });
+      return goiYBuTransfer(ctx.data.tx, ctx.legacyAuth, String(i.id), i.docDate);
+    },
   }),
   // [2026-12-19 05:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4b: biên bản chênh lệch (ghi đầu xuất mới / sự việc nhận + điều chỉnh giảm)
   defineAction({
