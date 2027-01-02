@@ -33,6 +33,7 @@ import { taxFindings } from './tax-findings.js';
 import { policyFindings } from './policy-check.js';
 // [2026-11-09 08:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-51b (26 §4.2, K1): kiểm trường theo thư viện dùng chung — chỉ cảnh báo, kênh riêng
 import { libraryFindings } from './library-check.js';
+import { heldSourceFindings } from '../store-day/sources.js';
 
 export interface PreflightResult {
   findings: IntakeFinding[];
@@ -188,6 +189,7 @@ export async function preflight(trx: Db, auth: AuthContext, raw: unknown, opts: 
   if (auth.app && docKey) {
     try { ownDocument(auth.app, { docKey, sourceSystem: r.sourceSystem }, 'app'); } catch { findings.push(intakeFinding('IN-BIZ-003', 'docKey', { got: docKey, expected: `${auth.app}:…` })); }
   }
+  findings.push(...(await heldSourceFindings(trx, auth.tenantId, r))); // [2027-01-02 02:18 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — cùng luật cửa nạp (R-INTAKE-4): nguồn phải giữ chưa bật / sai mã; nguồn khác: mảng rỗng, không đọc CSDL
   if (docKey) {
     const existing = await trx.selectFrom('accounting_events').select(['version', 'payload']).where('tenant_id', '=', auth.tenantId).where('doc_key', '=', docKey).executeTakeFirst();
     const version = parsed.success ? parsed.data.version : num(r.version) || 1;

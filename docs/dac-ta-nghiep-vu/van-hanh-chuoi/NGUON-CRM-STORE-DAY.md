@@ -2,7 +2,8 @@
 <!-- [2027-01-01 10:40 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — chốt thiết kế trước mã (RULE-FLOW §3: chạm cổng ghi sổ của Kernel, hợp đồng nguồn bán, migration) -->
 
 <!-- [2027-01-02 01:42 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — đợt 1 có mã -->
-> **Trạng thái:** thiết kế đã vào `main`. **Đợt 1 có mã, tắt ở mọi sổ**: cổng theo nguồn và phần ngày ở Kernel, chưa có nút bật. Đợt 2 tới 6 chưa có mã.
+<!-- [2027-01-02 05:51 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — đợt 2 có mã -->
+> **Trạng thái:** thiết kế đã vào `main`. **Đợt 1, 2 có mã, tắt ở mọi sổ**: cổng theo nguồn, phần ngày, API bật / tắt và hỏi phễu. Chỉ bật được ở bản thử tới khi xong đợt 4. Đợt 3 tới 6 chưa có mã.
 > **Chủ dự án đã quyết (2027-01-01):** đơn của Open CRM là đơn độc lập, song song với Open Kiot, đi thẳng Open CRM → Open-Kế toán. Kế toán nhận qua phễu Store Day như với Open Kiot, theo chuẩn chứng từ và chuẩn định danh khách, **trước khi ghi sổ**.
 > **Đọc mã tại:** `main` `8f2340d44`. Chỉ đọc mã, chưa chạy thử ca nào.
 > **Quyết định kiến trúc:** [ADR-0041](../../adr/ADR-0041-giu-so-theo-nguon-ban.md) · **Chính sách ngày:** [STORE-DAY §7](STORE-DAY.md) · **Cổng hiện có:** [BL-30-CONG-GHI-SO](BL-30-CONG-GHI-SO.md) · **Hợp đồng:** [`bizcity_retail_source@1`](../../contracts/BIZCITY-RETAIL-SOURCE-v1.md) · **Phiếu:** [NT-BH-153](../../nghiem-thu/ban-hang/NT-BH-153-don-open-crm-cho-dong-ngay.md)
@@ -30,7 +31,7 @@ Tám chỗ phía CRM nêu là đang chặn đều **đúng** với mã và tài 
 | 3 | Mức 3 của hợp đồng | Bắt buộc có quầy và ca | §13 |
 | 4 | `packages/kernel/src/modules/store-day/gate.ts`, `postsNowByPolicy` | Mọi phiếu thu và đơn thu thiếu đi vòng qua cổng. Đơn CRM phần lớn là COD nên gần như đơn nào cũng lọt | Đ1 |
 | 5 | [STORE-DAY §7](STORE-DAY.md) dòng 3, 4 | Đơn nợ, thu nợ, đơn muộn ghi ngay | STORE-DAY §7, mục Open CRM |
-| 6 | `apps/api/src/phan-he/ke-toan/dong-ngay/pham-vi.ts` | Chỉ khai `pos:` | Đ2 |
+| 6 | `apps/api/src/phan-he/ke-toan/dong-ngay/pham-vi.ts` | Chỉ khai `pos:` | Đ2, ở tệp riêng `nguon-ban/khoang-ngay.ts` |
 | 7 | `registerStoreDayScope`, `registerStoreDaySource` | Mỗi hàm giữ **một** bản đăng ký, gọi sau đè gọi trước | Đ1, Đ3 |
 | 8 | 06 §3.2 | Mỗi chi nhánh một nguồn bán tại quầy | Không đổi: CRM không có quầy nên luật này không áp |
 | 9 | `postDocumentInner` | Xét chế độ duyệt **trước** cổng. Đơn chờ duyệt không có `SD-HOLD`; đơn muộn không làm ngày bị kiểm lại | Đ1, chỉ cho `cake` |
@@ -200,20 +201,35 @@ Ví dụ: danh mục có `KH0007`, số 0900000001. CRM gửi mã `CAKE-01X`, c�
 
 ## 8. Hỏi trạng thái phễu
 
-`GET /api/v1/retail/sources/cake` (đề xuất, chưa có mã), chỉ đọc, không có dữ liệu bán hàng:
+<!-- [2027-01-02 05:51 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — đợt 2 có mã: reason, reasonDetail, nguồn đã tắt -->
+`GET /api/v1/retail/sources/:source` (với Open CRM là `cake`), chỉ đọc, quyền `documents:write`, không có dữ liệu bán hàng:
 
 ```json
 { "source": "cake", "funnel": "active",
   "holds": ["sale", "sale_return", "customer_payment"],
   "branches": ["CN01"], "since": "2027-01-05",
   "windows": [ { "branchCode": "CN01", "from": "2027-01-05", "until": null } ],
-  "reason": null }
+  "reason": null, "reasonDetail": null }
 ```
+
+Sổ được hỏi là sổ của khoá gọi; tham số không chọn được sổ khác.
 
 - `funnel`: `active` · `closing` (đã hẹn ngày tắt, còn ngày phải đóng) · `off`. Chỉ `active` mới gửi chứng từ mới.
 - `holds` lấy từ **chính phạm vi cổng đang dùng**, không phải từ cấu hình chép lại. Đọc cấu hình lỗi ⇒ không bao giờ `active`.
 - `since` là ngày sớm nhất trong `windows`; bên gửi phải xét theo từng chi nhánh.
 - Nguồn lạ ⇒ `off`, không phải 404, để bên gọi không phải đoán.
+- Không `active` thì `reason` là mã, `reasonDetail` có `message`, `hint`, `help_code`:
+
+| `reason` | Khi nào | `windows` |
+|---|---|---|
+| `RETAIL_SOURCE_CLOSING` | Mọi khoảng đã có ngày cuối, và ngày cuối chưa qua hoặc còn chứng từ chưa ghi sổ | Có |
+| `RETAIL_SOURCE_OFF` | Chưa bật, hoặc đã tắt và hết việc | Khoảng cũ, nếu có |
+| `RETAIL_SOURCE_CONFIG_BROKEN` | Cấu hình sai khuôn hoặc đọc lỗi | Rỗng |
+| `RETAIL_SOURCE_TRIAL_ONLY` | Sổ thật, khi chưa có đợt 4 (§14) | Rỗng |
+| `RETAIL_SOURCE_UNKNOWN` | Kế toán không giữ sổ theo nguồn này | Rỗng |
+
+- `active` kể cả khi khoảng bắt đầu từ ngày mai: bên gửi so ngày chứng từ với `windows` của đúng chi nhánh.
+- **Nguồn đã tắt vẫn nhận chứng từ có ngày nằm trong khoảng đã bật** (chủ dự án chốt 2027-01-02). Chứng từ đó được giữ chờ và phễu trở lại `closing` tới khi ngày đó được đóng và chuyển sổ.
 
 **Hỏi rồi mới gửi vẫn có khe:** phễu tắt đúng lúc giữa hai lời gọi. Vì vậy cửa nạp luôn tự kiểm lại (§9). Câu hỏi chỉ giúp CRM hiện đúng trạng thái và khỏi gửi vô ích.
 
@@ -285,9 +301,12 @@ Ba việc phải báo cho người dùng:
 
 ## 13. Bật, tắt giữa chừng, lùi
 
-**Bật.** Khoá cấu hình `bizcity.ke-toan.retail_sources` (đề xuất, chưa có) ghi cho từng nguồn, từng chi nhánh một hoặc nhiều khoảng ngày. Không có khoá = tắt. Ngày bắt đầu sớm nhất là hôm nay, mặc định ngày mai; không kéo dữ liệu cũ.
+<!-- [2027-01-02 05:51 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — đợt 2 có mã: API bật / tắt, nơi lưu, hai cửa đua -->
+**Bật.** `POST /api/v1/ke-toan/retail-sources/:source/enable` với `branchCode`, `reason`, `from` (tuỳ chọn). Khoá cấu hình `bizcity.ke_toan.retail_sources` <!-- [2027-01-02 06:54 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — đổi gạch ngang thành gạch dưới: khoá cấu hình của lõi không nhận gạch ngang -->, lưu ở `tenants.settings.retail_sources`, ghi cho từng nguồn, từng chi nhánh một hoặc nhiều khoảng ngày. Không có khoá = tắt. Ngày bắt đầu sớm nhất là hôm nay, mặc định ngày mai; không kéo dữ liệu cũ.
 
-**Tắt.** Đặt ngày cuối, không xoá dòng:
+Khoảng mới phải sau ngày cuối của khoảng trước ở cùng chi nhánh. Gọi bật khi đang bật thì không đổi gì.
+
+**Tắt.** `POST /api/v1/ke-toan/retail-sources/:source/disable` với `branchCode`, `reason`, `until` (tuỳ chọn, trống = sớm nhất được phép). Đặt ngày cuối, không xoá dòng:
 
 1. Ngày cuối không được sớm hơn hôm nay hoặc ngày chứng từ lớn nhất đã nhận, lấy ngày muộn hơn.
 2. Phễu chuyển `closing`: chứng từ có ngày trong khoảng vẫn nhận, vẫn giữ. Ngày sau khoảng bị từ chối.
@@ -296,27 +315,35 @@ Ba việc phải báo cho người dùng:
 
 Tắt **không bao giờ** nhả chứng từ đang chờ ra chế độ tự động. Ví dụ tắt ngày 10/01 khi còn 7 đơn 2.100.000đ chờ: bảy đơn giữ nguyên, sổ không đổi; đơn đề ngày 11/01 nhận `RETAIL_SOURCE_NOT_ACTIVE`.
 
+Tắt trước ngày bắt đầu khi chưa nhận gì: khoảng đó không nhận ngày nào, dòng vẫn còn để tra.
+
+**Đua.** Cửa nạp đọc cấu hình dưới khoá chia sẻ của đơn vị tới hết giao dịch, bật / tắt lấy khoá độc quyền. Lệnh tắt vì vậy chờ chứng từ đã qua cửa và tính cả ngày của nó; chứng từ tới sau lệnh tắt thấy ngày cuối mới.
+
+**Đổi sang sổ khác** (chủ dự án chốt 2027-01-02) chỉ áp từ ngày hôm sau: sổ cũ đặt ngày cuối là hôm nay, sổ mới bật từ ngày mai (mặc định). Hai sổ không nhìn thấy nhau nên máy chủ không tự chặn được việc sổ mới bật từ hôm nay; bên đổi kết nối ở Open CRM phải giữ luật này.
+
+**Vết.** Mỗi lần đổi ghi vào nhật ký: người, lúc, lý do, khoảng trước và sau. Cấu hình sai khuôn thì không bật, không tắt, không ghi đè.
+
 **Lùi mã.** Đợt 1, 2 chưa bật cho ai nên lùi không mất gì. Đã có chứng từ `SD-HOLD` của `cake` thì **không lùi về bản không biết nguồn `cake`**: bản cũ sẽ cho kế toán ghi lẻ. Muốn lùi phải tắt theo bốn bước trên rồi đóng hết ngày. Bản cũ cũng cần chỉ mục duy nhất ba cột; đưa chỉ mục này về chỉ được khi không còn dòng `phan_ngay` khác rỗng.
 
 **Hợp đồng và tài liệu** sửa cùng PR này, ở mức đề xuất: [hợp đồng nguồn bán](../../contracts/BIZCITY-RETAIL-SOURCE-v1.md) 1.1.0-draft (§2, §5, §6, §7), [06](../../framework/06-NGUON-BAN-HANG.md) §3.2 và §5.2, [STORE-DAY §7](STORE-DAY.md) mục Open CRM.
 
 ## 14. Chia đợt
 
-Mỗi đợt một PR, test đỏ trước. Tệp test mới đều chưa có: `apps/api/test/nguon-crm-*.test.ts`.
+Mỗi đợt một PR, test đỏ trước, ở `apps/api/test/nguon-crm-*.test.ts`.
 
 | Đợt | Người dùng có gì | Tệp sửa (tệp mới ghi rõ "chưa có") | Mức Kernel |
 |---|---|---|---|
 | **Đ1 — cổng theo nguồn, tắt** | Chưa đổi gì; chứng từ `cake.` bị từ chối có lý do thay vì lọt vào sổ | `packages/kernel/src/modules/store-day/{gate,day,transfer}.ts`, `sources.ts` (chưa có); `packages/kernel/src/modules/documents/document.service.ts` (xin nhường: một lời gọi trước khi tìm khách, thứ tự cổng / duyệt cho `cake`, mã chờ trong trả lời, nhánh huỷ); `packages/kernel/src/modules/intake/preflight.ts`; migration phần ngày | K2 |
-| **Đ2 — bật được, hỏi được** | Quản trị bật cho một chi nhánh; CRM hỏi được phễu; đơn giữ ở ACC14 với mã rõ | `apps/api/src/phan-he/ke-toan/nguon-ban/**` (chưa có); `docs/contracts/bizcity-settings.registry.json` (xin nhường); `apps/api/src/phan-he/ke-toan/index.ts` | không đụng Kernel |
+| **Đ2 — bật được, hỏi được** | Quản trị bật cho một chi nhánh; CRM hỏi được phễu; đơn giữ ở ACC14 với mã rõ | `apps/api/src/phan-he/ke-toan/nguon-ban/{khoang-ngay,routes}.ts`; `docs/contracts/bizcity-settings.registry.json` (xin nhường); `apps/api/src/phan-he/ke-toan/index.ts`; `packages/kernel/src/modules/store-day/{gate,sources}.ts` (hỏi phạm vi của nguồn) <!-- [2027-01-02 05:51 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — đợt 2 --> | K1 |
 | **Đ3 — bảng kê, đóng ngày, chuyển sổ** | Đóng phần ngày Open CRM qua API, thấy đúng đơn thiếu; sổ nhận đủ | `apps/api/src/phan-he/ke-toan/dong-ngay/{routes,nguon,contract,theo-nghia-vu}.ts`; `nguon-ban/bang-ke.ts` (chưa có) | K1 |
 | **Đ4 — khách** | Đơn chưa rõ khách chờ riêng; chọn một lần, lần sau tự qua | `packages/kernel/src/modules/documents/partner-decision.ts` (chưa có); một lời gọi ở `document.service.ts`; hàm "chỉ điền chỗ trống" ở `partner.repository.ts` | K2 |
 | **Đ5 — màn và nhắc việc** | BH31 có bộ lọc Nguồn, ô bảng kê, danh sách đơn thiếu; ACC14 chọn khách; nghĩa vụ đóng ngày | `modules/pos/web/screens/ChotNgayPage.tsx`, `apps/web/src/features/documents/**` (của dòng khác, cần thoả thuận); mockup được duyệt trước | không đụng Kernel |
 | **Đ6 — thử thật** | Một chi nhánh chạy thử | Chỉ cấu hình và bằng chứng | — |
 
-Đ4 phải xong **trước khi bật thật** (Đ6), dù Đ2 đã có nút bật: thiếu Đ4 thì khách mơ hồ vẫn bị tạo trùng. Tới lúc đó phễu trả `off` cho mọi sổ ngoài môi trường thử.
+Đ4 phải xong **trước khi bật thật** (Đ6), dù Đ2 đã có nút bật: thiếu Đ4 thì khách mơ hồ vẫn bị tạo trùng. Tới lúc đó phễu trả `off` cho mọi sổ ngoài môi trường thử. <!-- [2027-01-02 05:51 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — rào bản thử --> **Bản thử** là bản cài có `ENV_LABEL` (bản thật để trống, [DEPLOY](../../ops/DEPLOY.md) §2) hoặc đang chạy bộ thử. Ở sổ thật: phễu `off` với lý do `RETAIL_SOURCE_TRIAL_ONLY`, không bật được, chứng từ mới bị từ chối; tắt vẫn được và chứng từ đang chờ vẫn chờ. Rào nằm ở một hàm, `laBanThu` trong `nguon-ban/khoang-ngay.ts`; gỡ khi đợt 4 xong.
 
 <!-- [2027-01-02 01:42 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — đợt 1: hai việc để lại -->
-**Đợt 1 để lại hai việc.** (1) Lời gọi ở `preflight.ts`: hàm `heldSourceFindings` đã có, chưa nơi nào gọi, nên nút Kiểm thử chưa báo "nguồn chưa bật" dù cửa nạp từ chối. (2) Mã riêng trong danh mục IN-* cho "nguồn chưa bật": danh mục là tệp của dòng khác, hàm trên tạm dùng `IN-BIZ-003`.
+**Đợt 1 để lại hai việc.** (1) ~~Lời gọi ở `preflight.ts`~~ <!-- [2027-01-02 06:43 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — đợt 2 nối tiền kiểm --> xong ở đợt 2: nút Kiểm thử báo cùng lý do với cửa nạp. (2) Mã riêng trong danh mục IN-* cho "nguồn chưa bật": danh mục là tệp của dòng khác, hàm trên tạm dùng `IN-BIZ-003`.
 
 ### Thứ tự bật
 

@@ -807,6 +807,34 @@
         }
       ],
       "note": "ADR-0041 (NT-KHO-018, 2026-12-21): sổ trỏ item_id (ADR-0017) nên mã chỉ là thuộc tính hiển thị; đổi free → segmented không sửa mã đã có. Mặc định segmented giữ hành vi cũ cho mọi đơn vị."
+    },
+    {
+      "key": "bizcity.ke_toan.retail_sources",
+      "class": "A",
+      "owner": "ke-toan",
+      "scopes": [
+        "tenant",
+        "branch"
+      ],
+      "storage": "tenants.settings.retail_sources",
+      "schema": "{ \"<nguồn>\": [ { branchCode, from, until } ] }; from / until là YYYY-MM-DD, until null = chưa hẹn ngày tắt; dòng không xoá",
+      "default": "không có mục = mọi nguồn không quầy đều tắt",
+      "readBy": "docKhoangNgay() (apps/api/src/phan-he/ke-toan/nguon-ban/khoang-ngay.ts) — cổng ghi sổ Store Day và phễu GET /api/v1/retail/sources/:source",
+      "writeBy": "ke-toan.retail-source.enable / .disable (POST /api/v1/ke-toan/retail-sources/:source/…)",
+      "permission": "settings:write",
+      "audit": "settings.retail-source.enable / .disable (có lý do)",
+      "affectsPosting": true,
+      "basis": {
+        "doc": "docs/adr/ADR-0041-giu-so-theo-nguon-ban.md",
+        "article": "Giữ sổ theo nguồn bán, mặc định tắt — quy ước nội bộ, không phải văn bản pháp luật"
+      },
+      "usedBy": [
+        {
+          "kind": "gate",
+          "ref": "cổng ghi sổ Store Day: nguồn chưa bật thì từ chối, đã bật thì chờ đóng ngày (packages/kernel/src/modules/store-day/sources.ts)"
+        }
+      ],
+      "note": "NGUON-CRM đợt 2. Không có valueType: đường ghi cài đặt chung từ chối khoá này, vì tắt phải đi đúng bốn bước (NGUON-CRM-STORE-DAY §13)."
     }
   ],
   "$comment": "[2026-11-06 12:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-029 — E2 đợt 1: valueType (khuôn máy đọc), phạm vi user, khoá mới lưu setting_values; khoá có valueType ghi qua core.settings.set (bizcity_settings@1 1.1.0-draft §2)"

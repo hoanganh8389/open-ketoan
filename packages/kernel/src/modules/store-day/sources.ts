@@ -52,7 +52,7 @@ export function declareHeldSource(def: HeldSource): void {
 
 declareHeldSource({
   source: 'cake', // Open CRM, nguồn bán không quầy
-  prefixes: { 'cake.order:': 'sale', 'cake.receipt:': 'customer_payment', 'cake.return:': 'sale_return' },
+  prefixes: { 'cake.order:': 'sale', 'cake.return:': 'sale_return', 'cake.receipt:': 'customer_payment' },
   dayPart: 'cake',
   hold: 'all',
 });
@@ -132,6 +132,32 @@ async function readWindows(trx: Db, tenantId: string, source: string): Promise<{
     await sql`RELEASE SAVEPOINT nguon_ban_cau_hinh`.execute(trx);
     return { broken: 'đọc lỗi' };
   }
+}
+
+// [2027-01-02 05:40 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — phạm vi của nguồn cho câu trả lời phễu và lệnh tắt: cùng nguồn khai, cùng hàm đọc cấu hình với cổng
+/** Chứng từ của nguồn theo chi nhánh: ngày lớn nhất đã nhận, số còn chờ (chưa ghi sổ). Chứng từ đã huỷ không tính. */
+export interface HeldSourceDocs { branchCode: string; lastDate: string; waiting: number }
+export interface HeldSourceScope {
+  source: string; dayPart: string; hold: 'all';
+  /** Loại chứng từ cổng giữ. */
+  holds: string[];
+  /** null = đơn vị chưa bật, hoặc cấu hình đọc lỗi (khi đó `broken` có câu báo). */
+  windows: SourceWindow[] | null;
+  broken: string | null;
+  docs: HeldSourceDocs[];
+}
+/** null = Kernel không giữ nguồn này. */
+export async function heldSourceScope(trx: Db, tenantId: string, source: string): Promise<HeldSourceScope | null> {
+  const h = held.find((x) => x.source === source);
+  if (!h) return null;
+  const r = await readWindows(trx, tenantId, source);
+  const like = Object.keys(h.prefixes).map((p) => sql`e.doc_key LIKE ${`${p.replace(/[\\%_]/g, (m) => `\\${m}`)}%`}`);
+  const docs = (await sql<{ b: string; d: string; n: string }>`SELECT b.code AS b, to_char(max(e.doc_date), 'YYYY-MM-DD') AS d, count(*) FILTER (WHERE e.status <> 'posted')::text AS n
+    FROM accounting_events e JOIN branches b ON b.id = e.branch_id AND b.tenant_id = e.tenant_id
+    WHERE e.tenant_id = ${tenantId} AND e.status <> 'cancelled' AND (${sql.join(like, sql` OR `)}) GROUP BY b.code ORDER BY b.code`.execute(trx)).rows;
+  const broken = 'broken' in r ? r.broken : null;
+  return { source, dayPart: h.dayPart, hold: h.hold, holds: [...new Set(Object.values(h.prefixes))], windows: 'broken' in r ? null : r.windows, broken: broken && brokenConfigNote(source, broken),
+    docs: docs.map((x) => ({ branchCode: x.b, lastDate: x.d, waiting: Number(x.n) })) };
 }
 
 function whyNot(windows: SourceWindow[] | null, doc: HeldDoc): Why | null {

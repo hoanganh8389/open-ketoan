@@ -22,16 +22,25 @@ import type { AuthContext } from '@bizcity/platform/core/auth';
 import type { Db } from '@bizcity/platform/db/client';
 import { emitEvent } from '@bizcity/platform/core/events';
 // [2027-01-02 01:35 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — cổng theo nguồn
-import { admitHeldSource, heldSourceOf, heldSourceOfKey, type HeldSource } from './sources.js';
+import { admitHeldSource, heldSourceOf, heldSourceOfKey, heldSourceScope, registerHeldSourceWindows, type HeldSource, type HeldSourceScope, type SourceWindowsReader } from './sources.js';
 
 /** Phạm vi Store Day của một đơn vị: tiền tố docKey thuộc phạm vi, chi nhánh ngoại lệ ghi ngay. null = đơn vị không áp Store Day. */
 export interface StoreDayScope { prefixes: string[]; exceptBranches: string[] }
 export type StoreDayScopeResolver = (trx: Db, tenantId: string) => Promise<StoreDayScope | null>;
 
 let resolver: StoreDayScopeResolver | undefined;
-/** App đăng ký một lần (thứ tự bật: BL-30-CONG-GHI-SO §8). Truyền undefined để gỡ. */
-export function registerStoreDayScope(fn: StoreDayScopeResolver | undefined): void { resolver = fn; }
-export async function storeDayScopeOf(trx: Db, tenantId: string): Promise<StoreDayScope | null> {
+// [2027-01-02 05:40 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — cùng hai hàm đăng ký / hỏi phạm vi, thêm dạng có mã nguồn cho nguồn phải giữ; gọi không có mã nguồn = phạm vi quầy, không đổi
+/** App đăng ký một lần (thứ tự bật: BL-30-CONG-GHI-SO §8). Truyền undefined để gỡ. Có mã nguồn: hàm đọc khoảng ngày đang áp của nguồn phải giữ đó. */
+export function registerStoreDayScope(fn: StoreDayScopeResolver | undefined): void;
+export function registerStoreDayScope(source: string, fn: SourceWindowsReader | undefined): void;
+export function registerStoreDayScope(a: string | StoreDayScopeResolver | undefined, fn?: SourceWindowsReader): void {
+  if (typeof a === 'string') registerHeldSourceWindows(a, fn); else resolver = a;
+}
+/** Phạm vi đang áp. Không có mã nguồn: của quầy. Có mã nguồn: của nguồn phải giữ đó, null = Kernel không giữ nguồn này. */
+export async function storeDayScopeOf(trx: Db, tenantId: string): Promise<StoreDayScope | null>;
+export async function storeDayScopeOf(trx: Db, tenantId: string, source: string): Promise<HeldSourceScope | null>;
+export async function storeDayScopeOf(trx: Db, tenantId: string, source?: string): Promise<StoreDayScope | HeldSourceScope | null> {
+  if (source !== undefined) return heldSourceScope(trx, tenantId, source);
   return resolver ? resolver(trx, tenantId) : null;
 }
 
