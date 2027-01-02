@@ -14,6 +14,8 @@ Module **không ghi sổ**: số liệu điều chỉnh kho đi qua phiếu KHO0
 
 - Vượt ngưỡng: |lệch| ≥ 5% tồn sổ hoặc giá trị lệch ≥ 500.000 đ; sổ 0 mà có lệch → vượt.
 - Kết quả cuối = đếm lần hai nếu có. Đếm lần hai do người khác người đếm lần một, bắt buộc ảnh vị trí kệ.
+- Người đếm = người đang có `count-entry-create` tại chi nhánh theo HT12 (action nội bộ `access.permission.people` của lõi). Giao nhiệm vụ và giao đếm
+  lần hai đều kiểm lại quyền (`KK_COUNTER_RIGHT`). Bảng `counters` (người đã mở màn Đếm) không còn đọc / ghi, giữ lại dữ liệu cũ. <!-- [2027-01-02 09:25 AM kiennt] NT-KHO-020 — (đóng góp) -->
 - Tồn sổ / giá vốn chụp tại lần quét đầu của từng SKU; đếm lần hai chụp lại tồn sổ; số gửi muộn vì mất mạng tính tồn ở lúc đếm.
 - Cảnh báo: Mới → Đang xác minh → Chờ giải trình → Đang xác minh → Đã kết luận. SLA Cao 24 giờ, Trung bình 72 giờ, Rà soát 7 ngày.
   Chống trùng theo `dedupe_key` (một cảnh báo mở cho mỗi khoá).

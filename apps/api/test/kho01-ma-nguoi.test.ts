@@ -44,12 +44,12 @@ describe('S028-30 — mã người trên phiếu chuyển kho', () => {
     expect(await nguoi(p.id)).toMatchObject({ created_actor: ma.an, edited_actor: ma.binh, shipped_actor: ma.cuong });
   });
 
-  it('lập rồi xuất luôn: cùng một mã ở cả ba cột; sửa kèm duyệt bị chặn, không ghi mã người sửa', async () => {
+  it('lập rồi xuất luôn: cùng một mã ở cả ba cột; người khác sửa kèm duyệt được, ghi mã người sửa (DUYET-THEO-QUYEN)', async () => {
     const a = ok(await as('binh', 'POST', '/api/v1/kho/transfers', than(1)));
     expect(await nguoi(a.id)).toMatchObject({ created_actor: ma.binh, edited_actor: ma.binh, shipped_actor: ma.binh });
     const b = ok(await as('an', 'POST', '/api/v1/kho/transfers', than(1, 'draft')));
-    expect((await as('binh', 'PUT', `/api/v1/kho/transfers/${b.id}`, than(2, 'ship'))).status).toBe(403);
-    expect(await nguoi(b.id)).toMatchObject({ created_actor: ma.an, edited_actor: ma.an, shipped_actor: null });
+    expect((await as('binh', 'PUT', `/api/v1/kho/transfers/${b.id}`, than(2, 'ship'))).status).toBeLessThan(300);
+    expect(await nguoi(b.id)).toMatchObject({ created_actor: ma.an, edited_actor: ma.binh });
   });
 
   it('tách hàng không xuất VAT: phiếu tách mang mã người tách, phiếu chính giữ người lập', async () => {

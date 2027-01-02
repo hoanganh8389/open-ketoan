@@ -1,10 +1,11 @@
 // [2026-12-23 11:00 AM Võ Hoàng] S047-48 — đợt 3: Modal / Field / Money của app là bản của form-kit lõi 0.9.11, NumInput dùng phép tính của lõi (lớp bz-* của lõi + lớp cũ của app cho CSS / mã đang dò) (đóng góp)
+// [2027-01-02 09:10 AM Võ Hoàng] S047-48 — ca NumInput chia nhánh theo O_SO_LOI: lõi ≥ 0.9.19 (open-backend #1183) ô không nút là ô lõi `bz-num-input input num`; lõi cũ giữ `input num` của app
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { I18nProvider } from '@bizcity/web-shell/i18n';
 import { BO_CHU_APP } from '@/i18n/chu';
-import { Field, Modal, Money, NumInput } from './ui';
+import { Field, Modal, Money, NumInput, O_SO_LOI } from './ui';
 import { kiemBatBuoc, ganLoiMayChu } from './kiemLoi';
 
 const ve = (n: React.ReactNode) => renderToStaticMarkup(<I18nProvider initial={BO_CHU_APP}><MemoryRouter>{n}</MemoryRouter></I18nProvider>);
@@ -49,8 +50,13 @@ describe('S047-48 đợt 3 — Field / NumInput / Money của lõi', () => {
     expect(loi).toMatch(/class="bz-field bz-field-full bz-invalid"/);
     expect(loi).toContain('Phải lớn hơn 0');
   });
-  it('S047-48 NumInput: giữ ô của app (input num, num-step), chữ hiện / nút ▲▼ theo phép tính và chữ của lõi', () => {
-    expect(ve(<NumInput value={506018.52} onChange={() => undefined} />)).toMatch(/class="input num"[^>]*value="506.018,52"/);
+  it('S047-48 NumInput: ô không nút theo lõi đang ghim (có chỗ cắm ⇒ ô lõi bz-num-input + lớp app; chưa có ⇒ ô app input num), ô có step giữ num-step của app, chữ hiện / nút ▲▼ theo phép tính và chữ của lõi', () => {
+    const o = ve(<NumInput value={506018.52} onChange={() => undefined} />);
+    if (O_SO_LOI) expect(o).toMatch(/class="bz-num-input input num"[^>]*value="506.018,52"/);
+    else {
+      expect(o).toMatch(/class="input num"[^>]*value="506.018,52"/);
+      expect(o).not.toContain('bz-num-input');
+    }
     expect(ve(<NumInput value={0} onChange={() => undefined} />)).toMatch(/value=""/);
     const st = ve(<NumInput value={3} onChange={() => undefined} step={1} decimals={0} />);
     expect(st).toMatch(/class="num-step"/);

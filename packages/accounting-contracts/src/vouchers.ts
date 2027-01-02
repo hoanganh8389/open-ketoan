@@ -323,15 +323,23 @@ export function fillPeriodText(text: string, docDate: string, frequency: Recurre
   return text.replace(/\{ky\}/g, periodLabel(docDate, frequency)).replace(/\{thang\}/g, m!).replace(/\{nam\}/g, y!);
 }
 
-/** Một dòng số dư đầu kỳ: đúng một trong hai cột Dư Nợ / Dư Có lớn hơn 0. */
+/** Một dòng số dư đầu kỳ: nhiều nhất một trong hai cột Dư Nợ / Dư Có lớn hơn 0 (dòng chuyển đổi dưới 1 xu giữ nguyên trên phiếu, không ghi sổ). */
 export const openingLineSchema = z
   .object({
     accountCode: z.string().trim().min(3).max(20),
     partnerCode: z.string().trim().max(64).optional(),
     debit: z.number().finite().min(0).default(0),
     credit: z.number().finite().min(0).default(0),
+    /** [2027-01-02 09:30 AM Nguyễn Văn Thủy] SO-DU — khoản mục, bộ phận của dòng số dư (chi phí luỹ kế chốt giữa năm, công nợ theo bộ phận): mã ở danh mục Khoản mục / Bộ phận, ghi xuống sổ cùng dòng (đóng góp) */
+    costItem: z.string().trim().max(64).optional(),
+    department: z.string().trim().max(64).optional(),
+    /** [2027-01-02 10:00 AM Nguyễn Văn Thủy] SO-DU — nhận y tệp số dư chuyển đổi: nhân viên, hợp đồng, số dư ngoại tệ (FC) của dòng (đóng góp) */
+    employee: z.string().trim().max(64).optional(),
+    contract: z.string().trim().max(64).optional(),
+    debitFc: z.number().finite().min(0).optional(),
+    creditFc: z.number().finite().min(0).optional(),
   })
-  .refine((l) => l.debit > 0 !== l.credit > 0, { message: 'Mỗi dòng nhập Dư Nợ hoặc Dư Có (không nhập cả hai, không để trống cả hai)' });
+  .refine((l) => !(l.debit > 0 && l.credit > 0), { message: 'Mỗi dòng nhập Dư Nợ hoặc Dư Có (không nhập cả hai)' });
 export type OpeningLine = z.infer<typeof openingLineSchema>;
 
 export const openingInputSchema = z.object({

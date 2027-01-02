@@ -20,7 +20,6 @@
   },
   "actions": [
     "kho.transfer.return",
-    "kho.transfer.settle",
     "kho.transfer.split-z",
     "kho.stock-receipt.create",
     "kho.stock-receipt.cancel",
@@ -93,7 +92,7 @@
     },
     {
       "key": "kho:transfer-approve-issue",
-      "label": "Duyệt xuất",
+      "label": "Duyệt xuất (kho xuất) — trừ tồn bên chuyển",
       "risk": "low",
       "operation": "approve"
     },
@@ -114,7 +113,7 @@
     },
     {
       "key": "kho:transfer-receive",
-      "label": "Nhận hàng (kho nhận)",
+      "label": "Duyệt nhận — cộng tồn bên nhận, lập phiếu chuyển bù",
       "risk": "low"
     },
     {

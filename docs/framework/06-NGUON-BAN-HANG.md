@@ -75,7 +75,8 @@ Nguyên tắc: **ứng dụng bán gửi sự việc; Kế toán giữ quyền �
 | Kiot | 3 | App ngoài, đủ ba mức |
 | POS của bên khác | 1 → 3 | App ngoài, lên mức dần |
 | Web bán hàng, sàn | 1 hoặc 2 | Không có quầy, ca: `counter` và `shift` để trống, bắt buộc có kênh. Đối chiếu tiền theo cổng thanh toán, Store Day chỉ theo dõi |
-| CRM | Không gửi đơn bán | CRM tạo **yêu cầu đơn**; nơi giao hàng và thu tiền mới lập chứng từ bán. Theo `bizcity_order_flow@1`, phần đọc tồn ở PR #655 |
+| Open CRM (`cake`) <!-- [2027-01-01 10:42 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — chủ quyết 2027-01-01: đơn Open CRM là nguồn bán độc lập; thay câu "CRM không gửi đơn bán" --> | 3, không quầy | **Đề xuất, chưa có mã.** Nguồn bán độc lập, song song với Kiot. Gửi `sale`, `customer_payment`, `sale_return` của chính mình; tất cả chờ đóng ngày. Mặc định tắt. [Chốt thiết kế](../dac-ta-nghiep-vu/van-hanh-chuoi/NGUON-CRM-STORE-DAY.md) |
+| CRM khác, hoặc đơn Open CRM giao cho Kiot thực hiện | Không gửi đơn bán | CRM tạo **yêu cầu đơn**; nơi giao hàng và thu tiền mới lập chứng từ bán. Theo `bizcity_order_flow@1`, phần đọc tồn ở PR #655 |
 
 **Một lần bán chỉ có một nguồn ghi sổ.** Đơn CRM chuyển sang Kiot thì Kiot gửi chứng từ và ghi mã đơn CRM ở `origin`. Mỗi chi nhánh khai một nguồn bán tại quầy theo khoảng ngày; nguồn khác gửi đơn quầy cho chi nhánh đó thì bị từ chối kèm lý do.
 
@@ -194,6 +195,7 @@ Theo Store Day §7 dòng 15, áp cho mọi nguồn mức 3 ở chế độ giữ
 - Phạm vi thành **danh sách**, mỗi nguồn khai tiền tố, loại chứng từ và chi nhánh.
 - Cổng lọc thêm theo loại chứng từ. Cho mức 3 ban đầu: `sale`, `sale_return` và phiếu chênh lệch két.
 - Nguồn dữ liệu thành danh sách và gộp theo cửa hàng × ngày. Một nguồn lỗi thì ngày đó "chưa đủ nguồn", không bỏ qua.
+- <!-- [2027-01-01 10:42 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — luật giữ và phần ngày theo nguồn --> **Đề xuất ([ADR-0041](../adr/ADR-0041-giu-so-theo-nguon-ban.md), chưa có mã):** luật giữ thuộc về nguồn. Bảng "đơn ghi nợ, thu nợ ghi ngay" và "đơn đến sau khi đóng ghi ngay" ở trên chỉ áp cho nguồn có quầy. Nguồn không quầy có phần ngày riêng; câu "gộp theo cửa hàng × ngày" khi đó là phép đọc trên màn, không phải một chữ ký chung.
 
 ## 6. Menu và hook
 

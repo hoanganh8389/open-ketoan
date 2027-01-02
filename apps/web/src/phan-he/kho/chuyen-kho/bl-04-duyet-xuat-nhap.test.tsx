@@ -1,4 +1,5 @@
-// [2026-12-24 04:56 PM kiennt] BL-04 — nút Duyệt xuất ở phiếu chuyển kho nháp: khoá kèm lý do với người lập, mở với người khác, không kèm ghi (đóng góp)
+// [2026-12-24 04:56 PM kiennt] BL-04 — nút Duyệt xuất ở phiếu chuyển kho nháp (đóng góp)
+// [2027-01-02 03:00 PM Nguyễn Văn Thủy] DUYET-THEO-QUYEN — có quyền là duyệt được, bỏ khoá với người lập (đóng góp)
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
@@ -12,7 +13,6 @@ import { coSuaChuaLuu, type CkDoc } from './api';
 
 installUiKit();
 const khong = () => undefined;
-const LY_DO = 'Bạn là người lập phiếu này: nhờ người khác duyệt xuất';
 const phieu = (x: Partial<CkDoc> = {}): CkDoc => ({ id: '7', docNo: 'CK2600007', docDate: '2026-12-24', fromBranchCode: 'PT', fromWarehouse: 'PT-1', toBranchCode: 'SD', toWarehouse: 'SD-1', note: '', status: 'draft',
   lines: [{ lineKey: 'a', sku: 'SUA', name: 'Sữa', unit: 'hộp', qty: 2 }], totalQty: 2, totalReceived: 0, short: false, ...x });
 const ve = (value: CkDoc, quyen: Record<string, boolean> = { approveIssue: true }) => renderToStaticMarkup(
@@ -23,22 +23,15 @@ const ve = (value: CkDoc, quyen: Record<string, boolean> = { approveIssue: true 
 const nut = (h: string, ten: string) => h.match(new RegExp(`<button([^>]*)>${ten}</button>`))?.[1];
 
 describe('BL-04 — nút Duyệt xuất trên phiếu nháp đã ghi', () => {
-  it('người lập: nút khoá, nêu lý do ở nút và trên phiếu', () => {
-    const h = ve(phieu({ khongDuyetXuat: LY_DO }));
-    expect(nut(h, 'Duyệt xuất')).toMatch(/disabled=""/);
-    expect(nut(h, 'Duyệt xuất')).toContain(LY_DO);
-    expect(h).toContain(`<div class="alert alert-warn">${LY_DO}.</div>`);
-  });
-  it('người khác: nút mở ngay ở chế độ xem, không còn "Ghi và duyệt xuất"', () => {
+  it('có quyền duyệt xuất (kể cả người lập): nút mở ngay ở chế độ xem, không còn "Ghi và duyệt xuất"', () => {
     const h = ve(phieu());
     expect(nut(h, 'Duyệt xuất')).toBeDefined();
     expect(nut(h, 'Duyệt xuất')).not.toMatch(/disabled/);
     expect(h).not.toContain('Ghi và duyệt xuất');
   });
   it('không có quyền duyệt xuất: không có nút, không có dòng nhắc', () => {
-    const h = ve(phieu({ khongDuyetXuat: LY_DO }), {});
+    const h = ve(phieu(), {});
     expect(nut(h, 'Duyệt xuất')).toBeUndefined();
-    expect(h).not.toContain(LY_DO);
   });
   it('phiếu mới vẫn "Ghi và duyệt xuất"', () => {
     const h = ve(phieu({ id: '', docNo: '' }));

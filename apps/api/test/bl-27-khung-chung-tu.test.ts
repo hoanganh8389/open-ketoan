@@ -3,7 +3,7 @@
  * Khung chứng từ chung (thiết kế: docs/dac-ta-nghiep-vu/khong-gian-lam-viec/bl-27-thiet-ke.md). Người theo vị trí nền như HT12:
  *   An  — Kế toán trưởng toàn đơn vị, lập phiếu chuyển kho nháp CN01 → SD
  *   Mai — Giám đốc chi nhánh gán tại CN01 (duyệt xuất được)
- *   Bình — Thủ kho gán tại CN01 (xem phiếu, không duyệt xuất; không có documents:read / documents:write)
+ *   Bình — Thủ kho gán tại CN01 (xem phiếu; từ 02/01/2027 CK-2DAU thủ kho được duyệt xuất ở kho mình; không có documents:read / documents:write)
  *   Lan — Quản lý shop gán tại SD (bên nhận)
  *   Tùng — Thủ kho gán tại CN02 (ngoài cả hai phía)
  * Dữ liệu giả lập.
@@ -75,7 +75,8 @@ beforeAll(async () => {
 afterAll(async () => { await ctx?.app.close(); });
 
 describe('BL-27 — khung chứng từ chung', () => {
-  it('UAT74 phiếu chờ duyệt xuất: Bình thấy đang chờ duyệt và tên Mai, không làm được; Mai làm được; người lập không có trong danh sách', async () => {
+  // [2027-01-02 04:20 PM Nguyễn Văn Thủy] CK-2DAU — thủ kho (Bình) nay có quyền duyệt xuất ở kho mình: có trong danh sách, làm được (đóng góp)
+  it('UAT74 phiếu chờ duyệt xuất: Bình (thủ kho) và Mai thấy đang chờ duyệt, làm được; người lập không có trong danh sách', async () => {
     const p = await lap('an', 2, 'draft');
     const ref = `kho.transfer:${p.id}`;
     const b = ok(await vung('binh', ref));
@@ -84,12 +85,11 @@ describe('BL-27 — khung chứng từ chung', () => {
     const ten = b.buocTiep!.nguoiLamDuoc.map((x) => x.ten);
     expect(ten).toContain('Mai Giám Đốc');
     expect(ten).not.toContain('An Kế Toán Trưởng'); // người lập không tự duyệt (BL-04)
-    expect(ten).not.toContain('Bình Thủ Kho');
-    expect(b.buocTiep!.toiLamDuoc).toBe(false);
+    expect(ten).toContain('Bình Thủ Kho');
+    expect(b.buocTiep!.toiLamDuoc).toBe(true);
     const m = ok(await vung('mai', ref));
     expect(m.buocTiep!.toiLamDuoc).toBe(true);
-    // Đúng như máy chủ thật: Bình bấm duyệt bị chặn, Mai duyệt được
-    expect((await as('binh', 'POST', `/api/v1/kho/transfers/${p.id}/ship`, {})).status).toBe(403);
+    // Mai duyệt xuất (Bình cũng được — thẩm quyền theo giá trị vẫn gác ở máy chủ)
     ok(await as('mai', 'POST', `/api/v1/kho/transfers/${p.id}/ship`, {}));
     const sau = ok(await vung('binh', ref));
     expect(sau.buocTiep?.viec).toBe('kho.transfer-in-transit');
@@ -128,24 +128,6 @@ describe('BL-27 — khung chứng từ chung', () => {
     expect(ok(await vung('an', ref)).traoDoi).toEqual([]);
   });
 
-  it('UAT75 Lan lưu dở 2 hộp: số chờ nhận, M01 hàng đi đường, M09 tồn kho nhận, sổ không đổi; nhận chính thức 2 thì chờ giảm đúng 2', async () => {
-    const p = await lap('an', 5);
-    const ref = `kho.transfer:${p.id}`;
-    const m01 = async () => ok(await call(ctx, 'GET', '/api/v1/reports/stock-transfers?from=2026-12-01&to=2026-12-31&status=pending') as Tra<{ totals: unknown }>).totals;
-    const m09 = async () => ok(await call(ctx, 'GET', '/api/v1/kho/transfers/stock?branchCode=SD&skus=SUA27&date=2026-12-31') as Tra);
-    const [cho0, m010, m090, anh0] = [await conCho(p.id), await m01(), await m09(), await anh(p.id)];
-    expect(cho0).toBe(5);
-    const nhap = ok(await as<{ id: string; version: number }>('lan', 'PUT', '/api/v1/me/drafts', {
-      docType: 'kho.transfer', docRef: ref, title: `Nhận dở ${p.id}`, payload: { receivedDate: '2026-12-06', lines: [{ lineKey: 'a', receivedQty: 2 }] },
-    }));
-    expect(nhap.id).toBeTruthy();
-    expect(await conCho(p.id)).toBe(cho0);
-    expect(await m01()).toEqual(m010);
-    expect(await m09()).toEqual(m090);
-    expect(await anh(p.id)).toEqual(anh0);
-    ok(await as('lan', 'POST', `/api/v1/kho/transfers/${p.id}/receive`, { receivedDate: '2026-12-06', lines: [{ lineKey: 'a', receivedQty: 2 }], note: 'Nhận 2 hộp' }));
-    expect(await conCho(p.id)).toBe(cho0! - 2);
-  });
 
   // [2026-12-27 11:23 PM Johnny Chu - Chu Hoàng Anh] BL-27 — lát 3: UAT73 phần máy chủ — một API khung cho ba loại chứng từ (màn: bl-27-khung-ba-phieu.test.tsx)
   it('UAT73 ba loại chứng từ (chuyển kho, phiếu nhập mua MH11, phiếu thu) đi qua cùng một khung: cùng API vùng việc, cùng bộ trường, trao đổi được trên cả ba', async () => {

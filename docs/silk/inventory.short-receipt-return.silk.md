@@ -63,12 +63,12 @@ Tồn kho nhận luôn bằng số hàng thật đã vào kho. Phần chưa về
 ## Bản đồ hiện thực
 
 - `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts`, `db/migrations/0256_chuyen_kho_nhan_nhieu_lan.sql`, `db/migrations/0228_chuyen_kho_tra_nhan_thieu.sql` (cột `return_of_id`)
-- `apps/web/src/phan-he/kho/chuyen-kho/NhanHangModal.tsx` · `apps/web/src/phan-he/kho/chuyen-kho/BienBanModal.tsx`
+- `apps/web/src/phan-he/kho/chuyen-kho/NhanHangModal.tsx`
 - Hướng dẫn: `docs/huong-dan/kho-phieu-chuyen-kho.md`
 
 ## Test
 
-`apps/api/test/document-framework-048-w4.test.ts` (A6, T06, T07) · `apps/api/test/document-framework-048-w4b.test.ts` (biên bản) · `apps/api/test/nt-kho-014-tra-phan-nhan-thieu.test.ts` (phiếu trả lập tay) · `apps/api/test/phieu-chuyen-kho.test.ts` · `apps/api/test/kho01-pham-vi-theo-phia.test.ts` (H3, H8, H9)
+`apps/api/test/ck-2dau-duyet-nhan-phieu-bu.test.ts` (A6, T06, T07) · `apps/api/test/ck-2dau-duyet-nhan-phieu-bu.test.ts` (biên bản) · `apps/api/test/ck-2dau-duyet-nhan-phieu-bu.test.ts` (phiếu trả lập tay) · `apps/api/test/phieu-chuyen-kho.test.ts` · `apps/api/test/kho01-pham-vi-theo-phia.test.ts` (H3, H8, H9)
 
 ## Bằng chứng
 

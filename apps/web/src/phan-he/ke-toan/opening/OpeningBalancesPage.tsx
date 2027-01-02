@@ -23,7 +23,7 @@ import { useBranches, BranchPicker } from '@/components/filters';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { Empty, ErrorBox, Field, Loading, Modal, StatusBadge, useViewAgain } from '@/components/ui';
 import { DocumentDetail } from '../../../features/documents/DocumentDetail';
-import { AccountPicker, PartnerPicker } from '@/components/pickers';
+import { AccountPicker, ListPicker, PartnerPicker } from '@/components/pickers';
 import { NgayInput } from '@/components/NgayInput';
 // [2026-12-15 11:18 AM Võ Hoàng] PHASE-047 — S047-40: khuôn MH11 (§3g) cho ACC15 — ThanhDanhSach thay nút ở dòng tiêu đề: Thêm ▾ (Nhập số dư đầu kỳ) · Làm mới
 //   · Nhập Excel · Xuất · In · Cột · Hướng dẫn; nút nhóm + nút Theo tài khoản / Theo phiếu thành một hàng thẻ (TheDanhSach, thẻ cuối "Theo phiếu");
@@ -34,11 +34,16 @@ import { TheDanhSach, ThanhDanhSach, useChonDong, useNutBang, BangDong } from '@
 interface Row { id: string; docKey: string; docNo: string; docDate: string; total: number; status: string; branchCode: string; description: string; version: number }
 interface Existing { id: string; docKey: string; docNo: string; status: string; version: number; payload: OpeningInput }
 interface Account { code: string; name: string; trackPartner: boolean; isDebt?: boolean; normalSide: string }
-interface LineDraft { account: string; partner: string; debit: string; credit: string }
+// [2027-01-02 09:30 AM Nguyễn Văn Thủy] SO-DU — dòng số dư có Mã khoản mục, Mã bộ phận (bảng theo tài khoản, hộp nhập, dán Excel, nhập tệp) (đóng góp)
+interface LineDraft { account: string; partner: string; costItem: string; department: string; debit: string; credit: string; giu?: { employee?: string; contract?: string; debitFc?: number; creditFc?: number } }
+interface Dim { code: string; name: string; isActive?: boolean }
 
-const blank = (account = ''): LineDraft => ({ account, partner: '', debit: '', credit: '' });
-const parseAmount = (s: string): number => Number(String(s).replace(/[.,\s]/g, '')) || 0;
-const show = (s: string): string => (parseAmount(s) ? money(parseAmount(s)) : '');
+const blank = (account = ''): LineDraft => ({ account, partner: '', costItem: '', department: '', debit: '', credit: '' });
+/** Số dư chuyển đổi có dòng dưới 1 đồng (0,0002…): hiện đúng số lẻ như tệp, không làm tròn thành trống. */
+const soLe = (v: number) => (v && Math.abs(v) < 1 ? v.toLocaleString('vi-VN', { maximumFractionDigits: 6 }) : money(v));
+// dấu chấm = nghìn, dấu phẩy = số lẻ (như số hiện trên màn): 0,0002 giữ đúng số lẻ của số dư chuyển đổi
+const parseAmount = (s: string): number => { let x = String(s).replace(/\s/g, ''); x = (x.match(/,/g) ?? []).length > 1 ? x.replace(/,/g, '') : x.replace(/\./g, '').replace(',', '.'); return Number(x) || 0; };
+const show = (s: string): string => (parseAmount(s) ? soLe(parseAmount(s)) : '');
 /** Doanh thu, chi phí (loại 5–8) và 911: không có số dư (kết chuyển hết về 911 cuối kỳ). */
 const laiLo = (a: string) => /^[5-8]/.test(a) || a.startsWith('911');
 const isoNgay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -65,7 +70,7 @@ function kiemDong(l: LineDraft, acc: Account | undefined): { loi?: string; canhB
   const no = parseAmount(l.debit);
   const co = parseAmount(l.credit);
   if (/^11[123]/.test(l.account) && co) return { loi: 'Tiền chỉ có Dư Nợ (số tiền đang có), không nhập Dư Có' };
-  if ((acc.trackPartner || acc.isDebt) && !l.partner.trim() && (no || co)) return { loi: 'Tài khoản theo dõi đối tượng: cần Mã đối tượng (mỗi đối tượng một dòng)' };
+  if ((acc.trackPartner || acc.isDebt) && !l.partner.trim() && (no || co)) return { canhBao: 'Tài khoản theo dõi đối tượng: dòng chưa có Mã đối tượng' };
   if (/^15[2-6]/.test(l.account)) return { canhBao: 'Hàng tồn kho: số này phải khớp tổng giá trị tồn đầu kỳ theo mặt hàng' };
   if (/^(211|212|213|214|242)/.test(l.account)) return { canhBao: 'TSCĐ / CCDC / chờ phân bổ: khai thêm thẻ (nguyên giá, luỹ kế) để tính khấu hao, phân bổ — số ở đây phải khớp tổng các thẻ' };
   if (acc.normalSide === 'debit' && co) return { canhBao: 'Tài khoản này thường chỉ có Dư Nợ — kiểm tra lại bên ghi' };
@@ -73,14 +78,8 @@ function kiemDong(l: LineDraft, acc: Account | undefined): { loi?: string; canhB
   return {};
 }
 
-/** Tên đối tượng theo mã (tra danh mục, nhớ đệm). */
-function TenDoiTuong({ code }: { code: string }) {
-  const q = useQuery({ queryKey: ['partners', 'ten', code], enabled: Boolean(code), staleTime: 5 * 60_000,
-    queryFn: async () => (await api.get<{ code: string; name: string }[]>('/api/v1/partners', { search: code, pageSize: 5 })).find((p) => p.code === code)?.name ?? '' });
-  return <>{q.data ?? ''}</>;
-}
 
-interface DongSoDu { key: string; docId: string; docNo: string; docDate: string; branchCode: string; account: string; partner: string; debit: number; credit: number; nhom: string }
+interface DongSoDu { key: string; docId: string; docNo: string; docDate: string; branchCode: string; account: string; partner: string; costItem: string; department: string; employee: string; contract: string; debit: number; credit: number; debitFc: number; creditFc: number; nhom: string }
 
 export function OpeningBalancesPage() {
   const qc = useQueryClient();
@@ -109,8 +108,12 @@ export function OpeningBalancesPage() {
   });
   const dong: DongSoDu[] = useMemo(() => (chiTiet.data ?? []).flatMap((d) => d.payload.lines.map((l, i) => ({
     key: `${d.id}-${i}`, docId: d.id, docNo: d.docNo, docDate: d.payload.docDate, branchCode: d.payload.branchCode,
-    account: l.accountCode, partner: l.partnerCode ?? '', debit: l.debit, credit: l.credit, nhom: nhomCua(l.accountCode),
+    account: l.accountCode, partner: l.partnerCode ?? '', costItem: l.costItem ?? '', department: l.department ?? '', employee: l.employee ?? '', contract: l.contract ?? '', debit: l.debit, credit: l.credit, debitFc: l.debitFc ?? 0, creditFc: l.creditFc ?? 0, nhom: nhomCua(l.accountCode),
   }))), [chiTiet.data]);
+  // [2027-01-02 11:00 AM Nguyễn Văn Thủy] SO-DU — tên đối tượng tra MỘT lần cho cả bảng (trước tra từng dòng: 7.704 dòng số dư chuyển đổi bắn hàng nghìn lệnh tìm, cả web chậm) (đóng góp)
+  const maDt = useMemo(() => [...new Set(dong.map((r) => r.partner).filter(Boolean))].sort(), [dong]);
+  const tenDt = useQuery({ queryKey: ['partners', 'ten-so-du', maDt.length, maDt[0], maDt[maDt.length - 1]], enabled: maDt.length > 0, staleTime: 5 * 60_000,
+    queryFn: async () => new Map(Object.entries((await api.post<{ names: Record<string, string> }>('/api/v1/partners/exists', { codes: maDt })).names ?? {})) }).data;
   // [2026-11-27 10:40 AM Nguyễn Văn Thủy] SO-DU — phần lệch Nợ / Có của phiếu tự vào TK trung gian 999; phiếu CŨ đã ghi phần lệch vào TK thật
   // (vd 1111 → tiền mặt bị dư Có) thì báo đỏ, mở phiếu bấm Sửa → Ghi lại là chuyển sang 999 (đóng góp)
   const ngayChot = [...new Set(hieuLuc.map((r) => r.docDate))].sort();
@@ -128,17 +131,25 @@ export function OpeningBalancesPage() {
     }
   };
 
+  // [2027-01-02 10:00 AM Nguyễn Văn Thủy] SO-DU — đủ mọi cột của tệp số dư chuyển đổi (chi nhánh, khoản mục, tài khoản, nhân viên, Nợ, hợp đồng, bộ phận, đối tượng, Có, ngoại tệ); cột nào không cần thì ẩn ở nút Cột (đóng góp)
   const cot: Column<DongSoDu>[] = [
     { key: 'branchCode', header: 'Chi nhánh', type: 'code', width: 110, title: 'Chi nhánh của phiếu số dư', render: (r) => <span title={tenCn.get(r.branchCode) ?? ''}>{r.branchCode}</span> },
-    { key: 'account', header: 'Tài khoản', type: 'code', width: 100, title: 'Tài khoản chi tiết' },
-    { key: 'tenTk', header: 'Tên tài khoản', width: 220, value: (r) => tenTk.get(r.account) ?? '' },
-    { key: 'partner', header: 'Mã đối tượng', type: 'code', width: 120, title: 'Khách hàng / nhà cung cấp / nhân viên của dòng công nợ' },
-    { key: 'tenDt', header: 'Tên đối tượng', width: 220, render: (r) => (r.partner ? <TenDoiTuong code={r.partner} /> : '') },
-    { key: 'debit', header: 'Dư Nợ', type: 'money', width: 140, sum: true, title: 'Số dư bên Nợ tại ngày chốt' },
-    { key: 'credit', header: 'Dư Có', type: 'money', width: 140, sum: true, title: 'Số dư bên Có tại ngày chốt' },
+    { key: 'costItem', header: 'Mã khoản mục', type: 'code', width: 110, title: 'Khoản mục của dòng số dư (danh mục Khoản mục)' },
+    { key: 'account', header: 'Tài khoản', type: 'code', width: 90, title: 'Tài khoản chi tiết' },
+    { key: 'tenTk', header: 'Tên tài khoản', width: 200, value: (r) => tenTk.get(r.account) ?? '' },
+    { key: 'employee', header: 'Mã nhân viên', type: 'code', width: 110, title: 'Nhân viên của dòng số dư (danh mục Nhân viên)' },
+    { key: 'debit', header: 'Dư Nợ', type: 'money', width: 140, sum: true, title: 'Số dư bên Nợ tại ngày chốt', render: (r) => soLe(r.debit) },
+    { key: 'contract', header: 'Mã hợp đồng', type: 'code', width: 110, title: 'Hợp đồng của dòng số dư (danh mục Hợp đồng)' },
+    { key: 'department', header: 'Mã bộ phận', type: 'code', width: 110, title: 'Bộ phận của dòng số dư (danh mục Bộ phận)' },
+    { key: 'partner', header: 'Mã đối tượng', type: 'code', width: 120, title: 'Khách hàng / nhà cung cấp / nhân viên / đơn vị nội bộ của dòng' },
+    { key: 'tenDt', header: 'Tên đối tượng', width: 200, value: (r) => (r.partner ? tenDt?.get(r.partner) ?? '' : '') },
+    { key: 'credit', header: 'Dư Có', type: 'money', width: 140, sum: true, title: 'Số dư bên Có tại ngày chốt', render: (r) => soLe(r.credit) },
+    { key: 'creditFc', header: 'FC Có', type: 'money', width: 100, sum: true, title: 'Số dư Có ngoại tệ' },
+    { key: 'debitFc', header: 'Nợ FC', type: 'money', width: 100, sum: true, title: 'Số dư Nợ ngoại tệ' },
     { key: 'docDate', header: 'Ngày chốt', type: 'date', width: 100, title: 'Ngày chốt số dư của phiếu' },
     { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 120, title: 'Bấm để mở phiếu số dư', render: (r) => <a href="#" onClick={(e) => { e.preventDefault(); void open(r.docId); }}>{r.docNo}</a> },
   ];
+
   const coQuyen = can('documents:write') && tt.create;
   const demBtn = (k: string) => (dong.length > 0 ? <span className="so-du-dem">{demNhom(k)}</span> : null);
   const { t } = useT();
@@ -206,6 +217,10 @@ function OpeningForm({ existing, goiY, ngayChung, onClose, onSaved }: { existing
   const { data: branches } = useBranches();
   const { data: accounts = [] } = useQuery({ queryKey: ['accounts', 'posting'], queryFn: () => api.get<Account[]>('/api/v1/accounts', { postingOnly: true }), staleTime: 60_000 });
   const accountMap = useMemo(() => new Map(accounts.map((a) => [a.code, a])), [accounts]);
+  const costItems = useQuery({ queryKey: ['dimensions', 'cost_item'], queryFn: () => api.get<Dim[]>('/api/v1/dimensions/cost_item'), staleTime: 60_000 }).data ?? [];
+  const departments = useQuery({ queryKey: ['dimensions', 'department'], queryFn: () => api.get<Dim[]>('/api/v1/dimensions/department'), staleTime: 60_000 }).data ?? [];
+  const dsKm = useMemo(() => costItems.filter((d) => d.isActive !== false).map((d) => ({ code: d.code, name: d.name })), [costItems]);
+  const dsBp = useMemo(() => departments.filter((d) => d.isActive !== false).map((d) => ({ code: d.code, name: d.name })), [departments]);
 
   const [h, setH] = useState({
     branchCode: p?.branchCode ?? '',
@@ -214,7 +229,7 @@ function OpeningForm({ existing, goiY, ngayChung, onClose, onSaved }: { existing
     description: p?.description ?? 'Số dư đầu kỳ',
   });
   const [lines, setLines] = useState<LineDraft[]>(
-    p?.lines.length ? p.lines.map((l) => ({ account: l.accountCode, partner: l.partnerCode ?? '', debit: l.debit ? money(l.debit) : '', credit: l.credit ? money(l.credit) : '' })) : [blank(goiY), blank(), blank()],
+    p?.lines.length ? p.lines.map((l) => ({ giu: { employee: l.employee, contract: l.contract, debitFc: l.debitFc, creditFc: l.creditFc }, account: l.accountCode, partner: l.partnerCode ?? '', costItem: l.costItem ?? '', department: l.department ?? '', debit: l.debit ? soLe(l.debit) : '', credit: l.credit ? soLe(l.credit) : '' })) : [blank(goiY), blank(), blank()],
   );
   const [pasting, setPasting] = useState(false);
   const [pasteText, setPasteText] = useState('');
@@ -235,7 +250,7 @@ function OpeningForm({ existing, goiY, ngayChung, onClose, onSaved }: { existing
       .split(/\r?\n/)
       .map((row) => row.split('\t').map((c) => c.trim()))
       .filter((c) => /^\d{3,}/.test(c[0] ?? ''))
-      .map((c) => ({ account: c[0]!, partner: c[1] ?? '', debit: show(c[2] ?? ''), credit: show(c[3] ?? '') }));
+      .map((c) => ({ account: c[0]!, partner: c[1] ?? '', debit: show(c[2] ?? ''), credit: show(c[3] ?? ''), costItem: c[4] ?? '', department: c[5] ?? '' }));
     if (parsed.length) setLines(parsed);
     setPasting(false);
     setPasteText('');
@@ -245,7 +260,7 @@ function OpeningForm({ existing, goiY, ngayChung, onClose, onSaved }: { existing
     branchCode,
     docDate: h.docDate,
     description: h.description,
-    lines: filled.map((l) => ({ accountCode: l.account.trim(), partnerCode: l.partner.trim() || undefined, debit: parseAmount(l.debit), credit: parseAmount(l.credit) })),
+    lines: filled.map((l) => ({ debitFc: l.giu?.debitFc, creditFc: l.giu?.creditFc, employee: l.giu?.employee, contract: l.giu?.contract, accountCode: l.account.trim(), partnerCode: l.partner.trim() || undefined, costItem: l.costItem.trim() || undefined, department: l.department.trim() || undefined, debit: parseAmount(l.debit), credit: parseAmount(l.credit) })),
   });
   const viewAgain = useViewAgain();
   const save = useMutation({
@@ -288,8 +303,8 @@ function OpeningForm({ existing, goiY, ngayChung, onClose, onSaved }: { existing
       <div className="full">
         {!readOnly && (
           <div className="row" style={{ marginBottom: 8 }}>
-            <button className="btn btn-sm" title="Chép vùng 4 cột trong Excel rồi dán" onClick={() => setPasting((x) => !x)}><ClipboardPaste size={14} /> Dán từ Excel</button>
-            <span className="muted" style={{ fontSize: 12 }}>4 cột theo thứ tự: Tài khoản | Mã đối tượng | Dư Nợ | Dư Có · tiền mặt / tiền gửi chỉ Dư Nợ · công nợ mỗi đối tượng một dòng</span>
+            <button className="btn btn-sm" title="Chép vùng dữ liệu trong Excel rồi dán" onClick={() => setPasting((x) => !x)}><ClipboardPaste size={14} /> Dán từ Excel</button>
+            <span className="muted" style={{ fontSize: 12 }}>Cột theo thứ tự: Tài khoản | Mã đối tượng | Dư Nợ | Dư Có | Mã khoản mục | Mã bộ phận (hai cột cuối có thể bỏ) · tiền mặt / tiền gửi chỉ Dư Nợ · công nợ mỗi đối tượng một dòng</span>
           </div>
         )}
         {pasting && (
@@ -307,6 +322,8 @@ function OpeningForm({ existing, goiY, ngayChung, onClose, onSaved }: { existing
             cot={[
               { key: 'tk', ten: 'Tài khoản', title: 'Tài khoản chi tiết', rong: 170, cong: !readOnly && <button className="btn btn-sm" onClick={() => setLines((xs) => [...xs, blank()])}><Plus size={14} /> Thêm dòng</button>, o: (l, i) => <AccountPicker postingOnly hideName className="input mono" value={l.account} onChange={(account) => setLine(i, { account })} placeholder="Bấm để chọn" /> },
               { key: 'dt', ten: 'Mã đối tượng', title: 'Bắt buộc với tài khoản công nợ (131, 331, 141, 334…)', rong: 200, cong: null, o: (l, i) => { const acc = accountMap.get(l.account); return <PartnerPicker value={l.partner} onChange={(partner) => setLine(i, { partner })} placeholder={acc && (acc.trackPartner || acc.isDebt) ? 'Bắt buộc' : ''} />; } },
+              { key: 'km', ten: 'Mã khoản mục', title: 'Khoản mục của dòng (danh mục Khoản mục)', rong: 150, cong: null, o: (l, i) => <ListPicker items={dsKm} value={l.costItem} onChange={(costItem) => setLine(i, { costItem })} hideName /> },
+              { key: 'bp', ten: 'Mã bộ phận', title: 'Bộ phận của dòng (danh mục Bộ phận)', rong: 150, cong: null, o: (l, i) => <ListPicker items={dsBp} value={l.department} onChange={(department) => setLine(i, { department })} hideName /> },
               { key: 'no', ten: 'Dư Nợ', title: 'Số dư bên Nợ tại ngày chốt', so: true, rong: 170, cong: <span title="Tổng Dư Nợ">{money(totalDebit, { blankZero: false })}</span>, o: (l, i) => <input className="input num" inputMode="numeric" aria-label={t('bang:opening.debit')} value={l.debit} onChange={(e) => setLine(i, { debit: e.target.value, credit: e.target.value ? '' : l.credit })} onBlur={() => setLine(i, { debit: show(l.debit) })} /> },
               { key: 'co', ten: 'Dư Có', title: 'Số dư bên Có tại ngày chốt', so: true, rong: 170, cong: <span title="Tổng Dư Có">{money(totalCredit, { blankZero: false })}</span>, o: (l, i) => <input className="input num" inputMode="numeric" aria-label={t('bang:opening.credit')} value={l.credit} onChange={(e) => setLine(i, { credit: e.target.value, debit: e.target.value ? '' : l.debit })} onBlur={() => setLine(i, { credit: show(l.credit) })} /> },
               { key: 'ten', ten: 'Tên tài khoản · kiểm tra', rong: 320, oClass: () => 'acc-name', cong: <span style={{ fontWeight: 400 }} className={diff === 0 ? 'muted' : 'neg'}>{diff === 0 ? 'Đã cân' : `Lệch ${money(Math.abs(diff))} (${diff > 0 ? 'Nợ lớn hơn' : 'Có lớn hơn'}) → tự ghi vào TK trung gian 999; nhập đủ mọi chi nhánh thì về 0`}</span>, o: (l, i) => { const acc = accountMap.get(l.account); const k = kiem[i]!; return <>
