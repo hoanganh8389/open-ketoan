@@ -760,7 +760,7 @@
         "apps/api/test/lo-hang.test.ts"
       ],
       "TRANSFER_IN_TRANSIT_STALE": [
-        "apps/api/test/document-framework-048-w4b.test.ts"
+        "apps/api/test/ck-2dau-duyet-nhan-phieu-bu.test.ts"
       ],
       "TRANSIT_NONZERO": [
         "apps/api/test/close-conditions.test.ts",

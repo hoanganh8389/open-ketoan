@@ -17,6 +17,12 @@ export interface CkLine {
   xuatVat?: boolean;
   /** Số thực nhận; trống = nhận đủ. */
   receivedQty?: number;
+  // [2027-01-02 02:45 PM Nguyễn Văn Thủy] CK-2DAU — thực nhận chỉ là ghi chú (duyệt nhận cộng đủ số trên phiếu); đơn giá vốn / thành tiền đầu xuất (đóng góp)
+  /** Số bên nhận đếm được lúc duyệt nhận (ghi chú, không vào sổ). */
+  actualQty?: number;
+  /** Đơn giá vốn / thành tiền đầu xuất — máy chủ tính, tháng chưa tính giá vốn thì trống. */
+  unitCost?: number;
+  amount?: number;
   lotNo?: string;
   expDate?: string;
   note?: string;
@@ -26,14 +32,13 @@ export interface CkLine {
 // [2026-12-19 04:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4a (D048-8 = A1): receiving = đã nhận một phần, còn chờ; mỗi lần nhận một dòng trong receipts
 export type CkStatus = 'draft' | 'shipped' | 'receiving' | 'received' | 'rejected' | 'cancelled';
 export interface CkReceipt { n: number; kind: 'receipt' | 'settle'; docKeys: string[]; date: string; by: string; at: string; note: string; lines: { lineKey: string; qty: number; cause?: string; purposeCode?: string }[] }
-// [2026-12-19 05:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4c: biên bản chênh lệch (POST /api/v1/kho/transfers/:id/settle)
+// nguyên nhân của biên bản chênh lệch cũ (chỉ để hiện lịch sử phiếu trước CK-2DAU; nay lệch thì lập phiếu chuyển bù)
 export type CkSettleCause = 'sender_short' | 'returned' | 'transit_loss' | 'liable' | 'norm_loss';
 export const SETTLE_CAUSE_TEXT: Record<CkSettleCause, string> = { transit_loss: 'Mất / hỏng trên đường', liable: 'Quy trách nhiệm', norm_loss: 'Hao hụt trong định mức', sender_short: 'Bên xuất giao thiếu', returned: 'Hàng quay về kho xuất' };
-export interface CkSettleInput { date: string; note: string; lines: { lineKey: string; qty: number; cause: CkSettleCause; purposeCode?: string }[] }
 export interface CkEInvoice { no: string; serial?: string; date?: string }
 /** [2026-11-15 Nguyễn Văn Thủy] đang điều chỉnh phiếu đã duyệt xuất; both = phiếu đã nhận (điều chỉnh hai đầu, bên nhận xác nhận) (đóng góp) */
 export interface CkAdjust { reason: string; by: string; at: string; both: boolean; confirmedBy?: string; confirmedAt?: string }
-export interface CkHistory { kind: 'adjust' | 'chenh_lech' | 'tra_nhan_thieu' | 'tra_lai'; reason: string; by: string; at: string; both?: boolean; confirmedBy?: string; approvedBy?: string; approvedAt?: string; changes: string[]; einvoiceOld?: CkEInvoice | null; einvoiceNew?: CkEInvoice | null }
+export interface CkHistory { kind: 'adjust' | 'chenh_lech' | 'tra_nhan_thieu' | 'tra_lai' | 'goi_y_bu'; ids?: { id: string; docNo: string; kind: 'thieu' | 'thua' }[]; reason: string; by: string; at: string; both?: boolean; confirmedBy?: string; approvedBy?: string; approvedAt?: string; changes: string[]; einvoiceOld?: CkEInvoice | null; einvoiceNew?: CkEInvoice | null }
 export interface CkDoc {
   id: string;
   docNo: string;
@@ -57,7 +62,6 @@ export interface CkDoc {
   createdBy?: string;
   updatedBy?: string;
   /** [2026-12-24 04:56 PM kiennt] BL-04 — vì sao người đang xem không duyệt xuất được phiếu nháp này (người lập, người sửa gần nhất, phiếu cũ thiếu mã người lập); trống = được (đóng góp) */
-  khongDuyetXuat?: string;
   createdAt?: string;
   updatedAt?: string;
   totalQty: number;
@@ -74,6 +78,8 @@ export interface CkDoc {
   returnOfId?: string;
   /** [2026-12-22 11:37 AM Võ Hoàng] BL-24 — phiên bản phiếu (máy chủ tính): lần nhận / biên bản / điều chỉnh làm đổi; phiếu dở nhận hàng nhớ để biết gốc đã đổi (UAT71) (đóng góp) */
   rev?: string;
+  /** [2027-01-02 02:45 PM Nguyễn Văn Thủy] CK-2DAU — gợi ý lập phiếu chuyển bù theo thực nhận; `dung` = còn dùng được (một lần, chung hai đầu) (đóng góp) */
+  goiYBu?: { thieu: { lineKey: string; sku: string; qty: number }[]; thua: { lineKey: string; sku: string; qty: number }[]; daLap: { id: string; docNo: string; kind: 'thieu' | 'thua' }[]; dung: boolean };
 }
 export interface CkInput {
   docNo: string; docDate: string; fromBranchCode: string; fromWarehouse: string; toBranchCode: string; toWarehouse: string;
@@ -128,8 +134,8 @@ export const ckApi = {
   update: (id: string, d: CkInput) => api.put<CkDoc>(`/api/v1/kho/transfers/${id}`, body(d)),
   /** BL-24: `expectedRev` = phiên bản phiếu lúc mở / lưu dở hộp nhận; phiếu đã đổi thì máy chủ từ chối (CONFLICT), không ghi gì. */
   receive: (id: string, b: { receivedDate: string; lines: { lineKey: string; receivedQty: number }[]; note: string; expectedRev?: string }) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/receive`, b),
+  goiYBu: (id: string, docDate?: string) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/goi-y-bu`, docDate ? { docDate } : {}),
   unreceive: (id: string) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/unreceive`, {}),
-  settle: (id: string, b: CkSettleInput) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/settle`, b),
   reject: (id: string, reason: string) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/reject`, { reason }),
   cancel: (id: string, reason: string) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/cancel`, { reason }),
   splitZ: (id: string) => api.post<{ main: CkDoc | null; z: CkDoc }>(`/api/v1/kho/transfers/${id}/split-z`, {}),

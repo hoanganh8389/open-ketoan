@@ -84,7 +84,7 @@
     {
       "id": "Q-KHO-06",
       "ask": "Kiểm kê lệch?",
-      "answer": "Không áp: lệch khi nhận đi biên bản chênh lệch (BienBanModal)."
+      "answer": "Không áp: lệch khi nhận thì lập phiếu chuyển bù (Tiện ích › Lập phiếu chuyển bù), không lập biên bản."
     }
   ],
   "rows": [
@@ -102,7 +102,7 @@
         "module"
       ],
       "hint": "Phiếu đã đổi: xem bảng so sánh, bấm Dùng số mới rồi nhập lại số thực nhận",
-      "test": "apps/api/test/bl-24-goc-doi.test.ts#CONFLICT",
+      "test": "apps/api/test/ck-2dau-duyet-nhan-phieu-bu.test.ts#CONFLICT",
       "basis": "BL-24 UAT71, FR71"
     },
     {
@@ -120,7 +120,7 @@
         "module"
       ],
       "hint": "Sửa cột Thực nhận cho không vượt số còn chờ, chọn lại ngày nhận",
-      "test": "apps/api/test/bl-24-goc-doi.test.ts#VALIDATION_ERROR",
+      "test": "apps/api/test/ck-2dau-duyet-nhan-phieu-bu.test.ts#VALIDATION_ERROR",
       "basis": "PHASE-048 W4a"
     },
     {
@@ -137,7 +137,7 @@
         "module"
       ],
       "hint": "Bạn chưa có quyền nhận hàng chuyển kho — nhờ quản trị cấp quyền hoặc giao phiếu dở cho thủ kho nhận",
-      "test": "apps/api/test/bl-24-goc-doi.test.ts#FORBIDDEN",
+      "test": "apps/api/test/ck-2dau-duyet-nhan-phieu-bu.test.ts#FORBIDDEN",
       "basis": "DANG-KY-QUYEN H1"
     },
     {

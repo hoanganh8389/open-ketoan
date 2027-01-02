@@ -317,6 +317,7 @@
     "kho:stock-count-record",
     "kho:stock-count-update",
     "kho:transfer-adjust",
+    "kho:transfer-approve-issue",
     "kho:transfer-create",
     "kho:transfer-read",
     "kho:transfer-export",

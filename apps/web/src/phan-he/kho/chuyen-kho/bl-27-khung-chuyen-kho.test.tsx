@@ -31,31 +31,44 @@ const ve = (value: CkDoc, quyen: Record<string, boolean>, du?: VungViecDuLieu) =
 const nut = (h: string, ten: string) => h.match(new RegExp(`<button([^>]*)>${ten}</button>`))?.[1];
 
 describe('BL-27 — phiếu chuyển kho trong khung chứng từ chung', () => {
-  it('dựng trong KhungChungTuVo: tiêu đề có số + nhãn trạng thái, không còn hộp thoại cũ', () => {
+  // [2027-01-02 03:40 PM Nguyễn Văn Thủy] CK-2DAU — bỏ vùng việc (bước tiếp theo · trao đổi) ở đầu phiếu; tiêu đề kiêm xuất / kiêm nhập, hai thẻ Xuất / Nhập, gợi ý chuyển bù (đóng góp)
+  it('dựng trong KhungChungTuVo: tiêu đề kiêm xuất kho + số + nhãn trạng thái, không còn hộp thoại cũ, không còn vùng việc', () => {
     const h = ve(phieu(), {}, vv(false));
     expect(h).toContain('mh-sheet-box uxc');
-    expect(h).toContain('Phiếu chuyển kho CK2600142');
+    expect(h).toContain('Phiếu chuyển kho (kiêm xuất kho) CK2600142');
     expect(h).toMatch(/class="badge badge-gray">[^<]*Nháp/);
     expect(h).not.toContain('bz-modal');
+    expect(h).not.toContain('kcc-vung-viec');
+    expect(h).not.toContain('@mai nhờ chị duyệt giúp');
   });
-  it('UAT74 Bình: vùng việc nêu đang chờ duyệt xuất và tên Mai, "không làm được"; không có nút Duyệt xuất', () => {
-    const h = ve(phieu(), { receive: true }, vv(false));
-    expect(h).toContain('kcc-vung-viec');
-    expect(h).toContain('Phiếu chuyển kho chờ duyệt xuất');
-    expect(h).toContain('Người làm được: Mai');
-    expect(h).toContain('Bạn không làm được bước này');
-    expect(nut(h, 'Duyệt xuất')).toBeUndefined();
-  });
-  it('UAT74 Mai: vùng việc "làm được", nút Duyệt xuất mở ở chế độ xem', () => {
-    const h = ve(phieu(), { approveIssue: true }, vv(true));
-    expect(h).toContain('Bạn làm được bước này');
+  it('không có quyền duyệt xuất: không có nút Duyệt xuất; có quyền: nút Duyệt xuất mở ở chế độ xem', () => {
+    expect(nut(ve(phieu(), { receive: true }), 'Duyệt xuất')).toBeUndefined();
+    const h = ve(phieu(), { approveIssue: true });
     expect(nut(h, 'Duyệt xuất')).toBeDefined();
     expect(nut(h, 'Duyệt xuất')).not.toMatch(/disabled/);
   });
-  it('UAT76 ngăn trao đổi nằm cạnh phiếu: lời nhắn và ô gửi', () => {
-    const h = ve(phieu(), {}, vv(false));
-    expect(h).toContain('@mai nhờ chị duyệt giúp');
-    expect(nut(h, 'Gửi')).toBeDefined();
+  it('chưa chọn chi nhánh làm việc (chi nhánh tổng): hai thẻ Xuất / Nhập; lưới không còn cột Quà, có Thực nhận, Đơn giá, Thành tiền', () => {
+    const h = ve(phieu(), {});
+    expect(h).toContain('Xuất · CN01');
+    expect(h).toContain('Nhập · SD');
+    expect(h).not.toMatch(/>Quà</);
+    expect(h).toContain('Thực <span class="th-dong-cuoi">nhận');
+    expect(h).toContain('Đơn <span class="th-dong-cuoi">giá');
+    expect(h).toContain('Thành <span class="th-dong-cuoi">tiền');
+  });
+  it('Xuất VAT theo mã, không can thiệp: mã thường tích sẵn, mã đuôi Z không tích; không có ô bấm được', () => {
+    const h = ve(phieu({ lines: [{ lineKey: 'a', sku: 'SUA27', name: 'Sữa', unit: 'hộp', qty: 5 }, { lineKey: 'b', sku: 'SUA27Z', name: 'Sữa Z', unit: 'hộp', qty: 1 }] }), {});
+    const o = [...h.matchAll(/role="checkbox" aria-checked="(true|false)" aria-disabled="true"/g)].map((m) => m[1]);
+    expect(o).toEqual(['true', 'false']);
+  });
+  it('đã nhận, thực nhận lệch: nút Tiện ích tô vàng (gợi ý lập phiếu chuyển bù); đã lập bù thì không vàng', () => {
+    const daNhan = phieu({ status: 'received', lines: [{ lineKey: 'a', sku: 'SUA27', name: 'Sữa', unit: 'hộp', qty: 5, receivedQty: 5, actualQty: 3 }],
+      goiYBu: { thieu: [{ lineKey: 'a', sku: 'SUA27', qty: 2 }], thua: [], daLap: [], dung: true } });
+    const h = ve(daNhan, { receive: true });
+    expect(h).toContain('ck-tien-ich-vang');
+    expect(h).toContain('Tiện ích');
+    const xong = ve({ ...daNhan, goiYBu: { thieu: [{ lineKey: 'a', sku: 'SUA27', qty: 2 }], thua: [], daLap: [{ id: '43', docNo: 'CK2600143', kind: 'thieu' }], dung: false } }, { receive: true });
+    expect(xong).not.toContain('ck-tien-ich-vang');
   });
   it('đang xem: khoá đầu phiếu và bảng dòng, có Sửa, không có Lưu nháp; phiếu mới không có vùng việc', () => {
     const h = ve(phieu(), { approveIssue: true }, vv(true));
@@ -63,7 +76,6 @@ describe('BL-27 — phiếu chuyển kho trong khung chứng từ chung', () => 
     expect(nut(h, 'Lưu nháp')).toBeUndefined();
     expect(h).toMatch(/<fieldset class="ph-phan-than" disabled=""/);
     const moi = ve(phieu({ id: '', docNo: '' }), { approveIssue: true });
-    expect(moi).not.toContain('kcc-vung-viec');
     expect(nut(moi, 'Lưu nháp')).toBeDefined();
     expect(nut(moi, 'Ghi và duyệt xuất')).toBeDefined();
   });
