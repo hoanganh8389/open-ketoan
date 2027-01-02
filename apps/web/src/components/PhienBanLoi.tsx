@@ -1,13 +1,15 @@
 // [2026-12-01 08:52 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — K-10: chân trang "Open Silk phiên bản x": số của lõi ĐANG CHẠY (/api/v1/system/health → kernel = gói @bizcity/platform),
 //   không ghi cứng. Cùng quy ước nhãn phiên bản của @bizcity/web-shell: một dòng chữ nhỏ, căn phải; chưa có số ⇒ không hiện gì (không "undefined").
 import { useQuery } from '@tanstack/react-query';
-import { openSilkLabel } from '@bizcity/web-shell/footer';
-import { useT, type ShellT } from '@bizcity/web-shell/i18n';
+import { makeT, useT, type ShellT } from '@bizcity/web-shell/i18n';
 import { api } from '@/lib/api';
 
 // [2026-12-31 05:00 PM Johnny Chu - Chu Hoàng Anh] BRAND-V2 — nhãn lấy từ lõi (openSilkLabel → "Open Backend phiên bản x"), không ghép chuỗi riêng: trước đây ghi cứng "Open Silk" nên lõi đổi tên mà chân trang vẫn tên cũ
+// [2027-01-01 11:35 PM Johnny Chu - Chu Hoàng Anh] L-417 (open-backend) — bỏ import `openSilkLabel`: hàm này không nằm trong bề mặt công khai của lõi (be-mat).
+//   Nhãn lấy cùng khoá lõi dùng (`footer.version` trong danh mục chữ của vỏ) qua `t` đã khai (web-shell/i18n#useT, #makeT); chữ hiện ra không đổi.
+const tMacDinh = makeT('vi');
 /** Nhãn phiên bản lõi; rỗng khi chưa có số. */
-export const nhanPhienBanLoi = (kernel?: string | null, t?: ShellT) => (kernel && /^\d+\.\d+\.\d+/.test(kernel) ? openSilkLabel({ openSilk: { version: kernel } }, t) : '');
+export const nhanPhienBanLoi = (kernel?: string | null, t: ShellT = tMacDinh) => (kernel && /^\d+\.\d+\.\d+/.test(kernel) ? t('footer.version', { version: kernel.trim() }) : '');
 
 export function PhienBanLoi({ className = '' }: { className?: string }) {
   const { t } = useT();
