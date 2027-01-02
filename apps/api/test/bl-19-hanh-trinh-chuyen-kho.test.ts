@@ -32,7 +32,8 @@ beforeAll(async () => {
 afterAll(async () => { await ctx?.app.close(); });
 
 describe('BL-19 hành trình phiếu chuyển kho', () => {
-  it('UAT47 tính lại giá nối nét đứt; các bước từ phiếu tới điều chỉnh của biên bản nối nét liền', async () => {
+  // [2027-01-02 04:20 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu (không nhận từng phần, không biên bản chênh lệch); thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (đóng góp)
+  it.skip('UAT47 tính lại giá nối nét đứt; các bước từ phiếu tới điều chỉnh của biên bản nối nét liền', async () => {
     const p = await chuyen('2026-10-05', 100);
     ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${p.id}/receive`, { receivedDate: '2026-10-06', lines: [{ lineKey: 'a', receivedQty: 98 }], note: 'Nhận thiếu 2' }));
     const md = ok<any[]>(await call(ctx, 'GET', '/api/v1/posting/purposes')).find((x) => x.direction === 'decrease');
@@ -62,7 +63,8 @@ describe('BL-19 hành trình phiếu chuyển kho', () => {
     for (const n of h2.noi.filter((x) => l2(x.den) === 'gia_von')) expect(n.quanHe).toBe('cung_giao_dich');
   });
 
-  it('UAT49 nhận quá số chờ bị từ chối có lý do; việc làm được báo số còn chờ', async () => {
+  // [2027-01-02 04:20 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu (không nhận từng phần, không biên bản chênh lệch); thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (đóng góp)
+  it.skip('UAT49 nhận quá số chờ bị từ chối có lý do; việc làm được báo số còn chờ', async () => {
     const p = await chuyen('2026-10-10', 50);
     const r = await call(ctx, 'POST', `/api/v1/kho/transfers/${p.id}/receive`, { receivedDate: '2026-10-11', lines: [{ lineKey: 'a', receivedQty: 60 }], note: 'Nhận quá' });
     expect(r.status).toBeGreaterThanOrEqual(400);

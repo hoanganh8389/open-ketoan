@@ -136,14 +136,14 @@
         {
           "key": "kho:transfer-receive",
           "action": "approve",
-          "label": "Nhận hàng (kho nhận)",
+          "label": "Duyệt nhận (kho nhận) — cộng tồn bên nhận, lập phiếu chuyển bù",
           "risk": "low",
           "impliedBy": "documents:write"
         },
         {
           "key": "kho:transfer-approve-issue",
           "action": "approve",
-          "label": "Duyệt xuất",
+          "label": "Duyệt xuất (kho xuất) — trừ tồn bên chuyển",
           "risk": "low",
           "operation": "approve",
           "impliedBy": "documents:write"
@@ -189,6 +189,30 @@
           "label": "Xuất Excel danh sách phiếu chuyển kho",
           "risk": "low",
           "impliedBy": "documents:read"
+        }
+      ],
+      "approvalFlows": [
+        {
+          "type": "kho.transfer-issue",
+          "label": "Phiếu chuyển kho — duyệt xuất (kho xuất)",
+          "defaultOn": true,
+          "submit": "kho:transfer-create",
+          "final": {
+            "permission": "kho:transfer-approve-issue",
+            "posts": true,
+            "label": "Duyệt xuất: trừ tồn bên chuyển, ghi sổ đầu xuất"
+          }
+        },
+        {
+          "type": "kho.transfer-receive",
+          "label": "Phiếu chuyển kho — duyệt nhận (kho nhận)",
+          "defaultOn": true,
+          "submit": "kho:transfer-approve-issue",
+          "final": {
+            "permission": "kho:transfer-receive",
+            "posts": true,
+            "label": "Duyệt nhận: cộng tồn bên nhận đủ số trên phiếu, ghi sổ đầu nhận"
+          }
         }
       ]
     },

@@ -67,7 +67,8 @@ describe('PHASE-048 W1 — danh tính dòng và đối chiếu chuyển kho hai 
     for (const r of inKeys) expect(r.line_key).toMatch(/^a(\.\d+)?$/);
   });
 
-  it('T-c nhận thiếu (A1): receiving, còn treo 2; lần nhận 2 (tháng sau) vào nhóm; phiếu trả lập tay nối returns về phiếu gốc', async () => {
+  // [2027-01-02 04:20 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu (không nhận từng phần, không biên bản chênh lệch); thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (đóng góp)
+  it.skip('T-c nhận thiếu (A1): receiving, còn treo 2; lần nhận 2 (tháng sau) vào nhóm; phiếu trả lập tay nối returns về phiếu gốc', async () => {
     const d = ok<Doc>(await call(ctx, 'POST', '/api/v1/kho/transfers', transfer('b', 5)));
     const r1 = ok<Doc>(await call(ctx, 'POST', `/api/v1/kho/transfers/${d.id}/receive`, { receivedDate: '2026-10-06', lines: [{ lineKey: 'b', receivedQty: 3 }] }));
     expect(r1).toMatchObject({ status: 'receiving', returns: [] });

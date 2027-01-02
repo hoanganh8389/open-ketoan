@@ -7,6 +7,8 @@
  * [2026-12-19 04:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4a (D048-8 = A1): nhập ĐÚNG số thực nhận; nhận được nhiều lần (mặc định = số còn chờ); phần chưa nhận ở hàng đang chuyển, phiếu
  *   "Đang nhận" tới khi nhận tiếp hoặc lập biên bản. Không còn tự lập phiếu trả.
  */
+// [2027-01-02 03:10 PM Nguyễn Văn Thủy] CK-2DAU — Duyệt nhận: tồn bên nhận cộng ĐỦ số trên phiếu; Thực nhận chỉ ghi chú (thừa / thiếu đều ghi được),
+//   lệch thì sau khi duyệt lập phiếu chuyển bù ở Tiện ích — không biên bản, không phiếu điều chỉnh (đóng góp)
 // [2026-12-08 kiennt] NT-KHO-009 — hộp nhận hàng theo khung phiếu chung (toàn màn, Thông tin · Hàng hoá BangDong) (đóng góp)
 import { useState } from 'react';
 import { errorText } from '@/lib/api';
@@ -43,20 +45,19 @@ export function NhanHangModal({ doc, saving, error, onOk, onClose, phieuDo, onLu
   const lotsOf = (key: string) => (doc.outLots?.[key] ?? []).map((x) => `${x.lotNo || 'không số'}${x.expDate ? ` (${viDate(x.expDate)})` : ''}: ${qtyText(x.qty)}`).join(' · ');
   const total = doc.lines.reduce((s, l) => s + cho(l), 0);
   const got = doc.lines.reduce((s, l) => s + (rec[l.lineKey] ?? 0), 0);
-  const over = doc.lines.filter((l) => (rec[l.lineKey] ?? 0) > cho(l) + 1e-9);
+  const lech = doc.lines.filter((l) => Math.abs((rec[l.lineKey] ?? 0) - cho(l)) > 1e-9);
   const lanTruoc = doc.receipts?.length ?? 0;
-  const short = got < total;
   type Dg = CkDoc['lines'][number];
   return (
-    <HopThoaiChung toanMan phieu onClose={onClose} title={<>Nhận hàng chuyển kho <span className="mono">{doc.docNo}</span></>}
+    <HopThoaiChung toanMan phieu onClose={onClose} title={<>Duyệt nhận phiếu chuyển kho <span className="mono">{doc.docNo}</span></>}
       chanTrai={<>
-        <button className="btn" disabled={gocDoi.doi} onClick={() => setRec(Object.fromEntries(doc.lines.map((l) => [l.lineKey, cho(l)])))} title="Điền số thực nhận = số còn chờ cho mọi dòng">Nhận đủ</button>
+        <button className="btn" disabled={gocDoi.doi} onClick={() => setRec(Object.fromEntries(doc.lines.map((l) => [l.lineKey, cho(l)])))} title="Điền thực nhận = số trên phiếu cho mọi dòng">Đủ như phiếu</button>
         {onLuuDo && <button type="button" className="btn" disabled={saving} onClick={luuDo} title={t('phieudo:nhan.luu_do_tip')}>{t('phieudo:nhan.luu_do')}</button>}
       </>}
       chanPhai={<>
-        <button className="btn btn-primary" disabled={saving || gocDoi.doi || over.length > 0 || got <= 0 || date < tu || (short && !note.trim())}
-          title={saving ? 'Đang ghi…' : gocDoi.doi ? t('phieudo:nhan.goc_doi_tip') : over.length ? 'Có dòng nhận nhiều hơn số còn chờ' : got <= 0 ? 'Chưa có số thực nhận' : date < tu ? (lanTruoc ? 'Ngày nhận trước lần nhận trước' : 'Ngày nhận trước ngày xuất') : short && !note.trim() ? 'Nhận thiếu: ghi lý do ở ô Ghi chú' : 'Cộng tồn bên nhận theo số thực nhận'}
-          onClick={() => onOk({ receivedDate: date, note: note.trim(), lines: doc.lines.map((l) => ({ lineKey: l.lineKey, receivedQty: rec[l.lineKey] ?? 0 })), ...(baseRev ? { expectedRev: baseRev } : {}) })}>Xác nhận nhận hàng</button>
+        <button className="btn btn-primary" disabled={saving || gocDoi.doi || date < tu}
+          title={saving ? 'Đang ghi…' : gocDoi.doi ? t('phieudo:nhan.goc_doi_tip') : date < tu ? (lanTruoc ? 'Ngày nhận trước lần nhận trước' : 'Ngày nhận trước ngày xuất') : 'Cộng tồn bên nhận đủ số trên phiếu; thực nhận ghi chú trên phiếu'}
+          onClick={() => onOk({ receivedDate: date, note: note.trim(), lines: doc.lines.map((l) => ({ lineKey: l.lineKey, receivedQty: rec[l.lineKey] ?? 0 })), ...(baseRev ? { expectedRev: baseRev } : {}) })}>Duyệt nhận</button>
         <button className="btn" onClick={onClose}>Đóng</button>
       </>}>
       {Boolean(error) && <div className="alert alert-bad">{errorText(error)}</div>}
@@ -75,18 +76,16 @@ export function NhanHangModal({ doc, saving, error, onOk, onClose, phieuDo, onLu
       {/* [2026-12-30 08:35 AM Nguyễn Văn Thủy] VFER-D1 — bỏ dải nhắc thuần (gây nhiễu), chỉ giữ báo lỗi / khoá / việc làm ngay (đóng góp) */}
       {/* [2026-12-12 11:45 AM kiennt] NT-KHO-014 — dải báo luôn chiếm chỗ (đủ / thiếu / thừa đổi chữ, không chèn thêm): gõ số ở dòng đầu không đẩy bảng
           xuống làm cú bấm kế tiếp rơi nhầm dòng; số lẻ viết kiểu Việt (9,75) (đóng góp) */}
-      {over.length > 0
-        ? <div className="alert alert-bad" role="status">Có {over.length} dòng thực nhận nhiều hơn số còn chờ — sửa lại cột Thực nhận (nhận thừa không ghi được ở phiếu này).</div>
-        : short
-          ? <div className="alert alert-warn" role="status">Nhận thiếu {qtyText(Math.round((total - got) * 10000) / 10000)}: kho {doc.toBranchCode} nhập đúng số thực nhận. Phần chưa nhận vẫn là
-            <b> hàng đang chuyển</b>, phiếu ở trạng thái <b>Đang nhận</b> — nhận tiếp khi hàng tới, hoặc kế toán lập biên bản chênh lệch.</div>
-          : <div className="alert" role="status" aria-hidden="true" style={{ visibility: 'hidden' }}>&nbsp;</div>}
+      {lech.length > 0
+        ? <div className="alert alert-warn" role="status">{lech.length} dòng thực nhận lệch số trên phiếu ({got > total ? 'thừa' : got < total ? 'thiếu' : 'lệch'} {qtyText(Math.round(Math.abs(got - total) * 10000) / 10000)}): kho {doc.toBranchCode} vẫn cộng đủ số trên phiếu.
+          Duyệt xong bấm <b>Tiện ích › Lập phiếu chuyển bù</b> để chuyển phần thiếu về / phần thừa sang.</div>
+        : <div className="alert" role="status" aria-hidden="true" style={{ visibility: 'hidden' }}>&nbsp;</div>}
       <div className="ph-the-gop">
         <KhungThongTin tomTat={[['Phiếu', doc.docNo], ['Xuất', `${doc.fromBranchCode}${doc.fromWarehouse ? ` · ${doc.fromWarehouse}` : ''}`], ['Nhập', `${doc.toBranchCode}${doc.toWarehouse ? ` · ${doc.toWarehouse}` : ''}`], ['Ngày nhận', viDate(date)]]}>
           <NhomThongTin ten="Chuyển kho" className="nhom-ncc">
             <div className="field"><label>Xuất từ</label><input className="input mono" readOnly value={`${doc.fromBranchCode}${doc.fromWarehouse ? ` · ${doc.fromWarehouse}` : ''}`} /></div>
             <div className="field"><label>Nhập vào</label><input className="input mono" readOnly value={`${doc.toBranchCode}${doc.toWarehouse ? ` · ${doc.toWarehouse}` : ''}`} /></div>
-            <div className="field span4"><label title="Nhận thiếu thì phần chưa nhận vẫn là hàng đang chuyển, chờ nhận tiếp hoặc biên bản chênh lệch">Ghi chú{short ? ' (*)' : ''}</label><input className="input" value={note} placeholder={short ? 'Nhận thiếu: thiếu do đâu' : ''} onChange={(e) => setNote(e.target.value)} /></div>
+            <div className="field span4"><label title="Ghi chú lúc duyệt nhận (vd thừa / thiếu do đâu)">Ghi chú</label><input className="input" value={note} placeholder={lech.length ? 'Thừa / thiếu do đâu' : ''} onChange={(e) => setNote(e.target.value)} /></div>
           </NhomThongTin>
           <NhomThongTin ten="Chứng từ" className="nhom-ct">
             <div className="field"><label>Ngày xuất</label><input className="input" readOnly value={viDate(doc.docDate)} /></div>
@@ -102,7 +101,7 @@ export function NhanHangModal({ doc, saving, error, onOk, onClose, phieuDo, onLu
             { key: 'lot', ten: 'Lô đã xuất', title: 'Hàng nhận vào đúng các lô bên xuất đã xuất', rong: 200, o: (l) => lotsOf(l.lineKey) || (l.lotNo ? `${l.lotNo}${l.expDate ? ` (${viDate(l.expDate)})` : ''}` : '') },
             { key: 'qty', ten: 'Số lượng xuất', so: true, o: (l) => qtyText(l.qty), cong: qtyText(doc.lines.reduce((s, l) => s + l.qty, 0)) },
             ...(lanTruoc ? [{ key: 'cho', ten: 'Còn chờ', so: true, title: 'Số xuất − các lần đã nhận / biên bản', o: (l: Dg) => qtyText(cho(l)), cong: qtyText(total) }] : []),
-            { key: 'rec', ten: 'Thực nhận', so: true, title: 'Số thủ kho đếm được khi nhận', rong: 100, o: (l) => <NumInput value={rec[l.lineKey] ?? 0} blankZero={false} onChange={(n) => setRec((x) => ({ ...x, [l.lineKey]: n ?? 0 }))} />, cong: qtyText(got) },
+            { key: 'rec', ten: 'Thực nhận', so: true, title: 'Số bên nhận đếm được — chỉ ghi chú, tồn bên nhận cộng đủ số trên phiếu', rong: 100, o: (l) => <NumInput value={rec[l.lineKey] ?? 0} blankZero={false} onChange={(n) => setRec((x) => ({ ...x, [l.lineKey]: n ?? 0 }))} />, cong: qtyText(got) },
             { key: 'diff', ten: 'Chênh lệch', so: true, o: (l) => { const r = rec[l.lineKey] ?? 0; return r !== cho(l) ? qtyText(r - cho(l)) : ''; }, cong: got !== total ? qtyText(got - total) : '' },
           ]} />
         </PhanPhieu>

@@ -29,7 +29,8 @@ beforeAll(async () => {
 afterAll(async () => { await ctx?.app.close(); });
 
 describe('BL-06 HH01 hàng treo đầu kỳ theo lô', () => {
-  it('UAT46 kỳ 12: 5 + 380 − 368 − 0 = 17 hộp, có phiếu của tháng 11 (D2)', async () => {
+  // [2027-01-02 04:10 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu, thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (test mới ck-2dau-duyet-nhan-phieu-bu) (đóng góp)
+  it.skip('UAT46 kỳ 12: 5 + 380 − 368 − 0 = 17 hộp, có phiếu của tháng 11 (D2)', async () => {
     ok(await muaVao('BL06-NM-T', '2026-11-01', 'TREO', 1000, 100_000));
     const t11 = await chuyen('2026-11-20', 'TREO', 30);
     await nhan(t11.id, '2026-11-25', 25);
@@ -53,7 +54,8 @@ describe('BL-06 HH01 hàng treo đầu kỳ theo lô', () => {
     expect(sau.totals).toMatchObject({ openQty: 17, closeQty: 17 });
   });
 
-  it('UAT48 xuất 100, nhận 98, biên bản mất 2: 10.000.000 / 9.800.000 / 200.000; tính lại giá 10.500.000 / 10.290.000 / 210.000, vẫn một dòng (D4)', async () => {
+  // [2027-01-02 04:10 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu, thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (test mới ck-2dau-duyet-nhan-phieu-bu) (đóng góp)
+  it.skip('UAT48 xuất 100, nhận 98, biên bản mất 2: 10.000.000 / 9.800.000 / 200.000; tính lại giá 10.500.000 / 10.290.000 / 210.000, vẫn một dòng (D4)', async () => {
     ok(await muaVao('BL06-NM-G', '2026-10-01', 'GIA', 500, 100_000));
     const p = await chuyen('2026-10-05', 'GIA', 100);
     await nhan(p.id, '2026-10-06', 98);

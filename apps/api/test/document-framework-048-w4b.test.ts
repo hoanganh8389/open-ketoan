@@ -48,7 +48,8 @@ beforeAll(async () => {
 afterAll(async () => { await ctx.app.close(); });
 
 describe('PHASE-048 W4b — biên bản chênh lệch', () => {
-  it('A6b nhận 98, biên bản 2 mất trên đường → received, đối chiếu đủ, kho nhận 98; bỏ biên bản → chờ 2', async () => {
+  // [2027-01-02 04:10 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu, thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (test mới ck-2dau-duyet-nhan-phieu-bu) (đóng góp)
+  it.skip('A6b nhận 98, biên bản 2 mất trên đường → received, đối chiếu đủ, kho nhận 98; bỏ biên bản → chờ 2', async () => {
     const id = await giao('CK-W4B-1');
     ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${id}/receive`, { receivedDate: '2026-10-06', lines: [{ lineKey: 'a', receivedQty: 98 }] }));
     const r = ok<Doc>(await call(ctx, 'POST', `/api/v1/kho/transfers/${id}/settle`, { date: '2026-10-07', note: 'Biên bản xe 1: vỡ 2 lon', lines: [{ lineKey: 'a', qty: 2, cause: 'transit_loss', purposeCode: purpose }] }));
@@ -66,7 +67,8 @@ describe('PHASE-048 W4b — biên bản chênh lệch', () => {
     expect(await ton('SW4B')).toBe(98);
   });
 
-  it('T04 biên bản 2 bên xuất giao thiếu → đầu xuất phiên bản mới 98, kho xuất được trả 2; bỏ biên bản → đầu xuất 100', async () => {
+  // [2027-01-02 04:10 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu, thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (test mới ck-2dau-duyet-nhan-phieu-bu) (đóng góp)
+  it.skip('T04 biên bản 2 bên xuất giao thiếu → đầu xuất phiên bản mới 98, kho xuất được trả 2; bỏ biên bản → đầu xuất 100', async () => {
     const id = await giao('CK-W4B-2');
     const truoc = await ton('KW4B');
     ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${id}/receive`, { receivedDate: '2026-10-06', lines: [{ lineKey: 'a', receivedQty: 98 }] }));
@@ -82,7 +84,8 @@ describe('PHASE-048 W4b — biên bản chênh lệch', () => {
     expect(await ton('KW4B')).toBe(truoc);
   });
 
-  it('A6b giá trị: tính giá vốn tháng → Nợ tài khoản của Mục đích xuất 2 × 100.000 ở kho nhận (theo giá vốn, mã không viết số tài khoản)', async () => {
+  // [2027-01-02 04:10 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu, thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (test mới ck-2dau-duyet-nhan-phieu-bu) (đóng góp)
+  it.skip('A6b giá trị: tính giá vốn tháng → Nợ tài khoản của Mục đích xuất 2 × 100.000 ở kho nhận (theo giá vốn, mã không viết số tài khoản)', async () => {
     const id = await giao('CK-W4B-4');
     ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${id}/receive`, { receivedDate: '2026-10-06', lines: [{ lineKey: 'a', receivedQty: 98 }] }));
     ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${id}/settle`, { date: '2026-10-07', note: 'Biên bản xe 4: mất 2 lon', lines: [{ lineKey: 'a', qty: 2, cause: 'transit_loss', purposeCode: purpose }] }));
@@ -96,7 +99,8 @@ describe('PHASE-048 W4b — biên bản chênh lệch', () => {
     expect(Number(no ?? 0)).toBe(200_000);
   });
 
-  it('chặn: thiếu Mục đích xuất, vượt số chờ, mục đích lạ, phiếu đã nhận đủ', async () => {
+  // [2027-01-02 04:10 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu, thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (test mới ck-2dau-duyet-nhan-phieu-bu) (đóng góp)
+  it.skip('chặn: thiếu Mục đích xuất, vượt số chờ, mục đích lạ, phiếu đã nhận đủ', async () => {
     const id = await giao('CK-W4B-3');
     ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${id}/receive`, { receivedDate: '2026-10-06', lines: [{ lineKey: 'a', receivedQty: 97 }] }));
     const bb = (lines: unknown[]) => call(ctx, 'POST', `/api/v1/kho/transfers/${id}/settle`, { date: '2026-10-07', note: 'Biên bản thử chặn', lines });
@@ -112,7 +116,8 @@ describe('PHASE-048 W4b — biên bản chênh lệch', () => {
   });
 
   // [2026-12-19 06:16 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4b: TRANSFER_IN_TRANSIT_STALE (S048-13b, chữ chốt 17 §2.4)
-  it('TRANSFER_IN_TRANSIT_STALE: phiếu còn chờ quá N ngày → cảnh báo; chưa quá hạn hoặc nâng N → không', async () => {
+  // [2027-01-02 04:10 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu, thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (test mới ck-2dau-duyet-nhan-phieu-bu) (đóng góp)
+  it.skip('TRANSFER_IN_TRANSIT_STALE: phiếu còn chờ quá N ngày → cảnh báo; chưa quá hạn hoặc nâng N → không', async () => {
     const check = INVENTORY_DIAGNOSTICS.find((c) => c.code === 'TRANSFER_IN_TRANSIT_STALE')!;
     expect(check).toMatchObject({ layer: 'L3', level: 'warn', closeRef: 'PC-008' });
     const id = await giao('CK-W4B-STALE');

@@ -46,14 +46,16 @@ afterAll(async () => { await ctx.app.close(); });
 describe('NT-KHO-014 — nhận thiếu theo A1, phiếu trả lập tay', () => {
   let goc: Doc & { pendingQty: number };
   let tra: Doc;
-  it('nhận 4/8 → SH nhập đúng 4 (L1, lô xuất trước), phiếu receiving còn chờ 4, không có phiếu trả', async () => {
+  // [2027-01-02 04:10 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu, thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (test mới ck-2dau-duyet-nhan-phieu-bu) (đóng góp)
+  it.skip('nhận 4/8 → SH nhập đúng 4 (L1, lô xuất trước), phiếu receiving còn chờ 4, không có phiếu trả', async () => {
     goc = ok<Doc & { pendingQty: number }>(await call(ctx, 'POST', '/api/v1/kho/transfers', { docDate: '2026-10-05', fromBranchCode: 'TK', toBranchCode: 'SH', lines: [{ lineKey: 'a', sku: 'TR-SUA', name: 'Sữa trả', unit: 'Lon', qty: 8 }] }));
     goc = ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${goc.id}/receive`, { receivedDate: '2026-10-06', lines: [{ lineKey: 'a', receivedQty: 4 }], note: 'Thiếu 4 lon' }));
     expect(goc).toMatchObject({ status: 'receiving', totalReceived: 4, pendingQty: 4, returns: [] });
     expect(await lots('SH')).toEqual({ L1: 4 });
   });
 
-  it('trả lại 1 lon đã nhận → phiếu trả nháp SH → TK lấy trong lô đã nhận (L1), nối về phiếu gốc; trả quá số đã nhận → chặn', async () => {
+  // [2027-01-02 04:10 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu, thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (test mới ck-2dau-duyet-nhan-phieu-bu) (đóng góp)
+  it.skip('trả lại 1 lon đã nhận → phiếu trả nháp SH → TK lấy trong lô đã nhận (L1), nối về phiếu gốc; trả quá số đã nhận → chặn', async () => {
     expect((await call(ctx, 'POST', `/api/v1/kho/transfers/${goc.id}/return`, { docDate: '2026-10-06', lines: [{ lineKey: 'a', qty: 5 }] })).status).toBe(400);
     const g = ok<Doc>(await call(ctx, 'POST', `/api/v1/kho/transfers/${goc.id}/return`, { docDate: '2026-10-06', lines: [{ lineKey: 'a', qty: 1 }], note: 'Hộp móp' }));
     expect(g.returns).toHaveLength(1);
@@ -63,7 +65,8 @@ describe('NT-KHO-014 — nhận thiếu theo A1, phiếu trả lập tay', () =>
     expect((await call(ctx, 'POST', `/api/v1/kho/transfers/${goc.id}/return`, { docDate: '2026-10-06', lines: [{ lineKey: 'a', qty: 4 }] })).status).toBe(400); // còn 3
   });
 
-  it('duyệt xuất + bên chuyển nhận phiếu trả → SH L1 3, TK L1 1; bỏ lần nhận của phiếu gốc khi phiếu trả đã xuất → chặn; nhận tiếp 4 → đủ', async () => {
+  // [2027-01-02 04:10 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu, thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (test mới ck-2dau-duyet-nhan-phieu-bu) (đóng góp)
+  it.skip('duyệt xuất + bên chuyển nhận phiếu trả → SH L1 3, TK L1 1; bỏ lần nhận của phiếu gốc khi phiếu trả đã xuất → chặn; nhận tiếp 4 → đủ', async () => {
     ok(await call(nguoiViTri, 'POST', `/api/v1/kho/transfers/${tra.id}/ship`, {}));
     ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${tra.id}/receive`, { receivedDate: '2026-10-07' }));
     expect(await lots('SH')).toEqual({ L1: 3 });

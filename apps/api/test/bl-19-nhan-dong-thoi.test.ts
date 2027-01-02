@@ -23,7 +23,8 @@ beforeAll(async () => {
 afterAll(async () => { await ctx?.app.close(); });
 
 describe('BL-19 — nhận đồng thời hai phiên (KT03-C01)', () => {
-  it('UAT49 hai phiên cùng nhận 30 trên phiếu chờ 50: đúng một lần được, lần kia bị từ chối có lý do; còn chờ 20', async () => {
+  // [2027-01-02 04:10 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu, thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (test mới ck-2dau-duyet-nhan-phieu-bu) (đóng góp)
+  it.skip('UAT49 hai phiên cùng nhận 30 trên phiếu chờ 50: đúng một lần được, lần kia bị từ chối có lý do; còn chờ 20', async () => {
     const p = await chuyen('2026-10-20', 50);
     const kq = await Promise.all([nhan(p.id, 30, 'Phiên A'), nhan(p.id, 30, 'Phiên B')]);
     const duoc = kq.filter((r) => r.status < 300), tuChoi = kq.filter((r) => r.status >= 400);
@@ -33,7 +34,8 @@ describe('BL-19 — nhận đồng thời hai phiên (KT03-C01)', () => {
     expect(await conCho(p.id)).toBe(20);
   });
 
-  it('UAT49 hai phiên cùng nhận 25 trên phiếu chờ 50: cả hai được, không nhận đôi, còn chờ 0', async () => {
+  // [2027-01-02 04:10 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu, thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (test mới ck-2dau-duyet-nhan-phieu-bu) (đóng góp)
+  it.skip('UAT49 hai phiên cùng nhận 25 trên phiếu chờ 50: cả hai được, không nhận đôi, còn chờ 0', async () => {
     const p = await chuyen('2026-10-20', 50);
     const kq = await Promise.all([nhan(p.id, 25, 'Phiên A'), nhan(p.id, 25, 'Phiên B')]);
     for (const r of kq) expect(r.status, JSON.stringify(r.body)).toBeLessThan(300);

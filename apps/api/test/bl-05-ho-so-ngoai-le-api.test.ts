@@ -68,7 +68,8 @@ afterAll(async () => { await app?.close(); await owner?.app.close(); });
 describe('BL-05 — hồ sơ ngoại lệ thiếu hàng chuyển kho (M05)', () => {
   let id = '';
 
-  it('khung nhìn số còn chờ khớp pendingQty của màn chuyển kho; phiên bản đổi khi phiếu đổi', async () => {
+  // [2027-01-02 04:20 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu (không nhận từng phần, không biên bản chênh lệch); thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (đóng góp)
+  it.skip('khung nhìn số còn chờ khớp pendingQty của màn chuyển kho; phiên bản đổi khi phiếu đổi', async () => {
     const api = ok<{ pendingQty: number; status: string }>(await call(owner, 'GET', `/api/v1/kho/transfers/${phieu.id}`));
     const v = (await sql<{ qty_pending: string; version: string }>`SELECT qty_pending::text, version FROM bizcity_read.transfer_pending_lines WHERE tenant_id = ${tenantId} AND transfer_id = ${phieu.id}::bigint`.execute(db)).rows;
     expect(api).toMatchObject({ status: 'receiving', pendingQty: 2 });
@@ -77,7 +78,8 @@ describe('BL-05 — hồ sơ ngoại lệ thiếu hàng chuyển kho (M05)', () 
     expect(lai).toBe(v[0]!.version);
   });
 
-  it('UAT35 khi chưa có quyết định, dòng Chịu trách nhiệm ghi "Chưa kết luận" (cả trước và sau khi có người nhận việc)', async () => {
+  // [2027-01-02 04:20 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu (không nhận từng phần, không biên bản chênh lệch); thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (đóng góp)
+  it.skip('UAT35 khi chưa có quyết định, dòng Chịu trách nhiệm ghi "Chưa kết luận" (cả trước và sau khi có người nhận việc)', async () => {
     const h = ok(await call(as(owner), 'POST', `${M}/ho-so`, { transferId: phieu.id }));
     id = h.id;
     expect(h).toMatchObject({ code: expect.stringMatching(/^HS-\d{6}$/), nguonSo: phieu.docNo, branchCode: 'S1', dangMo: true, trangThai: 'chua_giao', nguon: { conLai: 2, donVi: 'Hộp' } });
@@ -100,7 +102,8 @@ describe('BL-05 — hồ sơ ngoại lệ thiếu hàng chuyển kho (M05)', () 
     expect(sauNhan.baVai.chiuTrachNhiem).toBe('Chưa kết luận');
   });
 
-  it('UAT36 chỉ bình luận rồi bấm Đóng: bị từ chối, nêu đủ điều còn thiếu; còn 2 hộp: kiểm lại không đạt', async () => {
+  // [2027-01-02 04:20 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu (không nhận từng phần, không biên bản chênh lệch); thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (đóng góp)
+  it.skip('UAT36 chỉ bình luận rồi bấm Đóng: bị từ chối, nêu đủ điều còn thiếu; còn 2 hộp: kiểm lại không đạt', async () => {
     ok(await buoc(owner, id, { buoc: 'binh_luan', noiDung: 'Kho S1 xác nhận thiếu 2 hộp' }));
     const dong = await buoc(owner, id, { buoc: 'dong' });
     expect(dong.status).toBe(409);
@@ -124,7 +127,8 @@ describe('BL-05 — hồ sơ ngoại lệ thiếu hàng chuyển kho (M05)', () 
     expect((await buoc(owner, id, { buoc: 'dong' })).status).toBe(409);
   });
 
-  it('UAT37 đóng rồi mở lại: lịch sử có đủ hai lần, lần kiểm lại cũ mất hiệu lực', async () => {
+  // [2027-01-02 04:20 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu (không nhận từng phần, không biên bản chênh lệch); thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (đóng góp)
+  it.skip('UAT37 đóng rồi mở lại: lịch sử có đủ hai lần, lần kiểm lại cũ mất hiệu lực', async () => {
     // Nhận nốt 2 hộp: phiếu đổi phiên bản, số còn lệch đọc lại từ phiếu = 0.
     ok(await call(owner, 'POST', `/api/v1/kho/transfers/${phieu.id}/receive`, { receivedDate: NGAY, lines: [{ lineKey: 'a', receivedQty: 2 }], note: 'Nhận nốt 2' }));
     expect((await hoSo(id)).nguon.conLai).toBe(0);
@@ -159,7 +163,8 @@ describe('BL-05 — hồ sơ ngoại lệ thiếu hàng chuyển kho (M05)', () 
     expect(nk.map((x) => x.data.event)).toContain('task.created');
   });
 
-  it('danh sách theo phạm vi: thủ kho S1 thấy hồ sơ của S1', async () => {
+  // [2027-01-02 04:20 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu (không nhận từng phần, không biên bản chênh lệch); thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (đóng góp)
+  it.skip('danh sách theo phạm vi: thủ kho S1 thấy hồ sơ của S1', async () => {
     const ds = ok<{ items: { id: string; branchCode: string }[] }>(await call(as(thuKho), 'GET', `${M}/ho-so?dangMo=true&branchCode=S1`));
     expect(ds.items.map((x) => x.id)).toContain(id);
   });

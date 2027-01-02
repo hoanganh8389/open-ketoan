@@ -65,6 +65,8 @@ function dauNhan(r: CkDoc): [string, string, string] {
   if (r.status === 'shipped') return ['Chờ nhận', 'badge-warn', 'Hàng đang chuyển'];
   // [2026-12-19 04:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4a (A1): nhận một phần, phần còn lại vẫn là hàng đang chuyển
   if (r.status === 'receiving') return ['Đang nhận', 'badge-warn', `Đã nhận ${r.receipts?.filter((x) => x.kind === 'receipt').length ?? 1} lần, còn chờ ${r.pendingQty ?? ''}`];
+  // [2027-01-02 03:15 PM Nguyễn Văn Thủy] CK-2DAU — đã duyệt nhận đủ số phiếu; thực nhận lệch thì báo để lập phiếu chuyển bù (đóng góp)
+  if (r.lines.some((l) => l.actualQty !== undefined && Math.abs(l.actualQty - l.qty) > 1e-9)) return ['Đã nhận · lệch thực nhận', 'badge-warn', 'Thực nhận khác số trên phiếu: mở phiếu › Tiện ích › Lập phiếu chuyển bù'];
   return r.short ? ['Nhận thiếu', 'badge-warn', r.receivedNote || ''] : ['Đã nhận', 'badge-ok', r.adjustments?.some((h) => h.kind === 'chenh_lech') ? 'Có biên bản chênh lệch' : ''];
 }
 
@@ -214,8 +216,7 @@ export function ChuyenKhoPage() {
     mutationFn: (b: Parameters<typeof ckApi.receive>[1]) => ckApi.receive(receiving!.id, b),
     onSuccess: (d) => {
       // [2026-12-10 kiennt] NT-KHO-014 — nhận thiếu → báo phiếu trả nháp vừa lập (đóng góp)
-      const moi = (d.returns ?? []).filter((x) => !(receiving?.returns ?? []).some((y) => y.id === x.id));
-      if (moi.length) setBao(`Phiếu ${d.docNo}: nhận thiếu — đã lập phiếu chuyển trả nháp ${moi.map((x) => x.docNo).join(', ')} (${d.toBranchCode} → ${d.fromBranchCode}). Mở phiếu trả để duyệt xuất.`);
+      if (d.lines.some((l) => l.actualQty !== undefined && Math.abs(l.actualQty - l.qty) > 1e-9)) setBao(`Phiếu ${d.docNo}: đã duyệt nhận đủ số trên phiếu; thực nhận lệch — mở phiếu › Tiện ích › Lập phiếu chuyển bù.`);
       boGiu(khoaDo(d.id)); setPhieuDo(undefined); // BL-24: ghi xong thì phiếu dở hết việc
       after(d); setReceiving(null); if (editing?.id === d.id) { setEditing(d); setFormKey((k) => k + 1); }
     },
@@ -315,8 +316,7 @@ export function ChuyenKhoPage() {
     { key: 'action', header: 'Chức năng', width: 90, ghim: 'phai', noFilter: true, noSort: true, noExport: true, value: () => '', render: (r) => {
       const live = r.status !== 'cancelled' && r.status !== 'rejected';
       const muc: ReactNode[] = [];
-      if (tt.receive && (r.status === 'shipped' || r.status === 'receiving')) muc.push(<button key="nhan" type="button" className="ct-dong-muc" title="Thủ kho nhập xác nhận số thực nhận (nhận được nhiều lần)" onClick={() => void openReceive(r)}>{r.status === 'receiving' ? 'Nhận tiếp' : 'Nhận hàng'}</button>);
-      if (tt.receive && (r.status === 'shipped' || r.status === 'receiving')) muc.push(<button key="bb" type="button" className="ct-dong-muc" title="Phần còn chờ không bao giờ tới: lập biên bản theo nguyên nhân (giao thiếu, mất, hao hụt…)" onClick={() => void openBienBan(r)}>Biên bản</button>);
+      if (tt.receive && (r.status === 'shipped' || r.status === 'receiving')) muc.push(<button key="nhan" type="button" className="ct-dong-muc" title="Duyệt nhận: cộng tồn bên nhận đủ số trên phiếu, thực nhận ghi chú" onClick={() => void openReceive(r)}>Duyệt nhận</button>);
       if (tt.receive && (r.status === 'received' || r.status === 'receiving')) muc.push(<button key="bo" type="button" className="ct-dong-muc" disabled={act.isPending} title="Huỷ lần nhận cuối (tồn bên nhận trả lại phần đó)" onClick={() => void boNhan(r)}>Bỏ nhận</button>);
       if (tt.reject && r.status === 'shipped') muc.push(<button key="tc" type="button" className="ct-dong-muc" disabled={act.isPending} title="Bên nhận không nhận: huỷ phần xuất, tồn bên chuyển được trả lại" onClick={() => void tuChoi(r)}>Từ chối</button>);
       if (tt.cancel && live) muc.push(<button key="huy" type="button" className="ct-dong-muc" disabled={act.isPending} title="Huỷ cả phần xuất và phần nhập (đảo bút toán), giữ phiếu để tra cứu" onClick={() => void huy(r)}>Huỷ phiếu</button>);
@@ -343,11 +343,10 @@ export function ChuyenKhoPage() {
             </select></div>)}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
             <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? undefined : 'Chọn đúng một phiếu'} onClick={() => mot && void open(mot, motLive && tt.update)}>{motLive && tt.update ? 'Sửa' : 'Xem'}</button>
-            {tt.receive && <button type="button" className="btn btn-sm" disabled={mot?.status !== 'shipped' && mot?.status !== 'receiving'} title="Thủ kho nhập xác nhận số thực nhận (nhận được nhiều lần) — chọn một phiếu chờ nhận / đang nhận" onClick={() => mot && void openReceive(mot)}>Nhận hàng</button>}
+            {tt.receive && <button type="button" className="btn btn-sm" disabled={mot?.status !== 'shipped' && mot?.status !== 'receiving'} title="Duyệt nhận: cộng tồn bên nhận đủ số trên phiếu, thực nhận ghi chú — chọn một phiếu chờ nhận" onClick={() => mot && void openReceive(mot)}>Duyệt nhận</button>}
             {tt.receive && <button type="button" className="btn btn-sm" disabled={nhanLoat || !soTich}
-              title={nhanLoat ? 'Đang nhận…' : !soTich ? 'Chưa chọn phiếu chờ nhận nào' : 'Thủ kho nhập: nhận đủ số lượng các phiếu chờ nhận đã tích (ngày nhận = hôm nay). Nhận thiếu thì mở từng phiếu, bấm Nhận hàng.'}
-              onClick={() => void nhanDu()}>{nhanLoat ? 'Đang nhận…' : `Nhận đủ${soTich ? ` ${soTich}` : ''} phiếu đã tích`}</button>}
-            {tt.receive && <button type="button" className="btn btn-sm" disabled={mot?.status !== 'shipped' && mot?.status !== 'receiving'} title="Phần còn chờ không bao giờ tới: lập biên bản chênh lệch — chọn một phiếu chờ nhận / đang nhận" onClick={() => mot && void openBienBan(mot)}>Biên bản</button>}
+              title={nhanLoat ? 'Đang nhận…' : !soTich ? 'Chưa chọn phiếu chờ nhận nào' : 'Thủ kho nhập: nhận đủ số lượng các phiếu chờ nhận đã tích (ngày nhận = hôm nay). Thực nhận lệch thì mở từng phiếu, bấm Duyệt nhận.'}
+              onClick={() => void nhanDu()}>{nhanLoat ? 'Đang nhận…' : `Duyệt nhận${soTich ? ` ${soTich}` : ''} phiếu đã tích`}</button>}
             {tt.receive && <button type="button" className="btn btn-sm" disabled={act.isPending || (mot?.status !== 'received' && mot?.status !== 'receiving')} title="Huỷ lần nhận cuối (tồn bên nhận trả lại phần đó) — chọn một phiếu đã nhận / đang nhận" onClick={() => mot && void boNhan(mot)}>Bỏ nhận</button>}
             {tt.reject && <button type="button" className="btn btn-sm" disabled={act.isPending || mot?.status !== 'shipped'} title="Bên nhận không nhận: huỷ phần xuất, tồn bên chuyển được trả lại — chọn một phiếu chờ nhận" onClick={() => mot && void tuChoi(mot)}>Từ chối</button>}
             {tt.cancel && <button type="button" className="btn btn-sm" disabled={act.isPending || !motLive} style={{ color: '#d92d20' }} title="Huỷ cả phần xuất và phần nhập (đảo bút toán), giữ phiếu để tra cứu — chọn một phiếu" onClick={() => mot && void huy(mot)}>Huỷ phiếu</button>}

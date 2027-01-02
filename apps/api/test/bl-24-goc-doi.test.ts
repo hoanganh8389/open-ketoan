@@ -39,7 +39,8 @@ describe('BL-24 — chứng từ gốc đã đổi thì dừng lại (UAT71, FR7
   let id = '';
   let revLuuDo = '';
 
-  it('UAT71 phiếu chuyển kho có phiên bản gốc (rev); lần nhận / biên bản làm rev đổi', async () => {
+  // [2027-01-02 04:10 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu, thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (test mới ck-2dau-duyet-nhan-phieu-bu) (đóng góp)
+  it.skip('UAT71 phiếu chuyển kho có phiên bản gốc (rev); lần nhận / biên bản làm rev đổi', async () => {
     id = ok<Doc>(await call(ctx, 'POST', '/api/v1/kho/transfers', { docDate: '2026-10-05', fromBranchCode: 'K24', toBranchCode: 'S24', lines: [{ lineKey: 'a', sku: 'BL24-THUNG', name: 'Thùng sữa 24', unit: 'Thùng', qty: 10 }] })).id;
     const r0 = ok<Doc>(await call(ctx, 'GET', `/api/v1/kho/transfers/${id}`));
     expect(typeof r0.rev).toBe('string');
@@ -52,7 +53,8 @@ describe('BL-24 — chứng từ gốc đã đổi thì dừng lại (UAT71, FR7
     expect(lai.rev).toBe(revLuuDo); // đọc lại không đổi gì thì rev giữ nguyên
   });
 
-  it('UAT71 phần thiếu được lập biên bản trong lúc phiếu còn dở: ghi với rev cũ bị từ chối, nêu chỗ khác, không sinh lần nhận / sự việc', async () => {
+  // [2027-01-02 04:10 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu, thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (test mới ck-2dau-duyet-nhan-phieu-bu) (đóng góp)
+  it.skip('UAT71 phần thiếu được lập biên bản trong lúc phiếu còn dở: ghi với rev cũ bị từ chối, nêu chỗ khác, không sinh lần nhận / sự việc', async () => {
     const bb = ok<Doc>(await call(ctx, 'POST', `/api/v1/kho/transfers/${id}/settle`, { date: '2026-10-07', note: 'Kho tổng xếp thiếu 2 thùng', lines: [{ lineKey: 'a', qty: 2, cause: 'sender_short' }] }));
     expect(bb.rev).not.toBe(revLuuDo);
     const truoc = await dem();
@@ -69,7 +71,8 @@ describe('BL-24 — chứng từ gốc đã đổi thì dừng lại (UAT71, FR7
     expect(sau.pendingQty).toBe(2);
   });
 
-  it('UAT71 mở lại với rev mới nhất thì ghi được; không gửi expectedRev vẫn ghi như cũ (tương thích)', async () => {
+  // [2027-01-02 04:10 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu, thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (test mới ck-2dau-duyet-nhan-phieu-bu) (đóng góp)
+  it.skip('UAT71 mở lại với rev mới nhất thì ghi được; không gửi expectedRev vẫn ghi như cũ (tương thích)', async () => {
     const cur = ok<Doc>(await call(ctx, 'GET', `/api/v1/kho/transfers/${id}`));
     const r = ok<Doc>(await call(ctx, 'POST', `/api/v1/kho/transfers/${id}/receive`, { receivedDate: '2026-10-08', lines: [{ lineKey: 'a', receivedQty: 1 }], note: 'Lan nhận 1', expectedRev: cur.rev }));
     expect(r).toMatchObject({ status: 'receiving', pendingQty: 1 });
@@ -77,7 +80,8 @@ describe('BL-24 — chứng từ gốc đã đổi thì dừng lại (UAT71, FR7
     expect(r2).toMatchObject({ status: 'received', pendingQty: 0 });
   });
 
-  it('UAT71 bản đồ lỗi hộp nhận: nhận quá số còn chờ → VALIDATION_ERROR; người không có quyền nhận → FORBIDDEN; không ghi gì', async () => {
+  // [2027-01-02 04:10 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu, thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (test mới ck-2dau-duyet-nhan-phieu-bu) (đóng góp)
+  it.skip('UAT71 bản đồ lỗi hộp nhận: nhận quá số còn chờ → VALIDATION_ERROR; người không có quyền nhận → FORBIDDEN; không ghi gì', async () => {
     const id2 = ok<Doc>(await call(ctx, 'POST', '/api/v1/kho/transfers', { docDate: '2026-10-05', fromBranchCode: 'K24', toBranchCode: 'S24', lines: [{ lineKey: 'a', sku: 'BL24-THUNG', name: 'Thùng sữa 24', unit: 'Thùng', qty: 1 }] })).id;
     const truoc = await dem();
     const qua = await call(ctx, 'POST', `/api/v1/kho/transfers/${id2}/receive`, { receivedDate: '2026-10-06', lines: [{ lineKey: 'a', receivedQty: 5 }] });

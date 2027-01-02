@@ -60,7 +60,8 @@ describe('NT-KHO-015 — Kiểm soát nội bộ (KHO12)', () => {
   });
 
   // [2026-12-19 04:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4a (D048-8 = A1): p2 nhận 1/2 → receiving, không còn phiếu trả tự lập
-  it('điều chuyển trong kỳ (hôm nay): đủ phiếu, lô / hạn dùng đầu xuất, SL nhận; phiếu nhận một phần là receiving', async () => {
+  // [2027-01-02 04:10 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu, thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (test mới ck-2dau-duyet-nhan-phieu-bu) (đóng góp)
+  it.skip('điều chuyển trong kỳ (hôm nay): đủ phiếu, lô / hạn dùng đầu xuất, SL nhận; phiếu nhận một phần là receiving', async () => {
     const ds = ok<Dong[]>(await call(ctx, 'GET', `/api/v1/kho/van-hanh/dieu-chuyen${qs({ from: today, to: today, branchCodes: 'TK,SH' })}`));
     const by = (id: string) => ds.filter((d) => d.id === id);
     expect(by(p1.id)).toMatchObject([{ status: 'received', qty: 3, receivedQty: 3, lots: [{ lotNo: 'LA', expDate: LA[1], qty: 3 }] }]);
@@ -71,7 +72,8 @@ describe('NT-KHO-015 — Kiểm soát nội bộ (KHO12)', () => {
     expect(ok<Dong[]>(await call(ctx, 'GET', `/api/v1/kho/van-hanh/dieu-chuyen${qs({ from: today, to: today, branchCodes: 'KH' })}`))).toEqual([]);
   });
 
-  it('lệch: nhận thiếu (phiếu receiving, lệch = số chưa nhận), từ chối, đi đường quá 1 ngày; quá 3 ngày thì không còn phiếu đi đường', async () => {
+  // [2027-01-02 04:10 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu, thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (test mới ck-2dau-duyet-nhan-phieu-bu) (đóng góp)
+  it.skip('lệch: nhận thiếu (phiếu receiving, lệch = số chưa nhận), từ chối, đi đường quá 1 ngày; quá 3 ngày thì không còn phiếu đi đường', async () => {
     const ds = ok<Lech[]>(await call(ctx, 'GET', `/api/v1/kho/van-hanh/lech${qs({ from: cong(today, -30), to: today, quaNgay: '1', branchCodes: 'TK,SH' })}`));
     const k = (kind: string) => ds.filter((d) => d.kind === kind);
     expect(k('thieu')).toMatchObject([{ id: p2.id, qty: 2, receivedQty: 1, lech: 1, returns: [] }]);

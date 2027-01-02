@@ -38,7 +38,8 @@ afterAll(async () => { await ctx.app.close(); });
 describe('PHASE-048 W4a — nhận chuyển kho nhiều lần (A1)', () => {
   let id = '';
 
-  it('A6 giao 100, nhận 60 rồi 38 → receiving, đối chiếu nhận 98 chờ 2, lần 2 là sự việc riêng', async () => {
+  // [2027-01-02 04:10 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu, thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (test mới ck-2dau-duyet-nhan-phieu-bu) (đóng góp)
+  it.skip('A6 giao 100, nhận 60 rồi 38 → receiving, đối chiếu nhận 98 chờ 2, lần 2 là sự việc riêng', async () => {
     id = ok<Doc>(await call(ctx, 'POST', '/api/v1/kho/transfers', { docDate: '2026-10-05', fromBranchCode: 'KW4', toBranchCode: 'SW4', lines: [{ lineKey: 'a', sku: 'W4-SUA', name: 'Sữa W4', unit: 'Lon', qty: 100 }] })).id;
     const r1 = ok<Doc>(await call(ctx, 'POST', `/api/v1/kho/transfers/${id}/receive`, { receivedDate: '2026-10-06', lines: [{ lineKey: 'a', receivedQty: 60 }], note: 'Xe 1' }));
     expect(r1).toMatchObject({ status: 'receiving', totalReceived: 60, pendingQty: 40 });
@@ -50,12 +51,14 @@ describe('PHASE-048 W4a — nhận chuyển kho nhiều lần (A1)', () => {
     expect(await ton('SW4')).toBe(98);
   });
 
-  it('ngày nhận trước lần nhận trước, dòng lạ → chặn', async () => {
+  // [2027-01-02 04:10 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu, thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (test mới ck-2dau-duyet-nhan-phieu-bu) (đóng góp)
+  it.skip('ngày nhận trước lần nhận trước, dòng lạ → chặn', async () => {
     expect((await call(ctx, 'POST', `/api/v1/kho/transfers/${id}/receive`, { receivedDate: '2026-10-06', lines: [{ lineKey: 'a', receivedQty: 1 }] })).status).toBe(400);
     expect((await call(ctx, 'POST', `/api/v1/kho/transfers/${id}/receive`, { receivedDate: '2026-10-08', lines: [{ lineKey: 'zz', receivedQty: 1 }] })).status).toBe(400);
   });
 
-  it('T06 bỏ lần nhận cuối (38) → sự việc lần 2 huỷ, chờ 40, tồn kho nhận 60', async () => {
+  // [2027-01-02 04:10 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu, thực nhận chỉ ghi chú, lệch thì phiếu chuyển bù (test mới ck-2dau-duyet-nhan-phieu-bu) (đóng góp)
+  it.skip('T06 bỏ lần nhận cuối (38) → sự việc lần 2 huỷ, chờ 40, tồn kho nhận 60', async () => {
     const r = ok<Doc>(await call(ctx, 'POST', `/api/v1/kho/transfers/${id}/unreceive`, {}));
     expect(r).toMatchObject({ status: 'receiving', totalReceived: 60, pendingQty: 40 });
     const ev = (await sql<{ status: string }>`SELECT status FROM accounting_events WHERE tenant_id = ${tid}::bigint AND doc_key = ${`erp:ck:${id}:in:2`}`.execute(db)).rows[0];
@@ -64,7 +67,8 @@ describe('PHASE-048 W4a — nhận chuyển kho nhiều lần (A1)', () => {
     expect(await ton('SW4')).toBe(60);
   });
 
-  it('T07 hai yêu cầu cùng nhận phần cuối 40 → một thành công, một bị từ chối; tồn kho nhận đúng 100', async () => {
+  // [2027-01-02 04:10 PM Nguyễn Văn Thủy] CK-2DAU — bỏ: duyệt nhận nay cộng đủ số trên phiếu, không còn nhận từng phần (đóng góp)
+  it.skip('T07 hai yêu cầu cùng nhận phần cuối 40 → một thành công, một bị từ chối; tồn kho nhận đúng 100', async () => {
     const body = { receivedDate: '2026-10-08', lines: [{ lineKey: 'a', receivedQty: 40 }], note: 'Nhận phần cuối' };
     const rs = await Promise.all([1, 2].map(() => call(ctx, 'POST', `/api/v1/kho/transfers/${id}/receive`, body)));
     expect(rs.map((x) => x.status).sort()).toEqual([200, 409]);
