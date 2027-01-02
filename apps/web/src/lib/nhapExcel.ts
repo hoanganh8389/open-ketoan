@@ -586,13 +586,15 @@ const cuoiNam = (d: string) => d.endsWith('-12-31');
 const timChiNhanh = (codes: string[], c: string) => { if (!c || codes.includes(c)) return c; const g = /^\d{5}/.exec(c)?.[0]; const ds = g ? codes.filter((x) => x.slice(0, 5) === g) : []; return ds.length === 1 ? ds[0]! : c; };
 // Làm tròn tới xu: số dư lẻ dưới 1 xu (0,0004…) không thành dòng sổ.
 const xu = (n: number) => (Number.isNaN(n) ? n : fromCents(toCents(n)));
+/** Số tiền giữ nguyên số lẻ như tệp (số dư chuyển đổi 0,0002…): đọc như soTien nhưng không làm tròn xu. */
+const soGoc = (v: string | undefined) => { const s = (v ?? '').replace(/\s/g, ''); if (!s) return 0; const n = soTien(s); if (Number.isNaN(n)) return n; const raw = Number(s.replace(',', '.')); return Number.isFinite(raw) && Math.round(raw * 100) / 100 === n ? raw : n; };
 const tien = (n: number) => num(n, 2);
 
 const SO_DU: NhapLoai = {
   id: 'so-du-tai-khoan', nhom: 'Số dư ban đầu', title: 'Số dư tài khoản đầu kỳ',
   desc: 'Dư Nợ / Dư Có từng tài khoản, công nợ theo đối tượng (131, 331…), theo chi nhánh — mỗi chi nhánh một phiếu số dư', keyField: 'accountCode',
   listPath: '/nghiep-vu/so-du-tai-khoan', invalidate: ['documents', 'document'], modes: false,
-  ghiChuNhap: 'Mỗi chi nhánh thành một phiếu số dư (ngày chốt = ngày cuối trước khi dùng phần mềm). Chi nhánh đã có phiếu số dư thì không nhập chồng: sửa phiếu đó. Nhập riêng từng chi nhánh mà Nợ ≠ Có thì phần lệch tự vào TK trung gian 999 (nhập đủ mọi chi nhánh thì về 0). Tiền mặt / tiền gửi (111, 112) chỉ có Dư Nợ. Chốt giữa năm thì TK 5–8 nhập số luỹ kế đến ngày chốt. Mã chi nhánh khác đuôi (Premium, Plus, _OFF) khớp theo 5 số đầu. Dòng dưới 1 xu bỏ qua.',
+  ghiChuNhap: 'Mỗi chi nhánh thành một phiếu số dư (ngày chốt = ngày cuối trước khi dùng phần mềm). Chi nhánh đã có phiếu số dư thì tệp ghi lại phiếu đó (thay toàn bộ dòng của chi nhánh theo tệp). Nhập riêng từng chi nhánh mà Nợ ≠ Có thì phần lệch tự vào TK trung gian 999 (nhập đủ mọi chi nhánh thì về 0). Tiền mặt / tiền gửi (111, 112) chỉ có Dư Nợ. Chốt giữa năm thì TK 5–8 nhập số luỹ kế đến ngày chốt. Mã chi nhánh khác đuôi (Premium, Plus, _OFF) khớp theo 5 số đầu. Dòng dưới 1 xu bỏ qua.',
   fields: [
     { key: 'branchCode', header: 'Chi nhánh', required: true, aliases: ['ma chi nhanh', 'don vi'], example: '00000', note: 'Mã chi nhánh trong sơ đồ tổ chức. Mỗi chi nhánh thành một phiếu số dư.' },
     { key: 'docDate', header: 'Ngày chốt số dư', required: true, aliases: ['ngay', 'ngay so du', 'ngay chung tu', 'ngay hach toan'], defaultValue: cuoiThangTruoc(), note: 'dd/mm/yyyy — thường là ngày cuối kỳ trước khi bắt đầu dùng phần mềm.' },
@@ -600,31 +602,40 @@ const SO_DU: NhapLoai = {
     { key: 'partnerCode', header: 'Mã đối tượng', aliases: ['doi tuong', 'ma khach hang', 'ma nha cung cap', 'ma kh', 'ma ncc', 'ma doi tuong'], note: 'Bắt buộc với tài khoản theo dõi đối tượng (131, 331, 141…).' },
     { key: 'debit', header: 'Dư Nợ', aliases: ['du no', 'so du no', 'no'], example: '10.000.000', note: 'Mỗi dòng ghi Dư Nợ hoặc Dư Có.' },
     { key: 'credit', header: 'Dư Có', aliases: ['du co', 'so du co', 'co'] },
+    // [2027-01-02 09:30 AM Nguyễn Văn Thủy] SO-DU — khoản mục, bộ phận của dòng số dư (mã ở danh mục Khoản mục / Bộ phận) (đóng góp)
+    { key: 'costItem', header: 'Mã khoản mục', aliases: ['khoan muc', 'ma khoan muc', 'khoan muc chi phi'], note: 'Mã ở danh mục Khoản mục (chi phí luỹ kế theo khoản mục).' },
+    { key: 'department', header: 'Mã bộ phận', aliases: ['bo phan', 'ma bo phan'], note: 'Mã ở danh mục Bộ phận.' },
+    // [2027-01-02 10:00 AM Nguyễn Văn Thủy] SO-DU — nhận y tệp số dư chuyển đổi: đủ cột nhân viên, hợp đồng, số dư ngoại tệ; dòng dưới 1 xu, mã đối tượng trống giữ nguyên như tệp (đóng góp)
+    { key: 'employee', header: 'Mã nhân viên', aliases: ['nhan vien', 'ma nhan vien', 'ma nv'], note: 'Mã ở danh mục Nhân viên.' },
+    { key: 'contract', header: 'Mã hợp đồng', aliases: ['hop dong', 'ma hop dong'], note: 'Mã ở danh mục Hợp đồng.' },
+    { key: 'debitFc', header: 'Nợ FC', aliases: ['no fc', 'du no ngoai te', 'no ngoai te'], note: 'Số dư Nợ ngoại tệ (nếu có).' },
+    { key: 'creditFc', header: 'FC Có', aliases: ['co fc', 'fc co', 'du co ngoai te', 'co ngoai te'], note: 'Số dư Có ngoại tệ (nếu có).' },
   ],
   run: async (rows, { dryRun }) => {
     const [accounts, branches, docs] = await Promise.all([
       api.get<{ code: string; name: string; isPosting?: boolean; trackPartner?: boolean; isDebt?: boolean }[]>('/api/v1/accounts', { postingOnly: true }),
       api.get<{ code: string; isActive: boolean }[]>('/api/v1/branches'),
-      api.get<{ docNo: string; branchCode: string; status: string }[]>('/api/v1/documents', { docType: 'opening', pageSize: 1000 }),
+      api.get<{ id: string; docNo: string; branchCode: string; status: string }[]>('/api/v1/documents', { docType: 'opening', pageSize: 1000 }),
     ]);
     const acc = new Map(accounts.map((a) => [a.code, a]));
     // [2026-12-30 01:43 AM Nguyễn Văn Thủy] SO-DU — chi nhánh ngừng sử dụng báo ngay ở bước kiểm (khớp máy chủ chặn khi ghi) (đóng góp)
     const brs = new Map(branches.map((b) => [b.code, b.isActive]));
-    const daCo = new Map(docs.filter((d) => d.status !== 'cancelled').map((d) => [d.branchCode, d.docNo]));
+    // [2027-01-02 09:30 AM Nguyễn Văn Thủy] SO-DU — chi nhánh đã có phiếu số dư: nhập tệp là GHI LẠI phiếu đó theo tệp (thay toàn bộ dòng), không báo lỗi (đóng góp)
+    const daCo = new Map(docs.filter((d) => d.status !== 'cancelled').map((d) => [d.branchCode, d]));
     const codes = [...new Set(rows.map((r) => (r.partnerCode ?? '').trim()).filter(Boolean))];
     const ex = codes.length ? await api.post<{ missing: string[] }>('/api/v1/partners/exists', { codes }) : { missing: [] };
     const thieuDT = new Set(ex.missing);
 
     const maCN = branches.map((b) => b.code);
-    const out: (NhapDong & { g: string; debit: number; credit: number })[] = rows.filter((r) => { const d = soTien(r.debit), c = soTien(r.credit); return Number.isNaN(d) || Number.isNaN(c) || xu(d || 0) !== 0 || xu(c || 0) !== 0 || !(r.accountCode ?? '').trim(); }).map((r) => {
+    const out: (NhapDong & { g: string; debit: number; credit: number })[] = rows.filter((r) => Boolean((r.accountCode ?? '').trim()) || Boolean((r.debit ?? '').trim()) || Boolean((r.credit ?? '').trim())).map((r) => {
       const row = Number(r._row);
       const errors: string[] = [];
       const branchCode = timChiNhanh(maCN, (r.branchCode ?? '').trim());
       const date = ngay(r.docDate);
       const a = (r.accountCode ?? '').trim();
       const p = (r.partnerCode ?? '').trim();
-      const debit = xu(soTien(r.debit));
-      const credit = xu(soTien(r.credit));
+      const debit = soGoc(r.debit);
+      const credit = soGoc(r.credit);
       if (!branchCode) errors.push('Thiếu chi nhánh'); else if (!brs.has(branchCode)) errors.push(`Chi nhánh "${branchCode}" chưa có`);
       // [2026-12-30 06:27 PM Nguyễn Văn Thủy] SO-DU — chi nhánh đã đóng vẫn nhận số dư tại ngày chốt (máy chủ cho phiếu số dư) (đóng góp)
       if (!date) errors.push(`Ngày chốt số dư "${r.docDate ?? ''}" không đọc được (dd/mm/yyyy)`);
@@ -632,16 +643,15 @@ const SO_DU: NhapLoai = {
       if (!a) errors.push('Thiếu tài khoản');
       else if (!info) errors.push(`Tài khoản ${a} chưa có hoặc là tài khoản tổng hợp (cần tài khoản chi tiết)`);
       else if (laiLo(a) && cuoiNam(date)) errors.push(`Tài khoản ${a} là doanh thu / chi phí / xác định kết quả, không có số dư đầu kỳ (ghi lãi lỗ luỹ kế vào 4212 hoặc 4211)`);
-      if (info && (info.trackPartner || info.isDebt) && !p) errors.push(`Tài khoản ${a} theo dõi đối tượng: cần Mã đối tượng`);
       if (p && thieuDT.has(p)) errors.push(`Đối tượng ${p} chưa có — nhập danh mục khách hàng / NCC trước`);
       if (Number.isNaN(debit) || Number.isNaN(credit)) errors.push('Số tiền không đọc được');
       else if (debit < 0 || credit < 0) errors.push('Số tiền âm: ghi sang cột bên kia');
-      else if ((debit > 0) === (credit > 0)) errors.push('Mỗi dòng ghi Dư Nợ hoặc Dư Có (không cả hai, không để trống cả hai)');
+      else if (debit > 0 && credit > 0) errors.push('Mỗi dòng ghi Dư Nợ hoặc Dư Có (không cả hai)');
       // [2026-11-26 07:50 PM Nguyễn Văn Thủy] SO-DU — tiền chỉ có số dư Nợ (khớp kiểm ở máy chủ) (đóng góp)
       // [2026-12-30 06:25 PM Nguyễn Văn Thủy] SO-DU — 113 tiền đang chuyển giữa các chi nhánh có thể Dư Có ở từng chi nhánh (đóng góp)
       else if (/^11[12]/.test(a) && credit > 0) errors.push(`Tài khoản ${a} là tiền: chỉ có Dư Nợ (số tiền đang có), không ghi Dư Có`);
       return { row, key: `${branchCode} · ${a}${p ? ` · ${p}` : ''}`, action: errors.length ? 'error' : 'create', errors, g: `${branchCode}|${date}`, debit: debit || 0, credit: credit || 0,
-        values: { branchCode, docDate: r.docDate, accountCode: a, partnerCode: p, debit: debit ? tien(debit) : '', credit: credit ? tien(credit) : '' } };
+        values: { branchCode, docDate: r.docDate, accountCode: a, partnerCode: p, costItem: (r.costItem ?? '').trim(), department: (r.department ?? '').trim(), employee: (r.employee ?? '').trim(), contract: (r.contract ?? '').trim(), debitFc: String(soGoc(r.debitFc) || ''), creditFc: String(soGoc(r.creditFc) || ''), debit: debit ? String(debit) : '', credit: credit ? String(credit) : '' } };
     });
 
     // Kiểm theo phiếu (chi nhánh + ngày): đã có phiếu số dư, cân Nợ – Có.
@@ -650,7 +660,7 @@ const SO_DU: NhapLoai = {
     for (const [g, list] of nhom) {
       const [branchCode] = g.split('|');
       const loiNhom: string[] = [];
-      if (branchCode && daCo.has(branchCode)) loiNhom.push(`Chi nhánh ${branchCode} đã có phiếu số dư ${daCo.get(branchCode)} — sửa phiếu đó, hoặc huỷ trước khi nhập lại`);
+      if (branchCode && daCo.has(branchCode)) for (const r of list) if (r.action === 'create') r.action = 'update';
       const ngays = new Set(out.filter((r) => r.g.startsWith(`${branchCode}|`)).map((r) => r.g));
       if (ngays.size > 1) loiNhom.push(`Chi nhánh ${branchCode} có nhiều ngày chốt số dư trong tệp — mỗi chi nhánh một ngày`);
       if (loiNhom.length) for (const r of list) { r.errors.push(...loiNhom.filter((e) => !r.errors.includes(e))); r.action = 'error'; }
@@ -661,10 +671,12 @@ const SO_DU: NhapLoai = {
         if (list.some((r) => r.action === 'error')) continue; // phiếu của chi nhánh có dòng lỗi: không ghi nửa vời
         const [branchCode, docDate] = g.split('|') as [string, string];
         try {
-          await api.post('/api/v1/opening-balances', {
+          const cu = daCo.get(branchCode);
+          const body = {
             branchCode, docDate, description: 'Số dư đầu kỳ (nhập Excel)',
-            lines: list.map((r) => ({ accountCode: r.values.accountCode, partnerCode: r.values.partnerCode || undefined, debit: r.debit, credit: r.credit })),
-          });
+            lines: list.map((r) => ({ accountCode: r.values.accountCode, partnerCode: r.values.partnerCode || undefined, costItem: r.values.costItem || undefined, department: r.values.department || undefined, employee: r.values.employee || undefined, contract: r.values.contract || undefined, debitFc: Number(r.values.debitFc) || undefined, creditFc: Number(r.values.creditFc) || undefined, debit: r.debit, credit: r.credit })),
+          };
+          if (cu) await api.put(`/api/v1/opening-balances/${cu.id}`, body); else await api.post('/api/v1/opening-balances', body);
         } catch (e) { for (const r of list) { r.action = 'error'; r.errors.push(e instanceof Error ? e.message : String(e)); } }
       }
     }
@@ -674,7 +686,7 @@ const SO_DU: NhapLoai = {
       for (const r of list) if (r.action !== 'error') { r.action = 'error'; r.errors.push('Phiếu số dư của chi nhánh này còn dòng lỗi — sửa hết rồi nhập cả phiếu'); }
     }
     const n = (x: NhapDong['action']) => out.filter((r) => r.action === x).length;
-    return { created: n('create'), updated: 0, failed: n('error'), rows: out.map(({ g: _g, debit: _d, credit: _c, ...r }) => r) };
+    return { created: n('create'), updated: n('update'), failed: n('error'), rows: out.map(({ g: _g, debit: _d, credit: _c, ...r }) => r) };
   },
 };
 
