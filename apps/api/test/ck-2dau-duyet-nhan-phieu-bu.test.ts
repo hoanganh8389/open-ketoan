@@ -10,7 +10,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, nguoiViTri, setupTenant, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx;
 let tenantId = '';
@@ -75,6 +75,19 @@ describe('CK-2DAU — duyệt nhận đủ số phiếu, phiếu chuyển bù th
     d = ok<Doc>(await call(ctx, 'POST', `/api/v1/kho/transfers/${d.id}/receive`, { receivedDate: '2026-10-08' }));
     expect(d.goiYBu.dung).toBe(false);
     expect((await call(ctx, 'POST', `/api/v1/kho/transfers/${d.id}/goi-y-bu`, {})).status).toBe(409);
+  });
+
+  it('mã lỗi hộp Duyệt nhận / lập bù: CONFLICT lập lần hai, VALIDATION_ERROR số âm, FORBIDDEN người không quyền', async () => {
+    const lai = await call(ctx, 'POST', `/api/v1/kho/transfers/${goc.id}/goi-y-bu`, {});
+    expect(lai.body.error.code).toBe('CONFLICT');
+    let d = ok<Doc>(await call(ctx, 'POST', '/api/v1/kho/transfers', { docDate: '2026-10-09', fromBranchCode: 'TK', toBranchCode: 'SH', lines: [{ lineKey: 'e', sku: 'BU-SUA', name: 'Sữa bù', unit: 'Lon', qty: 1 }] }));
+    const am = await call(ctx, 'POST', `/api/v1/kho/transfers/${d.id}/receive`, { receivedDate: '2026-10-09', lines: [{ lineKey: 'e', receivedQty: -1 }] });
+    expect(am.body.error.code).toBe('VALIDATION_ERROR');
+    const khach = await nguoiViTri(ctx, 'staff');
+    const cam = await call(khach, 'POST', `/api/v1/kho/transfers/${d.id}/receive`, { receivedDate: '2026-10-09' });
+    expect(cam.body.error.code).toBe('FORBIDDEN');
+    d = ok<Doc>(await call(ctx, 'GET', `/api/v1/kho/transfers/${d.id}`));
+    expect(d.status).not.toBe('received');
   });
 
   it('sổ thuế: chưa khai MST → không lên thuế; cùng MST → nội bộ hai đầu; khác MST → bán buôn + nhập mua', async () => {
