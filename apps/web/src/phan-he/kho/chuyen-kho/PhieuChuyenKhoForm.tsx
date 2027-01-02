@@ -87,8 +87,9 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
   const laBenXuat = Boolean(cnLam) && cnLam === value.fromBranchCode;
   const laBenNhan = Boolean(cnLam) && cnLam === value.toBranchCode;
   const haiThe = !isNew && laBenXuat === laBenNhan;
-  const [ben, setBen] = useState<'xuat' | 'nhap'>(!isNew && laBenNhan && !laBenXuat ? 'nhap' : 'xuat');
-  const benNhap = ben === 'nhap';
+  const [chonBen, setBen] = useState<'xuat' | 'nhap'>('xuat');
+  // Một bên (chi nhánh xuất hoặc nhận): thẻ theo chi nhánh đang làm việc, đổi chi nhánh là đổi theo; hai thẻ thì theo thẻ đang chọn.
+  const benNhap = haiThe ? chonBen === 'nhap' : !isNew && laBenNhan && !laBenXuat;
 
 
   // Tồn ở chi nhánh + kho xuất tại ngày phiếu (không tính chính phiếu này).
@@ -344,7 +345,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
               <button type="button" className="btn btn-sm" disabled={!v.lines.length || !v.fromBranchCode} title={!v.lines.length ? 'Chưa có dòng hàng' : !v.fromBranchCode ? 'Chọn chi nhánh xuất trước' : 'Điền lô hạn dùng sớm trước ở kho xuất cho các dòng chưa ghi lô tay'} onClick={async () => set({ lines: await suggest(v.lines.map((l) => (l.lotNo && !l.lotAuto ? l : { ...l, lotAuto: true }))) })}>Gợi ý lô</button>
             </>}
             phai={!khoa && <NutBieuTuong ten="Nhập từ Excel" onClick={() => setPaste('')}><FileUp size={16} /></NutBieuTuong>} />
-          <BangDong<Dg> rows={v.lines} rowKey={(l) => l.lineKey} khoa={readOnly ? (value.status === 'cancelled' ? 'Phiếu đã huỷ — không sửa được' : 'Phiếu đã ghi — bấm Lập điều chỉnh để sửa') : viewing && 'Đang xem — bấm Sửa để chỉnh'} rongToiThieu={1150}
+          <BangDong<Dg> rows={v.lines} rowKey={(l) => l.lineKey} khoa={readOnly ? (value.status === 'cancelled' ? 'Phiếu đã huỷ — không sửa được' : 'Phiếu đã ghi — bấm Lập điều chỉnh để sửa') : viewing && 'Đang xem — bấm Sửa để chỉnh'} rongToiThieu={1150} style={{ overflowX: 'auto', minWidth: 0, maxWidth: '100%' }}
             trong="Chưa có dòng hàng — gõ mã hàng ở ô Thêm hàng rồi Enter, hoặc Nhập từ Excel" cot={[
             { key: 'stt', ten: '#', o: (_, i) => i + 1, cong: String(v.lines.length) },
             { key: 'whOut', ten: 'Kho xuất', title: 'Phân kho xuất (theo đầu phiếu)', oClass: () => 'mono muted', o: () => fromWh || 'mặc định' },

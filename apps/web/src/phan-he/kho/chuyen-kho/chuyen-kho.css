@@ -25,4 +25,4 @@
   .ck-grid .ck-note { grid-column: 2; }
 }
 /* [2027-01-02 03:00 PM Nguyễn Văn Thủy] CK-2DAU — Tiện ích tô vàng khi có gợi ý lập phiếu chuyển bù (đóng góp) */
-.ck-tien-ich-vang .btn { background: #fef0c7; border-color: #fdb022; color: #93370d; font-weight: 600; }
+.kcc-chan .ck-tien-ich-vang .btn, .ck-tien-ich-vang .btn.btn-sm { background: #fef0c7 !important; border-color: #fdb022 !important; color: #93370d !important; font-weight: 600; }
