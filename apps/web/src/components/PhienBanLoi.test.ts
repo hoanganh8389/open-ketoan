@@ -2,8 +2,19 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { makeT } from '@bizcity/web-shell/i18n';
-import { nhanPhienBanLoi } from './PhienBanLoi';
+import { nhanPhienBanApp, nhanPhienBanLoi } from './PhienBanLoi';
 import { boChu } from '@/i18n/chu';
+
+// [2027-01-02 05:40 PM Johnny Chu - Chu Hoàng Anh] LOI-KHOA-HOC-F18 — chân trang ghi cả phiên bản Open Kế Toán
+describe('nhãn phiên bản ứng dụng ở chân trang', () => {
+  it('ghi Open Kế Toán kèm số phiên bản, giữ đuôi bản thử nghiệm, theo ngôn ngữ', () => {
+    expect(nhanPhienBanApp('0.7.0-rc.1')).toBe('Open Kế Toán phiên bản 0.7.0-rc.1');
+    expect(nhanPhienBanApp('0.7.0', 'en')).toBe('Open Kế Toán version 0.7.0');
+  });
+  it('chưa có số hợp lệ thì không hiện gì', () => {
+    expect([nhanPhienBanApp(undefined), nhanPhienBanApp(null), nhanPhienBanApp('unknown')]).toEqual(['', '', '']);
+  });
+});
 
 describe('nhãn phiên bản lõi ở chân trang', () => {
   it('ghi Open Backend kèm số phiên bản đang chạy', () => {
