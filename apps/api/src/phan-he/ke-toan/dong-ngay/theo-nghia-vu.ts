@@ -99,7 +99,9 @@ export const storeDayDutySubscriber = defineSubscriber({
   on: ['core.duty.signed', 'core.duty.reopened', 'core.duty.recheck', STORE_DAY_LATE, STORE_DAY_CONTINUE],
   handle: async (ctx, evt) => {
     if (evt.type === STORE_DAY_LATE) {
-      const d = evt.data as { branchId: string; businessDate: string };
+      const d = evt.data as { branchId: string; businessDate: string; dayPart?: string };
+      // [2027-01-02 01:35 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — phần ngày của nguồn không quầy không thuộc nghĩa vụ pos.close-day; nghĩa vụ riêng là đợt 5
+      if (d.dayPart) return;
       await reevaluateDuties(ctx.tx as unknown as Db, ctx.tenantId, { businessDate: d.businessDate, type: CLOSE_DAY_DUTY, place: { type: 'branch', id: d.branchId } }, `subscriber:${ID}`);
       return;
     }
