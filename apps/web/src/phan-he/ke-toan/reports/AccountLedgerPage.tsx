@@ -23,6 +23,8 @@ import { useBankAccounts } from '../../../features/catalog/BankAccountsPage';
 import { PrintButton } from '@/components/print';
 import { ledgerTemplates, type LedgerSheet } from './mauIn/soTaiKhoan';
 import { useT } from '@bizcity/web-shell/i18n';
+// [2027-01-02 05:30 PM Johnny Chu - Chu Hoàng Anh] LOI-KHOA-HOC-F16 — thanh trên nhận chi nhánh ĐANG ÁP của sổ: trước đây ô Chi nhánh bị khoá ở "Tất cả" và sổ lấy số mọi chi nhánh dù đang làm việc ở một chi nhánh
+import { DangKyLoc } from '@/components/locChuan';
 
 type Kind = 'detail' | 'ledger' | 'partner' | 'cash';
 interface Line {
@@ -111,6 +113,7 @@ export function AccountLedgerPage({ preset }: { preset?: LedgerPreset }) {
       {(kind === 'detail' || kind === 'ledger') && <SideField label="Mã hàng"><ItemPicker className="input" hideName placeholder="Tất cả" value={df.sku} onChange={(sku) => setD({ sku })} /></SideField>}
       {(kind === 'detail' || kind === 'partner') && <SideField label={kind === 'partner' ? 'KH/NCC' : 'Mã đối tượng'}><PartnerPicker className="input" placeholder="" value={df.partnerCode} onChange={(partnerCode) => setD({ partnerCode })} /></SideField>}
       <span className="muted" style={{ fontSize: 12, marginTop: 2 }}>Chi nhánh</span>
+      <DangKyLoc cn={{ value: f.branchCodes, onChange: (branchCodes) => { setD({ branchCodes }); set({ branchCodes }); } }} />
       <BranchCheckList value={df.branchCodes} onChange={(branchCodes) => setD({ branchCodes })} onRestore={(branchCodes) => { setD({ branchCodes }); set({ branchCodes }); }} />
       {!cash && kind !== 'partner' && (
         <>

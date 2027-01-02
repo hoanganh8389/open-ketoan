@@ -27,6 +27,7 @@ Theo từng đối tượng, trong khoảng ngày:
 
 - **Dòng đối tượng** (in đậm): Dư Đầu Kỳ, Ps Nợ, Ps Có, Dư cuối kỳ.
 - **Dòng chứng từ**: Ngày CT, Số CT, Ngày phải TT, Hạn thanh toán (số ngày), Diễn Giải, Ps Nợ, Ps Có, Mã / Tên nhân viên. Chứng từ bán chịu (mua chịu) có cột bên kia là số đã thanh toán trong kỳ.
+  - **Ngày phải TT** luôn có và trùng cột hạn ở màn Khoản công nợ (CN01): hạn ghi trên chứng từ, không có thì ngày chứng từ + hạn thanh toán của đối tượng. Đối tượng không khai hạn thì ngày phải TT là ngày chứng từ, Hạn thanh toán là 0 ngày. <!-- [2027-01-02 05:58 PM Johnny Chu - Chu Hoàng Anh] LOI-KHOA-HOC — F38 -->
 - **Dòng thanh toán** dưới mỗi chứng từ: Số, Ngày, Giá trị của phiếu đã trừ vào chứng từ đó.
 - Khoản trả tiền chưa trừ vào chứng từ nào trong kỳ đứng thành dòng riêng.
 

@@ -25,6 +25,10 @@ import { allocate, autoAllocate, unallocate } from './debt.service.js';
 const tags = ['Công nợ theo chứng từ'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const id = z.string().regex(/^[1-9][0-9]*$/);
+// [2027-01-02 05:30 PM Johnny Chu - Chu Hoàng Anh] LOI-KHOA-HOC-F15 — quá hạn chỉ tính công nợ: trước đây cộng cả 41111 (vốn chủ góp) vì khoản nào theo dõi đối tượng cũng có due_date
+/** Tài khoản có theo dõi đối tượng nhưng không phải nợ phải thu / phải trả: ngoài bảng (0…), đầu tư góp vốn và dự phòng (22…), vốn chủ sở hữu (4…). Không có hạn thanh toán nên không có "quá hạn". */
+const KHONG_CO_HAN_TRA = '^(0|22|4)';
+const coHanTra = (accountCode: string) => !new RegExp(KHONG_CO_HAN_TRA).test(accountCode);
 
 export async function debtRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
@@ -85,7 +89,7 @@ export async function debtRoutes(app: FastifyInstance): Promise<void> {
           (eb) => eb.fn.countAll<string>().as('n'),
           sql<string>`COALESCE(SUM(CASE WHEN i.side = 'debit' THEN i.amount - i.settled_amount ELSE 0 END), 0)`.as('debit_left'),
           sql<string>`COALESCE(SUM(CASE WHEN i.side = 'credit' THEN i.amount - i.settled_amount ELSE 0 END), 0)`.as('credit_left'),
-          sql<string>`COALESCE(SUM(CASE WHEN i.due_date < ${asOf}::date THEN i.amount - i.settled_amount ELSE 0 END), 0)`.as('overdue'),
+          sql<string>`COALESCE(SUM(CASE WHEN i.due_date < ${asOf}::date AND i.account_code !~ ${KHONG_CO_HAN_TRA} THEN i.amount - i.settled_amount ELSE 0 END), 0)`.as('overdue'),
         ]).executeTakeFirst(),
       ]);
       const asOfMs = Date.parse(asOf);
@@ -97,7 +101,7 @@ export async function debtRoutes(app: FastifyInstance): Promise<void> {
           return {
             id: x.id, documentId: x.event_id, docKey: x.doc_key, docType: x.doc_type, purpose: x.purpose, docNo: x.doc_no, docDate: x.doc_date, dueDate: x.due_date,
             description: x.description ?? '', reference: x.reference ?? '', invoiceNo: x.invoice_no ?? '', invoiceDate: x.invoice_date ?? '', partnerCode: x.partner_code, partnerName: x.partner_name, branchCode: x.branch_code, accountCode: x.account_code, side: x.side,
-            amount, settled, remaining, overdueDays: remaining > 0 ? Math.max(0, Math.round((asOfMs - Date.parse(x.due_date)) / 86_400_000)) : 0,
+            amount, settled, remaining, overdueDays: remaining > 0 && coHanTra(x.account_code) ? Math.max(0, Math.round((asOfMs - Date.parse(x.due_date)) / 86_400_000)) : 0,
           };
         }),
         { ...pageMeta(f, Number(agg?.n ?? 0)), debitRemaining: toNumber(agg?.debit_left ?? 0), creditRemaining: toNumber(agg?.credit_left ?? 0), overdue: toNumber(agg?.overdue ?? 0), asOf } as never,
