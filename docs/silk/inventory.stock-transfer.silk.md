@@ -67,7 +67,7 @@ Phiếu chuyển hai đầu. Đã có mã cho chuyển nội bộ; cặp mua bá
 
 ## Test
 
-`apps/api/test/phieu-chuyen-kho.test.ts` · `apps/api/test/chan-xuat-am.test.ts` · `apps/api/test/golden-chuyen-kho-doi-ma.test.ts` · `apps/api/test/document-framework-048-w3.test.ts` · `apps/api/test/document-framework-048-w4.test.ts` · `apps/api/test/kho01-pham-vi-theo-phia.test.ts` · `apps/api/test/kho01-tach-quyen.test.ts`
+`apps/api/test/phieu-chuyen-kho.test.ts` · `apps/api/test/chan-xuat-am.test.ts` · `apps/api/test/golden-chuyen-kho-doi-ma.test.ts` · `apps/api/test/document-framework-048-w3.test.ts` · `apps/api/test/ck-2dau-duyet-nhan-phieu-bu.test.ts` · `apps/api/test/kho01-pham-vi-theo-phia.test.ts` · `apps/api/test/kho01-tach-quyen.test.ts`
 
 ## Bằng chứng
 

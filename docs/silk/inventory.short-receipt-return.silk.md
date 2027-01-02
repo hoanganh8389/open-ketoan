@@ -68,7 +68,7 @@ Tồn kho nhận luôn bằng số hàng thật đã vào kho. Phần chưa về
 
 ## Test
 
-`apps/api/test/document-framework-048-w4.test.ts` (A6, T06, T07) · `apps/api/test/document-framework-048-w4b.test.ts` (biên bản) · `apps/api/test/nt-kho-014-tra-phan-nhan-thieu.test.ts` (phiếu trả lập tay) · `apps/api/test/phieu-chuyen-kho.test.ts` · `apps/api/test/kho01-pham-vi-theo-phia.test.ts` (H3, H8, H9)
+`apps/api/test/ck-2dau-duyet-nhan-phieu-bu.test.ts` (A6, T06, T07) · `apps/api/test/ck-2dau-duyet-nhan-phieu-bu.test.ts` (biên bản) · `apps/api/test/ck-2dau-duyet-nhan-phieu-bu.test.ts` (phiếu trả lập tay) · `apps/api/test/phieu-chuyen-kho.test.ts` · `apps/api/test/kho01-pham-vi-theo-phia.test.ts` (H3, H8, H9)
 
 ## Bằng chứng
 

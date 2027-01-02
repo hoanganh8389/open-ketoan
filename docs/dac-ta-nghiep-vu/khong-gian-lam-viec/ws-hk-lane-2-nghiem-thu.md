@@ -40,7 +40,7 @@ Ranh giới của lane 2 trong các ca dưới đây (theo tài liệu đề xu�
 |---|---|---|
 | WS-HK-01 | UAT66, UAT67 (BL-23: `apps/web/src/lib/bl-23-ghe.test.ts`, `apps/api/test/bl-23-ghe-cua-toi.test.ts`); UAT69 (BL-26: `apps/web/src/lib/bl-26-xet-quyen-the.test.ts`); H2-2 trên `dev`: `apps/web/src/lib/h2-phien-lam-viec.test.ts` (chưa có trên main, mã ở `dev`) | Ghi mang một ghế: chờ lane 1 YC-L1-BL23-1 + H2-6. Phần hàng việc: lane 4 |
 | WS-HK-02 | UAT63 / EX10 (L2-01: `apps/web/src/lib/l2-01-ghe-het-gio.test.ts`, `apps/api/test/l2-01-ghe-het-gio.test.ts`) | EX10 giờ phút phía quyền: lane 1 YC-L1-L201-1; hết hạn qua hẹn giờ của phiên lõi: H2-4 |
-| WS-HK-03 | UAT68, UAT70, UAT71, UAT82 (BL-24: `apps/api/test/bl-24-phieu-do-may-chu.test.ts`, `apps/api/test/bl-24-goc-doi.test.ts`, `apps/web/src/layout/bl-24-phieu-do-may-chu.test.ts`) | Danh sách người nhận lọc theo quyền: lane 1 YC-L1-BL24-3 (`core.draft.candidates`). "Đổi ghế không mất nháp" phía phiên: WS-HK-14 ca 14.4, 14.5 dưới đây |
+| WS-HK-03 | UAT68, UAT70, UAT71, UAT82 (BL-24: `apps/api/test/bl-24-phieu-do-may-chu.test.ts`, `apps/api/test/ck-2dau-duyet-nhan-phieu-bu.test.ts`, `apps/web/src/layout/bl-24-phieu-do-may-chu.test.ts`) | Danh sách người nhận lọc theo quyền: lane 1 YC-L1-BL24-3 (`core.draft.candidates`). "Đổi ghế không mất nháp" phía phiên: WS-HK-14 ca 14.4, 14.5 dưới đây |
 
 ## 3. Ca chi tiết
 

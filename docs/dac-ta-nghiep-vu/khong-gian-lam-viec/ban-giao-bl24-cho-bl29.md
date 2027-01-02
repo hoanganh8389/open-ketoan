@@ -90,7 +90,7 @@ Ghi bằng `npx bizcity-evidence run --kind acceptance` (Evidence Ledger của l
 | `20261223T153100100Z-97b2d763f81aca99` | `b6cec88b4` (dev) | API, như trên | PASS 16/16, 0 bỏ qua |
 | `20261223T153156779Z-d3721622c9c60572` | `b6cec88b4` (dev) | Web, như trên | PASS 15/15 |
 
-- Test: `apps/api/test/bl-24-phieu-do-may-chu.test.ts`, `apps/api/test/bl-24-goc-doi.test.ts`, `apps/api/test/l1-12-tuy-chon-ca-nhan.test.ts`, `apps/web/src/layout/bl-24-phieu-do-may-chu.test.ts`, `apps/web/src/layout/bl-20-tach-phieu-do.test.ts`.
+- Test: `apps/api/test/bl-24-phieu-do-may-chu.test.ts`, `apps/api/test/ck-2dau-duyet-nhan-phieu-bu.test.ts`, `apps/api/test/l1-12-tuy-chon-ca-nhan.test.ts`, `apps/web/src/layout/bl-24-phieu-do-may-chu.test.ts`, `apps/web/src/layout/bl-20-tach-phieu-do.test.ts`.
 - Môi trường: máy local Windows, Node 24, PostgreSQL docker cổng 5434, CSDL test riêng (xoá sau khi chạy). `node_modules` mượn từ bản sao chính (cùng lõi 0.9.11). Receipt còn thiếu `config_digest`, `test_digest`, `fixture_digest`, `source_digest` (công cụ báo `missing`).
 - Lượt web in lỗi `ERR_INVALID_URL` cho `/api/v1/me/drafts` ở bước chạy nền; không làm ca nào hỏng. Chưa xử lý.
 - Ca UAT đạt: UAT68, UAT70, UAT71, UAT82. Không chạy trên trình duyệt thật trong lượt này.

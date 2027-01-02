@@ -147,7 +147,9 @@ export function StockTransfersPage() {
                 { key: 'name', header: 'Tên hàng' },
                 { key: 'unit', header: 'ĐVT' },
                 { key: 'outQty', header: 'SL xuất', type: 'qty', sum: true },
-                { key: 'outValue', header: 'Giá trị xuất', type: 'money', sum: true },
+                // [2027-01-02 03:20 PM Nguyễn Văn Thủy] CK-2DAU — đơn giá + thành tiền như file BC chuyển kho chi tiết (đóng góp)
+                { key: 'unitCost', header: 'Đơn giá', type: 'money', title: 'Đơn giá vốn đầu xuất = thành tiền / SL xuất (tháng chưa tính giá vốn thì trống)', value: (r) => (r.outQty && !r.uncosted ? Math.round((r.outValue / r.outQty) * 100) / 100 : null) },
+                { key: 'outValue', header: 'Thành tiền', type: 'money', sum: true, title: 'Giá trị vốn đầu xuất' },
                 { key: 'openQty', header: 'Treo đầu kỳ', type: 'qty', sum: true, title: 'Phiếu xuất trước kỳ, đầu kỳ còn chờ nhận' },
                 { key: 'inQty', header: 'SL đã nhận', type: 'qty', sum: true },
                 { key: 'lostQty', header: 'SL mất', type: 'qty', sum: true, title: 'Lập biên bản chênh lệch: mất / hỏng trên đường, quy trách nhiệm, hao hụt — không tính là đã nhận' },

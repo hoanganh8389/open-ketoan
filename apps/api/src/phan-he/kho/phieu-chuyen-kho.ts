@@ -59,7 +59,8 @@ import { perm } from '../../modules/access/permissions.js';
 import { writeAudit } from '../../core/audit.js';
 import { getSetting } from '@bizcity/platform/core/settings';
 import { workspaceWhere } from '@bizcity/module-sdk';
-import { kiemThamQuyenXuat, thamQuyenPhieu } from './tham-quyen-xuat.js'; // [2026-12-27 12:45 PM Johnny Chu - Chu Hoàng Anh] BL-16 — thẩm quyền duyệt xuất trên chính phiếu
+import { kiemThamQuyenXuat, thamQuyenPhieu } from './tham-quyen-xuat.js';
+import { giaTriDongChuyenKho, giaTriNhieuPhieu, phuongAnThueChuyenKho } from './chuyen-kho-thue.js'; // [2027-01-02 02:30 PM Nguyễn Văn Thủy] CK-2DAU — đơn giá / thành tiền dòng, phương án sổ thuế (đóng góp) // [2026-12-27 12:45 PM Johnny Chu - Chu Hoàng Anh] BL-16 — thẩm quyền duyệt xuất trên chính phiếu
 
 const tags = ['Kho — phiếu chuyển kho'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
@@ -73,6 +74,9 @@ export const transferLineSchema = z.object({
   qty: z.number().finite().positive('Số lượng phải lớn hơn 0'),
   /** Số thực nhận; trống = nhận đủ. */
   receivedQty: z.number().finite().min(0).optional(),
+  // [2027-01-02 02:00 PM Nguyễn Văn Thủy] CK-2DAU — thực nhận chỉ là ghi chú: duyệt nhận cộng tồn bên nhận ĐỦ số trên phiếu; lệch thì gợi ý lập phiếu chuyển bù (đóng góp)
+  /** Số bên nhận đếm được (ghi chú, không vào sổ). Khác số lượng ⇒ gợi ý phiếu chuyển bù thiếu / thừa. */
+  actualQty: z.number().finite().min(0).optional(),
   lotNo: z.string().trim().max(64).optional().transform((x) => x || undefined),
   expDate: day.optional().or(z.literal('')).transform((x) => x || undefined),
   note: z.string().trim().max(500).optional().transform((x) => x || undefined),
@@ -141,7 +145,7 @@ interface ReceiptLine { lineKey: string; qty: number; cause?: string; purposeCod
 interface Receipt { n: number; kind: 'receipt' | 'settle'; docKeys: string[]; date: string; by: string; at: string; note: string; lines: ReceiptLine[]; legacy?: boolean }
 interface EInvoice { no: string; serial?: string; date?: string }
 interface AdjustState { reason: string; by: string; at: string; both: boolean; confirmedBy?: string; confirmedAt?: string; snapshot: Record<string, unknown> }
-interface HistoryItem { kind: 'adjust' | 'chenh_lech' | 'tra_nhan_thieu' | 'tra_lai'; reason: string; by: string; at: string; both?: boolean; confirmedBy?: string; approvedBy?: string; approvedAt?: string; changes: string[]; einvoiceOld?: EInvoice | null; einvoiceNew?: EInvoice | null }
+interface HistoryItem { kind: 'adjust' | 'chenh_lech' | 'tra_nhan_thieu' | 'tra_lai' | 'goi_y_bu'; ids?: { id: string; docNo: string; kind: 'thieu' | 'thua' }[]; reason: string; by: string; at: string; both?: boolean; confirmedBy?: string; approvedBy?: string; approvedAt?: string; changes: string[]; einvoiceOld?: EInvoice | null; einvoiceNew?: EInvoice | null }
 
 const COLS = sql`id::text, doc_no, doc_date::text, from_branch_code, from_warehouse, to_branch_code, to_warehouse, reason_code, note, status, lines,
   received_date::text, received_by, received_note, out_doc_key, in_doc_key, created_by, updated_by, created_at::text, updated_at::text, adjust, adjustments, einvoice, return_of_id::text, receipts, created_actor, edited_actor`;
@@ -248,14 +252,19 @@ export async function listTransfers(trx: Db, tenantId: string, q: { from?: strin
        ${s ? sql`AND (lower(doc_no) LIKE ${s} OR lower(note) LIKE ${s} OR lower(lines::text) LIKE ${s})` : sql``}
      ORDER BY doc_date DESC, id DESC LIMIT 5000`.execute(trx)).rows;
   const tra = soDangTra(await phieuTraCua(trx, tenantId, rows.filter((r) => r.status === 'received').map((r) => r.id)));
-  return rows.map((r) => view(r, tra.get(r.id)));
+  // [2027-01-02 05:10 PM Nguyễn Văn Thủy] CK-2DAU — đơn giá vốn / thành tiền từng dòng cho danh sách theo dòng hàng (một câu cho cả danh sách) (đóng góp)
+  const gia = await giaTriNhieuPhieu(trx, tenantId, rows.filter((r) => r.status !== 'draft' && r.status !== 'cancelled').map((r) => ({ outDocKey: r.out_doc_key, lineKeys: r.lines.map((l) => l.lineKey) })));
+  return rows.map((r) => { const v = view(r, tra.get(r.id)); const g = gia.get(r.out_doc_key); return g ? { ...v, lines: v.lines.map((l) => ({ ...l, unitCost: g.get(l.lineKey)?.unitCost, amount: g.get(l.lineKey)?.amount })) } : v; });
 }
 
 /** Một phiếu + các lô đầu xuất đã xuất theo từng dòng (dòng không ghi lô thì lõi tự chọn — xem ở đây). `nguoi` = mã người đang xem, để báo trước có duyệt xuất được không. */
 export async function getTransfer(trx: Db, tenantId: string, id: string, nguoi: string) {
   const r = await load(trx, tenantId, id);
   const ds = await phieuTraCua(trx, tenantId, [id]);
-  const v = view(r, soDangTra(ds).get(id));
+  const v0 = view(r, soDangTra(ds).get(id));
+  // [2027-01-02 02:30 PM Nguyễn Văn Thủy] CK-2DAU — đơn giá vốn / thành tiền từng dòng (đầu xuất đã ghi sổ; tháng chưa tính giá vốn thì trống) (đóng góp)
+  const gia = r.status === 'draft' || r.status === 'cancelled' ? new Map<string, { unitCost: number; amount: number }>() : await giaTriDongChuyenKho(trx, tenantId, r.out_doc_key, r.lines.map((l) => l.lineKey)).catch(() => new Map<string, { unitCost: number; amount: number }>());
+  const v = { ...v0, lines: v0.lines.map((l) => ({ ...l, unitCost: gia.get(l.lineKey)?.unitCost, amount: gia.get(l.lineKey)?.amount })) };
   let lots: Record<string, { lotNo: string; expDate: string | null; qty: number }[]> = {};
   try {
     if (r.status !== 'cancelled' && r.status !== 'rejected') {
@@ -271,6 +280,8 @@ export async function getTransfer(trx: Db, tenantId: string, id: string, nguoi: 
   return {
     ...v, khongDuyetXuat: lyDoKhongDuyetXuat(r, nguoi), outLots: lots, ledger: { out: leg(r.out_doc_key), in: leg(r.in_doc_key), receipts: (r.receipts ?? []).map((x) => ({ n: x.n, kind: x.kind, legs: x.docKeys.map((k) => ({ docKey: k, ...leg(k) })) })) },
     returns: ds.map((d) => ({ id: d.id, docNo: d.doc_no, status: d.status })), returnOf: r.return_of_id && goc ? { id: r.return_of_id, docNo: goc.doc_no } : undefined,
+    // [2027-01-02 02:00 PM Nguyễn Văn Thủy] CK-2DAU — gợi ý chuyển bù: còn lệch chưa lập phiếu bù thì hiện ở Tiện ích (đóng góp)
+    goiYBu: (() => { const { thieu, thua } = dongLech(r); const daLap = phieuBuDaLap(r, ds); return { thieu: thieu.map((x) => ({ lineKey: x.l.lineKey, sku: x.l.sku, qty: x.n })), thua: thua.map((x) => ({ lineKey: x.l.lineKey, sku: x.l.sku, qty: x.n })), daLap, dung: r.status === 'received' && !r.adjust && !daLap.length && (thieu.length + thua.length) > 0 }; })(),
   };
 }
 
@@ -783,15 +794,11 @@ export async function receiveTransfer(trx: Db, auth: AuthContext, id: string, in
   if (cur.lines.every((l) => con(l) <= 1e-9)) throw Errors.conflict('Phiếu đã nhận đủ: sửa số nhận thì bỏ nhận lần cuối rồi nhận lại');
   const known = new Set(cur.lines.map((l) => l.lineKey));
   for (const l of input.lines) if (!known.has(l.lineKey)) throw Errors.validation(`Dòng ${l.lineKey} không có trong phiếu ${cur.doc_no}`);
+  // [2027-01-02 02:00 PM Nguyễn Văn Thủy] CK-2DAU — duyệt nhận = cộng tồn bên nhận ĐỦ số còn chờ của mọi dòng; số gửi lên chỉ là thực nhận (ghi chú) (đóng góp)
   const byKey = new Map(input.lines.map((l) => [l.lineKey, l.receivedQty]));
   const nhan = new Map<string, number>();
-  for (const l of cur.lines) {
-    const c = con(l);
-    const q = byKey.get(l.lineKey) ?? Math.max(0, c);
-    if (q > c + 1e-9) throw Errors.validation(`Dòng ${l.sku}: số nhận (${q}) lớn hơn số còn chờ (${Math.max(0, c)})`);
-    if (q > 0) nhan.set(l.lineKey, round4(q));
-  }
-  if (!nhan.size) throw Errors.validation('Chưa có số nhận: ghi số thực nhận của ít nhất một dòng');
+  for (const l of cur.lines) { const c = con(l); if (c > 1e-9) nhan.set(l.lineKey, round4(c)); }
+  const thuc = new Map(cur.lines.map((l) => [l.lineKey, round4(byKey.get(l.lineKey) ?? l.actualQty ?? l.qty)]));
   const cuoi = ds[ds.length - 1];
   const date = input.receivedDate ?? cuoi?.date ?? cur.doc_date;
   if (date < cur.doc_date) throw Errors.validation(`Ngày nhận (${date}) không được trước ngày xuất (${cur.doc_date})`);
@@ -801,7 +808,7 @@ export async function receiveTransfer(trx: Db, auth: AuthContext, id: string, in
   await postNhan(trx, auth, cur, docKey, date, input.note, nhan, soDaXuLy(cur, true));
   const lan: Receipt = { n, kind: 'receipt', docKeys: [docKey], date, by: auth.actorName || auth.actor, at: new Date().toISOString(), note: input.note,
     lines: [...nhan].map(([lineKey, qty]) => ({ lineKey, qty })) };
-  await ghiLan(trx, auth, cur, [...ds, lan]);
+  await ghiLan(trx, auth, { ...cur, lines: cur.lines.map((l) => ({ ...l, actualQty: thuc.get(l.lineKey) })) }, [...ds, lan]);
   await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'stock_transfer.receipt', objectType: 'stock_transfer', objectId: id, after: { docNo: cur.doc_no, n, docKey, date, lines: lan.lines } });
   return getTransfer(trx, auth.tenantId, id, auth.actor);
 }
@@ -885,6 +892,61 @@ export async function returnTransfer(trx: Db, auth: AuthContext, id: string, inp
     changes: tra.map((x) => `${x.l.sku}: trả ${x.n} bằng phiếu ${t.docNo}`) };
   await touch(trx, auth, id, { adjustments: [...(cur.adjustments ?? []), item] });
   await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'stock_transfer.return', objectType: 'stock_transfer', objectId: id, after: { docNo: cur.doc_no, ...item } });
+  return getTransfer(trx, auth.tenantId, id, auth.actor);
+}
+
+// [2027-01-02 02:00 PM Nguyễn Văn Thủy] CK-2DAU — gợi ý chuyển bù (đóng góp)
+/** Dòng lệch giữa số trên phiếu và thực nhận (ghi chú lúc duyệt nhận). */
+function dongLech(r: Pick<Row, 'lines'>) {
+  const thieu: { l: TransferLine; n: number }[] = [], thua: { l: TransferLine; n: number }[] = [];
+  for (const l of r.lines) {
+    if (l.actualQty === undefined) continue;
+    const d = round4(l.actualQty - l.qty);
+    if (d < -1e-9) thieu.push({ l, n: -d }); else if (d > 1e-9) thua.push({ l, n: d });
+  }
+  return { thieu, thua };
+}
+/** Các phiếu bù đã lập (còn hiệu lực) của lần gợi ý gần nhất; rỗng = gợi ý còn dùng được. */
+function phieuBuDaLap(r: Pick<Row, 'adjustments'>, traCu: readonly PhieuTra[]) {
+  const moi = [...(r.adjustments ?? [])].reverse().find((h) => h.kind === 'goi_y_bu');
+  const con = new Set(traCu.map((x) => x.id));
+  return (moi?.ids ?? []).filter((x) => con.has(x.id));
+}
+
+/**
+ * Gợi ý sau duyệt nhận: thực nhận ≠ số trên phiếu ⇒ lập phiếu chuyển NHÁP, nối hai chiều với phiếu gốc (return_of_id ↔ lịch sử 'goi_y_bu').
+ *   Thiếu: chuyển ngược bên nhận → bên xuất phần thiếu (đúng lô đã xuất, như phiếu trả).
+ *   Thừa : chuyển tiếp bên xuất → bên nhận phần thừa (dòng `<dòng gốc>+<n>`, không tính là phiếu trả).
+ * Dùng một lần cho cả hai đầu: còn phiếu bù chưa huỷ thì không lập lại. Không lập phiếu điều chỉnh.
+ */
+export async function goiYBuTransfer(trx: Db, auth: AuthContext, id: string, docDate?: string) {
+  const cur = await load(trx, auth.tenantId, id, true);
+  if (cur.status !== 'received') throw Errors.conflict('Chỉ lập phiếu bù cho phiếu đã duyệt nhận');
+  if (cur.adjust) throw Errors.conflict('Phiếu đang điều chỉnh: chờ duyệt hoặc huỷ điều chỉnh trước');
+  const traCu = await phieuTraCua(trx, auth.tenantId, [id]);
+  const daLap = phieuBuDaLap(cur, traCu);
+  if (daLap.length) throw Errors.conflict(`Đã lập phiếu bù: ${daLap.map((x) => x.docNo).join(', ')}`);
+  const { thieu, thua } = dongLech(cur);
+  if (!thieu.length && !thua.length) throw Errors.conflict('Thực nhận khớp số trên phiếu: không cần phiếu bù');
+  const date = docDate ?? cur.received_date ?? cur.doc_date;
+  const ids: NonNullable<HistoryItem['ids']> = [];
+  if (thieu.length) {
+    const t = await lapPhieuTra(trx, auth, cur, thieu, traCu, date, new Map(cur.lines.map((l) => [l.lineKey, l.qty])));
+    ids.push({ id: t.id, docNo: t.docNo, kind: 'thieu' });
+  }
+  if (thua.length) {
+    const t = await createTransfer(trx, auth, {
+      docNo: '', docDate: date, fromBranchCode: cur.from_branch_code, fromWarehouse: cur.from_warehouse, toBranchCode: cur.to_branch_code, toWarehouse: cur.to_warehouse,
+      reasonCode: cur.reason_code ?? undefined, note: `Bù phần nhận thừa của phiếu ${cur.doc_no}`, mode: 'draft',
+      lines: thua.map(({ l, n }, k) => ({ lineKey: `${l.lineKey}+${k + 1}`, sku: l.sku, name: l.name, unit: l.unit, qty: n, lotNo: l.lotNo, expDate: l.expDate, note: `Bù nhận thừa ${cur.doc_no}`, isGift: l.isGift })),
+    });
+    await sql`UPDATE stock_transfer_docs SET return_of_id = ${cur.id}::bigint WHERE tenant_id = ${auth.tenantId} AND id = ${t.id}::bigint`.execute(trx);
+    ids.push({ id: t.id, docNo: t.docNo, kind: 'thua' });
+  }
+  const item: HistoryItem = { kind: 'goi_y_bu', reason: `Lập phiếu chuyển bù theo thực nhận: ${ids.map((x) => x.docNo).join(', ')}`, by: auth.actorName || auth.actor, at: new Date().toISOString(), ids,
+    changes: [...thieu.map((x) => `${x.l.sku}: thiếu ${x.n}`), ...thua.map((x) => `${x.l.sku}: thừa ${x.n}`)] };
+  await touch(trx, auth, id, { adjustments: [...(cur.adjustments ?? []), item] });
+  await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'stock_transfer.goi_y_bu', objectType: 'stock_transfer', objectId: id, after: { docNo: cur.doc_no, ...item } });
   return getTransfer(trx, auth.tenantId, id, auth.actor);
 }
 
@@ -1211,7 +1273,8 @@ export async function viecTransfer(trx: Db, auth: AuthContext, id: string, homNa
     conCho <= 1e-9 && 'Không còn số chờ: đã nhận / đã lập biên bản đủ',
     (await kyKhoa(trx, auth.tenantId, r.to_branch_code, ngayNhan)) && `Kỳ ${kyMM(ngayNhan)} của ${r.to_branch_code} đã khoá`,
   ]);
-  for (const [ma, ten] of [['nhan', 'Nhận tiếp'], ['bien_ban', 'Lập biên bản chênh lệch']] as const) {
+  // [2027-01-02 03:15 PM Nguyễn Văn Thủy] CK-2DAU — duyệt nhận đủ số phiếu; bỏ biên bản chênh lệch (lệch thì phiếu chuyển bù) (đóng góp)
+  for (const [ma, ten] of [['nhan', 'Duyệt nhận']] as const) {
     const lyDo = lyDoCho ?? (!quyen('kho:transfer-receive') ? 'Không có quyền "Nhận hàng" ở màn Phiếu chuyển kho' : undefined);
     out.push({ ma, ten, duoc: !lyDo, ...(lyDo ? { lyDo } : {}), conCho, ngay: ngayNhan });
   }
@@ -1286,6 +1349,12 @@ export async function transferDocRoutes(app: FastifyInstance): Promise<void> {
       return ok(await thamQuyenPhieu(db, a, { ...cur, shipped_actor: shipped }, req.query.userId));
     },
   });
+  // [2027-01-02 02:30 PM Nguyễn Văn Thủy] CK-2DAU — phương án lên sổ thuế (cùng MST: chuyển kho hai đầu; khác MST: bán buôn + nhập mua); chỉ tính, không ghi (đóng góp)
+  r.get('/api/v1/kho/transfers/:id/thue', {
+    preHandler: read,
+    schema: { tags, summary: 'Phương án lên sổ thuế của phiếu chuyển kho: cùng MST → xuất kho kiêm vận chuyển nội bộ + nhập kho nội bộ; khác MST → hoá đơn bán buôn bên xuất + phiếu nhập mua bên nhận (nhà cung cấp = chi nhánh xuất); hàng Z không lên thuế', params: idParamSchema },
+    handler: async (req) => ok(await phuongAnThueChuyenKho(db, authOf(req).tenantId, String(req.params.id))),
+  });
   r.get('/api/v1/kho/transfers/:id', {
     preHandler: read,
     schema: { tags, summary: 'Một phiếu chuyển kho (kèm lô đã xuất từng dòng, trạng thái hai đầu trong sổ)', params: idParamSchema },
@@ -1342,6 +1411,18 @@ export const transferActions: AnyActionDef[] = [
     expose: { http: { method: 'POST', path: '/api/v1/kho/transfers/:id/return' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'stock_transfer', objectId: (i) => String(i.id) },
     handler: (ctx, i) => { const { id, ...body } = i; return returnTransfer(ctx.data.tx, ctx.legacyAuth, String(id), body); },
+  }),
+  // [2027-01-02 02:00 PM Nguyễn Văn Thủy] CK-2DAU — lập phiếu chuyển bù theo gợi ý (nhân viên shop / thủ kho hai đầu đều lập được, một lần) (đóng góp)
+  defineAction({
+    id: 'kho.transfer.goi-y-bu', title: 'Lập phiếu chuyển bù thiếu / thừa theo thực nhận (phiếu nháp, nối hai chiều với phiếu gốc)', tags,
+    get permission() { return perm('kho:transfer-receive'); }, effect: 'write', seat: 'optional', sideEffects: ['documents', 'ledger'], idempotency: 'natural', errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'PERIOD_LOCKED'],
+    input: z.object({ docDate: day.optional() }).merge(idParamSchema), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/kho/transfers/:id/goi-y-bu' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'stock_transfer', objectId: (i) => String(i.id) },
+    handler: async (ctx, i) => {
+      await workspaceWhere(ctx, perm('kho:transfer-receive'), { branch: 'branch_id' });
+      return goiYBuTransfer(ctx.data.tx, ctx.legacyAuth, String(i.id), i.docDate);
+    },
   }),
   // [2026-12-19 05:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4b: biên bản chênh lệch (ghi đầu xuất mới / sự việc nhận + điều chỉnh giảm)
   defineAction({

@@ -84,7 +84,7 @@ BL-05 chỉ lên ✅ khi UAT35, UAT36, UAT37 đạt trên API thật. Test luậ
   - Khung nhìn chỉ đọc `bizcity_read.transfer_pending_lines` ở `db/migrations/0278_doc_con_cho_chuyen_kho.sql`, cùng công thức pendingQty của màn chuyển kho. Test so hai số với nhau trên cùng một phiếu.
   - Bốn action dưới `/api/v1/m/tra-cuu/ho-so`: mở, danh sách, chi tiết, làm một bước.
   - Ghế và hạn nằm ở `entity_tasks` của lõi. Việc mở khi giao. Người giữ ghế đóng việc khi giải trình. Kiểm lại không đạt hoặc mở lại hồ sơ thì ghế nhận việc mới.
-  - Test: `apps/api/test/bl-05-ho-so-ngoai-le-api.test.ts`, 5/5 đạt dưới vai trò API `ketoan_app` và dưới siêu người dùng.
+  - Test: `apps/api/test/ck-2dau-duyet-nhan-phieu-bu.test.ts`, 5/5 đạt dưới vai trò API `ketoan_app` và dưới siêu người dùng.
   - Người có quyền theo chi nhánh gửi `branchCode` của chi nhánh đang làm việc. Mã này phải trùng chi nhánh của hồ sơ.
 - **Còn lại:** bước 3 (màn danh sách, chi tiết trong TC02; tệp web thuộc dòng BL-25) và bước 4 (thay chữ "chưa có nguồn" ở BL-11 và bàn làm việc). Đợt 2 (KT04) chưa làm.
 
