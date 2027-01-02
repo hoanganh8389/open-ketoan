@@ -13,7 +13,7 @@
 // [2026-12-30 02:37 PM kiennt] NT-KHO-020 — chế độ chỉ xem cho tab Phiếu kiểm kê của KSNB01 (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, Field, KpiCards, Loading, Modal, errorText, useApi, useCan, useChonDong, useQuery, type GridColumn } from '@ketoan/ui-kit';
-import { countersText, KIND, M, P, TASK, dateText, fieldErrors, moneyText, qtyText, timeText, type BlindTask, type FullTask, type Line, type Log, type Person } from '../lib';
+import { countersText, KIND, M, P, TASK, dateText, fieldErrors, moneyText, qtyText, timeText, type BlindTask, type FullTask, type Line, type Counter, type Log } from '../lib'; // [2027-01-02 09:25 AM kiennt] NT-KHO-020 — người đếm lần hai theo quyền HT12 (đóng góp)
 import { BienBanForm } from './BienBanForm';
 
 type Ask = { kind: 'tra-lai' } | { kind: 'dem2' } | { kind: 'huy' } | { kind: 'chot' } | { kind: 'anh'; sku: string } | null;
@@ -41,7 +41,7 @@ export function DoiChieuView({ code, branchCode, onClose, onEdit }: { code: stri
   const nOver = (f?.lines ?? []).filter(overFinal).length;
   const nDem2 = (f?.lines ?? []).filter((l) => l.over && l.c2 != null).length;
   const ch = useChonDong(lines, (l) => l.sku);
-  const people = useQuery({ queryKey: ['kk', 'nguoi-dem', t?.branchCode], enabled: !!t && t.status === 'cho-dem-2', queryFn: () => api.get<{ items: Person[] }>(`${M}/nguoi-dem`, { branchCode: t!.branchCode }) });
+  const people = useQuery({ queryKey: ['kk', 'nguoi-dem', t?.branchCode], enabled: !!t && t.status === 'cho-dem-2', queryFn: () => api.get<{ items: Counter[] }>(`${M}/nguoi-dem`, { branchCode: t!.branchCode }) });
   const firsts = new Set([...(t?.counters ?? []).map((c) => c.id), ...(f?.lines ?? []).filter((l) => l.over).map((l) => l.c1By ?? '')]);
   const photos = useQuery({ queryKey: ['kk', 'anh', code, ask?.kind === 'anh' ? ask.sku : ''], enabled: ask?.kind === 'anh', queryFn: () => api.get<{ items: { data: string; at: string }[]; logs: Log[] }>(`${M}/nhiem-vu/${encodeURIComponent(code)}/anh`, { branchCode, sku: (ask as { sku: string }).sku }) });
   const lap = can(P.kkLap) && !!onEdit;
@@ -55,7 +55,7 @@ export function DoiChieuView({ code, branchCode, onClose, onEdit }: { code: stri
   const dem2 = () => {
     const p = (people.data?.items ?? []).find((x) => x.id === counter2);
     if (!p) { setErrs({ counter2: 'Chọn người đếm lần hai.' }); return; }
-    void run(() => api.post(`${M}/nhiem-vu/${encodeURIComponent(code)}/dem2`, { counter: p }), `Đã giao đếm lần hai cho ${p.name}.`);
+    void run(() => api.post(`${M}/nhiem-vu/${encodeURIComponent(code)}/dem2`, { counter: { id: p.id, name: p.name } }), `Đã giao đếm lần hai cho ${p.name}.`);
   };
   const huy = () => run(() => api.post(`${M}/nhiem-vu/${encodeURIComponent(code)}/cancel`, { reason }), `Đã huỷ nhiệm vụ ${code}.`);
 
@@ -149,11 +149,12 @@ export function DoiChieuView({ code, branchCode, onClose, onEdit }: { code: stri
           {ask.kind === 'chot' ? (
             <p style={{ margin: 0 }}>Sau khi chốt, kết quả đếm không thể thay đổi.{f?.summary.diff ? <> Có <strong>{f.summary.diff} dòng chênh lệch</strong> cần lập biên bản.</> : ' Không có dòng chênh lệch — nhiệm vụ sẽ Hoàn thành.'} Tiếp tục?</p>
           ) : ask.kind === 'dem2' ? (
-            <Field label="Người đếm lần hai" hint="Không có người đã đếm lần một trong danh sách (GĐ-01).">
+            <Field label="Người đếm lần hai" hint="Người có quyền đếm tại chi nhánh (HT12), trừ người đã đếm lần một (GĐ-01).">
               <select className="input" value={counter2} onChange={(e) => setCounter2(e.target.value)}>
                 <option value="">— Chọn —</option>
-                {(people.data?.items ?? []).filter((p) => !firsts.has(p.id)).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                {(people.data?.items ?? []).filter((p) => !firsts.has(p.id)).map((p) => <option key={p.id} value={p.id}>{p.name} ({p.role})</option>)}
               </select>
+              {people.error && <div className="field-error o-loi-chu" role="alert">{errorText(people.error)}</div>}
               {errs.counter2 && <div className="field-error o-loi-chu" role="alert">{errs.counter2}</div>}
             </Field>
           ) : (

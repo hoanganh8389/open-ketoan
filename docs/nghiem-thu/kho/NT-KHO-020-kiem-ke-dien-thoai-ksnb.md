@@ -211,7 +211,7 @@ chi nhánh; không dùng hộp xác nhận / thông báo của trình duyệt, m
 - Xuất PDF biên bản: dùng in của KHO02.
 - Phiếu xuất điều chỉnh chưa có ảnh đính kèm, bước duyệt, hay người lập trên sổ kho: chưa làm cảnh báo "huỷ không có ảnh / biên bản" và "người lập tự duyệt"; KSNB04 không hiện người lập phiếu XDC (mở BH06 để xem). Cần module `xuat-dieu-chinh` bổ sung trước. <!-- [2026-12-22 09:35 AM kiennt] NT-KHO-020 — giới hạn phần xuất huỷ (đóng góp) -->
 - Giao cho: **Cửa hàng** (mặc định — ai có quyền đếm ở cửa hàng cũng thấy trên máy bán và cùng đếm; lần hai do người chưa đếm lần một nhận khi ghi được số đầu tiên) hoặc **Người đếm cụ thể**.
-- Người đếm cụ thể: chọn trong danh sách người đã mở màn Đếm (quyền `count-entry-create`) của chi nhánh — module không đọc danh sách tài khoản của lõi.
+- Người đếm cụ thể: chọn trong những người **đang có quyền** `count-entry-create` tại chi nhánh theo HT12 (vai trò toàn đơn vị, hoặc gán tại chi nhánh / vùng; trừ người bị Cấm, tài khoản đã khoá), không cần họ mở màn Đếm trước. Module không đọc bảng tài khoản của lõi, chỉ hỏi qua lệnh nội bộ `access.permission.people`. Giao nhiệm vụ và giao đếm lần hai đều kiểm lại quyền. <!-- [2027-01-02 09:25 AM kiennt] NT-KHO-020 — thay danh sách người đã mở màn Đếm (đóng góp) -->
 - Chuẩn chứng từ chưa làm ở đợt này (các module khác cũng chưa làm): khai trạng thái bằng workflow YAML ánh xạ 6 nhóm (STD-DOC-3, -4), cấp số bằng `nextNumber` thay `code_counters` (STD-DOC-6). <!-- [2026-12-22 03:10 PM kiennt] NT-KHO-020 — ngoài phạm vi chuẩn hoá (đóng góp) -->
 - KHO02 chưa có trường nguồn trên biên bản (mở được nhiệm vụ từ chính màn KHO02) và chưa giữ khoá kho trong lúc đếm (R-WF-12): cần phiếu riêng của phân hệ Kho. Nút *Lấy số tồn* ở KHO02 giữ nguyên các dòng do nhiệm vụ gửi sang (tồn đã chụp và số đếm).
 
@@ -270,6 +270,9 @@ chi nhánh; không dùng hộp xác nhận / thông báo của trình duyệt, m
 | 50 | Đếm lúc mất mạng, cửa hàng bán 4 hộp rồi máy mới gửi | So với tồn ở lúc đếm, không báo thừa 4 |
 | 51 | Kiểm soát nội bộ mở KSNB01, tab Phiếu kiểm kê <!-- [2026-12-30 02:37 PM kiennt] NT-KHO-020 — tab Phiếu kiểm kê (đóng góp) --> | Thấy mọi phiếu trong kỳ và từng dòng đếm (người, lúc, thiết bị, hai lượt đếm, hàng ngoài danh sách); lọc cửa hàng, xuất được; nhấp đúp xem ảnh và nhật ký, không có nút xử lý. Phiếu mình đang đếm không hiện số; quá 5.000 dòng thì báo bảng chưa đủ |
 | 52 | Mở KSNB01, lọc theo khu vực rồi theo nhóm hàng <!-- [2026-12-30 03:51 PM kiennt] NT-KHO-020 — màn đếm và KSNB01 theo ảnh thiết kế (đóng góp) --> | Ô chỉ số, biểu đồ cửa hàng, cảnh báo và mặt hàng lệch đổi theo bộ lọc. Khu vực lấy theo đơn vị cấp trên của cửa hàng. Lọc theo nhóm hàng thì KPI-06, KPI-08, KPI-10 để trống vì không tính được theo nhóm |
+| 53 | Mở KK02, chọn chi nhánh, chọn Người đếm cụ thể <!-- [2027-01-02 09:25 AM kiennt] NT-KHO-020 — người đếm theo HT12 (đóng góp) --> | Hiện mọi người đang có quyền đếm tại chi nhánh kèm vai trò, kể cả người chưa mở màn Đếm; không có người của chi nhánh khác, người không có quyền, tài khoản đã khoá. Chưa chọn chi nhánh thì nhắc "Chọn chi nhánh trước." |
+| 54 | Giao nhiệm vụ cho người không có (hoặc vừa mất) quyền đếm tại chi nhánh | Không giao, báo tên người đó ở ô Người đếm; người đã chọn mà mất quyền vẫn hiện kèm "không còn quyền đếm" để bỏ tích. Lưu nháp vẫn được |
+| 55 | Chọn người đếm lần hai không có quyền đếm tại chi nhánh | Không giao, báo ở ô Người đếm lần hai |
 
 ## 5. Kết quả
 
@@ -300,3 +303,4 @@ chi nhánh; không dùng hộp xác nhận / thông báo của trình duyệt, m
 | 30/12/2026 | Rà soát lô-gic, sửa 9 lỗi (ca 42–50): kiểm kê mù với người vừa lập vừa đếm; cảnh báo khi huỷ nhiệm vụ đã đếm lệch; đối chiếu biên bản KHO02 trước khi Hoàn thành; dòng thừa không là thất thoát; KPI-08; cảnh báo tháng lặp; người nhiều chi nhánh; tồn sổ của lần hai và của số gửi muộn; hàng đợi khi mất mạng. Migration `0002`, module 0.2.0 |
 | 30/12/2026 | KSNB01 thêm tab Phiếu kiểm kê: kiểm soát nội bộ xem lại mọi phiếu và số đếm của các cửa hàng (ca 51) |
 | 30/12/2026 | Màn đếm trên điện thoại và KSNB01 dựng lại theo ảnh thiết kế; KSNB01 thêm lọc khu vực, nhóm hàng (ca 52) |
+| 02/01/2027 | Ô Người đếm và người đếm lần hai lấy theo quyền HT12 thay cho danh sách người đã mở màn Đếm; kiểm lại quyền khi giao (ca 53–55). Module 0.5.0, không đổi bảng dữ liệu |

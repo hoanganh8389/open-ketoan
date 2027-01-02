@@ -21,6 +21,7 @@
  */
 import type { FastifyInstance } from 'fastify';
 import { sql } from 'kysely';
+import { z } from 'zod';
 import { requireAuthenticated, requirePermission, type AuthContext } from '@bizcity/platform/core/auth';
 import { ok } from '../../core/http.js';
 import { Errors } from '../../core/errors.js';
@@ -31,10 +32,10 @@ import { permissionFiles } from './permissions.js';
 import { vaiTroNen } from './tenant-role.service.js';
 import { allWorkflows } from './workflows.js';
 import './desks.js';
-import { documentPeople, type AccessFn } from './document-people.js';
+import { documentPeople, nguoiLamDuoc, type AccessFn } from './document-people.js';
 import { documentFlow } from './document-flow.js';
 // [2026-12-23 09:30 PM Nguyễn Văn Thủy] BL-25 — bàn làm việc theo vai: việc gom theo ghế, số của phạm vi, mẫu bàn, khối ẩn (đóng góp)
-import { mountActions } from '@bizcity/platform/core/actions';
+import { defineAction, mountActions, registerActions } from '@bizcity/platform/core/actions';
 import { banLamViecActions, banLamViecRoutes } from './ban-lam-viec.js';
 import { trinhDuyetActions } from './trinh-duyet.js'; // [2026-12-29 08:58 PM Johnny Chu - Chu Hoàng Anh] TRINH-DUYET (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 import { approvalFlowActions } from './approval-flow.js'; // [2026-12-30 02:06 PM Johnny Chu - Chu Hoàng Anh] APPROVAL-FLOW (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
@@ -100,10 +101,29 @@ export const accessFor: AccessFn = async (auth, userId) => {
   return accessOf(target, e.permissions, e.primaryRole, e.roles);
 };
 
+// [2027-01-02 09:25 AM kiennt] NT-KHO-020 — module hỏi "ai đang có quyền này ở chi nhánh này" (ô Người đếm của kiểm kê) (đóng góp)
+/**
+ * Action đọc nội bộ: module gọi chéo (ctx.actions.call) để dựng ô chọn người theo quyền HT12. KHÔNG mở HTTP / MCP / AI.
+ * Quyền chỉ cần đăng nhập vì người hỏi là module: module tự kiểm quyền và phạm vi chi nhánh của người gọi trước khi hỏi.
+ * Luật quyền dùng chung `nguoiLamDuoc`, không chép lại. Chỉ trả tên và vai trò, không trả email.
+ */
+export const permissionPeople = defineAction({
+  id: 'access.permission.people', title: 'Người đang có một quyền tại chi nhánh (module khác gọi)', tags: ['Phân quyền'],
+  permission: 'core:signed-in', effect: 'read', idempotency: 'none',
+  input: z.object({ permission: z.string().trim().min(3).max(120), branchCode: z.string().trim().min(1).max(32) }),
+  output: z.object({ items: z.array(z.object({ id: z.string(), name: z.string(), role: z.string() })) }),
+  expose: { mcp: false, ai: 'deny' },
+  handler: async (ctx, i) => {
+    const people = (await nguoiLamDuoc(ctx.legacyAuth, [i.permission], i.branchCode, accessFor)).get(i.permission) ?? [];
+    return { items: people.map((u) => ({ id: `user:${u.userId}`, name: u.name, role: u.vaiTro })) };
+  },
+});
+
 export async function permissionRoutes(app: FastifyInstance): Promise<void> {
   mountActions(app, banLamViecActions);
   mountActions(app, trinhDuyetActions);
   mountActions(app, approvalFlowActions);
+  registerActions([permissionPeople]);
   banLamViecRoutes(app);
   app.get('/api/v1/permissions/access', {
     preHandler: requirePermission('catalog:read'),

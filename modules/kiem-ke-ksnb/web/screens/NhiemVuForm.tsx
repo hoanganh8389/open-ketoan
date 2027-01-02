@@ -2,14 +2,15 @@
 // [2026-12-22 11:00 AM kiennt] NT-KHO-020 — lỗi ô dùng lớp o-loi-chu của khung (chữ đỏ) — trước đây field-error không có kiểu, hiện chữ đen (đóng góp)
 /**
  * KK02 Tạo / sửa nhiệm vụ kiểm kê (NT-KHO-020): chi nhánh, phân kho, loại, ngày kiểm, hạn; SKU đề xuất theo rủi ro (GĐ-03) hoặc thêm tay;
- * người đếm (người đã mở màn Đếm của chi nhánh). Lưu nháp hoặc Giao nhiệm vụ. Một SKU không nằm trong hai nhiệm vụ mở (MSG-KK-02).
+ * người đếm (người đang có quyền đếm tại chi nhánh theo HT12). Lưu nháp hoặc Giao nhiệm vụ. Một SKU không nằm trong hai nhiệm vụ mở (MSG-KK-02).
  */
 // [2026-12-19 10:57 AM kiennt] NT-KHO-020 — form KK02 tạo / giao nhiệm vụ (đóng góp)
 // [2026-12-23 08:32 AM kiennt] NT-KHO-020 — sửa ô nào thì chữ báo lỗi của ô đó mất ngay (đóng góp)
 // [2026-12-23 09:38 AM kiennt] NT-KHO-020 — giao cho cửa hàng (đếm ở máy bán, mặc định) hoặc chọn người đếm cụ thể (đóng góp)
+// [2027-01-02 09:25 AM kiennt] NT-KHO-020 — ô Người đếm theo quyền HT12; chưa chọn chi nhánh thì nhắc; người đã chọn mà mất quyền vẫn hiện để bỏ tích (đóng góp)
 import { useEffect, useState } from 'react';
 import { BranchPicker, DataGrid, ErrorBox, Field, Modal, NgayInput, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
-import { KIND, M, addDays, fieldErrors, moneyText, today, type FullTask, type Person, type TaskKind } from '../lib';
+import { KIND, M, addDays, fieldErrors, moneyText, today, type Counter, type FullTask, type Person, type TaskKind } from '../lib';
 
 type Pick = { sku: string; name: string; unit: string; outerUnit: string; outerRatio: number; risk: 'A' | 'B' | 'C'; reason: string; value?: number; lastCounted?: string | null };
 type Suggest = { items: (Pick & { due: boolean; value: number })[]; groups: { A: number; B: number; C: number }; busy: number; limit: number };
@@ -43,7 +44,7 @@ export function NhiemVuForm({ code, branchCode, onClose, onSaved }: { code: stri
     setCounters(t.counters); setToShop(!t.counters.length); setVersion(t.version);
     setPicks(f.lines.map((l) => ({ sku: l.sku, name: l.name, unit: l.baseUnit, outerUnit: l.outerUnit, outerRatio: l.outerRatio, risk: l.risk, reason: l.reason })));
   }, [cur.data]);
-  const people = useQuery({ queryKey: ['kk', 'nguoi-dem', branch], enabled: !!branch, queryFn: () => api.get<{ items: Person[] }>(`${M}/nguoi-dem`, { branchCode: branch }) });
+  const people = useQuery({ queryKey: ['kk', 'nguoi-dem', branch], enabled: !!branch, queryFn: () => api.get<{ items: Counter[] }>(`${M}/nguoi-dem`, { branchCode: branch }) });
   const msg = (f: string) => (errs[f] ? <div className="field-error o-loi-chu" role="alert">{errs[f]}</div> : null);
 
   const clearErr = (f: string) => setErrs(({ [f]: _bo, ...con }) => con);
@@ -76,6 +77,7 @@ export function NhiemVuForm({ code, branchCode, onClose, onSaved }: { code: stri
     setPicks((p) => (p.some((y) => y.sku === x.sku) ? p : [...p, { sku: x.sku, name: x.name, unit: x.unit, outerUnit: x.outerUnit, outerRatio: x.outerRatio, risk: 'C', reason: 'Chọn tay' }]));
     setSearch(''); setFound(null);
   };
+  const lostRight = people.data ? counters.filter((c) => !people.data!.items.some((p) => p.id === c.id)) : [];
   const toggle = (p: Person) => { clearErr('counters'); setCounters((cs) => (cs.some((c) => c.id === p.id) ? cs.filter((c) => c.id !== p.id) : [...cs, p])); };
 
   const save = async (assign: boolean) => {
@@ -136,12 +138,18 @@ export function NhiemVuForm({ code, branchCode, onClose, onSaved }: { code: stri
             <label className="checkbox"><input type="radio" name="kk-giao-cho" checked={!toShop} onChange={() => setToShop(false)} /> Người đếm cụ thể</label>
           </div>
         </Field>
-        {!toShop && <Field label="Người đếm" full hint="Người đã mở màn Đếm kiểm kê của chi nhánh (quyền đếm). Chưa thấy tên: nhờ người đó mở màn Đếm một lần.">
+        {!toShop && <Field label="Người đếm" full hint="Người đang có quyền Kiểm kê — đếm tại chi nhánh. Chưa thấy tên: nhờ quản trị gán quyền ở HT12.">
           <div className="row" style={{ flexWrap: 'wrap', gap: 12 }}>
             {(people.data?.items ?? []).map((p) => (
-              <label key={p.id} className="checkbox"><input type="checkbox" checked={counters.some((c) => c.id === p.id)} onChange={() => toggle(p)} /> {p.name}</label>
+              <label key={p.id} className="checkbox"><input type="checkbox" checked={counters.some((c) => c.id === p.id)} onChange={() => toggle({ id: p.id, name: p.name })} /> {p.name} <span className="muted">({p.role})</span></label>
             ))}
-            {people.data && !people.data.items.length && <span className="muted">Chưa có người đếm nào của chi nhánh này.</span>}
+            {lostRight.map((p) => (
+              <label key={p.id} className="checkbox"><input type="checkbox" checked onChange={() => toggle(p)} /> {p.name} <span className="badge badge-warn">không còn quyền đếm</span></label>
+            ))}
+            {!branch && <span className="muted">Chọn chi nhánh trước.</span>}
+            {people.isLoading && <span className="muted">Đang tải…</span>}
+            {people.error && <span className="field-error o-loi-chu" role="alert">{errorText(people.error)}</span>}
+            {people.data && !people.data.items.length && <span className="muted">Chưa ai có quyền đếm tại chi nhánh này. Gán ở HT12.</span>}
           </div>
           {msg('counters')}
         </Field>}

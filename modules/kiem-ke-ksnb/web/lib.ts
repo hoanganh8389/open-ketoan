@@ -21,6 +21,8 @@ export type AlertStatus = 'moi' | 'dang-xac-minh' | 'cho-giai-trinh' | 'da-ket-l
 export type AlertKind = 'kk-vuot-nguong' | 'nghi-that-thoat' | 'can-han' | 'huy-kiem-ke' | 'thu-cong';
 export type Conclusion = 'vi-pham' | 'khong-vi-pham' | 'loi-quy-trinh';
 export type Person = { id: string; name: string };
+// [2027-01-02 09:25 AM kiennt] NT-KHO-020 — người có quyền đếm tại chi nhánh, kèm vai trò ở HT12 (đóng góp)
+export type Counter = Person & { role: string };
 
 export const TASK: Record<TaskStatus, string> = {
   nhap: 'Nháp', 'da-giao': 'Đã giao', 'dang-dem': 'Đang đếm', 'cho-dem-2': 'Chờ đếm lần hai', 'cho-chot': 'Chờ chốt', 'da-chot': 'Đã chốt',

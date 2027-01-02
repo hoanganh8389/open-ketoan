@@ -127,6 +127,23 @@
       "hint": "Nhờ người có quyền lập kiểm kê",
       "test": "apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts#403",
       "basis": "Q-CHUNG-01"
+    },
+    {
+      "id": "KK02-06",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Giao cho người không có quyền đếm tại chi nhánh (KK_COUNTER_RIGHT)",
+      "target": {
+        "kind": "field",
+        "path": "counters"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Chọn người khác, hoặc gán quyền đếm ở HT12",
+      "test": "apps/api/test/nt-kho-020-kiem-ke-ksnb.test.ts#KK_COUNTER_RIGHT",
+      "basis": "Q-CHUNG-06 (ca 54)"
     }
   ]
 }
