@@ -56,6 +56,11 @@ describe('BL-27 — phiếu chuyển kho trong khung chứng từ chung', () => 
     expect(h).toContain('Đơn <span class="th-dong-cuoi">giá');
     expect(h).toContain('Thành <span class="th-dong-cuoi">tiền');
   });
+  it('Xuất VAT theo mã, không can thiệp: mã thường tích sẵn, mã đuôi Z không tích; không có ô bấm được', () => {
+    const h = ve(phieu({ lines: [{ lineKey: 'a', sku: 'SUA27', name: 'Sữa', unit: 'hộp', qty: 5 }, { lineKey: 'b', sku: 'SUA27Z', name: 'Sữa Z', unit: 'hộp', qty: 1 }] }), {});
+    const o = [...h.matchAll(/role="checkbox" aria-checked="(true|false)" aria-disabled="true"/g)].map((m) => m[1]);
+    expect(o).toEqual(['true', 'false']);
+  });
   it('đã nhận, thực nhận lệch: nút Tiện ích tô vàng (gợi ý lập phiếu chuyển bù); đã lập bù thì không vàng', () => {
     const daNhan = phieu({ status: 'received', lines: [{ lineKey: 'a', sku: 'SUA27', name: 'Sữa', unit: 'hộp', qty: 5, receivedQty: 5, actualQty: 3 }],
       goiYBu: { thieu: [{ lineKey: 'a', sku: 'SUA27', qty: 2 }], thua: [], daLap: [], dung: true } });

@@ -26,3 +26,6 @@
 }
 /* [2027-01-02 03:00 PM Nguyễn Văn Thủy] CK-2DAU — Tiện ích tô vàng khi có gợi ý lập phiếu chuyển bù (đóng góp) */
 .kcc-chan .ck-tien-ich-vang .btn, .ck-tien-ich-vang .btn.btn-sm { background: #fef0c7 !important; border-color: #fdb022 !important; color: #93370d !important; font-weight: 600; }
+/* [2027-01-02 04:50 PM Nguyễn Văn Thủy] CK-2DAU — ô Xuất VAT cố định (theo mã, không bấm được): mã thường có dấu tích, mã Z trống (đóng góp) */
+.ck-vat { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border: 1px solid #98a2b3; border-radius: 3px; background: #f2f4f7; font-size: 11px; line-height: 1; color: #fff; cursor: not-allowed; vertical-align: middle; }
+.ck-vat.ck-vat-co { background: #667085; border-color: #667085; }
