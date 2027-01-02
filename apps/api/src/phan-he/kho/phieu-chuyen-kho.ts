@@ -39,7 +39,7 @@
  *   POST /…/:id/adjust-approve {einvoiceReplacement?}  duyệt điều chỉnh   POST /…/:id/adjust-cancel  huỷ điều chỉnh
  *   PUT  /…/:id/einvoice {no, serial, date}  ghi số phiếu xuất kho kiêm vận chuyển nội bộ điện tử đã phát hành
  *   POST /api/v1/kho/transfers/:id/return {docDate, lines}  lập phiếu trả nháp cho hàng ĐÃ NHẬN gửi lại (PHASE-048 W4a)
- *   POST /api/v1/kho/transfers/:id/settle {date, note, lines[{lineKey, qty, cause, purposeCode?}]}  biên bản chênh lệch (PHASE-048 W4b)
+ *   POST /api/v1/kho/transfers/:id/goi-y-bu {docDate?}  lập phiếu chuyển bù thiếu / thừa theo thực nhận (CK-2DAU)
  */
 import { createHash } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
@@ -958,17 +958,6 @@ const TEN_NGUYEN_NHAN: Record<(typeof SETTLE_CAUSES)[number], string> = {
 /** Nguyên nhân mà hàng không rời kho xuất: ghi bằng phiên bản mới của đầu xuất. Các nguyên nhân còn lại: nhận vào kho nhận rồi điều chỉnh giảm. */
 const VE_KHO_XUAT = new Set<string>(['sender_short', 'returned']);
 
-export const settleSchema = z.object({
-  date: day,
-  note: z.string().trim().min(5, 'Ghi rõ nội dung biên bản (ít nhất 5 ký tự)').max(500),
-  lines: z.array(z.object({
-    lineKey: z.string().min(1).max(64),
-    qty: z.number().finite().positive('Số lập biên bản phải lớn hơn 0'),
-    cause: z.enum(SETTLE_CAUSES),
-    purposeCode: z.string().trim().max(32).optional().transform((x) => x || undefined),
-  })).min(1, 'Biên bản chưa có dòng').max(2000),
-});
-
 /** Đầu xuất theo số xuất trừ phần biên bản "bên xuất giao thiếu / hàng quay về" của các lần `ds` (phiên bản mới của đầu xuất). */
 async function postOutTheoBienBan(trx: Db, auth: AuthContext, r: Row, ds: readonly Receipt[]) {
   const tru = new Map<string, number>();
@@ -983,93 +972,6 @@ async function postOutTheoBienBan(trx: Db, auth: AuthContext, r: Row, ds: readon
   }
 }
 
-/**
- * [2026-12-19 05:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4b (D048-8 = A1, 17 §2.4): biên bản chênh lệch cho phần còn chờ. Số mỗi dòng ≤ số còn chờ (xuất − đã nhận − đã lập biên bản).
- * Ba nguyên nhân "mất / quy trách nhiệm / hao hụt" bắt buộc Mục đích xuất chiều giảm (`stock_purposes`) — TK đối ứng do kế toán khai ở đó.
- */
-export async function settleTransfer(trx: Db, auth: AuthContext, id: string, input: z.infer<typeof settleSchema>) {
-  const cur = await load(trx, auth.tenantId, id, true);
-  if (cur.status !== 'shipped' && cur.status !== 'receiving') {
-    throw Errors.conflict(cur.status === 'received' ? 'Phiếu không còn số chờ (đã nhận / đã lập biên bản đủ)' : 'Chỉ lập biên bản cho phiếu đã xuất, đang chờ nhận');
-  }
-  if (cur.adjust) throw Errors.conflict('Phiếu đang điều chỉnh: chờ duyệt hoặc huỷ điều chỉnh trước');
-  const ds = dsLan(cur);
-  const cuoi = ds[ds.length - 1];
-  if (input.date < cur.doc_date) throw Errors.validation(`Ngày biên bản (${input.date}) không được trước ngày xuất (${cur.doc_date})`);
-  if (cuoi && input.date < cuoi.date) throw Errors.validation(`Ngày biên bản (${input.date}) không được trước lần nhận / biên bản trước (${cuoi.date})`);
-  const xuLy = soDaXuLy(cur);
-  const tong = new Map<string, number>();
-  for (const l of input.lines) {
-    const g = cur.lines.find((x) => x.lineKey === l.lineKey);
-    if (!g) throw Errors.validation(`Dòng ${l.lineKey} không có trong phiếu ${cur.doc_no}`);
-    if (!VE_KHO_XUAT.has(l.cause) && !l.purposeCode) throw Errors.validation(`Dòng ${g.sku}: nguyên nhân "${TEN_NGUYEN_NHAN[l.cause]}" cần chọn Mục đích xuất (kế toán khai tài khoản đối ứng ở đó)`);
-    tong.set(l.lineKey, round4((tong.get(l.lineKey) ?? 0) + l.qty));
-  }
-  for (const [k, q] of tong) {
-    const g = cur.lines.find((x) => x.lineKey === k)!;
-    const con = round4(g.qty - (xuLy.get(k) ?? 0));
-    if (q > con + 1e-9) throw Errors.validation(`Dòng ${g.sku}: số lập biên bản (${q}) lớn hơn số còn chờ (${Math.max(0, con)})`);
-  }
-  const codes = [...new Set(input.lines.map((l) => l.purposeCode).filter((x): x is string => Boolean(x)))];
-  if (codes.length) {
-    const have = new Set((await sql<{ code: string }>`SELECT code FROM stock_purposes WHERE tenant_id = ${auth.tenantId} AND code = ANY(${codes}::text[])
-        AND is_active AND direction IN ('decrease', 'both')`.execute(trx)).rows.map((r) => r.code));
-    const thieu = codes.filter((c) => !have.has(c));
-    if (thieu.length) throw Errors.validation(`Mục đích xuất ${thieu.join(', ')} không có, đã ngừng dùng hoặc không phải chiều giảm`);
-  }
-  const n = ds.length + 1;
-  const bb = `erp:ck:${cur.id}:bb:${n}`;
-  const lan: Receipt = { n, kind: 'settle', docKeys: [], date: input.date, by: auth.actorName || auth.actor, at: new Date().toISOString(), note: input.note,
-    lines: input.lines.map((l) => ({ lineKey: l.lineKey, qty: round4(l.qty), cause: l.cause, ...(l.purposeCode ? { purposeCode: l.purposeCode } : {}) })) };
-  if (lan.lines.some((l) => VE_KHO_XUAT.has(l.cause!))) await postOutTheoBienBan(trx, auth, cur, [...ds, lan]);
-  const mat = lan.lines.filter((l) => !VE_KHO_XUAT.has(l.cause!));
-  if (mat.length) {
-    const qty = new Map<string, number>();
-    for (const l of mat) qty.set(l.lineKey, round4((qty.get(l.lineKey) ?? 0) + l.qty));
-    const nhan = await postNhan(trx, auth, cur, bb, input.date, `Biên bản chênh lệch ${n} phiếu ${cur.doc_no}: ${input.note}`, qty, soDaXuLy(cur, true));
-    lan.docKeys.push(bb);
-    // Lô của phần đã ghi nhận, theo dòng gốc (khoá dòng nhận dạng <dòng gốc>.<k> hoặc chính dòng gốc khi dòng ghi lô).
-    const conLo = new Map<string, NhanLine[]>();
-    for (const x of nhan) {
-      const goc = cur.lines.some((l) => l.lineKey === x.lineKey) ? x.lineKey : x.lineKey.slice(0, x.lineKey.lastIndexOf('.'));
-      conLo.set(goc, [...(conLo.get(goc) ?? []), { ...x }]);
-    }
-    const theoMucDich = new Map<string, typeof mat>();
-    for (const l of mat) theoMucDich.set(l.purposeCode!, [...(theoMucDich.get(l.purposeCode!) ?? []), l]);
-    let k = 0;
-    for (const [pc, ls] of theoMucDich) {
-      k += 1;
-      const xKey = k === 1 ? `${bb}:x` : `${bb}:x${k}`;
-      const lines: Record<string, unknown>[] = [];
-      for (const l of ls) {
-        let left = l.qty;
-        for (const lo of conLo.get(l.lineKey) ?? []) {
-          const take = round4(Math.min(left, lo.qty));
-          if (take <= 0) continue;
-          lo.qty = round4(lo.qty - take);
-          left = round4(left - take);
-          lines.push({ lineKey: `${lo.lineKey}.${pc}`, sku: lo.sku, name: lo.name, unit: lo.unit, qty: take, amount: 0, warehouseCode: cur.to_warehouse || undefined,
-            ...(lo.lotNo ? { lotNo: lo.lotNo } : {}), ...(lo.expDate ? { expDate: lo.expDate } : {}), ...(lo.isGift ? { isGift: true } : {}) });
-          if (left <= 0) break;
-        }
-      }
-      await ingest(trx, auth, {
-        docType: 'stock_adjustment', direction: 'decrease', purposeCode: pc, docKey: xKey, version: await nextVersion(trx, auth.tenantId, xKey),
-        branchCode: cur.to_branch_code, docNo: `${cur.doc_no}-BB${n}${k === 1 ? '' : `.${k}`}`, docDate: input.date, sourceSystem: 'erp',
-        sourceRef: { type: 'stock_transfer', id: cur.id, label: cur.doc_no }, extra: { settleOf: `erp:ck:${cur.id}` },
-        description: `Biên bản chênh lệch ${n} phiếu chuyển kho ${cur.doc_no}: ${input.note}`,
-        lines, totals: { total: 0 },
-      });
-      lan.docKeys.push(xKey);
-    }
-  }
-  await ghiLan(trx, auth, cur, [...ds, lan]);
-  const item: HistoryItem = { kind: 'chenh_lech', reason: input.note, by: lan.by, at: lan.at,
-    changes: lan.lines.map((l) => `${cur.lines.find((x) => x.lineKey === l.lineKey)!.sku}: ${l.qty} — ${TEN_NGUYEN_NHAN[l.cause as (typeof SETTLE_CAUSES)[number]]}${l.purposeCode ? ` (mục đích ${l.purposeCode})` : ''}`) };
-  await touch(trx, auth, id, { adjustments: [...(cur.adjustments ?? []), item] });
-  await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'stock_transfer.settle', objectType: 'stock_transfer', objectId: id, after: { docNo: cur.doc_no, n, docKeys: lan.docKeys, date: lan.date, lines: lan.lines } });
-  return getTransfer(trx, auth.tenantId, id, auth.actor);
-}
 
 /** [2026-12-10 kiennt] NT-KHO-014 — bỏ nhận / huỷ phiếu gốc: phiếu trả còn nháp huỷ theo; đã duyệt xuất thì chặn (đóng góp) */
 async function huyPhieuTraNhap(trx: Db, auth: AuthContext, cur: Row, why: string) {
@@ -1423,15 +1325,6 @@ export const transferActions: AnyActionDef[] = [
       await workspaceWhere(ctx, perm('kho:transfer-receive'), { branch: 'branch_id' });
       return goiYBuTransfer(ctx.data.tx, ctx.legacyAuth, String(i.id), i.docDate);
     },
-  }),
-  // [2026-12-19 05:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4b: biên bản chênh lệch (ghi đầu xuất mới / sự việc nhận + điều chỉnh giảm)
-  defineAction({
-    id: 'kho.transfer.settle', title: 'Lập biên bản chênh lệch cho phần chờ nhận (năm nguyên nhân)', tags,
-    get permission() { return perm('kho:transfer-receive'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural', errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'PERIOD_LOCKED'],
-    input: settleSchema.merge(idParamSchema), output: anyOut,
-    expose: { http: { method: 'POST', path: '/api/v1/kho/transfers/:id/settle' }, mcp: false, ai: 'deny' },
-    evidence: { objectType: 'stock_transfer', objectId: (i) => String(i.id) },
-    handler: (ctx, i) => { const { id, ...body } = i; return settleTransfer(ctx.data.tx, ctx.legacyAuth, String(id), body); },
   }),
   defineAction({
     id: 'kho.transfer.unreceive', title: 'Bỏ xác nhận nhận (huỷ đầu nhập)', tags,

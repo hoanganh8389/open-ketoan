@@ -105,15 +105,6 @@ describe('KHO01 — phạm vi chi nhánh theo phía của bản ghi (công tắc
     expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBeLessThan(300);
   });
 
-  // [2026-12-19 09:04 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-28: biên bản chênh lệch (settle, PHASE-048 W4b) là việc của bên nhận (đích)
-  it('H9 settle: Bình (PT) + header PT lập biên bản thay → 403; Lan (SD) lập biên bản phần chờ nhận được', async () => {
-    const a = await phieu(18);
-    const bb = { date: D(19), note: 'Biên bản giao thiếu (thử)', lines: [{ lineKey: 'a', qty: 1, cause: 'sender_short' }] };
-    expect((await as('binh', 'POST', `/api/v1/kho/transfers/${a.id}/settle`, bb, 'PT')).status).toBe(403);
-    const r = await as('lan', 'POST', `/api/v1/kho/transfers/${a.id}/settle`, bb, 'SD');
-    expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBeLessThan(300);
-  });
-
   // [2026-12-19 10:54 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-29: đọc phiếu theo mã — làm việc ở MỘT trong hai phía là đọc được (hộp Nhận hàng, Biên bản, In đều đọc theo mã trước)
   it('H10 đọc theo mã: bên nhận và bên xuất đều mở được phiếu; người ở chi nhánh thứ ba → 403, kể cả khi đổi header', async () => {
     const a = await phieu(20);

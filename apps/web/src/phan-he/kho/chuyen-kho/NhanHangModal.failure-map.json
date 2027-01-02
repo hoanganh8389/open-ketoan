@@ -84,7 +84,7 @@
     {
       "id": "Q-KHO-06",
       "ask": "Kiểm kê lệch?",
-      "answer": "Không áp: lệch khi nhận đi biên bản chênh lệch (BienBanModal)."
+      "answer": "Không áp: lệch khi nhận thì lập phiếu chuyển bù (Tiện ích › Lập phiếu chuyển bù), không lập biên bản."
     }
   ],
   "rows": [
