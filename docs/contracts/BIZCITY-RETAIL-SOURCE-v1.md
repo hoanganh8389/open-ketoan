@@ -2,7 +2,7 @@
 <!-- [2026-12-31 04:56 PM Johnny Chu - Chu Hoàng Anh] NGUON-BAN-HANG — hợp đồng đề xuất cho mọi ứng dụng bán hàng (chủ chốt 2026-12-31: chuẩn hoá contract và API cho ứng dụng tương lai) -->
 
 <!-- [2027-01-01 10:42 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — 1.1.0-draft: nguồn không quầy (Open CRM), bảng kê theo kênh, hỏi trạng thái phễu; đề xuất, chưa có mã -->
-> **Phiên bản:** 1.1.0-draft · 2027-01-01 · **Trạng thái:** Đề xuất, **chưa có mã** · [Khuôn máy kiểm](BIZCITY-RETAIL-SOURCE-v1.schema.json)
+> **Phiên bản:** 1.1.0-draft · 2027-01-01 · **Trạng thái:** Đề xuất; **đã có mã: cổng, bật / tắt và hỏi phễu cho `cake`** (§7.1), chỉ bật được ở bản thử; phần còn lại chưa có mã <!-- [2027-01-02 05:51 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — đợt 2 có mã --> · [Khuôn máy kiểm](BIZCITY-RETAIL-SOURCE-v1.schema.json)
 > **Bên dùng:** Kiot, OpenPOS, Open CRM, POS khác, web bán hàng, sàn. Open CRM và CRM khác xem §7.
 > **Phân tích và thứ tự làm:** [06 · Nguồn bán hàng](../framework/06-NGUON-BAN-HANG.md)
 
@@ -180,7 +180,7 @@ Trả về theo từng dòng, dòng sai không chặn dòng khác:
 | `GET /api/v1/documents?sourceSystem=<app>&from=&to=` | Đối chiếu | Có |
 | `POST` lên đường `retail/facts` | Gửi quầy, ca, bảng kê | Đề xuất |
 | `GET` trên đường `retail/sources` | Danh sách nguồn, mức, tính năng cho bộ lọc | Đề xuất |
-| `GET` trên đường `retail/sources/<nguồn>` | Hỏi phễu đang áp cho nguồn nào, giữ loại nào, chi nhánh nào, từ ngày nào (§7.1) | Đề xuất |
+| `GET /api/v1/retail/sources/:source` | Hỏi phễu đang áp cho nguồn nào, giữ loại nào, chi nhánh nào, từ ngày nào (§7.1) | Có |
 | `GET` trên đường `retail/days` | Trạng thái ngày của cửa hàng | Đề xuất |
 | `bizcity.ledger.entry.posted`, `.reversed` | Biết đã ghi sổ, đã đảo | Có |
 | `bizcity.ledger.event.failed` | Biết định khoản lỗi | Đã đặt tên, chưa phát |
@@ -190,7 +190,7 @@ Trả về theo từng dòng, dòng sai không chặn dòng khác:
 
 ### 7.1. Open CRM là nguồn bán không quầy
 
-Chủ dự án quyết 2027-01-01; thay câu cũ "CRM không đăng ký hợp đồng này". **Kernel đã nhận ra nguồn và từ chối khi chưa bật (409, `details.retailSource.code = RETAIL_SOURCE_NOT_ACTIVE`); chưa có cách bật, chưa có API trạng thái và bảng kê.** <!-- [2027-01-02 01:42 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — đợt 1 có mã --> [Chốt thiết kế](../dac-ta-nghiep-vu/van-hanh-chuoi/NGUON-CRM-STORE-DAY.md).
+Chủ dự án quyết 2027-01-01; thay câu cũ "CRM không đăng ký hợp đồng này". **Kernel đã nhận ra nguồn và từ chối khi chưa bật (409, `details.retailSource.code = RETAIL_SOURCE_NOT_ACTIVE`); có API bật / tắt theo chi nhánh và API trạng thái; chưa có bảng kê. Sổ thật chưa bật được tới khi có bước xác định khách.** <!-- [2027-01-02 01:42 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — đợt 1 có mã --> <!-- [2027-01-02 05:51 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — đợt 2 có mã --> [Chốt thiết kế](../dac-ta-nghiep-vu/van-hanh-chuoi/NGUON-CRM-STORE-DAY.md).
 
 | | |
 |---|---|
@@ -219,11 +219,17 @@ Trả lời của phễu:
   "branches": ["CN01"],
   "since": "2027-01-05",
   "windows": [{ "branchCode": "CN01", "from": "2027-01-05", "until": null }],
-  "reason": null
+  "reason": null,
+  "reasonDetail": null
 }
 ```
 
-`funnel`: `active` · `closing` (đã hẹn ngày tắt) · `off`. Chỉ `active` mới gửi chứng từ mới.
+`funnel`: `active` · `closing` (đã hẹn ngày tắt, còn ngày phải đóng) · `off`. Chỉ `active` mới gửi chứng từ mới. Ngoài `active`, `reason` là mã (`RETAIL_SOURCE_CLOSING` · `_OFF` · `_CONFIG_BROKEN` · `_TRIAL_ONLY` · `_UNKNOWN`), `reasonDetail` có `message`, `hint`, `help_code`.
+
+| Luật | |
+|---|---|
+| RS-19 | Chứng từ có ngày nằm trong một khoảng đã bật vẫn được nhận và giữ chờ sau khi nguồn tắt. Bên gửi dùng `windows` để biết, kể cả khi `funnel` là `closing` hay `off` |
+| RS-20 | Chuyển nguồn sang sổ khác áp từ ngày hôm sau: sổ cũ có ngày cuối, sổ mới bắt đầu sau ngày đó. Bên gửi chọn sổ theo `docDate`, không theo lúc gửi |
 
 ### 7.2. CRM khác, và đơn giao cho nơi khác thực hiện
 
@@ -241,5 +247,6 @@ Bộ kiểm theo mức ở [06 · Nguồn bán hàng §7](../framework/06-NGUON-
 
 ## 9. Lịch sử
 
-- **1.1.0-draft (2027-01-01):** đề xuất, chưa có mã. Nguồn không quầy ở mức 3; bảng kê theo kênh; RS-13…18; Open CRM là nguồn bán (§7.1). Nguồn có quầy không phải sửa gì.
+- **1.1.0-draft, bổ sung 2027-01-02:** đường hỏi phễu có mã; thêm `reasonDetail`, mã `reason`, RS-19, RS-20. Chỉ thêm trường, bên đã đọc khuôn cũ không phải sửa.
+- **1.1.0-draft (2027-01-01):** đề xuất. Nguồn không quầy ở mức 3; bảng kê theo kênh; RS-13…18; Open CRM là nguồn bán (§7.1). Nguồn có quầy không phải sửa gì.
 - **1.0.0-draft (2026-12-31):** bản đề xuất đầu.

@@ -86,9 +86,9 @@
 
 | | |
 |---|---|
-| Ngày chạy | Chưa chạy, chưa có mã |
+| Ngày chạy | Chưa chạy. Mã có đợt 1, 2 (giữ chờ, bật / tắt, hỏi phễu); đóng ngày theo bảng kê và chọn khách chưa có |
 | Bản code (commit) | |
-| Test tự động | Sẽ viết, chưa có: CRM-01…14 ở tài liệu thiết kế §14 |
+| Test tự động | `apps/api/test/nguon-crm-*.test.ts` cho phần đợt 1, 2; CRM-03, 10, 11, 12 chưa viết |
 | Tiêu chí lên mức | không đổi mức |
 
 ## 8. Biên bản nghiệm thu
@@ -101,4 +101,5 @@
 | Ngày | Thay đổi |
 |---|---|
 | 01/01/2027 | Tạo phiếu nháp. Chờ trả lời Q-CRM-1, Q-CRM-2 |
+| 02/01/2027 | Có API bật / tắt và hỏi phễu (bước 2 của phần Khai báo trước, ca lệch 7, 8, 11); chỉ bật được ở bản thử |
 | 02/01/2027 | Chủ dự án chốt: ngày của Open CRM đóng riêng; khách mới không trùng ai thì tự tạo lúc ghi sổ |

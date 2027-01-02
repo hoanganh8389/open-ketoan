@@ -21,9 +21,11 @@ import { phanBoChiPhiRoutes } from './phan-bo-chi-phi.js';
 import { vonNoiBoRoutes } from './von-noi-bo.js';
 // [2026-12-24 02:40 PM Johnny Chu - Chu Hoàng Anh] BL-30 — API Store Day (đóng ngày, chuyển sổ); một dòng, xin nhường tạm (BL-30-CONG-GHI-SO §9)
 import { storeDayRoutes } from './dong-ngay/routes.js';
+// [2027-01-02 05:40 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — API nguồn bán không quầy (bật, tắt, hỏi phễu) và hàm đọc khoảng ngày cho cổng ghi sổ
+import { retailSourceRoutes } from './nguon-ban/routes.js';
 
 export const keToan: ApiModule = {
   key: 'ke-toan', label: 'Kế toán',
-  routes: [...LEDGER, voucherRoutes, closingRoutes, debtConfirmationRoutes, dimensionReportRoutes, planningRoutes, hangShopRoutes, phanBoChiPhiRoutes, vonNoiBoRoutes, storeDayRoutes],
+  routes: [...LEDGER, voucherRoutes, closingRoutes, debtConfirmationRoutes, dimensionReportRoutes, planningRoutes, hangShopRoutes, phanBoChiPhiRoutes, vonNoiBoRoutes, storeDayRoutes, retailSourceRoutes],
   includes: ['kho', 'ban-hang', 'tai-san', 'thue', 'quy'],
 };
