@@ -127,7 +127,7 @@ Ba điểm dưới đây chủ dự án **đã duyệt, chưa có mã**. Mã câ
 ### Nguồn bán không quầy (Open CRM), đề xuất 01/01/2027
 
 <!-- [2027-01-01 10:42 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — chính sách ngày cho Open CRM; đề xuất, có hiệu lực khi chủ dự án gộp PR; chưa có mã -->
-Chủ dự án đã quyết: đơn Open CRM đi thẳng sang Kế toán, **qua phễu trước khi ghi sổ**. Bảng dưới là cách áp quyết định đó, **chờ chủ gộp, chưa có mã**. Chỉ áp cho nguồn `cake`; dòng 1–18 giữ nguyên cho POS và Kiot. Chi tiết và ví dụ số: [NGUON-CRM-STORE-DAY](NGUON-CRM-STORE-DAY.md).
+Chủ dự án đã quyết: đơn Open CRM đi thẳng sang Kế toán, **qua phễu trước khi ghi sổ**. Bảng dưới là cách áp quyết định đó. <!-- [2027-01-02 01:42 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — đợt 1 có mã --> Dòng 19, 20, 21, 24 có mã ở Kernel và **chưa bật cho sổ nào**; dòng 22, 23, 25 chưa có mã. Chỉ áp cho nguồn `cake`; dòng 1–18 giữ nguyên cho POS và Kiot. Chi tiết và ví dụ số: [NGUON-CRM-STORE-DAY](NGUON-CRM-STORE-DAY.md).
 
 | # | Điểm | Đề xuất cho Open CRM | Khác quầy |
 |---|---|---|---|
