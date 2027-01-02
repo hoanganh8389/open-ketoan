@@ -93,7 +93,7 @@ export const traSkuGet = defineAction({
 });
 
 export const nguoiDemList = defineAction({
-  id: 'kiem-ke-ksnb.nguoi-dem.list', title: 'Người đếm của chi nhánh', tags,
+  id: 'kiem-ke-ksnb.nguoi-dem.list', title: 'Người có quyền đếm tại chi nhánh (HT12)', tags,
   permission: 'kiem-ke-ksnb:count-task-manage', effect: 'read', idempotency: 'none', errors: ['FORBIDDEN'],
   input: z.object({ branchCode: z.string().trim().min(1).max(32) }), output: out,
   expose: { http: { method: 'GET', path: '/nguoi-dem' }, mcp: false, ai: 'deny' },

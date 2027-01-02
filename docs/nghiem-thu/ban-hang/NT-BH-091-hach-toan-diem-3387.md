@@ -7,7 +7,7 @@
 | Màn hình | BH19 Tích điểm (cài đặt giá trị điểm); ACC41 Quy tắc hạch toán (lý do); máy bán |
 | Bộ phận yêu cầu | Kế toán TGS (04/12/2026) |
 | Ngày tạo | 04/12/2026 |
-| Trạng thái | **Đã chốt mặc định** (Khánh, 04/12/2026 — kế toán xem lại §5) · **chờ** chủ dự án duyệt §4 (đổi thuế / hoá đơn, mô hình P-0) trước khi giữ chỗ code |
+| Trạng thái | **Đã chốt mặc định** (Khánh, 04/12/2026 — kế toán xem lại §5) · chủ dự án **duyệt** hướng ở §4 ngày 01/01/2027, chưa có mã; kế toán chưa ký §5 |
 | Trụ cột / tiêu chí | không |
 
 ## 1. Kế toán đã chốt (04/12/2026)
@@ -44,6 +44,16 @@ Thay cho cách tạm NT-BH-060 (Nợ 5211 / Có 511, lý do `POS-VOUCHER-DIEM`).
 
 - **Mô hình một cửa hàng một sổ (P-0)**: khách tích ở cửa hàng A, dùng ở cửa hàng B → 3387 nằm ở sổ A, cấn trừ ở sổ B. Với một sổ nhiều chi nhánh thì không sao. Cần chủ dự án chốt cách chuyển giữa hai sổ.
 - Đổi voucher đổi điểm từ giảm giá sang thanh toán làm **đổi thuế và hoá đơn** của đơn có voucher điểm (thuế tính trên giá đủ).
+
+### Chủ dự án duyệt 01/01/2027 (chưa có mã)
+
+<!-- [2027-01-01 05:44 PM Johnny Chu - Chu Hoàng Anh] OSFL-D — ghi quyết định của chủ dự án về voucher đổi điểm (open-kiot ADR-0013, GIA-Q5) -->
+- **Voucher đổi điểm là hình thức thanh toán.** Doanh thu, thuế và hoá đơn tính trên giá đủ, theo §3. Voucher cửa hàng phát vẫn là giảm giá.
+- **Điểm chỉ dùng trong cùng một sổ.** Dùng khác sổ thì chờ kế toán có bút toán đối trừ. Câu P-0 ở trên vì vậy không còn chặn 091a, 091b trong phạm vi một sổ.
+- Phần "chủ dự án duyệt" ở cột Chặn bởi của §6 đã xong. 091a và 091b vẫn phải lên **cùng lúc**.
+- Phần kế toán xem lại ở §5 **chưa có chữ ký**. Đây là chính sách của dự án, không phải xác nhận đúng luật thuế.
+
+Nguồn: [open-kiot ADR-0013](https://github.com/hoanganh8389/open-kiot/blob/main/docs/adr/ADR-0013-gia-goc-truoc-thue.md).
 
 ## 5. Mặc định Khánh chốt (kế toán bận, xem lại khi rảnh)
 <!-- [2026-12-04 05:40 PM khanhtd] NGHIEM-THU — chốt mặc định 4 câu còn treo, chia đợt, ghi việc chặn (đóng góp) -->

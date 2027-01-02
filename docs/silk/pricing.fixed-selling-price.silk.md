@@ -3,14 +3,14 @@ silk: bizcity_silk_thread@1
 id: pricing.fixed-selling-price
 title: Giá bán cố định theo giá mua NCC hoặc giá vốn và tỷ lệ lãi (TU-DONG)
 intent: Khai tỷ lệ lãi ở mặt hàng, phần mềm tự tính giá bán cố định gồm thuế cho từng đơn vị tính từ giá mua NCC cao nhất (chưa có thì giá vốn) và ghi vào bảng giá tự động; một giá toàn quốc hoặc mỗi chi nhánh một bảng.
-keywords: [giá bán, giá bán cố định, bảng giá, tỷ lệ lãi, giá vốn, làm tròn, CO-DINH, TU-DONG, DM10, DM14, selling price, markup, price list, giá mua NCC, MH38, theo chi nhánh, TU-DONG-<chi nhánh>, NT-DM-028]
-version: 0.3.0
+keywords: [giá trước thuế, giá gốc trước thuế, giá niêm yết, price before tax, giá bán, giá bán cố định, bảng giá, tỷ lệ lãi, giá vốn, làm tròn, CO-DINH, TU-DONG, DM10, DM14, selling price, markup, price list, giá mua NCC, MH38, theo chi nhánh, TU-DONG-<chi nhánh>, NT-DM-028]
+version: 0.4.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: de439d59d7e9e9eccca094a0076262223c00f668
-updated: 2026-12-16
+commit: 6ebfa3d6881574eb9cec942f63bafbe320756f9e
+updated: 2027-01-01
 origin: native
-spec: decided
+spec: mixed
 implementation: partial
 verification: none
 acceptance: pending
@@ -26,6 +26,8 @@ related: [catalog.item-identity, inventory.fifo-costing]
 <!-- [2026-12-15 10:54 PM Johnny Chu - Chu Hoàng Anh] MAT-16c — mục Chưa quyết chỉ ghi câu còn mở, mục Mâu thuẫn chỉ ghi mâu thuẫn còn mở (bộ đọc Neuralese đếm mỗi mã Q, mỗi đoạn) -->
 <!-- [2026-12-16 03:04 PM Johnny Chu - Chu Hoàng Anh] MAT-14 — silk reconcile trên main báo 9 quy tắc bị chạm bởi NT-DM-028 (#1893 và các PR trước, chốt 15/12); đọc diff, thêm R15–R20, R11 R12 nói rõ phạm vi -->
 
+<!-- [2027-01-01 05:46 PM Johnny Chu - Chu Hoàng Anh] OSFL-D — EVOLVE 0.4.0: giá gốc trước thuế đã duyệt, chưa có mã (KT-MOI-E-1, KT-MOI-E-2) -->
+
 # Silk — Giá bán cố định (bảng TU-DONG)
 
 > Cần tài liệu nghiệp vụ, flow hay mockup cho yêu cầu mới trên Silk này? Đó là **bản tiếp theo**, viết theo khuôn 20 mục: https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/KHUON.md
@@ -40,7 +42,7 @@ Biết ngay giá bán đạt tỷ lệ lãi yêu cầu cho từng đơn vị tí
 
 | ID | Loại | Quy tắc | Nguồn |
 |---|---|---|---|
-| R01 | policy | Giá = làm tròn (giá làm gốc × hệ số quy đổi × (1 + tỷ lệ lãi / 100) × (1 + thuế bán ra / 100)) đến 500 đ gần nhất, điểm giữa làm tròn lên. Giá làm gốc theo R11 | `apps/api/src/modules/catalog/gia-ty-le-lai.ts#giaCoDinh` · `docs/nghiem-thu/danh-muc/NT-DM-025-gia-ban-co-dinh.md` |
+| R01 | policy | **Mã hôm nay; R21, R22 đã được duyệt để thay phần giá gốc.** Giá = làm tròn (giá làm gốc × hệ số quy đổi × (1 + tỷ lệ lãi / 100) × (1 + thuế bán ra / 100)) đến 500 đ gần nhất, điểm giữa làm tròn lên. Giá làm gốc theo R11 | `apps/api/src/modules/catalog/gia-ty-le-lai.ts#giaCoDinh` · `docs/nghiem-thu/danh-muc/NT-DM-025-gia-ban-co-dinh.md` |
 | R02 | decision | Bỏ (chốt Q1 ngày 14/12): giá **có** nhân thuế bán ra, vì bảng giá bán là giá đã gồm thuế; xem R01 | `docs/nghiem-thu/danh-muc/NT-DM-025-gia-ban-co-dinh.md` |
 | R03 | policy | Mỗi đơn vị tính tính và làm tròn riêng, nên giá thùng có thể khác số lon × giá lon | `apps/api/src/modules/catalog/gia-ty-le-lai.ts#giaCoDinh` |
 | R04 | invariant | Không ghi đè bảng giá khác (công ty, chi nhánh khai tay), không hồi tố chứng từ đã lập; chỉ ghi các bảng tự động | `apps/api/src/modules/catalog/gia-ty-le-lai.ts#capNhatGiaTuDong` · `docs/nghiem-thu/danh-muc/NT-DM-027-gia-ban-theo-gia-mua-ncc.md` |
@@ -60,6 +62,8 @@ Biết ngay giá bán đạt tỷ lệ lãi yêu cầu cho từng đơn vị tí
 | R18 | exception | Trong mức được dùng, giá NCC cao nhất chênh trên 15% so với thấp nhất: cảnh báo, vẫn ghi theo giá cao nhất | `apps/api/src/modules/catalog/gia-ty-le-lai.ts#giaGocChiNhanh` · `docs/nghiem-thu/danh-muc/NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md` |
 | R19 | policy | Bảng chi nhánh không còn dùng (đổi về một giá toàn quốc, hoặc đơn vị thôi là chi nhánh) bị tắt Đang dùng, giữ dữ liệu để bật lại | `apps/api/src/modules/catalog/gia-ty-le-lai.ts#capNhatGiaTuDong` · `docs/nghiem-thu/danh-muc/NT-DM-028-gia-ban-tu-dong-theo-chi-nhanh.md` |
 | R20 | policy | Cảnh báo có mã ổn định (`thieu-goc` · `goc-0` · `thieu-lai` · `lai-am` · `he-so` · `chenh-ncc`), kèm chi nhánh; màn hiện kết quả bằng hộp kết quả gom theo mã, không bằng `window.alert` | `apps/api/src/modules/catalog/gia-ty-le-lai.ts#capNhatGiaTuDong` · `apps/web/src/features/catalog/KetQuaGiaTuDong.tsx` |
+| R21 | decision | **Đã duyệt 01/01/2027, chưa có mã (KT-MOI-E-1).** Giá trước thuế là số gốc; giá khách trả là số tính ra từ giá gốc, mức thuế tại ngày bán và luật làm tròn. Bảng giá phải có loại giá, giá trước thuế, ngày hiệu lực và bản niêm yết; đường phát giá trả cả hai số, máy bán cũ vẫn nhận đúng giá đang dùng. **Hôm nay** bảng giá chỉ lưu giá đã gồm thuế | [open-kiot ADR-0013](https://github.com/hoanganh8389/open-kiot/blob/main/docs/adr/ADR-0013-gia-goc-truoc-thue.md) · `db/migrations/0002_goc_danh_muc.sql` (chú thích bảng `product_prices`) |
+| R22 | decision | **Đã duyệt 01/01/2027, chưa có mã (KT-MOI-E-2).** Bảng giá tự động tính giá trước thuế rồi mới ra giá niêm yết, cùng bộ mẫu từng đồng với máy bán. Mức thuế đổi thì lập bản giá mới để cửa hàng duyệt từng nhóm hàng, không đổi giá trên kệ trong im lặng. **Hôm nay** hàm nhân thẳng thuế vào giá và chỉ lưu kết quả | [open-kiot ADR-0013](https://github.com/hoanganh8389/open-kiot/blob/main/docs/adr/ADR-0013-gia-goc-truoc-thue.md) · `apps/api/src/modules/catalog/gia-ty-le-lai.ts#giaCoDinh` |
 
 ## Chưa quyết
 
@@ -73,6 +77,7 @@ Q8: xuất Excel lịch sử giá, để đợt sau.
 | 14/12/2026 | Q3, Q4, Q6 bảng giá | Một bảng TU-DONG chung, đổi sang công thức này | NT-DM-025 §4 |
 | 14/12/2026 | Q5, Q7, Q8 | Kế thừa tỷ lệ; giữ quyền DM10, DM14; lịch sử ở nhật ký thao tác | NT-DM-025 §4 |
 | 15/12/2026 | NT-DM-028 phạm vi | Một giá toàn quốc hoặc theo chi nhánh; thứ tự giá làm gốc của chi nhánh; ngưỡng chênh 15% | NT-DM-028 §2 |
+| 01/01/2027 | Giá gốc | Giá trước thuế là số gốc cho cả Kế toán và Kiot; chưa có mã (R21, R22). Chính sách của dự án, chưa có kế toán trưởng ký | [open-kiot ADR-0013](https://github.com/hoanganh8389/open-kiot/blob/main/docs/adr/ADR-0013-gia-goc-truoc-thue.md) |
 | 15/12/2026 | Q2 giá làm gốc | Giá mua NCC cao nhất, không có thì giá vốn bình quân (thay "không lấy giá mua NCC" của 14/12) | NT-DM-027 §2 |
 
 Bốn mâu thuẫn của bản 0.1.x (gồm thuế hay chưa, hai công thức, thiếu giá vốn, một hay hai bảng) đã giải bằng các chốt trên.
@@ -90,7 +95,7 @@ Bốn mâu thuẫn của bản 0.1.x (gồm thuế hay chưa, hai công thức, 
 | M02 · DM14 Bảng giá bán | ô chọn phạm vi (R15); bảng tự động toàn công ty và từng chi nhánh, chỉ đọc; xem trước một bảng chi nhánh dùng giá làm gốc của chi nhánh đó; hộp kết quả (R20) |
 | MH38 Bảng giá mua | nhận `?sku=&ncc=&cn=` để mở bảng chi tiết lọc sẵn |
 
-Mockup của bản đề xuất: `docs/dac-ta-nghiep-vu/gia-ban-co-dinh/mockup-m01.svg`, `mockup-m02.svg` (vẽ trước chốt, cột CO-DINH riêng không còn). Đã dùng tới R20, FR13, UAT19, Q8; lần sau đánh số tiếp.
+Mockup của bản đề xuất: `docs/dac-ta-nghiep-vu/gia-ban-co-dinh/mockup-m01.svg`, `mockup-m02.svg` (vẽ trước chốt, cột CO-DINH riêng không còn). Đã dùng tới R22, FR13, UAT19, Q8; lần sau đánh số tiếp.
 
 ## Test
 
@@ -106,6 +111,7 @@ NT-DM-025, NT-DM-027 và NT-DM-028 "Chờ nghiệm thu"; thử tay ở mục 5 p
 
 ## Lịch sử
 
+- 01/01/2027: 0.4.0, theo quyết định của chủ dự án: thêm R21, R22; R01 giữ vì vẫn là mã đang chạy. Không đổi mã.
 - 16/12/2026: 0.3.0, theo chốt NT-DM-028 (15/12): giá bán tự động theo chi nhánh. Thêm R15–R20; R04, R11, R12 nói rõ phạm vi. Ghim lại `de439d59d` (main).
 - 15/12/2026: 0.2.1, mục Chưa quyết và Mâu thuẫn chỉ còn phần đang mở. Không đổi quy tắc.
 - 15/12/2026: 0.2.0, theo chốt NT-DM-025 (14/12) và NT-DM-027 (15/12): nhân thuế, giá làm gốc là giá mua NCC cao nhất, một bảng TU-DONG. Quy tắc R01–R10 giữ số, R02 bỏ, thêm R11–R14. Ghim lại `6c989f417`.
