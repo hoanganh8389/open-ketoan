@@ -14,7 +14,7 @@ Sửa ô lọc rồi bấm **Tìm kiếm**. Nút **Xuất** ra Excel, **In** in 
 | Loại CT | Tất cả, Phiếu trả tiền NCC, Phiếu thu tiền khách hàng, Phiếu thu, Phiếu chi, Chi tiền gửi, Thu tiền gửi |
 | Ngân hàng | Chỉ ở Tiền gửi ngân hàng: chọn một tài khoản ngân hàng (danh mục DM09) |
 | Hiển thị chi tiết từng loại thu chi | Chia số tiền vào các cột Thu ngân hàng … Chi khác (xem dưới) |
-| Chi nhánh | Tích các cửa hàng cần xem; ô "Chọn" tích / bỏ tất cả |
+| Chi nhánh | Tích các cửa hàng cần xem; ô "Chọn" tích / bỏ tất cả. Đang làm việc ở một chi nhánh (chọn trên thanh đầu trang) thì sổ chỉ tính chi nhánh đó <!-- [2027-01-02 05:58 PM Johnny Chu - Chu Hoàng Anh] LOI-KHOA-HOC — F16 --> |
 
 ## Cách đọc
 

@@ -22,6 +22,8 @@ import { PrintButton } from '@/components/print';
 import { NKC_TEMPLATES } from './mauIn/soNhatKyChung';
 import { gopMacDinh, nhoGop } from './gopNho';
 import { useT } from '@bizcity/web-shell/i18n';
+// [2027-01-02 05:40 PM Johnny Chu - Chu Hoàng Anh] LOI-KHOA-HOC-F16 — cùng lỗi với Sổ quỹ (AccountLedgerPage): thanh trên nhận chi nhánh ĐANG ÁP, sổ theo đúng chi nhánh đang làm việc
+import { DangKyLoc } from '@/components/locChuan';
 
 interface Row {
   id: string; entryId: string; postingDate: string; docDate: string; entryNo: string; docNo: string; docType: DocType; invoiceNo: string | null;
@@ -54,6 +56,7 @@ export function JournalPage() {
       {multi && (
         <>
           <span className="muted" style={{ fontSize: 12, marginTop: 2 }}>Chi nhánh</span>
+          <DangKyLoc cn={{ value: f.branchCodes, onChange: (branchCodes) => { set({ branchCodes }); setF((x) => ({ ...x, branchCodes })); } }} />
           <BranchCheckList value={draft.branchCodes} onChange={(branchCodes) => set({ branchCodes })} onRestore={(branchCodes) => { set({ branchCodes }); setF((x) => ({ ...x, branchCodes })); }} />
         </>
       )}
