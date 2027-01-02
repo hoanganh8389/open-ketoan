@@ -3,11 +3,11 @@ silk: bizcity_silk_thread@1
 id: sales.pos-store-day-realtime
 title: Store Day realtime — nhận chứng từ POS ngay ở ACC14, ghi sổ sau khi chốt ngày khớp; phạm vi nguồn ngoài POS
 intent: Chứng từ POS vào danh sách chờ ghi sổ ACC14 ngay khi phát sinh; kho, doanh thu, công nợ quản trị cập nhật ngay; cuối ngày Store Day kiểm khớp, cửa hàng trưởng đóng ngày và khoá tập chứng từ, Kernel mới ghi Nợ/Có hàng loạt.
-keywords: [Kiot, nguồn bán lẻ, cổng chốt ngày, giờ cắt ngày, bảng kê ngày, store day gate, retail source, Store Day, chốt ngày, BH31, ACC14, chờ ghi sổ, ghi sổ cuối ngày, cổng ghi sổ, POS, realtime]
-version: 0.10.1
+keywords: [Open CRM, nguồn không quầy, COD, KH-HOLD, Kiot, nguồn bán lẻ, cổng chốt ngày, giờ cắt ngày, bảng kê ngày, store day gate, retail source, Store Day, chốt ngày, BH31, ACC14, chờ ghi sổ, ghi sổ cuối ngày, cổng ghi sổ, POS, realtime]
+version: 0.11.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 6ebfa3d6881574eb9cec942f63bafbe320756f9e
+commit: 1c79aaa544d5d15a3ffcdccc2d5f3c0a3f62b988
 updated: 2027-01-01
 origin: native
 spec: mixed
@@ -53,6 +53,11 @@ Chứng từ POS vào danh sách chờ ghi sổ ACC14 ngay khi phát sinh; kho, 
 | R19 | **Đã duyệt 01/01/2027, chưa có mã (V2-D-2).** Nguồn đã khai có chốt ngày mà thiếu phạm vi hoặc cấu hình: giữ chờ và báo; quầy vẫn bán. Thay hành vi cho qua ở R17 đối với nguồn đã khai; nguồn chưa khai giữ như cũ | `docs/dac-ta-nghiep-vu/van-hanh-chuoi/STORE-DAY.md` §7 dòng 16 |
 | R20 | **Đã duyệt 01/01/2027, chưa có mã (V2-D-3).** Giờ cắt ngày của cửa hàng Kiot do Kiot giữ, gửi kèm bảng kê ngày; Kế toán thấy khác thì báo. R16 chỉ áp cho POS | `docs/dac-ta-nghiep-vu/van-hanh-chuoi/STORE-DAY.md` §7 dòng 17 |
 | R21 | **Đã duyệt 01/01/2027, chưa có mã (V2-D-4).** Thiếu đơn so với bảng kê thì không ai được chốt vượt. Đơn mất mạng đã khai lý do tính là "muộn" (theo R06), không phải "thiếu" | `docs/dac-ta-nghiep-vu/van-hanh-chuoi/STORE-DAY.md` §7 dòng 18 |
+| R22 | **Đề xuất 01/01/2027, chưa có mã.** Nguồn bán không quầy (Open CRM) giữ cả đơn chưa thu đủ, phiếu thu, phiếu trả tới khi đóng ngày. Ngoại lệ "ghi ngay" ở R06 là luật của quầy, không áp cho nguồn này | `docs/dac-ta-nghiep-vu/van-hanh-chuoi/STORE-DAY.md` §7 dòng 19 · `docs/dac-ta-nghiep-vu/van-hanh-chuoi/NGUON-CRM-STORE-DAY.md` §4 |
+| R23 | **Đề xuất, chưa có mã.** Chứng từ Open CRM tới sau khi ngày đã đóng thì chờ, ngày phải kiểm lại; không ghi ngay như quầy | `docs/dac-ta-nghiep-vu/van-hanh-chuoi/STORE-DAY.md` §7 dòng 20 · `docs/dac-ta-nghiep-vu/van-hanh-chuoi/NGUON-CRM-STORE-DAY.md` §10 |
+| R24 | **Đề xuất, chưa có mã.** Nguồn không quầy có phần ngày riêng ở cùng chi nhánh; ký ngày quầy không kéo và không chặn phần này | `docs/dac-ta-nghiep-vu/van-hanh-chuoi/STORE-DAY.md` §7 dòng 21 · `docs/dac-ta-nghiep-vu/van-hanh-chuoi/NGUON-CRM-STORE-DAY.md` §5 |
+| R25 | **Đề xuất, chưa có mã.** Nguồn chưa bật thì từ chối, không lưu; tắt là đặt ngày cuối, chứng từ đang chờ không được nhả ra tự động | `docs/dac-ta-nghiep-vu/van-hanh-chuoi/STORE-DAY.md` §7 dòng 24 · `docs/dac-ta-nghiep-vu/van-hanh-chuoi/NGUON-CRM-STORE-DAY.md` §13 |
+| R26 | **Đề xuất, chưa có mã.** Khách chưa khớp chắc thì chờ riêng, xét trước cổng ngày; chứng từ chờ không tạo, không sửa danh mục; còn đơn như vậy thì chưa đóng được ngày | `docs/dac-ta-nghiep-vu/van-hanh-chuoi/STORE-DAY.md` §7 dòng 23 · `docs/dac-ta-nghiep-vu/van-hanh-chuoi/NGUON-CRM-STORE-DAY.md` §7 |
 
 ## Quyết định
 
@@ -67,6 +72,8 @@ Võ Hoàng tự quyết định ngày 24/12/2026 (sếp hoanganh8389 giao xử l
 - Q03 (một phần) → **D-SDRT-6**: lane 2 làm trước giao diện chỉ đọc ACC14, sửa lỗi `chotNgay` coi `pending` là `da-ghi`, cầu POS gửi sang ACC14 ở trạng thái chờ; luồng mới chỉ bật theo cửa hàng sau khi Lane 1 có cổng ở Kernel; cổng ở Kernel vẫn do Lane 1 làm. Bước 2 (cầu POS gửi ACC14 ngay) chờ API đăng ký phạm vi của cổng BL-30 (D-SDRT-8).
 - **D-SDRT-8** (bật / tắt): một cờ `bizcity.pos.posting_mode` = chốt ngày, không thêm khoá thứ hai; bước 2 bật cùng lúc POS đăng ký phạm vi với cổng BL-30 của Lane 1 (Kernel giữ `pending` + `SD-HOLD`; chưa đăng ký thì cổng không làm gì). Võ Hoàng quyết định theo chốt của chủ dự án, ngày 24/12/2026.
 - Q05 → **D-SDRT-9**: kế toán huỷ ở ACC14 một chứng từ POS đang `da-chuyen` — trước mắt POS giữ nguyên (không tự huỷ bill, tồn vẫn trừ), trường hợp này vào danh sách lệch ở bước kiểm cuối ngày (mục cảnh báo `ke-toan-huy`, lưu vào biên bản) để cửa hàng xử lý; khi có cổng BL-30 thì chặn huỷ chứng từ POS ở ACC14, bắt huỷ từ POS (Lane 1). Võ Hoàng tự quyết 25/12/2026, theo phân công sếp giao BH31. <!-- [2026-12-25 09:29 AM Võ Hoàng] BH31 — Q05 → D-SDRT-9 (đóng góp) -->
+- Q09 (Q-CRM-1) → cửa hàng có cả quầy và Open CRM: đóng hai phần ngày riêng. Chủ dự án chốt 2027-01-02. <!-- [2027-01-02 12:45 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — chủ dự án trả lời Q-CRM-1, Q-CRM-2 -->
+- Q10 (Q-CRM-2) → khách mới không trùng số điện thoại hay mã số thuế với ai: tự tạo lúc ghi sổ; có dấu trùng thì chờ người chọn. Chủ dự án chốt 2027-01-02.
 
 - **Hội tụ 25/12** (theo tài liệu chủ dự án `docs/dac-ta-nghiep-vu/van-hanh-chuoi/BL-30-HOI-TU-LANE-2.md`, STORE-DAY §7 dòng 15): sửa D-SDRT-6 (cửa hàng trưởng ký nghĩa vụ lõi, Kernel tự chuyển sổ), D-SDRT-7 (hàng chờ / `da-chuyen` tạm tới L2-H6), D-SDRT-9 (cảnh báo giữ, chặn huỷ ngày chưa đóng thành Q07). Q01 / Q02 của tài liệu hội tụ đã là D-SDRT-1…5 theo STORE-DAY §7. <!-- [2026-12-25 04:44 PM Võ Hoàng] BH31 — L2-H7: theo hội tụ đóng ngày của chủ dự án (BL-30-HOI-TU-LANE-2.md, STORE-DAY §7 dòng 15) (đóng góp) -->
 
@@ -110,6 +117,7 @@ Còn hai điểm hở, đọc mã mà suy ra, **chưa chạy thử**:
 - 2026-12-26: 0.8.0 (EVOLVE) — BA-G3-1 (L2-H3 + L2-H4) có mã @0de5348ae (PR #2802 vào `dev`, chưa lên `main`): thêm R15 (nghĩa vụ `pos.close-day` tắt mặc định, phát hiện ca mở / chênh két từng ca / QR quá giờ chờ, hai quyền ký và mở lại tách nhau); 8 ca BA-G3-1 cùng b1, b3, chốt ngày, BL-30 (run xanh `20261226T021038142Z-4f6f63f184d79533`). Chỗ hở: HT12 chưa gán được mục đích `approve` nên cửa hàng trưởng thật chưa ký được — chờ Lane 1. <!-- [2026-12-26 09:21 AM Võ Hoàng] BA-G3-1 — 0.8.0 (đóng góp) -->
 - 2026-12-27: 0.9.0 (EVOLVE) — L2-H9 phần còn lại có mã @300cd3a70: thêm R16 (chốt ngày, việc cần làm, làm mới mã QR theo ngày kinh doanh của cửa hàng); test `apps/api/test/l2-h9-ngay-kinh-doanh.test.ts` cùng bộ chốt ngày, BA-G3-1, BL-30, L1-C18/C20/C26, QR (run xanh `20261226T172253996Z-bb4661a55b278ea6`). Xác nhận QR tay (`order-qr-confirm.ts`) và hoá đơn chờ trễ chưa đổi: tệp thuộc dòng HT12-CHUAN, chờ nhường. <!-- [2026-12-27 12:55 AM Võ Hoàng] L2-H9 — 0.9.0 (đóng góp) -->
 - 2027-01-01: 0.10.0 (EVOLVE, hồi cứu phần R17, R18) — đọc lại cổng tại `d07c537ef`; #2658 và #2706 ghi NO-OP, hẹn nâng sợi sau. Thêm R19–R21 theo quyết định của chủ dự án 01/01/2027, Q08 chờ kế toán trưởng. Không đổi mã, không chạy thử; `verification` và `runs` giữ nguyên cho phần POS. <!-- [2027-01-01 05:46 PM Johnny Chu - Chu Hoàng Anh] OSFL-D — 0.10.0 -->
+- 2027-01-01: 0.11.0 (EVOLVE, mức đặc tả) — thêm R22–R26 cho nguồn không quầy (Open CRM) và Q09, Q10; chốt thiết kế ở `docs/dac-ta-nghiep-vu/van-hanh-chuoi/NGUON-CRM-STORE-DAY.md`, phiếu nháp NT-BH-153. Không mã, không chạy thử; `implementation`, `verification`, `runs` giữ nguyên cho phần POS. <!-- [2027-01-01 10:43 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — EVOLVE 0.11.0 -->
 
 ## Nguồn
 

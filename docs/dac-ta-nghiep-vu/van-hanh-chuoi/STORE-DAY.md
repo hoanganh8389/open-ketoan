@@ -124,4 +124,19 @@ Ba điểm dưới đây chủ dự án **đã duyệt, chưa có mã**. Mã câ
 
 **Hôm nay cổng chưa giữ chứng từ nào của Kiot.** Xem R17, R18 ở sợi `sales.pos-store-day-realtime`.
 
+### Nguồn bán không quầy (Open CRM), đề xuất 01/01/2027
+
+<!-- [2027-01-01 10:42 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — chính sách ngày cho Open CRM; đề xuất, có hiệu lực khi chủ dự án gộp PR; chưa có mã -->
+Chủ dự án đã quyết: đơn Open CRM đi thẳng sang Kế toán, **qua phễu trước khi ghi sổ**. Bảng dưới là cách áp quyết định đó, **chờ chủ gộp, chưa có mã**. Chỉ áp cho nguồn `cake`; dòng 1–18 giữ nguyên cho POS và Kiot. Chi tiết và ví dụ số: [NGUON-CRM-STORE-DAY](NGUON-CRM-STORE-DAY.md).
+
+| # | Điểm | Đề xuất cho Open CRM | Khác quầy |
+|---|---|---|---|
+| 19 | Đơn chưa thu đủ, phiếu thu, phiếu trả | **Chờ đóng ngày** | Dòng 3 ghi ngay |
+| 20 | Chứng từ tới sau khi ngày đã đóng | **Chờ**, ngày phải kiểm lại; đóng lại mới ghi | Dòng 4 ghi ngay |
+| 21 | Ngày của Open CRM | **Phần ngày riêng** ở cùng chi nhánh; không kéo theo và không chặn ngày quầy (chủ chốt 2027-01-02, Q-CRM-1) <!-- [2027-01-02 12:45 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — chủ dự án trả lời Q-CRM-1, Q-CRM-2 --> | Quầy giữ một dòng ngày |
+| 22 | Căn cứ đủ | Bảng kê ngày theo kênh, có phiên bản từng chứng từ. Không có quầy, ca. Thiếu thì không ai được vượt | Như dòng 18 |
+| 23 | Khách chưa khớp chắc | **Chờ** (`KH-HOLD`), kế toán chọn khách; còn đơn như vậy thì chưa đóng được ngày | Quầy chưa áp |
+| 24 | Nguồn chưa bật | **Từ chối, không lưu.** Mặc định tắt, bật theo chi nhánh, có ngày bắt đầu | Dòng 16 áp khi đã bật mà cấu hình lỗi |
+| 25 | Người đóng, người mở lại | Như dòng 5, 10: `pos:close-day`, `pos:close-day-reopen` | Không |
+
 Thứ tự làm sau chốt: viết ca API U30 theo từng dòng; nối mô hình BL-30 vào luồng chốt ngày của POS chỉ sau G1 + G2 (ERP10K §3).
