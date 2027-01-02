@@ -78,12 +78,6 @@ function kiemDong(l: LineDraft, acc: Account | undefined): { loi?: string; canhB
   return {};
 }
 
-/** Tên đối tượng theo mã (tra danh mục, nhớ đệm). */
-function TenDoiTuong({ code }: { code: string }) {
-  const q = useQuery({ queryKey: ['partners', 'ten', code], enabled: Boolean(code), staleTime: 5 * 60_000,
-    queryFn: async () => (await api.get<{ code: string; name: string }[]>('/api/v1/partners', { search: code, pageSize: 5 })).find((p) => p.code === code)?.name ?? '' });
-  return <>{q.data ?? ''}</>;
-}
 
 interface DongSoDu { key: string; docId: string; docNo: string; docDate: string; branchCode: string; account: string; partner: string; costItem: string; department: string; employee: string; contract: string; debit: number; credit: number; debitFc: number; creditFc: number; nhom: string }
 
@@ -116,6 +110,10 @@ export function OpeningBalancesPage() {
     key: `${d.id}-${i}`, docId: d.id, docNo: d.docNo, docDate: d.payload.docDate, branchCode: d.payload.branchCode,
     account: l.accountCode, partner: l.partnerCode ?? '', costItem: l.costItem ?? '', department: l.department ?? '', employee: l.employee ?? '', contract: l.contract ?? '', debit: l.debit, credit: l.credit, debitFc: l.debitFc ?? 0, creditFc: l.creditFc ?? 0, nhom: nhomCua(l.accountCode),
   }))), [chiTiet.data]);
+  // [2027-01-02 11:00 AM Nguyễn Văn Thủy] SO-DU — tên đối tượng tra MỘT lần cho cả bảng (trước tra từng dòng: 7.704 dòng số dư chuyển đổi bắn hàng nghìn lệnh tìm, cả web chậm) (đóng góp)
+  const maDt = useMemo(() => [...new Set(dong.map((r) => r.partner).filter(Boolean))].sort(), [dong]);
+  const tenDt = useQuery({ queryKey: ['partners', 'ten-so-du', maDt.length, maDt[0], maDt[maDt.length - 1]], enabled: maDt.length > 0, staleTime: 5 * 60_000,
+    queryFn: async () => new Map(Object.entries((await api.post<{ names: Record<string, string> }>('/api/v1/partners/exists', { codes: maDt })).names ?? {})) }).data;
   // [2026-11-27 10:40 AM Nguyễn Văn Thủy] SO-DU — phần lệch Nợ / Có của phiếu tự vào TK trung gian 999; phiếu CŨ đã ghi phần lệch vào TK thật
   // (vd 1111 → tiền mặt bị dư Có) thì báo đỏ, mở phiếu bấm Sửa → Ghi lại là chuyển sang 999 (đóng góp)
   const ngayChot = [...new Set(hieuLuc.map((r) => r.docDate))].sort();
@@ -144,7 +142,7 @@ export function OpeningBalancesPage() {
     { key: 'contract', header: 'Mã hợp đồng', type: 'code', width: 110, title: 'Hợp đồng của dòng số dư (danh mục Hợp đồng)' },
     { key: 'department', header: 'Mã bộ phận', type: 'code', width: 110, title: 'Bộ phận của dòng số dư (danh mục Bộ phận)' },
     { key: 'partner', header: 'Mã đối tượng', type: 'code', width: 120, title: 'Khách hàng / nhà cung cấp / nhân viên / đơn vị nội bộ của dòng' },
-    { key: 'tenDt', header: 'Tên đối tượng', width: 200, render: (r) => (r.partner ? <TenDoiTuong code={r.partner} /> : '') },
+    { key: 'tenDt', header: 'Tên đối tượng', width: 200, value: (r) => (r.partner ? tenDt?.get(r.partner) ?? '' : '') },
     { key: 'credit', header: 'Dư Có', type: 'money', width: 140, sum: true, title: 'Số dư bên Có tại ngày chốt', render: (r) => soLe(r.credit) },
     { key: 'creditFc', header: 'FC Có', type: 'money', width: 100, sum: true, title: 'Số dư Có ngoại tệ' },
     { key: 'debitFc', header: 'Nợ FC', type: 'money', width: 100, sum: true, title: 'Số dư Nợ ngoại tệ' },
