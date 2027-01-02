@@ -343,7 +343,7 @@ Mỗi đợt một PR, test đỏ trước, ở `apps/api/test/nguon-crm-*.test.
 Đ4 phải xong **trước khi bật thật** (Đ6), dù Đ2 đã có nút bật: thiếu Đ4 thì khách mơ hồ vẫn bị tạo trùng. Tới lúc đó phễu trả `off` cho mọi sổ ngoài môi trường thử. <!-- [2027-01-02 05:51 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — rào bản thử --> **Bản thử** là bản cài có `ENV_LABEL` (bản thật để trống, [DEPLOY](../../ops/DEPLOY.md) §2) hoặc đang chạy bộ thử. Ở sổ thật: phễu `off` với lý do `RETAIL_SOURCE_TRIAL_ONLY`, không bật được, chứng từ mới bị từ chối; tắt vẫn được và chứng từ đang chờ vẫn chờ. Rào nằm ở một hàm, `laBanThu` trong `nguon-ban/khoang-ngay.ts`; gỡ khi đợt 4 xong.
 
 <!-- [2027-01-02 01:42 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — đợt 1: hai việc để lại -->
-**Đợt 1 để lại hai việc.** (1) Lời gọi ở `preflight.ts`: hàm `heldSourceFindings` đã có, chưa nơi nào gọi, nên nút Kiểm thử chưa báo "nguồn chưa bật" dù cửa nạp từ chối. (2) Mã riêng trong danh mục IN-* cho "nguồn chưa bật": danh mục là tệp của dòng khác, hàm trên tạm dùng `IN-BIZ-003`.
+**Đợt 1 để lại hai việc.** (1) ~~Lời gọi ở `preflight.ts`~~ <!-- [2027-01-02 06:43 PM Johnny Chu - Chu Hoàng Anh] NGUON-CRM — đợt 2 nối tiền kiểm --> xong ở đợt 2: nút Kiểm thử báo cùng lý do với cửa nạp. (2) Mã riêng trong danh mục IN-* cho "nguồn chưa bật": danh mục là tệp của dòng khác, hàm trên tạm dùng `IN-BIZ-003`.
 
 ### Thứ tự bật
 
