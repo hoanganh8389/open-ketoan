@@ -255,24 +255,6 @@ export async function outsideOf(tx: Tx, taskId: string) {
     .map((r) => ({ code: r.code, name: r.name, qty: n(r.qty), note: r.note, photos: r.photos, by: r.by_name, at: iso(r.at)! }));
 }
 
-// ------------------------------------------------------------------ người đếm
-
-export async function touchCounter(tx: Tx, tenantId: string, p: Person, branches: readonly string[] | null): Promise<void> {
-  await sql`INSERT INTO mod_kiem_ke_ksnb.counters (tenant_id, actor_id, name, branch_codes, last_seen) VALUES (${tenantId}, ${p.id}, ${p.name}, ${[...(branches ?? [])]}::text[], now())
-    ON CONFLICT (tenant_id, actor_id) DO UPDATE SET name = EXCLUDED.name, branch_codes = EXCLUDED.branch_codes, last_seen = now()`.execute(tx);
-}
-/** Mở màn Đếm từ máy bán: cộng cửa hàng đang đứng vào danh sách của người đó (người đã đếm được mọi chi nhánh thì giữ nguyên). */
-export async function touchShopCounter(tx: Tx, tenantId: string, p: Person, branches: readonly string[]): Promise<void> {
-  await sql`INSERT INTO mod_kiem_ke_ksnb.counters AS c (tenant_id, actor_id, name, branch_codes, last_seen) VALUES (${tenantId}, ${p.id}, ${p.name}, ${[...branches]}::text[], now())
-    ON CONFLICT (tenant_id, actor_id) DO UPDATE SET name = EXCLUDED.name, last_seen = now(),
-      branch_codes = CASE WHEN cardinality(c.branch_codes) = 0 THEN c.branch_codes
-        ELSE (SELECT array_agg(DISTINCT b ORDER BY b) FROM unnest(c.branch_codes || EXCLUDED.branch_codes) b) END`.execute(tx);
-}
-export async function countersOf(tx: Tx, branch: string): Promise<Person[]> {
-  return (await sql<{ actor_id: string; name: string }>`SELECT actor_id, name FROM mod_kiem_ke_ksnb.counters
-    WHERE cardinality(branch_codes) = 0 OR ${branch} = ANY(branch_codes) ORDER BY name, actor_id LIMIT 500`.execute(tx)).rows.map((r) => ({ id: r.actor_id, name: r.name }));
-}
-
 // ------------------------------------------------------------------ mã số
 
 export async function takeNo(tx: Tx, tenantId: string, series: string): Promise<number> {

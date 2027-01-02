@@ -6,7 +6,7 @@
 
 1. Mở **Kho → Kế hoạch kiểm kê** (KK01), bấm **Tạo nhiệm vụ**. Chọn chi nhánh, kho, hạn hoàn thành.
 2. Bấm **Đề xuất theo rủi ro** để lấy hàng giá trị cao / từng lệch / đến chu kỳ, hoặc tra thêm SKU. Một SKU chỉ nằm trong một nhiệm vụ đang mở.
-3. Chọn người đếm (danh sách là người đã mở màn Đếm tại chi nhánh), bấm **Giao nhiệm vụ** (hoặc **Lưu nháp** để giao sau).
+3. Ở **Giao cho**, chọn **Cửa hàng** (ai có quyền đếm ở cửa hàng cũng đếm được) hoặc **Người đếm cụ thể**. Danh sách là người đang có quyền *Kiểm kê — đếm* tại chi nhánh; chưa thấy tên thì nhờ quản trị gán quyền ở HT12. Bấm **Giao nhiệm vụ** (hoặc **Lưu nháp** để giao sau). <!-- [2027-01-02 09:25 AM kiennt] NT-KHO-020 — người đếm theo quyền (đóng góp) -->
 
 ## Người đếm: quét và đếm (KK03–KK05)
 

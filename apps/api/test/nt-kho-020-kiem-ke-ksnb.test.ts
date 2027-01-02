@@ -70,14 +70,33 @@ describe.skipIf(!HAS)('NT-KHO-020 — Kiểm kê bằng điện thoại + Dashbo
     nv = await nguoiViTri(ctx, VI_TRI.thuNgan, 'nv020@ketoan.local', { type: 'branch', id: ch02 });
     xem = await nguoiViTri(ctx, VI_TRI.keToanTongHop, 'xem020@ketoan.local', { type: 'branch', id: ch02 });
     soat = await nguoiViTri(ctx, VI_TRI.kiemSoat, 'soat020@ketoan.local');
-    // Mở màn Đếm = ghi tên vào danh sách người đếm của chi nhánh.
     ownerId = ok<{ me: { id: string } }>(await req(ctx, 'GET', `${M}/dem`)).me.id;
     nvId = ok<{ me: { id: string } }>(await req(nv, 'GET', `${M}/dem?branchCodes=CH02`)).me.id;
   });
 
-  it('người đếm: danh sách chọn có chủ đơn vị và nhân viên đã mở màn Đếm', async () => {
-    const p = ok<{ items: { id: string }[] }>(await req(ctx, 'GET', `${M}/nguoi-dem?branchCode=CH02`));
-    expect(p.items.map((x) => x.id).sort()).toEqual([ownerId, nvId].sort());
+  // [2027-01-02 09:25 AM kiennt] NT-KHO-020 — ca 53–55: người đếm theo quyền HT12 (đóng góp)
+  it('ca 53: người đếm = người có quyền đếm tại chi nhánh, kể cả chưa mở màn Đếm; không quyền, khác chi nhánh, đã khoá thì không có', async () => {
+    const list = async (b: string) => ok<{ items: { id: string; name: string; role: string }[] }>(await req(ctx, 'GET', `${M}/nguoi-dem?branchCode=${b}`)).items;
+    const uid = async (email: string) => `user:${(await sql<{ id: string }>`SELECT id::text FROM users WHERE tenant_id = ${tenantId} AND email = ${email}`.execute(db)).rows[0]!.id}`;
+    expect((await call(ctx, 'POST', '/api/v1/branches', { code: 'CH53', name: 'Cửa hàng 53' })).status).toBe(201);
+    const ch53 = (await sql<{ id: string }>`SELECT id::text FROM branches WHERE tenant_id = ${tenantId} AND code = 'CH53'`.execute(db)).rows[0]!.id;
+    await nguoiViTri(ctx, VI_TRI.thuNgan, 'nv053@ketoan.local', { type: 'branch', id: ch53 });
+    const nv53 = await uid('nv053@ketoan.local'); // chưa mở màn Đếm lần nào
+    const o2 = await list('CH02');
+    expect(o2.map((x) => x.id).sort()).toEqual([ownerId, nvId].sort());
+    expect(o2.every((x) => !!x.name && !!x.role && !('email' in x))).toBe(true);
+    expect((await list('CH53')).map((x) => x.id).sort()).toEqual([ownerId, nv53].sort());
+    // Ca 54: giao đích danh cho người không có quyền đếm ở chi nhánh → báo ở ô Người đếm; lưu nháp thì được.
+    const r = await req(ctx, 'POST', `${M}/nhiem-vu`, base({ counters: [{ id: nv53, name: 'NV 53' }] }));
+    expect(r.statusCode).toBe(400);
+    expect(codes(r)).toEqual(['KK_COUNTER_RIGHT']);
+    const nhap = ok<Full>(await req(ctx, 'POST', `${M}/nhiem-vu`, base({ counters: [{ id: nv53, name: 'NV 53' }], assign: false, countDate: '2026-12-01' })));
+    expect(nhap.task.status).toBe('nhap');
+    ok(await req(ctx, 'POST', `${M}/nhiem-vu/${nhap.task.code}/cancel`, { reason: 'Xong ca 54' }));
+    await sql`UPDATE users SET is_active = false WHERE tenant_id = ${tenantId} AND email = 'nv053@ketoan.local'`.execute(db);
+    expect((await list('CH53')).map((x) => x.id)).toEqual([ownerId]);
+    // Người chỉ đếm không đọc được danh sách.
+    expect((await req(nv, 'GET', `${M}/nguoi-dem?branchCode=CH02`)).statusCode).toBe(403);
   });
 
   let code = '';
@@ -159,6 +178,11 @@ describe.skipIf(!HAS)('NT-KHO-020 — Kiểm kê bằng điện thoại + Dashbo
   it('ca 8: người đếm lần hai phải khác người đếm lần một → KK_SAME_COUNTER; ca 9: lần hai không ảnh bị chặn; ca 10: lần hai không thấy số lần một', async () => {
     const same = await req(ctx, 'POST', `${M}/nhiem-vu/${code}/dem2`, { counter: { id: ownerId, name: 'Chủ' } });
     expect(codes(same)).toEqual(['KK_SAME_COUNTER']);
+    // Ca 55: kế toán tổng hợp ở CH02 chỉ xem, không có quyền đếm.
+    const xemId = `user:${(await sql<{ id: string }>`SELECT id::text FROM users WHERE tenant_id = ${tenantId} AND email = 'xem020@ketoan.local'`.execute(db)).rows[0]!.id}`;
+    const khongQuyen = await req(ctx, 'POST', `${M}/nhiem-vu/${code}/dem2`, { counter: { id: xemId, name: 'Kế toán xem' } });
+    expect(khongQuyen.statusCode).toBe(400);
+    expect(codes(khongQuyen)).toEqual(['KK_COUNTER_RIGHT']);
     ok(await req(ctx, 'POST', `${M}/nhiem-vu/${code}/dem2`, { counter: { id: nvId, name: 'Nhân viên 020' } }));
     const d = ok<{ mode: number; lines: { sku: string; counted: number | null }[] }>(await req(nv, 'GET', `${M}/dem/${code}?branchCode=CH02`));
     expect(d.mode).toBe(2);

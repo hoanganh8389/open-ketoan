@@ -182,11 +182,18 @@ async function riskMap(tx: Tx, branch: string, warehouse: string) {
 export async function luuNhiemVu(ctx: ActionContext, i: SaveIn) {
   assertScope(ctx, i.branchCode, 'Chi nhánh');
   if (i.dueAt.slice(0, 10) < i.countDate) throw fail('Hạn hoàn thành phải từ ngày kiểm trở đi.', 'dueAt', 'KK_DUE');
-  const counters = i.toShop ? [] : [...new Map(i.counters.filter((c) => c.id).map((c) => [c.id, { id: c.id, name: c.name || c.id }])).values()];
+  let counters = i.toShop ? [] : [...new Map(i.counters.filter((c) => c.id).map((c) => [c.id, { id: c.id, name: c.name || c.id }])).values()];
   const skus = [...new Map(i.skus.map((s) => [s.sku.trim(), s])).values()].filter((s) => s.sku.trim());
   if (i.assign && !skus.length) throw fail('Vui lòng chọn ít nhất một SKU.', 'skus', 'KK_NO_SKU');
   if (i.assign && !i.toShop && !counters.length) throw fail('Vui lòng chọn ít nhất một người đếm.', 'counters', 'KK_NO_COUNTER');
   if (skus.length > 1000) throw fail('Một nhiệm vụ tối đa 1.000 SKU — chia thành nhiều nhiệm vụ.', 'skus', 'KK_TOO_MANY');
+  // Giao thì mọi người đếm phải còn quyền tại chi nhánh; lưu nháp chưa xét vì quyền có thể đổi trước khi giao.
+  if (i.assign && counters.length) {
+    const allowed = new Map((await countersAt(ctx, i.branchCode)).map((c) => [c.id, c]));
+    const bad = counters.filter((c) => !allowed.has(c.id));
+    if (bad.length) throw noRight(bad.map((c) => c.name), i.branchCode, 'counters');
+    counters = counters.map((c) => ({ id: c.id, name: allowed.get(c.id)!.name }));
+  }
   const who = me(ctx);
   return ctx.data.module(async (tx) => {
     let cur: TaskRow | null = null;
@@ -296,13 +303,23 @@ export async function traSku(ctx: ActionContext, branch: string, q: string, exce
   });
 }
 
+// [2027-01-02 09:25 AM kiennt] NT-KHO-020 — người đếm = người đang có quyền đếm tại chi nhánh theo HT12, không đợi họ mở màn Đếm (đóng góp)
+type Counter = Person & { role: string };
+/** Người đang có quyền đếm tại chi nhánh, lõi tính theo HT12 (action nội bộ `access.permission.people`). Gọi NGOÀI ctx.data.module. */
+const countersAt = async (ctx: ActionContext, branch: string) =>
+  (await ctx.actions.call<{ items: Counter[] }>('access.permission.people', { permission: P.kkDem, branchCode: branch })).items;
+const noRight = (names: string[], branch: string, field: string) =>
+  fail(`${names.join(', ')} không có quyền đếm kiểm kê tại chi nhánh ${branch} — chọn người khác, hoặc gán quyền ở HT12.`, field, 'KK_COUNTER_RIGHT');
 export async function nguoiDem(ctx: ActionContext, branch: string) {
   assertScope(ctx, branch, 'Chi nhánh');
-  return ctx.data.module(async (tx) => ({ items: await st.countersOf(tx, branch) }));
+  return { items: await countersAt(ctx, branch) };
 }
 
 /** Chọn người đếm lần hai: phải khác mọi người đã đếm lần một (GĐ-01). */
 export async function giaoDem2(ctx: ActionContext, code: string, person: Person) {
+  const branch = (await ctx.data.module((tx) => st.getTask(tx, code))).branch_code;
+  assertScope(ctx, branch, `Nhiệm vụ ${code}`);
+  const allowed = (await countersAt(ctx, branch)).find((c) => c.id === person.id);
   return ctx.data.module(async (tx) => {
     const r = await st.getTask(tx, code, true);
     assertScope(ctx, r.branch_code, `Nhiệm vụ ${code}`);
@@ -310,7 +327,8 @@ export async function giaoDem2(ctx: ActionContext, code: string, person: Person)
     const lines = await st.linesOf(tx, r.id);
     const firsts = new Set([...lines.filter((l) => l.over).flatMap((l) => [l.c1_by ?? '', ...l.area_by, ...l.add_by]), ...(r.counters ?? []).map((c) => c.id)]);
     if (firsts.has(person.id)) throw fail('Người đếm lần hai phải khác người đã đếm lần một.', 'counter2', 'KK_SAME_COUNTER');
-    const p = { id: person.id, name: person.name || person.id };
+    if (!allowed) throw noRight([person.name || person.id], branch, 'counter2');
+    const p = { id: allowed.id, name: allowed.name };
     await st.setTask(tx, r.id, { counter2: p }, me(ctx));
     await st.log(tx, ctx.tenant.id, r.id, { actor: me(ctx), action: 'Giao đếm lần hai', value: p.name });
     return viewTask(ctx, tx, await st.getTask(tx, code));
@@ -515,8 +533,6 @@ export async function demTasks(ctx: ActionContext, branches: readonly string[] =
   const who = me(ctx);
   for (const b of branches) assertScope(ctx, b, 'Chi nhánh');
   return ctx.data.module(async (tx) => {
-    if (ctx.branchScope || !branches.length) await st.touchCounter(tx, ctx.tenant.id, who, ctx.branchScope);
-    else await st.touchShopCounter(tx, ctx.tenant.id, who, branches);
     const mine = await st.tasksOfCounter(tx, who.id);
     const shop = await st.tasksOfShops(tx, branches.length ? branches : ctx.branchScope ?? []);
     const rows = [...new Map([...mine, ...shop].map((r) => [r.id, r])).values()].sort((a, b) => a.due_at.getTime() - b.due_at.getTime() || a.code.localeCompare(b.code));
