@@ -79,9 +79,9 @@ describe('KHO01 — phạm vi chi nhánh theo phía của bản ghi (công tắc
   });
 
   // [2026-12-24 04:56 PM kiennt] BL-04 — đã có luật tách người lập và người duyệt (lyDoKhongDuyetXuat): it.fails → it (đóng góp)
-  it('L4-C01 · H4 tự duyệt: Bình lập nháp ở PT rồi tự duyệt xuất → bị chặn', async () => {
+  it('H4 tự duyệt theo quyền: Bình lập nháp ở PT rồi tự duyệt xuất → được (DUYET-THEO-QUYEN 02/01/2027)', async () => {
     const d = ok(await as('binh', 'POST', '/api/v1/kho/transfers', { docDate: D(10), fromBranchCode: 'PT', toBranchCode: 'SD', mode: 'draft', lines: line(1) })) as T;
-    expect((await as('binh', 'POST', `/api/v1/kho/transfers/${d.id}/ship`, {}, 'PT')).status).toBe(403);
+    expect((await as('binh', 'POST', `/api/v1/kho/transfers/${d.id}/ship`, {}, 'PT')).status).toBeLessThan(300);
   });
 
   // [2026-12-31 02:20 AM Nguyễn Văn Thủy] VFER-V6 — ghi sổ là chốt (30/12): lệnh mở điều chỉnh phiếu chuyển kho đã gỡ, H5–H7 chỉ còn kiểm phiếu điện tử theo phía nguồn (đóng góp)

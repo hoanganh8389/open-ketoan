@@ -220,15 +220,7 @@ function soDangTra(ds: readonly PhieuTra[]): Map<string, Map<string, number>> {
 export type TransferView = ReturnType<typeof view>;
 type TransferDetail = Awaited<ReturnType<typeof getTransfer>>;
 
-// [2026-12-24 04:56 PM kiennt] BL-04 — R04 / L4-C01: người lập và người sửa nội dung cuối không tự duyệt xuất phiếu nháp; so mã người, không so tên; không miễn cho chủ đơn vị (đóng góp)
-/** Vì sao người này không duyệt xuất được phiếu nháp (câu cho người dùng); undefined = duyệt được hoặc phiếu không còn nháp. */
-function lyDoKhongDuyetXuat(r: Pick<Row, 'status' | 'created_actor' | 'edited_actor'>, nguoi: string): string | undefined {
-  if (r.status !== 'draft') return undefined;
-  if (!r.created_actor) return 'Phiếu nháp cũ chưa ghi mã người lập nên không duyệt xuất được: huỷ phiếu này rồi lập lại';
-  if (r.created_actor === nguoi) return 'Bạn là người lập phiếu này: nhờ người khác duyệt xuất';
-  if (r.edited_actor === nguoi) return 'Bạn là người sửa phiếu gần nhất: nhờ người khác duyệt xuất';
-  return undefined;
-}
+// [2027-01-02 03:00 PM Nguyễn Văn Thủy] DUYET-THEO-QUYEN — bỏ luật người lập / người sửa không tự duyệt xuất: có quyền kho:transfer-approve-issue là duyệt được (đóng góp)
 
 async function load(trx: Db, tenantId: string, id: string, forUpdate = false): Promise<Row> {
   const r = (await sql<Row>`SELECT ${COLS} FROM stock_transfer_docs WHERE tenant_id = ${tenantId} AND id = ${id}::bigint ${forUpdate ? sql`FOR UPDATE` : sql``}`.execute(trx)).rows[0];
@@ -278,7 +270,7 @@ export async function getTransfer(trx: Db, tenantId: string, id: string, nguoi: 
   // [2026-12-10 kiennt] NT-KHO-014 — phiếu trả của phiếu này / phiếu gốc của phiếu trả này (đóng góp)
   const goc = r.return_of_id ? (await sql<{ doc_no: string }>`SELECT doc_no FROM stock_transfer_docs WHERE tenant_id = ${tenantId} AND id = ${r.return_of_id}::bigint`.execute(trx)).rows[0] : undefined;
   return {
-    ...v, khongDuyetXuat: lyDoKhongDuyetXuat(r, nguoi), outLots: lots, ledger: { out: leg(r.out_doc_key), in: leg(r.in_doc_key), receipts: (r.receipts ?? []).map((x) => ({ n: x.n, kind: x.kind, legs: x.docKeys.map((k) => ({ docKey: k, ...leg(k) })) })) },
+    ...v, outLots: lots, ledger: { out: leg(r.out_doc_key), in: leg(r.in_doc_key), receipts: (r.receipts ?? []).map((x) => ({ n: x.n, kind: x.kind, legs: x.docKeys.map((k) => ({ docKey: k, ...leg(k) })) })) },
     returns: ds.map((d) => ({ id: d.id, docNo: d.doc_no, status: d.status })), returnOf: r.return_of_id && goc ? { id: r.return_of_id, docNo: goc.doc_no } : undefined,
     // [2027-01-02 02:00 PM Nguyễn Văn Thủy] CK-2DAU — gợi ý chuyển bù: còn lệch chưa lập phiếu bù thì hiện ở Tiện ích (đóng góp)
     goiYBu: (() => { const { thieu, thua } = dongLech(r); const daLap = phieuBuDaLap(r, ds); return { thieu: thieu.map((x) => ({ lineKey: x.l.lineKey, sku: x.l.sku, qty: x.n })), thua: thua.map((x) => ({ lineKey: x.l.lineKey, sku: x.l.sku, qty: x.n })), daLap, dung: r.status === 'received' && !r.adjust && !daLap.length && (thieu.length + thua.length) > 0 }; })(),
@@ -573,7 +565,7 @@ export async function createTransfer(trx: Db, auth: AuthContext, input: Transfer
   }
   if (!draft) chuaTachZ(d.reasonCode, d.lines);
   const receive = !draft && (d.receiveNow ?? sameBranch);
-  // [2026-12-20 09:24 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-30: *_actor giữ mã người (auth.actor), *_by vẫn là tên hiển thị; luật tách người lập và người duyệt ở lyDoKhongDuyetXuat (BL-04)
+  // [2026-12-20 09:24 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-30: *_actor giữ mã người (auth.actor), *_by vẫn là tên hiển thị
   const id = (await sql<{ id: string }>`
     INSERT INTO stock_transfer_docs (tenant_id, doc_no, doc_date, from_branch_code, from_warehouse, to_branch_code, to_warehouse, reason_code, note, status, lines,
                                      received_date, received_by, out_doc_key, in_doc_key, created_by, updated_by, created_actor, edited_actor, shipped_actor)
@@ -628,9 +620,6 @@ export type KiemXuat = (r: Row) => Promise<unknown>;
 export async function shipTransfer(trx: Db, auth: AuthContext, id: string, receiveNow?: boolean, kiem?: KiemXuat) {
   const cur = await load(trx, auth.tenantId, id, true);
   if (cur.status !== 'draft') throw Errors.conflict('Chỉ duyệt xuất phiếu nháp');
-  // [2026-12-24 04:56 PM kiennt] BL-04 — chặn tự duyệt; đọc mã người dưới khoá dòng nên hai lệnh cùng lúc không lọt (đóng góp)
-  const chan = lyDoKhongDuyetXuat(cur, auth.actor);
-  if (chan) throw Errors.forbidden(chan);
   chuaTachZ(cur.reason_code, cur.lines);
   await kiem?.(cur); // [2026-12-27 12:45 PM Johnny Chu - Chu Hoàng Anh] BL-16 — sau BL-04: phạm vi tới kho, hạn mức theo phân công, uỷ quyền theo giờ; lõi ghi bằng chứng lúc ký
   return xuatPhieu(trx, auth, cur, receiveNow);
@@ -660,8 +649,6 @@ export async function updateTransfer(trx: Db, auth: AuthContext, id: string, inp
   // [2026-12-19 04:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4a
   if (cur.status === 'receiving') throw Errors.conflict('Phiếu đang nhận dở: nhận tiếp, lập biên bản chênh lệch, hoặc bỏ các lần nhận rồi mới sửa');
   const d = transferInputSchema.parse(input);
-  // [2026-12-24 04:56 PM kiennt] BL-04 — sửa kèm duyệt = tự duyệt phần mình vừa sửa (đóng góp)
-  if (cur.status === 'draft' && d.mode === 'ship') throw Errors.forbidden(lyDoKhongDuyetXuat(cur, auth.actor) ?? 'Người vừa sửa phiếu không tự duyệt xuất: lưu nháp rồi nhờ người khác duyệt, hoặc duyệt xuất mà không sửa');
   const { fromWh, toWh } = await validate(trx, auth.tenantId, d);
   const lyDo = (await lyDoTuSuy(trx, auth.tenantId, d.fromBranchCode, [...new Set(d.lines.map((l) => l.sku))], d.reasonCode)) ?? null;
   let docNo = d.docNo || cur.doc_no;

@@ -42,57 +42,31 @@ beforeAll(async () => {
 });
 afterAll(async () => { await ctx?.app.close(); });
 
-describe('BL-04 — duyệt xuất phiếu nháp phải do người khác', () => {
-  it('L4-C01 người lập tự duyệt → 403, phiếu vẫn nháp, sổ kho chưa ghi; người khác duyệt được', async () => {
+// [2027-01-02 03:00 PM Nguyễn Văn Thủy] DUYET-THEO-QUYEN — có quyền duyệt xuất là duyệt được, kể cả người lập / người sửa (đóng góp)
+describe('Duyệt xuất theo quyền: người lập / người sửa có quyền thì tự duyệt được', () => {
+  it('người lập tự duyệt phiếu nháp của mình → đã xuất, sổ kho ghi một lần', async () => {
     const p = await nhap('an');
-    const r = await duyet('an', p.id);
-    expect(r.status).toBe(403);
-    expect(r.body.error!.message).toMatch(/người lập/);
-    expect((await doc('an', p.id)).status).toBe('draft');
-    expect(await soSo(p.id)).toBe(0);
-    expect(ok(await duyet('binh', p.id)).status).toBe('shipped');
+    expect(ok(await duyet('an', p.id)).status).toBe('shipped');
     expect(await soSo(p.id)).toBe(1);
   });
 
-  it('không miễn cho chủ đơn vị: chủ lập nháp thì chủ cũng không tự duyệt', async () => {
+  it('chủ đơn vị lập nháp rồi tự duyệt được', async () => {
     const p = await nhap('chu');
-    expect((await duyet('chu', p.id)).status).toBe(403);
-    ok(await duyet('an', p.id));
+    expect(ok(await duyet('chu', p.id)).status).toBe('shipped');
   });
 
-  it('người sửa cuối không duyệt được; người lập vẫn không duyệt được dù người khác đã sửa; người thứ ba duyệt được', async () => {
+  it('người sửa cuối duyệt được', async () => {
     const p = await nhap('an');
     ok(await as('binh', 'PUT', `${URL_CK}/${p.id}`, than(3, 'draft')));
-    const r = await duyet('binh', p.id);
-    expect(r.status).toBe(403);
-    expect(r.body.error!.message).toMatch(/người sửa/);
-    expect((await duyet('an', p.id)).status).toBe(403);
-    ok(await duyet('cuong', p.id));
+    expect(ok(await duyet('binh', p.id)).status).toBe('shipped');
   });
 
-  it('sửa kèm duyệt trong một lần ghi → 403, nội dung nháp không đổi', async () => {
-    const p = await nhap('an', 2);
-    for (const u of ['an', 'binh']) expect((await as(u, 'PUT', `${URL_CK}/${p.id}`, than(9, 'ship'))).status).toBe(403);
-    expect(await doc('an', p.id)).toMatchObject({ status: 'draft', lines: [{ qty: 2 }] });
-    ok(await duyet('binh', p.id)); // lần sửa bị chặn không biến Bình thành người sửa cuối
-  });
-
-  it('người tách hàng không xuất VAT không duyệt được phiếu chính lẫn phiếu tách', async () => {
-    const p = ok(await as('an', 'POST', URL_CK, than(2, 'draft', { lines: [dong('a', 2), dong('b', 1, { xuatVat: false, sku: SUAZ })] })));
-    const r = (await as('binh', 'POST', `${URL_CK}/${p.id}/split-z`, {})) as unknown as { body: { data: { main: Phieu; z: Phieu } } };
-    for (const x of [r.body.data.main, r.body.data.z]) {
-      expect((await duyet('binh', x.id)).status).toBe(403);
-      ok(await duyet('cuong', x.id));
-    }
-  });
-
-  it('phiếu nháp cũ thiếu mã người lập → không ai duyệt được, báo lập lại', async () => {
+  it('phiếu không còn trả lý do chặn tự duyệt, không lộ mã người', async () => {
     const p = await nhap('an');
-    await sql`UPDATE stock_transfer_docs SET created_actor = NULL, edited_actor = NULL WHERE id = ${p.id}::bigint`.execute(db);
-    const r = await duyet('binh', p.id);
-    expect(r.status).toBe(403);
-    expect(r.body.error!.message).toMatch(/lập lại/);
-    expect((await doc('binh', p.id)).status).toBe('draft');
+    const x = await doc('an', p.id);
+    expect(x.khongDuyetXuat).toBeUndefined();
+    expect(JSON.stringify(x)).not.toContain(ma.an!);
+    expect(JSON.stringify(x)).not.toContain('_actor');
   });
 
   it('KT03-C02 hai người duyệt cùng lúc: một người được, người kia bị từ chối, sổ chỉ ghi một lần', async () => {
@@ -100,21 +74,6 @@ describe('BL-04 — duyệt xuất phiếu nháp phải do người khác', () =
     const r = await Promise.all([duyet('binh', p.id), duyet('cuong', p.id)]);
     expect(r.map((x) => x.status).sort()).toEqual([200, 409]);
     expect(await soSo(p.id)).toBe(1);
-  });
-});
-
-describe('BL-04 — phiếu báo trước vì sao không duyệt được', () => {
-  it('khongDuyetXuat có với người lập / người sửa, không có với người khác và phiếu đã xuất; không lộ mã người', async () => {
-    const p = await nhap('an');
-    expect(p.khongDuyetXuat).toMatch(/người lập/);
-    expect((await doc('an', p.id)).khongDuyetXuat).toMatch(/người lập/);
-    expect((await doc('binh', p.id)).khongDuyetXuat).toBeUndefined();
-    expect(ok(await as('binh', 'PUT', `${URL_CK}/${p.id}`, than(2, 'draft'))).khongDuyetXuat).toMatch(/người sửa/);
-    const x = await doc('an', p.id);
-    expect(JSON.stringify(x)).not.toContain(ma.an!);
-    expect(JSON.stringify(x)).not.toContain('_actor');
-    expect(ok(await duyet('cuong', p.id)).khongDuyetXuat).toBeUndefined();
-    expect((await doc('an', p.id)).khongDuyetXuat).toBeUndefined();
   });
 });
 

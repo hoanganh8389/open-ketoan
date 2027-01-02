@@ -221,7 +221,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
   };
   // [2026-12-24 04:56 PM kiennt] BL-04 — phiếu nháp đã ghi: "Duyệt xuất" không kèm ghi, vì người vừa ghi là người sửa cuối nên không tự duyệt được (đóng góp)
   const nhapDaGhi = !isNew && value.status === 'draft';
-  const khongDuyet = !nhapDaGhi ? '' : value.khongDuyetXuat || (coSuaChuaLuu(value, v) ? 'Có thay đổi chưa lưu: lưu nháp rồi nhờ người khác duyệt xuất' : soDongKhongXuat > 0 ? 'Còn dòng bỏ tích Xuất VAT chưa tách: người lập bấm Sửa, Lưu nháp và chọn tách trước' : '') || problems.join('; ') || chanMsg;
+  const khongDuyet = !nhapDaGhi ? '' : (coSuaChuaLuu(value, v) ? 'Có thay đổi chưa lưu: bấm Lưu nháp trước rồi duyệt xuất' : soDongKhongXuat > 0 ? 'Còn dòng bỏ tích Xuất VAT chưa tách: người lập bấm Sửa, Lưu nháp và chọn tách trước' : '') || problems.join('; ') || chanMsg;
   const duyetXuatNhap = async () => {
     if (over.length && !(await hoiXacNhan({ tieuDe: 'Vượt tồn ở kho xuất', noiDung: `${over.map(overText).join('; ')}. Vẫn duyệt xuất?`, dongY: 'Vẫn duyệt xuất' }))) return;
     doAct(() => ckApi.ship(value.id, receiving));
@@ -295,7 +295,6 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
         {adj.both && <> · {adj.confirmedBy ? `Bên nhận đã xác nhận: ${adj.confirmedBy}` : 'Chờ bên nhận xác nhận'}</>}
         {value.einvoice && <> · Phiếu điện tử {value.einvoice.no} đã phát hành: khi duyệt phải ghi số phiếu thay thế / điều chỉnh</>}
       </div>}
-      {nhapDaGhi && quyen.approveIssue && value.khongDuyetXuat && <div className="alert alert-warn">{value.khongDuyetXuat}.</div>}
       {msg && <div className="alert alert-ok ck-msg">{msg}</div>}
       {Boolean(error) && <div className="alert alert-bad">{errorText(error)}</div>}
       {/* [2026-12-10 kiennt] NT-KHO-014 — liên kết phiếu trả phần nhận thiếu ↔ phiếu gốc (đóng góp) */}
