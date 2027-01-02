@@ -136,7 +136,7 @@
         {
           "key": "kho:transfer-receive",
           "action": "approve",
-          "label": "Duyệt nhận (kho nhận) — cộng tồn bên nhận, lập phiếu chuyển bù",
+          "label": "Duyệt nhận — cộng tồn bên nhận, lập phiếu chuyển bù",
           "risk": "low",
           "impliedBy": "documents:write"
         },
