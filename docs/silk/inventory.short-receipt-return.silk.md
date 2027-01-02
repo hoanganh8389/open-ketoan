@@ -63,7 +63,7 @@ Tồn kho nhận luôn bằng số hàng thật đã vào kho. Phần chưa về
 ## Bản đồ hiện thực
 
 - `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts`, `db/migrations/0256_chuyen_kho_nhan_nhieu_lan.sql`, `db/migrations/0228_chuyen_kho_tra_nhan_thieu.sql` (cột `return_of_id`)
-- `apps/web/src/phan-he/kho/chuyen-kho/NhanHangModal.tsx` · `apps/web/src/phan-he/kho/chuyen-kho/BienBanModal.tsx`
+- `apps/web/src/phan-he/kho/chuyen-kho/NhanHangModal.tsx`
 - Hướng dẫn: `docs/huong-dan/kho-phieu-chuyen-kho.md`
 
 ## Test

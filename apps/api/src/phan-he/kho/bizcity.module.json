@@ -20,7 +20,6 @@
   },
   "actions": [
     "kho.transfer.return",
-    "kho.transfer.settle",
     "kho.transfer.split-z",
     "kho.stock-receipt.create",
     "kho.stock-receipt.cancel",

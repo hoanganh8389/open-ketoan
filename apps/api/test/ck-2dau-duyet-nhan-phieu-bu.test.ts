@@ -5,10 +5,11 @@
  *   Lập phiếu bù → phiếu nháp SH → TK 2 (lô xuất sau cùng trả trước: L2), nối hai chiều; lập lần hai → chặn.
  *   Phiếu khác nhận thừa (thực nhận 10 / 8) → phiếu bù TK → SH 2, dòng `<dòng>+1`.
  *   Sổ thuế: cùng / khác MST.
- * Bản đồ lỗi: KHO01N-01, KHO01N-02, KHO01N-03 (hộp Duyệt nhận), KHO01-BB-01, KHO01-BB-02 (lệch thực nhận → phiếu chuyển bù, thay biên bản).
+ * Hàng đang chuyển quá hạn (TRANSFER_IN_TRANSIT_STALE): đã duyệt xuất, chưa duyệt nhận quá N ngày → cảnh báo; duyệt nhận xong → hết.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
+import { INVENTORY_DIAGNOSTICS } from '@ketoan/kernel/modules/inventory/inventory.diagnostics';
 import { db } from '../src/db/client.js';
 import { call, nguoiViTri, setupTenant, type TestCtx } from './helpers.js';
 
@@ -75,6 +76,18 @@ describe('CK-2DAU — duyệt nhận đủ số phiếu, phiếu chuyển bù th
     d = ok<Doc>(await call(ctx, 'POST', `/api/v1/kho/transfers/${d.id}/receive`, { receivedDate: '2026-10-08' }));
     expect(d.goiYBu.dung).toBe(false);
     expect((await call(ctx, 'POST', `/api/v1/kho/transfers/${d.id}/goi-y-bu`, {})).status).toBe(409);
+  });
+
+  it('TRANSFER_IN_TRANSIT_STALE: duyệt xuất chưa duyệt nhận quá N ngày → cảnh báo; chưa quá hạn hoặc đã nhận → không', async () => {
+    const check = INVENTORY_DIAGNOSTICS.find((c) => c.code === 'TRANSFER_IN_TRANSIT_STALE')!;
+    expect(check).toMatchObject({ layer: 'L3', level: 'warn', closeRef: 'PC-008' });
+    const d = ok<Doc>(await call(ctx, 'POST', '/api/v1/kho/transfers', { docDate: '2026-10-10', fromBranchCode: 'TK', toBranchCode: 'SH', lines: [{ lineKey: 'f', sku: 'BU-SUA', name: 'Sữa bù', unit: 'Lon', qty: 1 }] }));
+    const run = (to: string) => db.transaction().execute((trx) => check.run(trx as never, { tenantId, to } as never)) as Promise<{ count: number; sample: string[] }>;
+    const cua = (r: { sample: string[] }) => r.sample.filter((k) => k.includes(`:erp:ck:${d.id}:`));
+    expect(cua(await run('2026-12-31'))).toHaveLength(1);
+    expect(cua(await run('2026-10-12'))).toHaveLength(0);
+    ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${d.id}/receive`, { receivedDate: '2026-10-12' }));
+    expect(cua(await run('2026-12-31'))).toHaveLength(0);
   });
 
   it('mã lỗi hộp Duyệt nhận / lập bù: CONFLICT lập lần hai, VALIDATION_ERROR số âm, FORBIDDEN người không quyền', async () => {

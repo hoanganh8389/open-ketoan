@@ -40,7 +40,6 @@ import { ckApi, statusClass, statusText, toPrintDoc, viDate, type CkBuoc, type C
 import { HopThoaiChung } from '@/components/khung/HopThoaiChung';
 import { PhieuChuyenKhoForm } from './PhieuChuyenKhoForm';
 import { NhanHangModal } from './NhanHangModal';
-import { BienBanModal } from './BienBanModal'; // [2026-12-19 05:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4c
 import './chuyen-kho.css';
 import { laMaZ } from '@ketoan/contracts';
 
@@ -147,7 +146,6 @@ export function ChuyenKhoPage() {
   const [bao, setBao] = useState<string | null>(null);
   const [nhanLoat, setNhanLoat] = useState(false);
   const [hanhTrinh, setHanhTrinh] = useState<CkDoc | null>(null); // [2026-12-20 11:40 PM Nguyễn Văn Thủy] BL-19
-  const [bienBan, setBienBan] = useState<CkDoc | null>(null); // [2026-12-19 05:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4c: phiếu đang lập biên bản chênh lệch
   const nb = useNutBang();
   // [2026-11-26 kiennt] NT-MH-019 — mở từ đề nghị chuyển hàng (MH19): ?tu-de-nghi=<id>&cn=<chi nhánh xuất> → phiếu mới điền sẵn;
   // phiếu đó duyệt xuất (trong lần mở này) thì đánh dấu đề nghị "Đã lên phiếu". Gọi thẳng API đề nghị, không import mã phân hệ Mua hàng (đóng góp)
@@ -223,11 +221,6 @@ export function ChuyenKhoPage() {
     },
   });
   // [2026-12-19 05:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — W4c: lập biên bản chênh lệch
-  const settle = useMutation({
-    mutationFn: (b: Parameters<typeof ckApi.settle>[1]) => ckApi.settle(bienBan!.id, b),
-    onSuccess: (d) => { setBao(`Phiếu ${d.docNo}: đã lập biên bản chênh lệch${d.pendingQty ? ` — còn chờ ${d.pendingQty}` : ' — phiếu đã đóng đủ'}.`); after(d); setBienBan(null); if (editing?.id === d.id) { setEditing(d); setFormKey((k) => k + 1); } },
-  });
-  const openBienBan = async (row: CkDoc) => { settle.reset(); setBienBan(await ckApi.get(row.id)); };
   /** [2026-12-10 kiennt] NT-KHO-014 — mở phiếu khác (phiếu trả / phiếu gốc) từ phiếu đang xem (đóng góp) */
   const moPhieuKhac = (pid: string) => { void ckApi.get(pid).then((d) => { save.reset(); setMoSua(false); setEditing(d); setFormKey((k) => k + 1); }).catch((e) => setBao(`Không mở được phiếu chuyển kho: ${errorText(e)}`)); };
   const act = useMutation({
@@ -409,10 +402,9 @@ export function ChuyenKhoPage() {
       )}
       {hanhTrinh && <HanhTrinhModal doc={hanhTrinh} onClose={() => setHanhTrinh(null)} onViec={(x) => {
         const r = hanhTrinh; setHanhTrinh(null);
-        if (x.ma === 'nhan') void openReceive(r); else if (x.ma === 'bien_ban') void openBienBan(r); else if (x.ma === 'bo_nhan') void boNhan(r); else if (x.ma === 'huy') void huy(r);
+        if (x.ma === 'nhan') void openReceive(r); else if (x.ma === 'bo_nhan') void boNhan(r); else if (x.ma === 'huy') void huy(r);
         else if (x.ma === 'tinh_gia') void (async () => { if (await hoiXacNhan({ tieuDe: x.ten, noiDung: 'Tính lại giá vốn cả tháng của phiếu (mọi mặt hàng). Giá xuất của phiếu đổi theo, không sinh phiếu mới.', dongY: 'Tính lại' })) { await api.post('/api/v1/inventory/costing', { period: r.docDate.slice(0, 7) }); setBao(`Đã tính lại giá vốn tháng ${r.docDate.slice(5, 7)}/${r.docDate.slice(0, 4)}.`); void refresh(); } })();
       }} />}
-      {bienBan && <BienBanModal doc={bienBan} saving={settle.isPending} error={settle.error} onOk={(b) => settle.mutate(b)} onClose={() => setBienBan(null)} />}
       {receiving && <NhanHangModal key={`${receiving.id}:${receiving.rev ?? ''}:${phieuDo?.baseRev ?? ''}`} doc={receiving} phieuDo={phieuDo} saving={receive.isPending} error={receive.error} onOk={(b) => receive.mutate(b)}
         onLuuDo={(pd) => void luuDoNhan(receiving, pd)} onClose={() => { setReceiving(null); setPhieuDo(undefined); }} />}
     </>
