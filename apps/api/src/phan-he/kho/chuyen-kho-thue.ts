@@ -35,8 +35,14 @@ export interface PhuongAnThue {
  * của đơn vị hạch toán bên xuất. Tháng chưa tính giá vốn ⇒ không có trong kết quả.
  */
 export async function giaTriDongChuyenKho(trx: Db, tenantId: string, outDocKey: string, lineKeys: readonly string[]): Promise<Map<string, { unitCost: number; amount: number }>> {
-  const rows = (await sql<{ line_no: number; qty: string; val: string | null }>`
-    SELECT m.line_no, (-SUM(m.qty))::text AS qty,
+  return (await giaTriNhieuPhieu(trx, tenantId, [{ outDocKey, lineKeys }])).get(outDocKey) ?? new Map();
+}
+/** [2027-01-02 05:10 PM Nguyễn Văn Thủy] CK-2DAU — như trên cho nhiều phiếu một lần (danh sách KHO01 theo dòng hàng) (đóng góp) */
+export async function giaTriNhieuPhieu(trx: Db, tenantId: string, phieu: readonly { outDocKey: string; lineKeys: readonly string[] }[]): Promise<Map<string, Map<string, { unitCost: number; amount: number }>>> {
+  const out = new Map<string, Map<string, { unitCost: number; amount: number }>>();
+  if (!phieu.length) return out;
+  const rows = (await sql<{ doc_key: string; line_no: number; qty: string; val: string | null }>`
+    SELECT e.doc_key, m.line_no, (-SUM(m.qty))::text AS qty,
            CASE WHEN bool_and(m.amount IS NOT NULL OR c.unit_cost IS NOT NULL) THEN (-SUM(COALESCE(m.amount, ROUND(m.qty * c.unit_cost))))::text END AS val
       FROM accounting_events e
       JOIN inventory_movements m ON m.event_id = e.id AND m.kind = 'transfer_out'
@@ -46,14 +52,14 @@ export async function giaTriDongChuyenKho(trx: Db, tenantId: string, outDocKey: 
            AND c0.year = EXTRACT(YEAR FROM m.doc_date)::int AND c0.month = EXTRACT(MONTH FROM m.doc_date)::int
            AND c0.cost_group = COALESCE(b.accounting_unit_id, 0)
          ORDER BY c0.wh_type LIMIT 1) c ON true
-     WHERE e.tenant_id = ${tenantId} AND e.doc_key = ${outDocKey}
-     GROUP BY m.line_no`.execute(trx)).rows;
-  const out = new Map<string, { unitCost: number; amount: number }>();
+     WHERE e.tenant_id = ${tenantId} AND e.doc_key = ANY(${phieu.map((p) => p.outDocKey)}::text[])
+     GROUP BY e.doc_key, m.line_no`.execute(trx)).rows;
+  const keysOf = new Map(phieu.map((p) => [p.outDocKey, p.lineKeys]));
   for (const x of rows) {
-    const key = lineKeys[x.line_no - 1]; const q = Number(x.qty);
+    const key = keysOf.get(x.doc_key)?.[x.line_no - 1]; const q = Number(x.qty);
     if (!key || x.val === null || !(q > 0)) continue;
     const amount = Number(x.val);
-    out.set(key, { amount, unitCost: Math.round((amount / q) * 100) / 100 });
+    const m = out.get(x.doc_key) ?? new Map(); m.set(key, { amount, unitCost: Math.round((amount / q) * 100) / 100 }); out.set(x.doc_key, m);
   }
   return out;
 }

@@ -60,7 +60,7 @@ import { writeAudit } from '../../core/audit.js';
 import { getSetting } from '@bizcity/platform/core/settings';
 import { workspaceWhere } from '@bizcity/module-sdk';
 import { kiemThamQuyenXuat, thamQuyenPhieu } from './tham-quyen-xuat.js';
-import { giaTriDongChuyenKho, phuongAnThueChuyenKho } from './chuyen-kho-thue.js'; // [2027-01-02 02:30 PM Nguyễn Văn Thủy] CK-2DAU — đơn giá / thành tiền dòng, phương án sổ thuế (đóng góp) // [2026-12-27 12:45 PM Johnny Chu - Chu Hoàng Anh] BL-16 — thẩm quyền duyệt xuất trên chính phiếu
+import { giaTriDongChuyenKho, giaTriNhieuPhieu, phuongAnThueChuyenKho } from './chuyen-kho-thue.js'; // [2027-01-02 02:30 PM Nguyễn Văn Thủy] CK-2DAU — đơn giá / thành tiền dòng, phương án sổ thuế (đóng góp) // [2026-12-27 12:45 PM Johnny Chu - Chu Hoàng Anh] BL-16 — thẩm quyền duyệt xuất trên chính phiếu
 
 const tags = ['Kho — phiếu chuyển kho'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
@@ -252,7 +252,9 @@ export async function listTransfers(trx: Db, tenantId: string, q: { from?: strin
        ${s ? sql`AND (lower(doc_no) LIKE ${s} OR lower(note) LIKE ${s} OR lower(lines::text) LIKE ${s})` : sql``}
      ORDER BY doc_date DESC, id DESC LIMIT 5000`.execute(trx)).rows;
   const tra = soDangTra(await phieuTraCua(trx, tenantId, rows.filter((r) => r.status === 'received').map((r) => r.id)));
-  return rows.map((r) => view(r, tra.get(r.id)));
+  // [2027-01-02 05:10 PM Nguyễn Văn Thủy] CK-2DAU — đơn giá vốn / thành tiền từng dòng cho danh sách theo dòng hàng (một câu cho cả danh sách) (đóng góp)
+  const gia = await giaTriNhieuPhieu(trx, tenantId, rows.filter((r) => r.status !== 'draft' && r.status !== 'cancelled').map((r) => ({ outDocKey: r.out_doc_key, lineKeys: r.lines.map((l) => l.lineKey) })));
+  return rows.map((r) => { const v = view(r, tra.get(r.id)); const g = gia.get(r.out_doc_key); return g ? { ...v, lines: v.lines.map((l) => ({ ...l, unitCost: g.get(l.lineKey)?.unitCost, amount: g.get(l.lineKey)?.amount })) } : v; });
 }
 
 /** Một phiếu + các lô đầu xuất đã xuất theo từng dòng (dòng không ghi lô thì lõi tự chọn — xem ở đây). `nguoi` = mã người đang xem, để báo trước có duyệt xuất được không. */
